@@ -159,7 +159,7 @@ function MaskCanvas({ clip, layer, selectedId }: MaskCanvasProps) {
           edit={edit}
         />
       )}
-      {selected && selected.shape.kind !== "path" && (
+      {selected && selected.shape.kind !== "path" && selected.shape.kind !== "auto" && (
         <MaskBox mask={selected} mapping={mapping} format={format} edit={edit} />
       )}
     </div>

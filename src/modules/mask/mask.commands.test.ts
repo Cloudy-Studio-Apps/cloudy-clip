@@ -200,6 +200,33 @@ beforeEach(async () => {
     value: 500,
   });
   state.clips.q = { ...keyedPathClip("q", 4), start: 6 * S };
+  state.tracks.v1!.clipIds.push("u");
+  state.clips.u = {
+    ...pictureClip("u", "v1"),
+    start: 8 * S,
+    masks: {
+      m: {
+        id: "m",
+        name: "Auto",
+        color: "orange",
+        mode: "add",
+        opacity: 1,
+        feather: 0,
+        expansion: 0,
+        x: 0,
+        y: 0,
+        rotation: 0,
+        shape: {
+          kind: "auto",
+          prompts: [{ at: 0, points: [{ x: 0.5, y: 0.5, include: true }] }],
+          range: null,
+          quality: "faster",
+          refine: { consistency: 30, cleanup: 20, edge: 0 },
+        },
+      },
+    },
+    maskOrder: ["m"],
+  };
   state.clips.s = { ...pictureClip("s", "a1"), kind: "test.picture" };
   await kernel.modules.loadAll([
     createProjectModule(state),
@@ -352,6 +379,18 @@ describe("masks", () => {
         expect(p.y).toBeCloseTo(want[i]!.y, 6);
       });
     }
+  });
+
+  it("refuses shape keys and position on an auto mask, and allows feather", async () => {
+    const before = doc();
+    for (const patch of [{ shape: { width: 5 } }, { x: 5 }, { rotation: 5 }]) {
+      expect(await code(kernel.bus.run(updateMask, { clipId: "u", maskId: "m", patch }))).toBe(
+        "mask.invalid",
+      );
+    }
+    expect(doc()).toBe(before);
+    await ok(kernel.bus.run(updateMask, { clipId: "u", maskId: "m", patch: { feather: 4 } }));
+    expect(doc().clips.u!.masks!.m!.feather).toBe(4);
   });
 
   it("refuses prototype names as mask and point ids", async () => {

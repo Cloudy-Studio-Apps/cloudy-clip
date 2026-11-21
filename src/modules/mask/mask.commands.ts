@@ -69,6 +69,12 @@ export const updateMask = defineCommand({
     const clip = requirePictureClip(ctx, state, clipId);
     const mask = requireMask(clip, maskId);
     const { shape, name, color, on, invert, mode, ...numbers } = patch;
+    if (
+      mask.shape.kind === "auto" &&
+      (shape || "x" in numbers || "y" in numbers || "rotation" in numbers)
+    ) {
+      throw new CommandFailure("mask.invalid", "An auto mask's shape is changed through automask");
+    }
     const leaves: Array<[string, string, number]> = Object.entries(numbers).map(([k, v]) => [
       `masks.${maskId}.${k}`,
       k,

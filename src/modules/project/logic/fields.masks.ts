@@ -32,12 +32,42 @@ function maskInRange(mask: ClipMask): boolean {
   }
   if (s.kind === "mirror") numbers.push(["width", s.width]);
   if (s.kind === "path") numbers.push(["scale", s.scale]);
+  if (s.kind === "auto") {
+    for (const v of Object.values(s.refine)) if (!(v >= 0 && v <= 100)) return false;
+  }
   return (
     numbers.every(([name, value]) => inRange(name, value)) &&
     Number.isFinite(mask.rotation) &&
     MODES.includes(mask.mode) &&
     (MARKER_COLORS as readonly string[]).includes(mask.color)
   );
+}
+
+const unit = (v: number) => v >= 0 && v <= 1;
+
+function autoProblem(
+  mask: ClipMask,
+  s: Extract<ClipMask["shape"], { kind: "auto" }>,
+): string | null {
+  if (s.prompts.length === 0) return "an auto mask would have no prompt";
+  if (mask.x !== 0 || mask.y !== 0 || mask.rotation !== 0) {
+    return "an auto mask would be moved or rotated";
+  }
+  let last = -1;
+  for (const p of s.prompts) {
+    const b = p.box;
+    if (p.points.length === 0 && !b) return "an auto mask prompt would have no point or box";
+    if (!p.points.every((q) => unit(q.x) && unit(q.y))) {
+      return "an auto mask point would be outside the picture";
+    }
+    if (b && !(unit(b.x) && unit(b.y) && unit(b.x + b.width) && unit(b.y + b.height))) {
+      return "an auto mask box would be outside the picture";
+    }
+    if (p.at <= last) return "auto mask prompts would not be in increasing time order";
+    last = p.at;
+  }
+  if (s.range && s.range.from >= s.range.to) return "an auto mask range would be empty";
+  return null;
 }
 
 /** A clip's masks or matte that the document can't hold, if any. */
@@ -59,6 +89,11 @@ export function maskProblem(state: ProjectState): string | null {
       if (mask.id !== key) return "a mask would be stored under another id";
       if (!maskInRange(mask)) return "a mask would be out of range";
       const s = mask.shape;
+      if (s.kind === "auto") {
+        const problem = autoProblem(mask, s);
+        if (problem) return problem;
+        continue;
+      }
       if (s.kind !== "path") continue;
       const ids = Object.keys(s.points);
       if (s.pointOrder.length < 3) return "a mask path would have fewer than three points";

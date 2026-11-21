@@ -67,6 +67,26 @@ const maskShape = z.discriminatedUnion("kind", [
     points: z.record(z.string(), pathPoint),
     pointOrder: z.array(z.string()),
   }),
+  z.strictObject({
+    kind: z.literal("auto"),
+    prompts: z.array(
+      z.strictObject({
+        at: z.number().int().min(0),
+        points: z.array(z.strictObject({ x: z.number(), y: z.number(), include: z.boolean() })),
+        box: z
+          .strictObject({
+            x: z.number(),
+            y: z.number(),
+            width: z.number(),
+            height: z.number(),
+          })
+          .optional(),
+      }),
+    ),
+    range: z.strictObject({ from: z.number().int(), to: z.number().int() }).nullable(),
+    quality: z.enum(["faster", "better"]),
+    refine: z.strictObject({ consistency: z.number(), cleanup: z.number(), edge: z.number() }),
+  }),
 ]);
 
 const clipMask = z.strictObject({

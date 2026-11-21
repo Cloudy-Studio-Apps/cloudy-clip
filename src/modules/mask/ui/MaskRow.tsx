@@ -56,7 +56,7 @@ export function MaskRow({ clipId, mask, index, count, selected, edit, onSelect }
     if (next && next !== mask.name) patch({ name: next });
     setName(null);
   };
-  const preset = mask.shape.kind !== "path";
+  const preset = mask.shape.kind !== "path" && mask.shape.kind !== "auto";
   const items = [
     ...(preset
       ? [

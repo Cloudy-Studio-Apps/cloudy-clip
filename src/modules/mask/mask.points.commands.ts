@@ -153,6 +153,7 @@ export const convertMask = defineCommand({
     const clip = requirePictureClip(ctx, store.getState(), clipId);
     const mask = requireMask(clip, maskId);
     if (mask.shape.kind === "path") throw invalid(`Mask "${maskId}" is already a path.`);
+    if (mask.shape.kind === "auto") throw invalid("An auto mask can't become points.");
     const times = shapeKeyTimes(clip, maskId);
     const outlines = [mask.shape, ...times.map((t) => shapeAt(clip, mask, t))].map((s) =>
       outlinePoints(mask, s),

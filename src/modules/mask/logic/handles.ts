@@ -24,10 +24,10 @@ function innerTurn(points: number): number {
   return -Math.PI / 2 + Math.PI / Math.round(points);
 }
 
-/** The handles of a preset mask (none for a path), in mask space, from its values now. */
+/** The handles of a preset mask (none for a path or an auto mask), in mask space, from its values now. */
 export function presetHandles(mask: ClipMask, m: MaskMapping): MaskHandle[] {
   const s = mask.shape;
-  if (s.kind === "path") return [];
+  if (s.kind === "path" || s.kind === "auto") return [];
   // Gaps are in output px: as many mask px as cover them along the mask's own axes.
   const gapY = (px: number) => px / frameLength(m, mask, { x: 0, y: 1 });
   const gapX = (px: number) => px / frameLength(m, mask, { x: 1, y: 0 });

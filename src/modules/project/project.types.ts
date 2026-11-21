@@ -836,6 +836,30 @@ export type PointId = string;
 /** How a mask combines with the ones before it. */
 export type MaskMode = "add" | "subtract" | "intersect" | "difference";
 
+/** How an auto mask is tracked: `faster` or `better` (the larger model). */
+export type AutoQuality = "faster" | "better";
+
+/** Post-processing of an auto mask's matte, each 0 to 100. */
+export interface AutoRefine {
+  /** Steadiness of the matte from frame to frame. */
+  consistency: number;
+  /** Removal of small stray specks and holes. */
+  cleanup: number;
+  /** Grows (+) or shrinks (-) the matte's edge. */
+  edge: number;
+}
+
+/** What the user clicked at one time of the clip: points (include or exclude) and/or a box, in normalized picture coordinates (0 to 1). */
+export interface AutoPrompt {
+  /** Clip content time. */
+  at: Micros;
+  points: { x: number; y: number; include: boolean }[];
+  box?: { x: number; y: number; width: number; height: number };
+}
+
+/** The refine values a new auto mask starts with. */
+export const AUTO_REFINE_DEFAULTS: AutoRefine = { consistency: 30, cleanup: 20, edge: 0 };
+
 /** The shape of a mask, in the clip's fitted picture space (see {@link MaskMapping}). */
 export type MaskShape =
   | { kind: "rectangle"; width: number; height: number; roundness: number }
@@ -849,6 +873,15 @@ export type MaskShape =
       scale: number;
       points: Record<PointId, PathPoint>;
       pointOrder: PointId[];
+    }
+  | {
+      kind: "auto";
+      /** Strictly increasing by `at`; the matte is tracked from them. */
+      prompts: AutoPrompt[];
+      /** Limits the tracked span; null means the whole clip. */
+      range: { from: Micros; to: Micros } | null;
+      quality: AutoQuality;
+      refine: AutoRefine;
     };
 
 /** A mask on a clip: a shape in the fitted picture, centered at (`x`, `y`) from the picture's center. */

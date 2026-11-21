@@ -55,11 +55,14 @@ export { maskLine, maskOutline, maskPlacement, orderedMasks, scaleMasks } from "
 /** Track mattes: which video tracks are mattes (`matteTracks`) and the one a clip is cut by (`usableMatte`). */
 export { matteTracks, usableMatte } from "./logic/matte";
 /** The allowed range of each mask number. */
-export { MASK_RANGES } from "./project.types";
+export { AUTO_REFINE_DEFAULTS, MASK_RANGES } from "./project.types";
 /** The document's types. */
 export type {
   Clip,
   ClipFollow,
+  AutoPrompt,
+  AutoQuality,
+  AutoRefine,
   ClipMask,
   ClipMatte,
   MaskId,

@@ -20,14 +20,15 @@ export function maskRows(kind: string, format: ProjectFormat): MaskRowSpec[] {
       ? [{ name: "height", shape: true as const, min: 1, max: h * 2, step: 1, unit: "px" }]
       : []),
   ];
-  const rows: MaskRowSpec[] = [position];
+  const rows: MaskRowSpec[] = kind === "auto" ? [] : [position];
   if (["rectangle", "ellipse", "star", "heart"].includes(kind))
     rows.push({ label: "Size", fields: size(true) });
   if (kind === "mirror") rows.push({ label: "Width", fields: size(false) });
-  rows.push({
-    label: "Rotation",
-    fields: [{ ...own("rotation"), min: -180, max: 180, unit: "°" }],
-  });
+  if (kind !== "auto")
+    rows.push({
+      label: "Rotation",
+      fields: [{ ...own("rotation"), min: -180, max: 180, unit: "°" }],
+    });
   if (kind === "rectangle")
     rows.push({ label: "Roundness", fields: [{ name: "roundness", shape: true, ...pct }] });
   if (kind === "star") {
