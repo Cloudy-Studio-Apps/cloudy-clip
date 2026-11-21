@@ -289,7 +289,7 @@ pub(crate) struct Probe {
     pub(crate) audio_delay_us: u64,
     bit_rate: u64,
     pub(crate) duration_us: Option<u64>,
-    pub(super) fps: Option<f64>,
+    pub(crate) fps: Option<f64>,
     /// Frames ffprobe counted, when asked to.
     pub(super) frames: Option<u64>,
     /// Degrees the player turns the picture.

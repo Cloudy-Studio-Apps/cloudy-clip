@@ -6,11 +6,12 @@ use serde::{Deserialize, Serialize};
 use tauri::State;
 
 use super::AutomaskState;
+use super::decoded::Point;
 use super::model::{Device, Quality, cores, gpu_reason};
 use super::pick::pick;
-use super::sam::Point;
 use crate::error::{AppError, AppResult};
 use crate::media::MediaRegistry;
+use crate::media::registry::{MediaKind, kind_of};
 
 /// What auto masks can run on here.
 #[derive(Serialize)]
@@ -66,7 +67,7 @@ pub fn automask_device_info(state: State<'_, AutomaskState>) -> DeviceInfo {
 
 /// Picks what auto masks run on: `auto` (the GPU where there is one), `gpu` or `cpu`.
 #[tauri::command]
-pub fn automask_set_device(device: String, state: State<'_, AutomaskState>) -> AppResult<()> {
+pub async fn automask_set_device(device: String, state: State<'_, AutomaskState>) -> AppResult<()> {
     state.models.set_device(Device::parse(&device)?)
 }
 
@@ -87,12 +88,18 @@ pub async fn automask_frame(
     let (source, generation) = registry
         .original_of(&id)
         .ok_or_else(|| AppError::NotFound(format!("No media {id}")))?;
+    // A still has one frame, at any time.
+    let at_us = if kind_of(&source) == Some(MediaKind::Image) {
+        0
+    } else {
+        at_us
+    };
     let key = (id, generation, at_us, quality);
     pick(state.models.clone(), &state.picks, &source, key, prompts).await
 }
 
 /// SAM's prompts: a box's corners first, then the clicks.
-fn prompts(points: &[PointIn], r#box: Option<&BoxIn>) -> AppResult<Vec<Point>> {
+pub(super) fn prompts(points: &[PointIn], r#box: Option<&BoxIn>) -> AppResult<Vec<Point>> {
     let inside = |v: f32| (0.0..=1.0).contains(&v);
     let mut prompts = Vec::with_capacity(points.len() + 2);
     if let Some(b) = r#box {

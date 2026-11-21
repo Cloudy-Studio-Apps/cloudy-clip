@@ -1,15 +1,11 @@
-//! The bundled SAM 2.1 model: where its files are, which device runs it, and its sessions, loaded
-//! the first time a working size is used and kept warm after.
+//! The bundled SAM 2.1 model: which device runs it, and its sessions, loaded the first time a
+//! working size is used and kept warm after.
 
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, Mutex, OnceLock};
+use std::sync::{Arc, Mutex};
 
-use ort::environment::Environment;
-use ort::session::Session;
-use ort::session::builder::{GraphOptimizationLevel, SessionBuilder};
-
-use super::sam::Sam;
+use super::sam::{Sam, Shared};
 use crate::error::{AppError, AppResult};
 
 /// How hard SAM looks: the side of the square picture it works on.
@@ -77,12 +73,18 @@ pub(crate) fn cores() -> usize {
     std::thread::available_parallelism().map_or(4, usize::from)
 }
 
+type Slot = Mutex<Option<Arc<Mutex<Sam>>>>;
+
 /// The model's sessions per working size. One per app.
 pub(crate) struct Models {
     dir: PathBuf,
     device: Mutex<Device>,
     gpu_failed: AtomicBool,
-    loaded: [Mutex<Option<Arc<Mutex<Sam>>>>; 2],
+    loaded: [Slot; 2],
+    /// The parts both sizes share, with the device they're on.
+    shared: Mutex<Option<Arc<Shared>>>,
+    /// Held while sessions load, one load at a time; never by the slots' readers.
+    loading: Mutex<()>,
     notify: Box<dyn Fn(String) + Send + Sync>,
 }
 
@@ -94,6 +96,8 @@ impl Models {
             device: Mutex::new(Device::Auto),
             gpu_failed: AtomicBool::new(false),
             loaded: [Mutex::new(None), Mutex::new(None)],
+            shared: Mutex::new(None),
+            loading: Mutex::new(()),
             notify: Box::new(notify),
         }
     }
@@ -110,10 +114,7 @@ impl Models {
             return Err(AppError::Unavailable(reason));
         }
         *self.device.lock().map_err(|_| poisoned())? = device;
-        for slot in &self.loaded {
-            *slot.lock().map_err(|_| poisoned())? = None;
-        }
-        Ok(())
+        self.unload()
     }
 
     /// Runs `work` on the sessions of a working size, loading them first if needed. Blocking. A
@@ -124,15 +125,14 @@ impl Models {
         mut work: impl FnMut(&mut Sam) -> Result<T, String>,
     ) -> AppResult<T> {
         let sam = self.sam(quality)?;
-        let result = work(&mut *sam.lock().map_err(|_| poisoned())?);
-        let on_gpu = sam.lock().map_err(|_| poisoned())?.gpu();
-        match result {
+        let mut sam = sam.lock().map_err(|_| poisoned())?;
+        match work(&mut sam) {
             Ok(value) => Ok(value),
-            Err(error) if on_gpu => {
+            // shortcut: any error on the GPU retires it for the session, upgrade when DirectML is tested on Windows to retire only on ort provider errors
+            Err(error) if sam.gpu() => {
+                drop(sam);
                 self.gpu_lost(&error);
-                *self.loaded[quality.index()]
-                    .lock()
-                    .map_err(|_| poisoned())? = None;
+                self.unload()?;
                 let sam = self.sam(quality)?;
                 let mut sam = sam.lock().map_err(|_| poisoned())?;
                 work(&mut sam).map_err(AppError::Unavailable)
@@ -141,26 +141,56 @@ impl Models {
         }
     }
 
+    /// Drops every session; they load again when next used.
+    fn unload(&self) -> AppResult<()> {
+        for slot in &self.loaded {
+            *slot.lock().map_err(|_| poisoned())? = None;
+        }
+        *self.shared.lock().map_err(|_| poisoned())? = None;
+        Ok(())
+    }
+
     fn sam(&self, quality: Quality) -> AppResult<Arc<Mutex<Sam>>> {
-        let mut slot = self.loaded[quality.index()]
-            .lock()
-            .map_err(|_| poisoned())?;
-        if let Some(sam) = slot.as_ref() {
-            return Ok(sam.clone());
+        let slot = &self.loaded[quality.index()];
+        let loaded = || slot.lock().map(|s| s.clone()).map_err(|_| poisoned());
+        if let Some(sam) = loaded()? {
+            return Ok(sam);
+        }
+        let _loading = self.loading.lock().map_err(|_| poisoned())?;
+        if let Some(sam) = loaded()? {
+            return Ok(sam);
         }
         let device = *self.device.lock().map_err(|_| poisoned())?;
         let gpu = cfg!(windows) && device != Device::Cpu && !self.gpu_failed();
-        let sam = match Sam::load(&self.dir, quality.side(), gpu) {
+        let sam = match self.load(quality, gpu) {
             Ok(sam) => sam,
             Err(error) if gpu => {
                 self.gpu_lost(&error);
-                Sam::load(&self.dir, quality.side(), false).map_err(AppError::Unavailable)?
+                self.load(quality, false).map_err(AppError::Unavailable)?
             }
             Err(error) => return Err(AppError::Unavailable(error)),
         };
         let sam = Arc::new(Mutex::new(sam));
-        *slot = Some(sam.clone());
+        // A device changed while loading: used this once, not kept.
+        if *self.device.lock().map_err(|_| poisoned())? == device {
+            *slot.lock().map_err(|_| poisoned())? = Some(sam.clone());
+        }
         Ok(sam)
+    }
+
+    /// A working size's own parts, beside the shared ones (loaded first if they're not on `gpu`).
+    fn load(&self, quality: Quality, gpu: bool) -> Result<Sam, String> {
+        let poisoned = || "Auto mask models are poisoned".to_string();
+        let kept = self.shared.lock().map_err(|_| poisoned())?.clone();
+        let shared = match kept.filter(|shared| shared.gpu() == gpu) {
+            Some(shared) => shared,
+            None => {
+                let shared = Arc::new(Shared::load(&self.dir, gpu)?);
+                *self.shared.lock().map_err(|_| poisoned())? = Some(shared.clone());
+                shared
+            }
+        };
+        Sam::load(&self.dir, quality.side(), shared)
     }
 
     fn gpu_lost(&self, error: &str) {
@@ -173,51 +203,4 @@ impl Models {
 
 fn poisoned() -> AppError {
     AppError::Unavailable("Auto mask models are poisoned".into())
-}
-
-/// One ONNX Runtime environment per process, as ONNX Runtime wants.
-fn environment() -> Result<&'static Environment, String> {
-    static ENV: OnceLock<Result<Environment, String>> = OnceLock::new();
-    ENV.get_or_init(|| {
-        ort::init()
-            .with_name("cloudy-clip-automask")
-            .build()
-            .map_err(|e| e.to_string())
-    })
-    .as_ref()
-    .map_err(Clone::clone)
-}
-
-/// Opens one ONNX file on the CPU, or on the GPU (DirectML, Windows only; an error if it can't).
-pub(crate) fn open(path: &Path, gpu: bool) -> Result<Session, String> {
-    let session = || -> Result<Session, String> {
-        let mut builder = Session::builder(environment()?)
-            .map_err(|e| e.to_string())?
-            .with_optimization_level(GraphOptimizationLevel::Level3)
-            .map_err(|e| e.to_string())?
-            .with_intra_threads(cores())
-            .map_err(|e| e.to_string())?;
-        if gpu {
-            builder = with_gpu(builder)?;
-        }
-        builder.commit_from_file(path).map_err(|e| e.to_string())
-    };
-    session().map_err(|e| format!("{}: {e}", path.display()))
-}
-
-#[cfg(windows)]
-fn with_gpu(builder: SessionBuilder) -> Result<SessionBuilder, String> {
-    // DirectML wants no memory pattern and sequential runs.
-    builder
-        .with_memory_pattern(false)
-        .and_then(|b| b.with_parallel_execution(false))
-        .and_then(|b| {
-            b.with_execution_providers([ort::ep::DirectML::default().build().error_on_failure()])
-        })
-        .map_err(|e| e.to_string())
-}
-
-#[cfg(not(windows))]
-fn with_gpu(_builder: SessionBuilder) -> Result<SessionBuilder, String> {
-    Err("No GPU provider on this system".into())
 }

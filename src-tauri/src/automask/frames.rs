@@ -6,6 +6,7 @@ use std::process::Stdio;
 use tokio::io::{AsyncReadExt, ErrorKind};
 use tokio::process::{Child, ChildStdout};
 
+use crate::error::AppError;
 use crate::media::proxy::{Tools, command};
 
 /// One frame, RGB, 3 bytes a pixel, rows top to bottom.
@@ -93,4 +94,51 @@ impl Frames {
             }
         }
     }
+}
+
+/// The frames of a segment: frame `k` is the source frame nearest `from_us + k / fps`, the last
+/// one is at `to_us`.
+pub(crate) struct Plan {
+    pub from_us: u64,
+    pub to_us: u64,
+    pub frame_us: f64,
+    pub frames: usize,
+}
+
+impl Plan {
+    pub(crate) fn at(&self, k: usize) -> u64 {
+        if k + 1 >= self.frames {
+            self.to_us
+        } else {
+            self.from_us + (k as f64 * self.frame_us).round() as u64
+        }
+    }
+}
+
+/// `count` frames of `plan` from frame `first`, squashed to `side` square. Seeks half a frame
+/// early, so the frame nearest each time comes first however its time was rounded.
+pub(crate) async fn read_chunk(
+    tools: &Tools,
+    source: &Path,
+    plan: &Plan,
+    first: usize,
+    count: usize,
+    side: u32,
+) -> Result<Vec<Frame>, AppError> {
+    let seek = plan.at(first).saturating_sub((plan.frame_us / 2.0) as u64);
+    let until = seek + ((count + 1) as f64 * plan.frame_us) as u64;
+    let mut frames =
+        read_frames(tools, source, seek, until, (side, side)).map_err(AppError::Unavailable)?;
+    let mut read = Vec::with_capacity(count);
+    while read.len() < count {
+        match frames.next().await {
+            Some(frame) => read.push(frame.map_err(AppError::Unavailable)?),
+            None => return Err(no_frame(plan.at(first + read.len()))),
+        }
+    }
+    Ok(read)
+}
+
+pub(crate) fn no_frame(at_us: u64) -> AppError {
+    AppError::NotFound(format!("No frame at {at_us} µs"))
 }

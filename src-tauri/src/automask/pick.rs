@@ -8,12 +8,12 @@ use std::sync::{Arc, Mutex};
 use base64::Engine;
 
 use super::commands::FrameMask;
+use super::decoded::{Point, fit};
 use super::frames::read_frames;
 use super::model::{Models, Quality};
-use super::sam::{Embedding, Point};
+use super::sam::Embedding;
 use crate::error::{AppError, AppResult};
 use crate::media::proxy::{ffprobe, find_tools};
-use crate::media::registry::{MediaKind, kind_of};
 
 /// Embeddings kept per working size (about 5 MB each at 512, 20 MB at 1024).
 const KEEP: usize = 4;
@@ -83,9 +83,7 @@ pub(crate) async fn pick(
             found
         }
     };
-    let scale = (MASK_SIDE as f64 / width.max(height) as f64).min(1.0);
-    let out = |side: u64| ((side as f64 * scale).round() as u32).max(1);
-    let (out_w, out_h) = (out(width), out(height));
+    let (out_w, out_h) = fit((width, height), MASK_SIDE);
     blocking(move || {
         let decoded = models.run(quality, |sam| sam.decode(&embedding, &prompts, None))?;
         let png =
@@ -117,12 +115,6 @@ async fn embed(
     if size.0 == 0 || size.1 == 0 {
         return Err(AppError::InvalidInput("This file has no picture".into()));
     }
-    // A still has one frame, at any time.
-    let at_us = if kind_of(source) == Some(MediaKind::Image) {
-        0
-    } else {
-        at_us
-    };
     let side = quality.side();
     let frame = read_frames(&tools, source, at_us, at_us, (side, side))
         .map_err(AppError::Unavailable)?
@@ -135,7 +127,7 @@ async fn embed(
 }
 
 /// Runs inference off the async threads.
-async fn blocking<T: Send + 'static>(
+pub(crate) async fn blocking<T: Send + 'static>(
     work: impl FnOnce() -> AppResult<T> + Send + 'static,
 ) -> AppResult<T> {
     tauri::async_runtime::spawn_blocking(work)
@@ -145,6 +137,11 @@ async fn blocking<T: Send + 'static>(
 
 /// An 8-bit gray picture as a PNG, base64 without a data-URL prefix.
 pub(crate) fn png(width: u32, height: u32, gray: &[u8]) -> Result<String, String> {
+    Ok(base64::engine::general_purpose::STANDARD.encode(png_bytes(width, height, gray)?))
+}
+
+/// An 8-bit gray picture as a PNG.
+pub(crate) fn png_bytes(width: u32, height: u32, gray: &[u8]) -> Result<Vec<u8>, String> {
     let mut bytes = Vec::new();
     let mut encoder = png::Encoder::new(&mut bytes, width, height);
     encoder.set_color(png::ColorType::Grayscale);
@@ -152,6 +149,5 @@ pub(crate) fn png(width: u32, height: u32, gray: &[u8]) -> Result<String, String
     let mut writer = encoder.write_header().map_err(|e| e.to_string())?;
     writer.write_image_data(gray).map_err(|e| e.to_string())?;
     writer.finish().map_err(|e| e.to_string())?;
-    Ok(base64::engine::general_purpose::STANDARD.encode(bytes))
+    Ok(bytes)
 }
-

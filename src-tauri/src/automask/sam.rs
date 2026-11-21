@@ -1,13 +1,16 @@
 //! SAM 2.1 in four ONNX parts (`tools/automask/sam2.export.py`): the image encoder, the memory
-//! attention, the mask decoder and the memory encoder. One `Sam` is one working size.
+//! attention, the mask decoder and the memory encoder. One `Sam` is one working size; the image
+//! encoder and the memory encoder take any size, so both sizes share them ([`Shared`]).
 
 use std::path::{Path, PathBuf};
+use std::sync::{Arc, Mutex};
 
-use ort::session::{Session, SessionOutputs};
-use ort::value::TensorRef;
+use ort::session::Session;
 
+use super::decoded::{Decoded, Point};
 use super::frames::Frame;
-use super::model::open;
+use super::memory::{Memory, MemoryEntry};
+use super::onnx::{first, lock, open, take, view};
 
 /// The channels of SAM's features and of one memory entry.
 const FEATURES: usize = 256;
@@ -15,15 +18,6 @@ const MEMORY: usize = 64;
 /// SAM 2's input normalization (ImageNet).
 const MEAN: [f32; 3] = [0.485, 0.456, 0.406];
 const STD: [f32; 3] = [0.229, 0.224, 0.225];
-
-/// A prompt point in 0..1 of the picture, with SAM's label: 1 include, 0 exclude, 2 and 3 a box's
-/// top-left and bottom-right corners.
-#[derive(Debug, Clone, Copy)]
-pub(crate) struct Point {
-    pub x: f32,
-    pub y: f32,
-    pub label: f32,
-}
 
 /// What the image encoder made of one frame, reused by every click on it.
 pub(crate) struct Embedding {
@@ -35,76 +29,24 @@ pub(crate) struct Embedding {
     high_res_1: Vec<f32>,
 }
 
-/// One frame's mask, as SAM's low-resolution logits (`side` square), with its scores.
-pub(crate) struct Decoded {
-    side: usize,
-    logits: Vec<f32>,
-    /// Object score logit: 0 or less means the object isn't in the frame.
-    pub score: f32,
-    /// SAM's predicted IoU of the mask, 0..1.
-    pub iou: f32,
-    obj_ptr: Vec<f32>,
-    from_points: bool,
+/// The parts of every working size, on one device.
+pub(crate) struct Shared {
+    gpu: bool,
+    encoder: Mutex<Session>,
+    memory: Mutex<Session>,
 }
 
-impl Decoded {
-    /// The mask's probability as 8-bit gray at `width` x `height`: SAM's logits upscaled
-    /// bilinearly (as SAM does, half-pixel centers), then the sigmoid.
-    pub(crate) fn probability(&self, width: u32, height: u32) -> Vec<u8> {
-        let (w, h, n) = (width as usize, height as usize, self.side);
-        let axis = |out: usize| -> Vec<(usize, usize, f32)> {
-            (0..out)
-                .map(|i| {
-                    let at =
-                        ((i as f32 + 0.5) * n as f32 / out as f32 - 0.5).clamp(0.0, (n - 1) as f32);
-                    let low = at.floor() as usize;
-                    (low, (low + 1).min(n - 1), at - low as f32)
-                })
-                .collect()
-        };
-        let (xs, ys) = (axis(w), axis(h));
-        let mut out = Vec::with_capacity(w * h);
-        for &(y0, y1, fy) in &ys {
-            let (r0, r1) = (&self.logits[y0 * n..], &self.logits[y1 * n..]);
-            for &(x0, x1, fx) in &xs {
-                let top = r0[x0] + (r0[x1] - r0[x0]) * fx;
-                let bottom = r1[x0] + (r1[x1] - r1[x0]) * fx;
-                let logit = top + (bottom - top) * fy;
-                out.push((255.0 / (1.0 + (-logit).exp())).round() as u8);
-            }
-        }
-        out
-    }
-}
-
-/// One frame's entry in SAM's memory bank.
-pub(crate) struct MemoryEntry {
-    maskmem: Vec<f32>,
-    obj_ptr: Vec<f32>,
-}
-
-/// The memory a tracked frame attends to: spatial memories with their time index into SAM's
-/// `maskmem_tpos_enc` (6 for a clicked frame, `t_rel - 1` for the frame `t_rel` back), and object
-/// pointers with their signed distance over the pointer span. Which entries, and their positions,
-/// are the tracker's to choose (see the spike report).
-#[derive(Default)]
-pub(crate) struct Memory {
-    feats: Vec<f32>,
-    tpos: Vec<i64>,
-    ptrs: Vec<f32>,
-    ptr_tpos: Vec<f32>,
-}
-
-#[expect(dead_code, reason = "tracking builds the memory bank")]
-impl Memory {
-    pub(crate) fn spatial(&mut self, entry: &MemoryEntry, tpos: i64) {
-        self.feats.extend_from_slice(&entry.maskmem);
-        self.tpos.push(tpos);
+impl Shared {
+    pub(crate) fn load(dir: &Path, gpu: bool) -> Result<Self, String> {
+        Ok(Self {
+            gpu,
+            encoder: Mutex::new(open(&dir.join("image_encoder.onnx"), gpu)?),
+            memory: Mutex::new(open(&dir.join("memory_encoder.onnx"), gpu)?),
+        })
     }
 
-    pub(crate) fn pointer(&mut self, entry: &MemoryEntry, tpos: f32) {
-        self.ptrs.extend_from_slice(&entry.obj_ptr);
-        self.ptr_tpos.push(tpos);
+    pub(crate) fn gpu(&self) -> bool {
+        self.gpu
     }
 }
 
@@ -112,19 +54,17 @@ impl Memory {
 pub(crate) struct Sam {
     side: usize,
     dir: PathBuf,
-    gpu: bool,
-    encoder: Session,
+    shared: Arc<Shared>,
     attention: Session,
     plain_attention: bool,
     decoder: Session,
-    memory: Session,
 }
 
 impl Sam {
-    /// Opens the four parts for a working size. The memory attention is the fused one, or its
-    /// plain-ops copy when the provider refuses it.
-    pub(crate) fn load(dir: &Path, side: u32, gpu: bool) -> Result<Self, String> {
-        let file = |name: &str| dir.join(name);
+    /// Opens the parts of a working size, beside the `shared` ones. The memory attention is the
+    /// fused one, or its plain-ops copy when the provider refuses it.
+    pub(crate) fn load(dir: &Path, side: u32, shared: Arc<Shared>) -> Result<Self, String> {
+        let (file, gpu) = (|name: &str| dir.join(name), shared.gpu);
         let (attention, plain_attention) =
             match open(&file(&format!("memory_attention.{side}.onnx")), gpu) {
                 Ok(session) => (session, false),
@@ -136,17 +76,15 @@ impl Sam {
         Ok(Self {
             side: side as usize,
             dir: dir.to_path_buf(),
-            gpu,
-            encoder: open(&file("image_encoder.onnx"), gpu)?,
             attention,
             plain_attention,
             decoder: open(&file(&format!("mask_decoder.{side}.onnx")), gpu)?,
-            memory: open(&file("memory_encoder.onnx"), gpu)?,
+            shared,
         })
     }
 
     pub(crate) fn gpu(&self) -> bool {
-        self.gpu
+        self.shared.gpu
     }
 
     /// Runs the image encoder on a frame of `side` x `side` RGB (squashed, as SAM 2 loads frames).
@@ -161,8 +99,8 @@ impl Sam {
                 image[c * s * s + i] = (f32::from(px[c]) / 255.0 - MEAN[c]) / STD[c];
             }
         }
-        let outputs = self
-            .encoder
+        let mut encoder = lock(&self.shared.encoder)?;
+        let outputs = encoder
             .run(ort::inputs!["image" => view([1, 3, s, s], &image)?])
             .map_err(|e| e.to_string())?;
         Ok(Embedding {
@@ -230,15 +168,14 @@ impl Sam {
 
     /// Encodes a decoded frame into its memory entry: binarized for a clicked frame, its
     /// probability for a tracked one.
-    #[expect(dead_code, reason = "tracking remembers frames")]
     pub(crate) fn remember(
         &mut self,
         embedding: &Embedding,
         decoded: &Decoded,
     ) -> Result<MemoryEntry, String> {
         let (f, low) = (embedding.side, decoded.side);
-        let outputs = self
-            .memory
+        let mut memory = lock(&self.shared.memory)?;
+        let outputs = memory
             .run(ort::inputs![
                 "vision_feat" => view([1, FEATURES, f, f], &embedding.vision)?,
                 "mask" => view([1, 1, low, low], &decoded.logits)?,
@@ -261,7 +198,7 @@ impl Sam {
                 let file = self
                     .dir
                     .join(format!("memory_attention.{}.plain.onnx", self.side));
-                self.attention = open(&file, self.gpu)?;
+                self.attention = open(&file, self.shared.gpu)?;
                 self.plain_attention = true;
                 self.attend_with(embedding, memory)
             }
@@ -284,30 +221,4 @@ impl Sam {
             .map_err(|e| e.to_string())?;
         take(&outputs, "pix_feat")
     }
-}
-
-/// A borrowed tensor of a shape.
-fn view<'a, T, const N: usize>(shape: [usize; N], data: &'a [T]) -> Result<TensorRef<'a, T>, String>
-where
-    T: ort::value::PrimitiveTensorElementType + Clone + std::fmt::Debug + 'static,
-{
-    TensorRef::from_array_view((shape, data)).map_err(|e| e.to_string())
-}
-
-/// Copies an output out of the session, which owns it until the next run.
-fn take(outputs: &SessionOutputs, name: &str) -> Result<Vec<f32>, String> {
-    let value = outputs
-        .get(name)
-        .ok_or_else(|| format!("SAM gave no {name}"))?;
-    let (_, data) = value
-        .try_extract_tensor::<f32>()
-        .map_err(|e| e.to_string())?;
-    Ok(data.to_vec())
-}
-
-fn first(outputs: &SessionOutputs, name: &str) -> Result<f32, String> {
-    take(outputs, name)?
-        .first()
-        .copied()
-        .ok_or_else(|| format!("SAM gave an empty {name}"))
 }

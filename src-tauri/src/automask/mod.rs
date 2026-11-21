@@ -1,13 +1,21 @@
 //! Auto masks: SAM 2.1 (bundled under `resources/automask`, exported by
 //! `tools/automask/sam2.export.py`) run through ONNX Runtime. The model and its sessions
-//! ([`model`]), frames from FFmpeg ([`frames`]), SAM's parts ([`sam`]) and picking a frame
-//! ([`pick`]).
+//! ([`model`], [`onnx`]), frames from FFmpeg ([`frames`]), SAM's parts ([`sam`], [`decoded`],
+//! [`memory`]), picking a frame ([`pick`]), and tracking segments ([`track`], [`queue`]) into raw
+//! results ([`raw`]).
 
 pub mod commands;
+pub(crate) mod decoded;
 pub(crate) mod frames;
+pub(crate) mod memory;
 pub(crate) mod model;
+pub(crate) mod onnx;
 pub(crate) mod pick;
+pub(crate) mod queue;
+pub(crate) mod raw;
 pub(crate) mod sam;
+pub mod segments;
+pub(crate) mod track;
 
 use std::sync::Arc;
 
@@ -16,11 +24,13 @@ use tauri::{App, AppHandle, Emitter, Manager};
 
 use model::Models;
 use pick::Picks;
+use queue::Queue;
 
-/// The model and the frames picked last. One per app.
+/// The model, the frames picked last and the tracking queue. One per app.
 pub struct AutomaskState {
     models: Arc<Models>,
     picks: Picks,
+    queue: Queue,
 }
 
 /// Something the user should know, sent as `automask://notice`.
@@ -43,9 +53,14 @@ pub fn setup(app: &mut App) {
     app.manage(AutomaskState {
         models: Arc::new(Models::new(dir, notify)),
         picks: Picks::default(),
+        queue: Queue::default(),
     });
 }
 
-/// Stops what auto masks are running, as the app quits. Picking holds nothing past its call;
-/// tracking cancels its jobs here.
-pub async fn stop(_app: &AppHandle) {}
+/// Stops what auto masks are running, as the app quits: every segment is cancelled, and the one
+/// running deletes its partial file. Picking holds nothing past its call.
+pub async fn stop(app: &AppHandle) {
+    if let Some(state) = app.try_state::<AutomaskState>() {
+        state.queue.stop().await;
+    }
+}
