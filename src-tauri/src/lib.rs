@@ -1,5 +1,6 @@
 //! Cloudy Clip native side. `lib.rs` only wires modules; each module lives in its own folder.
 
+mod automask;
 mod error;
 mod export;
 mod fonts;
@@ -20,6 +21,7 @@ pub fn run() {
         .plugin(tauri_plugin_fs::init())
         .setup(|app| {
             media::setup(app);
+            automask::setup(app);
             export::setup(app);
             sound::setup(app);
             mcp::setup(app);
@@ -27,6 +29,9 @@ pub fn run() {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
+            automask::commands::automask_device_info,
+            automask::commands::automask_frame,
+            automask::commands::automask_set_device,
             export::commands::export_begin,
             export::commands::export_cancel,
             export::commands::export_capabilities,
@@ -86,6 +91,7 @@ pub fn run() {
             let _ = tauri::async_runtime::block_on(tokio::time::timeout(
                 std::time::Duration::from_secs(5),
                 async {
+                    automask::stop(app).await;
                     export::stop(app).await;
                     sound::stop(app).await;
                     media::stop(app).await;

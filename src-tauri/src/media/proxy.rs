@@ -113,7 +113,7 @@ pub struct ProxyJobs {
 }
 
 impl ProxyJobs {
-    pub(super) fn cache_dir(&self) -> &Path {
+    pub(crate) fn cache_dir(&self) -> &Path {
         &self.cache_dir
     }
 
@@ -302,7 +302,7 @@ pub(crate) struct Probe {
 
 impl Probe {
     /// Size of the picture as shown, after rotation.
-    pub(super) fn shown_size(&self) -> (u64, u64) {
+    pub(crate) fn shown_size(&self) -> (u64, u64) {
         if self.rotation.rem_euclid(180) == 90 {
             (self.height, self.width)
         } else {
@@ -556,7 +556,7 @@ fn pretty(codec: &str) -> String {
 const PROXY_RECIPE: u32 = 2;
 
 /// Stable cache name for a source file version (FNV-1a over recipe, path, size, mtime).
-pub(super) async fn cache_path(
+pub(crate) async fn cache_path(
     cache_dir: &Path,
     path: &Path,
     extension: &str,
@@ -570,7 +570,7 @@ pub(super) async fn cache_path(
 
 /// The part of [`cache_path`]'s name that stands for a source file version: every file cached
 /// for it starts with this and a dot.
-pub(super) async fn cache_stem(path: &Path) -> Result<String, String> {
+pub(crate) async fn cache_stem(path: &Path) -> Result<String, String> {
     let meta = tokio::fs::metadata(path)
         .await
         .map_err(|e| format!("Could not read the file: {e}"))?;

@@ -35,6 +35,14 @@ tauri-plugin-fs = "2.7.1"
 fontdb = "0.23"
 fs2 = "0.4"
 sysinfo = { version = "0.40.1", default-features = false, features = ["disk"] }
+# Auto masks: SAM 2.1 through ONNX Runtime (downloaded and linked by the crate).
+ort = "=2.0.0-rc.15"
+png = "0.18"
+base64 = "0.22"
+
+[target.'cfg(windows)'.dependencies]
+# Auto masks run on the GPU through DirectML on Windows.
+ort = { version = "=2.0.0-rc.15", features = ["directml"] }
 
 [target.'cfg(target_os = "linux")'.dependencies]
 # Same version Tauri uses; for WebKitGTK workarounds (src/webview).
