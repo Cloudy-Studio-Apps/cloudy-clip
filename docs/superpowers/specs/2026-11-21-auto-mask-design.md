@@ -36,7 +36,8 @@ There is no cloud: everything ships inside the app and runs offline. Bundle size
    with "previous / next problem frame".
 6. **Refine:** Consistency (steadier edge over time), Clean up (holes and specks), Edge detail (hair
    and soft edges from the picture), each previewed live, none of them re-tracking.
-7. **Faster / Better** per mask: two bundled models (SAM 2.1 tiny and small); a default in Settings.
+7. **Faster / Better** per mask: one bundled model (SAM 2.1 small) at two working sizes, Faster (512,
+   the default) and Better (1024); a default in Settings.
 8. **A real mask.** The result is a mask in the clip's mask list (`kind: "auto"`), with mode, invert,
    opacity, feather, expansion and on/off like any other, in the preview, captures and export alike.
 9. **It follows the clip**, not the timeline: moving, trimming, speed, Freeze frame and Reverse keep it
@@ -153,8 +154,12 @@ interface AutoPrompt {
 ### 2. Tracking and the files (owned by `src-tauri/src/automask/`)
 
 **Two models**, exported once to ONNX (image encoder, memory attention, mask decoder, memory encoder)
-by a developer script (`tools/automask/sam2.export.py`, never shipped): SAM 2.1 tiny (`faster`) and
-SAM 2.1 small (`better`). Stored with Git LFS under `src-tauri/resources/automask/`, bundled through
+by a developer script (`tools/automask/sam2.export.py`, never shipped): **SAM 2.1 small only**, at two
+working sizes: `faster` = 512 input, `better` = 1024 input (decided after the spike,
+`2026-11-21-auto-mask-spike.md`: at 512 the small model tracks about as fast as tiny, about 2.8 frames a
+second at 1080p on the CPU, and its masks agree 96–97% with 1024; 1024 runs about 0.45 frames a second).
+Memory attention uses ONNX Runtime's `com.microsoft.MultiHeadAttention`; a plain-ops export of it is
+kept as the fallback for a provider (DirectML) that refuses it. Stored with Git LFS under `src-tauri/resources/automask/`, bundled through
 `tauri.conf.json` `bundle.resources`, with `LICENSE-SAM2` and ONNX Runtime's license next to them.
 Sessions load lazily per model and stay warm. **Device:** Auto tries DirectML on Windows, else the
 CPU; CPU only on Linux this round. A GPU that fails falls back to the CPU once and says so (`notify`).
@@ -174,9 +179,10 @@ from both ends (both are conditioning frames in SAM's memory). So:
 SAM's output size upscaled to at most 1024 on the long side), its **object score** and its **predicted
 IoU**. Stored per segment, compressed, beside the proxies.
 
-**Problem frames:** a frame whose object score says the object is gone is **lost**; a frame whose
-predicted IoU is under `WEAK_IOU` (0.7, tuned in the spike) or whose mask area changes by more than
-`AREA_JUMP` (35%) from the frame before is **unsure**. Read from the raw results, returned with the
+**Problem frames:** a frame whose object score is 0 or less is **lost**; a frame whose
+predicted IoU is under `WEAK_IOU` (0.8, from the spike) or whose mask area changes by more than
+`AREA_JUMP` (35%) from the frame before is **unsure** (the area test is skipped when the
+frame before covers under 0.2% of the picture). Read from the raw results, returned with the
 status.
 
 **The matte** (a `DerivedKind`, `automask/matte.rs`), named by the segment names and the refine
@@ -198,7 +204,7 @@ A reversed copy for reversed clips comes from the existing `Reversed { of: Some(
 
 **Live while tracking:** each tracked frame sends an event (frame time, a small 8-bit mask, the
 scores). **Picking a frame** (`automask_frame`): the frame's embedding is computed once and kept (a
-small LRU per model), so later clicks on the same frame only run the decoder; it returns that frame's
+small LRU per working size), so later clicks on the same frame only run the decoder; it returns that frame's
 mask, with the current refine values (Consistency off: one frame), as a small image. The same command
 serves a frame already tracked (from the raw results) for the overlay.
 
@@ -317,6 +323,8 @@ with their prompts, range, quality and refine.
 - Quality and refine live on the mask (in the document); Settings holds only the default quality.
 - Consistency 30, Clean up 20, Edge detail 0 by default (Edge detail costs the most).
 - Follow during tracking is on until the user moves the playhead.
+- After the spike (owner's choice): one model, SAM 2.1 small; Faster = 512 input (the default), Better =
+  1024 input; `WEAK_IOU` 0.8; lost = object score ≤ 0.
 
 ## Shortcuts (known limits)
 
