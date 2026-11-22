@@ -6,8 +6,8 @@ use std::process::Stdio;
 use tokio::io::{AsyncReadExt, ErrorKind};
 use tokio::process::{Child, ChildStdout};
 
-use crate::error::AppError;
-use crate::media::proxy::{Tools, command};
+use crate::error::{AppError, AppResult};
+use crate::media::proxy::{Probe, Tools, command};
 
 /// One frame, RGB, 3 bytes a pixel, rows top to bottom.
 pub(crate) struct Frame {
@@ -125,7 +125,7 @@ pub(crate) async fn read_chunk(
     count: usize,
     side: u32,
 ) -> Result<Vec<Frame>, AppError> {
-    let seek = plan.at(first).saturating_sub((plan.frame_us / 2.0) as u64);
+    let seek = half_early(plan.at(first), plan.frame_us);
     let until = seek + ((count + 1) as f64 * plan.frame_us) as u64;
     let mut frames =
         read_frames(tools, source, seek, until, (side, side)).map_err(AppError::Unavailable)?;
@@ -137,6 +137,33 @@ pub(crate) async fn read_chunk(
         }
     }
     Ok(read)
+}
+
+/// Half a frame before `at_us`: seeking there, the first frame is the one nearest `at_us`.
+pub(crate) fn half_early(at_us: u64, frame_us: f64) -> u64 {
+    at_us.saturating_sub((frame_us / 2.0) as u64)
+}
+
+/// The frame of `source` (which `probe` describes) nearest `at_us`, squashed to `size`, as
+/// tracking reads it.
+pub(crate) async fn frame_at(
+    tools: &Tools,
+    source: &Path,
+    probe: &Probe,
+    at_us: u64,
+    size: (u32, u32),
+) -> AppResult<Frame> {
+    let frame_us = probe
+        .fps
+        .filter(|fps| *fps > 0.0)
+        .map_or(0.0, |fps| 1e6 / fps);
+    let seek = half_early(at_us, frame_us);
+    read_frames(tools, source, seek, seek, size)
+        .map_err(AppError::Unavailable)?
+        .next()
+        .await
+        .ok_or_else(|| no_frame(at_us))?
+        .map_err(AppError::Unavailable)
 }
 
 pub(crate) fn no_frame(at_us: u64) -> AppError {

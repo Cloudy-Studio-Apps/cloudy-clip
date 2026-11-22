@@ -9,7 +9,7 @@ use base64::Engine;
 
 use super::commands::FrameMask;
 use super::decoded::{Point, fit};
-use super::frames::read_frames;
+use super::frames::frame_at;
 use super::model::{Models, Quality};
 use super::sam::Embedding;
 use crate::error::{AppError, AppResult};
@@ -62,14 +62,37 @@ impl Picks {
     }
 }
 
-/// The mask of one frame of `source` for the prompts (0..1 of the picture).
+/// A frame's mask probability as 8-bit gray, with SAM's scores.
+pub(crate) struct Mask {
+    pub width: u32,
+    pub height: u32,
+    pub gray: Vec<u8>,
+    pub score: f32,
+    pub iou: f32,
+}
+
+impl Mask {
+    /// As the frontend gets it: a PNG.
+    pub(crate) fn frame_mask(self) -> AppResult<FrameMask> {
+        Ok(FrameMask {
+            png: png(self.width, self.height, &self.gray).map_err(AppError::Unavailable)?,
+            width: self.width,
+            height: self.height,
+            score: self.score,
+            iou: self.iou,
+        })
+    }
+}
+
+/// The mask of one frame of `source` for the prompts (0..1 of the picture), long side at most
+/// 1024.
 pub(crate) async fn pick(
     models: Arc<Models>,
     picks: &Picks,
     source: &Path,
     key: FrameKey,
     prompts: Vec<Point>,
-) -> AppResult<FrameMask> {
+) -> AppResult<Mask> {
     let quality = key.3;
     let ((width, height), embedding) = match picks.get(&key) {
         Some(found) => found,
@@ -86,12 +109,10 @@ pub(crate) async fn pick(
     let (out_w, out_h) = fit((width, height), MASK_SIDE);
     blocking(move || {
         let decoded = models.run(quality, |sam| sam.decode(&embedding, &prompts, None))?;
-        let png =
-            png(out_w, out_h, &decoded.probability(out_w, out_h)).map_err(AppError::Unavailable)?;
-        Ok(FrameMask {
+        Ok(Mask {
             width: out_w,
             height: out_h,
-            png,
+            gray: decoded.probability(out_w, out_h),
             score: decoded.score,
             iou: decoded.iou,
         })
@@ -99,7 +120,7 @@ pub(crate) async fn pick(
     .await
 }
 
-/// Reads the frame at `at_us` and runs the image encoder on it.
+/// Reads the frame nearest `at_us` (as tracking does) and runs the image encoder on it.
 async fn embed(
     models: Arc<Models>,
     source: &Path,
@@ -108,20 +129,15 @@ async fn embed(
 ) -> AppResult<((u64, u64), Arc<Embedding>)> {
     let tools =
         find_tools().ok_or_else(|| AppError::Unavailable("FFmpeg isn't installed".into()))?;
-    let size = ffprobe(&tools, source, false)
+    let probe = ffprobe(&tools, source, false)
         .await
-        .map_err(AppError::Unavailable)?
-        .shown_size();
+        .map_err(AppError::Unavailable)?;
+    let size = probe.shown_size();
     if size.0 == 0 || size.1 == 0 {
         return Err(AppError::InvalidInput("This file has no picture".into()));
     }
     let side = quality.side();
-    let frame = read_frames(&tools, source, at_us, at_us, (side, side))
-        .map_err(AppError::Unavailable)?
-        .next()
-        .await
-        .ok_or_else(|| AppError::NotFound(format!("No frame at {} µs", at_us)))?
-        .map_err(AppError::Unavailable)?;
+    let frame = frame_at(&tools, source, &probe, at_us, (side, side)).await?;
     let embedding = blocking(move || models.run(quality, |sam| sam.embed(&frame))).await?;
     Ok((size, Arc::new(embedding)))
 }

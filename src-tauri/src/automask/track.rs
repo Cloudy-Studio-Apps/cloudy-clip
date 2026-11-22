@@ -145,6 +145,10 @@ impl Job {
             });
             Ok(())
         };
+        if segment.end.is_none() {
+            // A `to_us` with no frame fails now, not after the whole segment.
+            self.read(plan, last, 1)?;
+        }
         for (k, prompts) in [(0, &segment.start), (last, &segment.end)] {
             let Some(prompts) = prompts else { continue };
             let frame = self.read(plan, k, 1)?.into_iter().next();

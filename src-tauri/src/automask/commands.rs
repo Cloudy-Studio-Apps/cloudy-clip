@@ -95,7 +95,9 @@ pub async fn automask_frame(
         at_us
     };
     let key = (id, generation, at_us, quality);
-    pick(state.models.clone(), &state.picks, &source, key, prompts).await
+    pick(state.models.clone(), &state.picks, &source, key, prompts)
+        .await?
+        .frame_mask()
 }
 
 /// SAM's prompts: a box's corners first, then the clicks.

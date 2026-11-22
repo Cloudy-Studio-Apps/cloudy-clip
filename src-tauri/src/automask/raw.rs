@@ -3,12 +3,16 @@
 //!
 //! Format (little endian): `CCAMRAW1`, width u32, height u32, then per frame in the order it was
 //! tracked: at_us u64, score f32, iou f32, area f32, length u32, and `length` bytes of an 8-bit
-//! gray PNG (the probability, width x height). Written to `<name>.partial` and renamed when the
-//! segment is done, so a file under the final name is always whole.
+//! gray PNG (the probability, width x height). Written to `….partial.bin` and renamed when the
+//! segment is done, so a file under the final name is always whole; a partial file a crash left
+//! is swept with the proxies' at startup.
 
+use std::collections::HashMap;
 use std::fs::File;
 use std::io::{self, BufReader, BufWriter, ErrorKind, Read, Seek, SeekFrom, Write};
 use std::path::{Path, PathBuf};
+use std::sync::{Arc, Mutex};
+use std::time::SystemTime;
 
 use super::segments::FrameScore;
 use crate::media::proxy::cache_stem;
@@ -26,7 +30,8 @@ pub(crate) struct RawFrame {
     pub png: Vec<u8>,
 }
 
-/// Where the raw results of the segment `name` of `source` are kept.
+/// Where the raw results of the segment `name` of `source` are kept. Named by [`cache_stem`], so
+/// a `PROXY_RECIPE` bump (or a changed file) leaves them behind and the segment is tracked again.
 pub(crate) async fn raw_path(
     cache_dir: &Path,
     source: &Path,
@@ -45,7 +50,7 @@ pub(crate) struct RawWriter {
 
 impl RawWriter {
     pub(crate) fn create(path: &Path, width: u32, height: u32) -> io::Result<Self> {
-        let partial = path.with_extension("bin.partial");
+        let partial = path.with_extension("partial.bin");
         let mut file = BufWriter::new(File::create(&partial)?);
         file.write_all(MAGIC)?;
         file.write_all(&width.to_le_bytes())?;
@@ -132,24 +137,84 @@ fn entries(reader: &mut BufReader<File>) -> io::Result<((u32, u32), Vec<Entry>)>
     }
 }
 
-/// The picture size and the frame nearest `at_us`, or `None` when the file has no frame.
-pub(crate) fn read_frame(path: &Path, at_us: u64) -> io::Result<Option<((u32, u32), RawFrame)>> {
-    let mut reader = BufReader::new(File::open(path)?);
-    let (size, entries) = entries(&mut reader)?;
-    let Some(entry) = entries.into_iter().min_by_key(|e| e.at_us.abs_diff(at_us)) else {
-        return Ok(None);
-    };
+/// A frame's PNG, read from where `entries` found it.
+fn read_png(reader: &mut BufReader<File>, entry: &Entry) -> io::Result<RawFrame> {
     reader.seek(SeekFrom::Start(entry.offset))?;
     let mut png = vec![0u8; entry.length as usize];
     reader.read_exact(&mut png)?;
-    let frame = RawFrame {
+    Ok(RawFrame {
         at_us: entry.at_us,
         score: entry.score,
         iou: entry.iou,
         area: entry.area,
         png,
-    };
-    Ok(Some((size, frame)))
+    })
+}
+
+/// The picture size and every frame of a raw file, in the order they were tracked.
+pub(crate) fn read_all(path: &Path) -> io::Result<((u32, u32), Vec<RawFrame>)> {
+    let mut reader = BufReader::new(File::open(path)?);
+    let (size, entries) = entries(&mut reader)?;
+    let frames = entries.iter().map(|e| read_png(&mut reader, e));
+    Ok((size, frames.collect::<io::Result<_>>()?))
+}
+
+/// A raw file's frames as last read, with the length and time of change they were read at.
+struct Indexed {
+    length: u64,
+    modified: Option<SystemTime>,
+    size: (u32, u32),
+    entries: Arc<Vec<Entry>>,
+}
+
+/// The frames of the raw files read so far, so reading one frame doesn't scan the whole file.
+#[derive(Default)]
+pub(crate) struct RawIndex(Mutex<HashMap<PathBuf, Indexed>>);
+
+impl RawIndex {
+    /// The picture size and the frame nearest `at_us`, or `None` when the file has no frame.
+    pub(crate) fn frame(
+        &self,
+        path: &Path,
+        at_us: u64,
+    ) -> io::Result<Option<((u32, u32), RawFrame)>> {
+        let mut reader = BufReader::new(File::open(path)?);
+        let meta = reader.get_ref().metadata()?;
+        let (length, modified) = (meta.len(), meta.modified().ok());
+        let known = self.0.lock().ok().and_then(|known| {
+            let found = known.get(path)?;
+            (found.length == length && found.modified == modified)
+                .then(|| (found.size, found.entries.clone()))
+        });
+        let (size, entries) = match known {
+            Some(known) => known,
+            None => {
+                let (size, entries) = entries(&mut reader)?;
+                let entries = Arc::new(entries);
+                if let Ok(mut known) = self.0.lock() {
+                    let indexed = Indexed {
+                        length,
+                        modified,
+                        size,
+                        entries: entries.clone(),
+                    };
+                    known.insert(path.to_owned(), indexed);
+                }
+                (size, entries)
+            }
+        };
+        let Some(entry) = entries.iter().min_by_key(|e| e.at_us.abs_diff(at_us)) else {
+            return Ok(None);
+        };
+        Ok(Some((size, read_png(&mut reader, entry)?)))
+    }
+
+    /// Forgets every file, as they're deleted.
+    pub(crate) fn clear(&self) {
+        if let Ok(mut known) = self.0.lock() {
+            known.clear();
+        }
+    }
 }
 
 /// Every frame's scores, in the order they were tracked.
@@ -164,4 +229,19 @@ pub(crate) fn read_scores(path: &Path) -> io::Result<Vec<FrameScore>> {
             area: e.area,
         })
         .collect())
+}
+
+/// A raw frame's probability as 8-bit gray, which must be `size`.
+pub(crate) fn gray_of(png: &[u8], size: (u32, u32)) -> Result<Vec<u8>, String> {
+    let broken = |e: png::DecodingError| format!("A raw auto mask frame is broken: {e}");
+    let mut reader = png::Decoder::new(io::Cursor::new(png))
+        .read_info()
+        .map_err(broken)?;
+    let mut gray = vec![0u8; reader.output_buffer_size().unwrap_or(0)];
+    let info = reader.next_frame(&mut gray).map_err(broken)?;
+    gray.truncate(info.buffer_size());
+    if (info.width, info.height) != size || gray.len() != size.0 as usize * size.1 as usize {
+        return Err("A raw auto mask frame has the wrong size".into());
+    }
+    Ok(gray)
 }

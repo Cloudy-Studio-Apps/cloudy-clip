@@ -11,7 +11,7 @@ use super::AutomaskState;
 use super::commands::{BoxIn, FrameMask, PointIn, prompts};
 use super::model::Quality;
 use super::pick::blocking;
-use super::raw::{raw_path, read_frame, read_scores};
+use super::raw::{RawFrame, raw_path, read_scores};
 use super::track::{Segment, track};
 use crate::error::{AppError, AppResult};
 use crate::media::MediaRegistry;
@@ -22,10 +22,10 @@ use crate::media::registry::{MediaKind, kind_of};
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct PromptIn {
-    at_us: u64,
+    pub(super) at_us: u64,
     #[serde(default)]
-    points: Vec<PointIn>,
-    r#box: Option<BoxIn>,
+    pub(super) points: Vec<PointIn>,
+    pub(super) r#box: Option<BoxIn>,
 }
 
 /// A segment to track, named by what decides it (it names its raw file: letters, digits, `-`
@@ -135,24 +135,12 @@ pub async fn automask_raw_frame(
     id: String,
     segment: String,
     at_us: u64,
+    state: State<'_, AutomaskState>,
     registry: State<'_, Arc<MediaRegistry>>,
     jobs: State<'_, ProxyJobs>,
 ) -> AppResult<FrameMask> {
-    file_name(&segment)?;
-    let (source, _) = registry
-        .original_of(&id)
-        .ok_or_else(|| AppError::NotFound(format!("No media {id}")))?;
-    let path = raw_path(jobs.cache_dir(), &source, &segment)
-        .await
-        .map_err(AppError::Unavailable)?;
-    if !path.is_file() {
-        return Err(AppError::NotFound(format!(
-            "The segment {segment} isn't tracked"
-        )));
-    }
-    let found = blocking(move || Ok(read_frame(&path, at_us)?)).await?;
     let ((width, height), frame) =
-        found.ok_or_else(|| AppError::NotFound(format!("The segment {segment} has no frame")))?;
+        raw_frame(&state, &registry, &jobs, &id, &segment, at_us).await?;
     Ok(FrameMask {
         width,
         height,
@@ -162,8 +150,34 @@ pub async fn automask_raw_frame(
     })
 }
 
+/// A tracked segment's frame nearest `at_us`, with the raw picture size.
+pub(super) async fn raw_frame(
+    state: &AutomaskState,
+    registry: &MediaRegistry,
+    jobs: &ProxyJobs,
+    id: &str,
+    segment: &str,
+    at_us: u64,
+) -> AppResult<((u32, u32), RawFrame)> {
+    file_name(segment)?;
+    let (source, _) = registry
+        .original_of(id)
+        .ok_or_else(|| AppError::NotFound(format!("No media {id}")))?;
+    let path = raw_path(jobs.cache_dir(), &source, segment)
+        .await
+        .map_err(AppError::Unavailable)?;
+    if !path.is_file() {
+        return Err(AppError::NotFound(format!(
+            "The segment {segment} isn't tracked"
+        )));
+    }
+    let index = state.index.clone();
+    let found = blocking(move || Ok(index.frame(&path, at_us)?)).await?;
+    found.ok_or_else(|| AppError::NotFound(format!("The segment {segment} has no frame")))
+}
+
 /// A segment's name names its files.
-fn file_name(name: &str) -> AppResult<()> {
+pub(super) fn file_name(name: &str) -> AppResult<()> {
     let safe = |c: char| c.is_ascii_alphanumeric() || c == '-' || c == '_';
     if name.is_empty() || name.len() > 128 || !name.chars().all(safe) {
         return Err(AppError::InvalidInput(format!(

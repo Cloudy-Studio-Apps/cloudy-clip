@@ -199,6 +199,15 @@ impl MediaRegistry {
         }
     }
 
+    /// Forgets the derived files of every id whose name `matches`, as their files are deleted.
+    pub fn forget_derived_where(&self, matches: impl Fn(&str) -> bool) {
+        if let Ok(mut entries) = self.entries.write() {
+            for entry in entries.values_mut() {
+                entry.derived.retain(|name, _| !matches(name));
+            }
+        }
+    }
+
     /// Attaches a finished proxy to a registration of an id.
     pub fn set_proxy(&self, id: &str, generation: u64, proxy: PathBuf) {
         if let Ok(mut entries) = self.entries.write()
