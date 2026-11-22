@@ -38,9 +38,11 @@ export const workspaceModule = defineModule({
     const api: WorkspaceApi = { ...core, ...createPickers(bus, core) };
     // Read before the first paint, so the start screen's rows don't arrive late.
     await core.recents.load();
-    await core.recents
+    const checked = core.recents
       .refresh()
       .catch((error: unknown) => log.warn("Could not check the recent files", error));
+    // An offline network path can take the OS timeout; it mustn't hold up the start.
+    await Promise.race([checked, new Promise((done) => setTimeout(done, 300))]);
 
     let warned = false;
     try {
