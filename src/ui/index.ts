@@ -17,6 +17,9 @@ export { SealMark } from "./brand/SealMark";
 /** The foca watona drawing itself, for an empty page; finished at once under reduced motion. */
 export { SealSketch } from "./brand/SealSketch";
 
+/** The logo: the seal beside "cloudy clip"; `seal` sizes (and animates) the seal. */
+export { Wordmark } from "./brand/Wordmark";
+
 /** A page with nothing on it yet: the seal draws itself over a title and one line. */
 export { SketchPage } from "./kit/SketchPage";
 /** A text button: `primary`, `secondary` or `mark`, `sm` or `md`. */

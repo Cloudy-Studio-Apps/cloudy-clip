@@ -72,20 +72,22 @@ Vitest has no DOM, so a reviewer and the live check cover these:
 
 ## Models
 
-| Task                    | Implementer | Reviewer | Why                                      |
-| ----------------------- | ----------- | -------- | ---------------------------------------- |
-| 1 Splash and wordmark   | haiku       | sonnet   | mechanical: one extraction, one component |
-| 2 Full-window start     | sonnet      | sonnet   | clear UI build plus one async setup edge |
+| Task                  | Implementer | Reviewer | Why                                       |
+| --------------------- | ----------- | -------- | ----------------------------------------- |
+| 1 Splash and wordmark | haiku       | sonnet   | mechanical: one extraction, one component |
+| 2 Full-window start   | sonnet      | sonnet   | clear UI build plus one async setup edge  |
 
 ---
 
 ### Task 1: Splash and wordmark
 
 **Files:**
+
 - Create: `src/ui/brand/Wordmark.tsx`, `src/app/StartupSplash.tsx`
 - Modify: `src/ui/index.ts`, `src/ui/README.md`, `src/app/top-bar/Brand.tsx:50-53`, `src/main.tsx`, `CLAUDE.md` (rule 33)
 
 **Interfaces:**
+
 - Produces: `Wordmark({ className?: string, seal?: string })` from `@/ui`. `seal` is the SealMark's size classes, default `"h-[30px] w-9"`. It renders `<SealMark className={seal}/>` followed by the `<span className="font-hand text-display font-extrabold leading-none tracking-[-0.01em]">cloudy clip</span>` now in `Brand.tsx`, inside `<span className={cn("flex items-center gap-2", className)}>`.
 - Produces: `StartupSplash()` (no props), in `src/app/StartupSplash.tsx`.
 
@@ -103,11 +105,13 @@ git commit -m "feat(app): a quiet splash while modules load"
 ### Task 2: Full-window start screen
 
 **Files:**
+
 - Create: `src/modules/workspace/ui/StartScreen.tsx`
 - Remove: `src/modules/workspace/ui/StartDialogHost.tsx`
 - Modify: `src/modules/workspace/ui/index.ts`, `src/modules/workspace/workspace.module.ts`, `src/modules/workspace/workspace.commands.ts:133-140`, `src/modules/workspace/ui/AllProjects.tsx`, `src/modules/workspace/README.md`, `CHANGELOG.md`, `CHANGELOG.es.md`
 
 **Interfaces:**
+
 - Consumes: `Wordmark` from `@/ui` (Task 1); `NewProjectColumn`, `RecentColumn`, `AllProjects` (unchanged APIs); `workspaceRef` → `ui` (store with `start: StartView`) and `recents` (`load()`, `refresh()`).
 - Produces: `StartScreen()` (no props), contributed as `{ id: "workspace.start", component: StartScreen }` to `appOverlays`.
 
