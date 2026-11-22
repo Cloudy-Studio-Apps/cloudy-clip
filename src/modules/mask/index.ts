@@ -20,6 +20,12 @@ export { addMask, removeMasks, reorderMask, updateMask } from "./mask.commands";
 export { convertMask, setPoints } from "./mask.points.commands";
 /** Show clips only where another track's picture is, or stop. */
 export { setMatte } from "./mask.matte.commands";
+/**
+ * Where a clip's picture sits in the frame, with points carried back: `frameMapping` (frame px
+ * from the frame's center), `toMask` (a frame point as a point in mask space) and `invertible`
+ * (false when the picture is scaled to nothing).
+ */
+export { frameMapping, invertible, toMask } from "./logic/mapping";
 /** Module definition, loaded by the app shell. */
 export { maskModule } from "./mask.module";
 /** Handle for `require(maskRef)` / `useModule(maskRef)`. */

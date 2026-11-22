@@ -1,6 +1,40 @@
 import type { StoreApi } from "zustand/vanilla";
 import type { Micros } from "@/core";
-import type { AutoQuality, ClipId, MaskId } from "@/modules/project";
+import type {
+  AutoPrompt,
+  AutoQuality,
+  ClipId,
+  MaskId,
+  MaskShape,
+  MediaId,
+} from "@/modules/project";
+
+/** The auto member of a mask's shape. */
+export type AutoShape = Extract<MaskShape, { kind: "auto" }>;
+
+/** One stretch of an auto mask's range, tracked on its own; its name decides what is reused. */
+export interface Segment {
+  /** `seg-` and 16 hex chars of what decides it. */
+  name: string;
+  from: Micros;
+  to: Micros;
+  /** The clicked frame at `from`, tracked forwards from it; null at the range's open edge. */
+  start: AutoPrompt | null;
+  /** The clicked frame at `to`, tracked backwards from it; null at the range's open edge. */
+  end: AutoPrompt | null;
+}
+
+/** What one auto mask needs made: its segments and the matte (or still) built from them. */
+export interface Want {
+  clipId: ClipId;
+  maskId: MaskId;
+  mediaId: MediaId;
+  /** Empty for a still. */
+  segments: Segment[];
+  /** The cache name of the matte (`matte-…`) or, for a still, of the still file (`still-…`). */
+  matte: string;
+  still: boolean;
+}
 
 /** The user's own choices for auto masks. Saved with the app, never in the project. */
 export interface AutomaskSettings {
