@@ -1,5 +1,7 @@
 import { defineModule, notify } from "@/core";
 import { settingsSections } from "@/modules/settings";
+import { addAutoMask, setAutoOptions, setAutoPrompt, trackAutoMask } from "./automask.commands";
+import { automaskMcpTools } from "./automask.mcp";
 import { automaskRef } from "./automask.ref";
 import { createAutomaskService } from "./automask.service";
 import { createAutomaskSettings, createAutomaskStatus, createAutomaskUi } from "./automask.store";
@@ -11,6 +13,8 @@ export const automaskModule = defineModule({
   name: "Auto mask",
   tier: "feature",
   requires: ["project", "mask", "media", "settings"],
+  commands: [addAutoMask, setAutoPrompt, setAutoOptions, trackAutoMask],
+  mcpTools: automaskMcpTools,
   async setup({ contribute, onDispose }) {
     const service = createAutomaskService();
     const settings = createAutomaskSettings();

@@ -3,11 +3,22 @@ import type { Micros } from "@/core";
 import type {
   AutoPrompt,
   AutoQuality,
+  Clip,
   ClipId,
   MaskId,
   MaskShape,
+  MediaAsset,
   MediaId,
 } from "@/modules/project";
+
+/** What an auto mask needs of its clip: the clip, its file and the file's picture facts. */
+export interface AutoTarget {
+  clip: Clip;
+  media: MediaAsset;
+  picture: { width: number; height: number; fps: number; duration: Micros };
+  /** A still image: one frame, nothing to track. */
+  still: boolean;
+}
 
 /** The auto member of a mask's shape. */
 export type AutoShape = Extract<MaskShape, { kind: "auto" }>;
