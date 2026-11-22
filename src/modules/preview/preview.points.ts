@@ -1,5 +1,5 @@
 import { definePoint } from "@/core";
-import type { FrameFilter, PictureFilter, PreviewOverlay } from "./preview.types";
+import type { FrameFilter, MaskSource, PictureFilter, PreviewOverlay } from "./preview.types";
 
 /** Layers over the preview frame (selection boxes, guides). The preview panel reads them. */
 export const previewOverlays = definePoint<PreviewOverlay>("preview.overlays", {
@@ -20,4 +20,13 @@ export const pictureFilters = definePoint<PictureFilter>("preview.pictureFilters
  */
 export const frameFilters = definePoint<FrameFilter>("preview.frameFilters", {
   keyOf: (filter) => filter.id,
+});
+
+/**
+ * Where masks of a shape kind get their matte from (`automask` gives the auto kind's), keyed by
+ * the kind. Every engine reads them: the live preview and captures draw `url`; export waits on
+ * `prepare` first.
+ */
+export const maskSources = definePoint<MaskSource>("preview.maskSources", {
+  keyOf: (source) => source.kind,
 });

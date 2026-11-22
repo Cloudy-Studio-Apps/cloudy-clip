@@ -55,3 +55,36 @@ export function blurPasses(sigmaX: number, sigmaY: number): GpuPass[] {
 export function lumaAlphaPass(invert: boolean): GpuPass {
   return { key: "mask.luma", fragment: LUMA, inputs: [-1], uniforms: { u_invert: invert ? 1 : 0 } };
 }
+
+// A matte's luma is limited range: 16 is transparent, 235 opaque.
+const MATTE = `
+void main() {
+  float luma = dot(texture(u_in0, v_uv).rgb, vec3(0.2126, 0.7152, 0.0722));
+  o = vec4(1.0, 1.0, 1.0, clamp((luma - 16.0 / 255.0) / (219.0 / 255.0), 0.0, 1.0));
+}`;
+
+const LEVEL = `
+uniform float u_low;
+uniform float u_high;
+void main() {
+  float a = texture(u_in0, v_uv).a;
+  o = vec4(1.0, 1.0, 1.0, clamp((a - u_low) / (u_high - u_low), 0.0, 1.0));
+}`;
+
+/** A matte frame's alpha: its luma with 16..235 remapped to 0..1, clamped. */
+export function matteAlphaPass(): GpuPass {
+  return { key: "mask.matte", fragment: MATTE, inputs: [-1], uniforms: {} };
+}
+
+/**
+ * Alpha remapped so `low` is 0 and `high` is 1, clamped: after a blur, a low pair grows the
+ * shape and a high one shrinks it.
+ */
+export function levelPass(low: number, high: number): GpuPass {
+  return {
+    key: "mask.level",
+    fragment: LEVEL,
+    inputs: [-1],
+    uniforms: { u_low: low, u_high: high },
+  };
+}

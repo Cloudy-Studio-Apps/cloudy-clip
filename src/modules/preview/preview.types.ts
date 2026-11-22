@@ -8,11 +8,13 @@ import type {
   BusId,
   Clip,
   ClipId,
+  ClipMask,
   ClipTransform,
   Composition,
   CompositionId,
   Junction,
   KeyTrack,
+  MaskShape,
   MediaId,
   ProjectState,
   SoundEffect,
@@ -645,6 +647,39 @@ export interface PreviewOverlay {
   /** Unique id, `<module>.<name>`. */
   id: string;
   component: ComponentType;
+}
+
+/** A matte file to draw a mask from: luma 16..235 is alpha 0..1, covering the clip's picture. */
+export interface MatteUrl {
+  url: string;
+  /** The source span it covers (file time); a video matte's first frame is at `from`. */
+  from: Micros;
+  to: Micros;
+  /** One image for every time (a still image's matte) rather than a video. */
+  still: boolean;
+}
+
+/**
+ * Where masks of one shape kind get their picture from, when it is a file made elsewhere (an auto
+ * mask's matte). Contribute to `maskSources`, keyed by the kind.
+ */
+export interface MaskSource {
+  kind: MaskShape["kind"];
+  /**
+   * The matte to draw now, or null: the mask is off. With `reversed`, the clip plays backwards and
+   * the matte is its reversed copy. Asked at every frame, so keep it cheap; it never waits.
+   */
+  url(clip: Clip, mask: ClipMask, options: { reversed: boolean }): MatteUrl | null;
+  /**
+   * Resolves once the matte this mask wants exists, making it if needed (export waits this way;
+   * `url` then gives it). `onProgress` gets 0..1. Rejects when it can't be made.
+   */
+  prepare(
+    clip: Clip,
+    mask: ClipMask,
+    options: { reversed: boolean },
+    onProgress: (progress: number) => void,
+  ): Promise<void>;
 }
 
 /** A playing element against the clock, for deciding whether to seek it. */

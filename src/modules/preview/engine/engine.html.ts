@@ -56,6 +56,7 @@ import { ImageCache } from "./engine.images";
 import { cutLayer, landLayer } from "./engine.composite";
 import { EngineFilters } from "./engine.filters";
 import { createLineLists, NO_LINES } from "./engine.line";
+import { MaskMattes } from "./engine.mattes";
 import { MaskPainter } from "./engine.masks";
 import { MixCanvases, drawTrack } from "./engine.mix";
 import { NestedCanvases } from "./engine.nested";
@@ -67,6 +68,7 @@ import type {
   ClipDrawer,
   EngineOptions,
   FilterSubject,
+  MatteFrame,
   Nesting,
   PlacementTarget,
   ResolvedFrame,
@@ -86,6 +88,7 @@ const PRELOAD_FRAMES: Micros = 1_000_000;
 
 /** No gesture or live patch: what clips inside a placement are drawn with. */
 const NOTHING = new Map();
+const NO_MATTES: ReadonlyMap<MaskId, MatteFrame> = new Map();
 
 /** Every clip, with its filters, and nothing over the frame. */
 const PLAIN: PictureOptions = { bypass: false, compare: null, viewer: [], only: null };
@@ -153,6 +156,8 @@ export class HtmlMediaEngine implements PreviewEngine {
   private readonly lineLists = createLineLists();
   /** Masks and matte tracks; a capture or an export fails its frame when their GPU part does. */
   private readonly maskPainter: MaskPainter;
+  /** Matte files of masks whose kind has one (an auto mask's). */
+  private readonly mattes: MaskMattes;
 
   constructor(
     private canvas: HTMLCanvasElement,
@@ -161,6 +166,7 @@ export class HtmlMediaEngine implements PreviewEngine {
     this.ctx = context2d(canvas);
     this.pool = new MediaSlotPool(options);
     this.images = new ImageCache(options.onFrameReady);
+    this.mattes = new MaskMattes(this.pool, this.images, options);
     this.imageFrames = options.imageFrames;
     this.ensureFont = options.ensureFont;
     this.elements = options.elements;
@@ -210,14 +216,18 @@ export class HtmlMediaEngine implements PreviewEngine {
     });
     const needed = new Set<string>();
     const placements = new Set<string>();
+    const keep = (clip: Clip, path: string) => {
+      needed.add(path);
+      for (const matte of this.mattes.paths(clip, path)) needed.add(matte);
+    };
     const collect = ({ tracks, upcoming }: ResolvedFrame) => {
-      for (const { path } of upcoming) needed.add(path);
+      for (const { path, clip } of upcoming) keep(clip, path);
       for (const { clips } of tracks) {
-        for (const { path, inner } of clips) {
+        for (const { clip, path, inner } of clips) {
           if (inner) {
             placements.add(path);
             collect(inner);
-          } else needed.add(path);
+          } else keep(clip, path);
         }
       }
     };
@@ -227,6 +237,7 @@ export class HtmlMediaEngine implements PreviewEngine {
     this.maskPainter.release(placements);
 
     this.settled = true;
+    this.mattes.reset();
     this.prepare(project, frame, playing, propsOverrides, 1, false, null);
 
     for (const { path, clip, track, time: at } of frame.upcoming) {
@@ -251,6 +262,9 @@ export class HtmlMediaEngine implements PreviewEngine {
       if (!slot) continue;
       quietSlot(slot, track, this.sound.graph);
       syncSlot(slot, seconds, false);
+      if (track.kind === "video") {
+        this.mattes.prepare(clip, path, at, liveMasks(clip, undefined), speedOf(clip), null);
+      }
     }
 
     // Slots that lost their clip this frame must go quiet.
@@ -365,10 +379,20 @@ export class HtmlMediaEngine implements PreviewEngine {
         if (!hasMedia(clip)) continue; // drawn from the document, no media element
         const media = project.media[clip.mediaId];
         if (!media) continue;
+        // Mask mattes are waited for like the picture, except for a clip drawn alone (no masks).
+        const masked = shown && this.picture.only === null;
+        const masks = () =>
+          liveMasks(
+            clip,
+            propsOverrides.get(clip.id)?.masks as Record<MaskId, Partial<ClipMask>> | undefined,
+          );
         if (media.kind === "image") {
           // Never a pooled element: the picture comes from the cache, at the clip's own time.
           const current = this.wantImage(media, time - clip.start);
           if (visible && !this.images.ready(current)) this.settled = false;
+          if (masked && !this.mattes.prepare(clip, path, time, masks(), speedOf(clip), null)) {
+            this.settled = false;
+          }
           continue;
         }
         // A ramp plays as keyed: a speed drag doesn't reach it, and its rate is the one now.
@@ -405,6 +429,10 @@ export class HtmlMediaEngine implements PreviewEngine {
         const lead = pitched ? PITCH_LEAD_SECONDS * rate : 0;
         syncSlot(slot, exact + lead, playing && rate > 0, rate, ramped);
         if (slot.kind === "video" && visible && !this.pool.hasFrame(slot)) {
+          this.settled = false;
+        }
+        const motion = playing ? { rate, ramped } : null;
+        if (masked && !this.mattes.prepare(clip, path, time, masks(), speed, motion)) {
           this.settled = false;
         }
       }
@@ -565,8 +593,13 @@ export class HtmlMediaEngine implements PreviewEngine {
         const live = propsOverrides.get(clip.id);
         const composite = clipComposite(clip, live?.composite as Partial<ClipComposite>);
         const mode = blend ? composite.mode : "normal";
-        const liveShapes = live?.masks as Record<MaskId, Partial<ClipMask>> | undefined;
-        const masks = only === null ? liveMasks(clip, liveShapes) : [];
+        const all =
+          only === null
+            ? liveMasks(clip, live?.masks as Record<MaskId, Partial<ClipMask>> | undefined)
+            : [];
+        // A mask drawn from a matte file is off while it has none.
+        const files = all.length > 0 ? this.mattes.frames(pathOf(clip), format) : NO_MATTES;
+        const masks = all.filter((mask) => files.has(mask.id) || !this.mattes.sourced(mask));
         const matteTrack = matted && only === null ? usableMatte(clip, mattes) : null;
         const matte = matteTrack ? matteCanvases.get(matteTrack) : undefined;
         if (mode === "normal" && composite.opacity === 1 && masks.length === 0 && !matte) {
@@ -575,7 +608,8 @@ export class HtmlMediaEngine implements PreviewEngine {
         }
         const layer = mix.layer();
         const mapping = paint(layer, clip);
-        const alpha = mapping && this.maskPainter.masks(layer.canvas, masks, mapping, kx, ky);
+        const alpha =
+          mapping && this.maskPainter.masks(layer.canvas, masks, mapping, kx, ky, files);
         if (alpha) cutLayer(layer, alpha, "destination-in");
         if (matte && clip.matte) {
           const { canvas, op } = this.maskPainter.matte(matte, clip.matte);

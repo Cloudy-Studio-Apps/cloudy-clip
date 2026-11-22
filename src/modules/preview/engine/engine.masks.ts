@@ -1,17 +1,31 @@
 import {
   type ClipMask,
   type ClipMatte,
+  type MaskId,
   type MaskMapping,
   type MaskMode,
   type PictureSize,
   type TrackId,
 } from "@/modules/project";
 import { GpuUnavailable } from "../gpu/gpu.errors";
-import { blurPasses, lumaAlphaPass, MAX_BLUR_SIGMA } from "../gpu/gpu.mask";
+import {
+  blurPasses,
+  levelPass,
+  lumaAlphaPass,
+  matteAlphaPass,
+  MAX_BLUR_SIGMA,
+} from "../gpu/gpu.mask";
 import type { GpuPass } from "../gpu/gpu.types";
+import { chainPasses } from "../logic/chain";
 import { rasterize } from "./engine.maskshapes";
 import { ShrinkCanvas } from "./engine.shrink";
-import type { MaskPainterOptions, MatteCut } from "./engine.types";
+import type { MaskPainterOptions, MatteCut, MatteFrame } from "./engine.types";
+
+const NO_MATTES: ReadonlyMap<MaskId, MatteFrame> = new Map();
+/** What of a blurred hard edge's alpha is left at the expansion's distance: there sits the new edge. */
+const EDGE_TAIL = 0.1;
+/** How many sigmas out a Gaussian leaves `EDGE_TAIL` (the normal quantile of 0.9). */
+const EDGE_Z = 1.2816;
 
 /** How a mask lands on those before it (an intersect's shape is inverted first). */
 const COMBINE: Record<MaskMode, GlobalCompositeOperation> = {
@@ -51,18 +65,24 @@ export class MaskPainter {
   private readonly m = context();
   private readonly s = context();
   private readonly shrink = new ShrinkCanvas(true);
+  /** Matte frames are opaque gray. */
+  private readonly matteShrink = new ShrinkCanvas();
   /** Matte tracks' canvases by placement path ("" for the top level), then track. */
   private readonly tracks = new Map<string, Map<TrackId, CanvasRenderingContext2D>>();
 
   constructor(private readonly options: MaskPainterOptions) {}
 
-  /** Draws `masks` (live overrides merged) into an alpha canvas sized like `like`, or null when none is on. */
+  /**
+   * Draws `masks` (live overrides merged) into an alpha canvas sized like `like`, or null when none
+   * is on. A mask with a frame in `mattes` is drawn from that matte, the others from their shape.
+   */
   masks(
     like: HTMLCanvasElement,
     masks: readonly ClipMask[],
     mapping: MaskMapping,
     kx: number,
     ky: number,
+    mattes: ReadonlyMap<MaskId, MatteFrame> = NO_MATTES,
   ): HTMLCanvasElement | null {
     const on = masks.filter((mask) => mask.on !== false);
     const first = on[0];
@@ -74,7 +94,10 @@ export class MaskPainter {
     m.fillStyle = "#fff";
     if (first.mode === "subtract" || first.mode === "intersect") m.fillRect(0, 0, width, height);
     for (const mask of on) {
-      rasterize(s, mask, mapping, kx, ky, (mask.invert === true) !== (mask.mode === "intersect"));
+      const invert = (mask.invert === true) !== (mask.mode === "intersect");
+      const matte = mattes.get(mask.id);
+      if (!matte) rasterize(s, mask, mapping, kx, ky, invert);
+      else if (!this.matteShape(s, matte, mask, mapping, kx, ky, invert)) continue;
       // Feather is a radius of about 2 sigma, in picture px, scaled as the picture is on each axis.
       const sigmaX = (mask.feather / 2) * Math.abs(mapping.sx) * kx;
       const sigmaY = (mask.feather / 2) * Math.abs(mapping.sy) * ky;
@@ -126,6 +149,58 @@ export class MaskPainter {
     }
     this.tracks.clear();
     this.shrink.dispose();
+    this.matteShrink.dispose();
+  }
+
+  /**
+   * A matte frame as alpha on `s` (cleared first), covering the clip's picture through `mapping`,
+   * grown or shrunk by the expansion (a blur, then a level that moves the edge by it), then
+   * inverted when `invert`. It runs no larger than it lands. False when the GPU failed.
+   */
+  private matteShape(
+    s: CanvasRenderingContext2D,
+    frame: MatteFrame,
+    mask: ClipMask,
+    { cx, cy, rotation, sx, sy }: MaskMapping,
+    kx: number,
+    ky: number,
+    invert: boolean,
+  ): boolean {
+    const { width: fw, height: fh } = frame.fitted;
+    const full = { width: frame.width, height: frame.height };
+    const fit = Math.min(1, (Math.abs(sx) * kx * fw) / frame.width);
+    // The expansion in run px; a blur of e / EDGE_Z leaves EDGE_TAIL of alpha e past the edge.
+    const reach = (Math.abs(mask.expansion) * fit * frame.width) / fw / EDGE_Z;
+    const f = Math.max(1, Math.ceil(reach / MAX_BLUR_SIGMA));
+    const size = {
+      width: Math.max(1, Math.round((frame.width * fit) / f)),
+      height: Math.max(1, Math.round((frame.height * fit) / f)),
+    };
+    const sigma = reach / f;
+    const level =
+      mask.expansion > 0 ? levelPass(0, 2 * EDGE_TAIL) : levelPass(1 - 2 * EDGE_TAIL, 1);
+    const passes = chainPasses([
+      [matteAlphaPass()],
+      sigma > 0 ? [...blurPasses(sigma, sigma), level] : [],
+    ]);
+    const alpha = this.run(this.matteShrink.fit(frame.source, full, size), size, passes);
+    if (!alpha) return false;
+    const { width, height } = s.canvas;
+    s.setTransform(1, 0, 0, 1, 0, 0);
+    s.clearRect(0, 0, width, height);
+    s.setTransform(kx, 0, 0, ky, 0, 0);
+    s.translate(cx, cy);
+    s.rotate((rotation * Math.PI) / 180);
+    s.scale(sx, sy);
+    s.drawImage(alpha, -fw / 2, -fh / 2, fw, fh);
+    s.setTransform(1, 0, 0, 1, 0, 0);
+    if (invert) {
+      s.globalCompositeOperation = "xor";
+      s.fillStyle = "#fff";
+      s.fillRect(0, 0, width, height);
+      s.globalCompositeOperation = "source-over";
+    }
+    return true;
   }
 
   /** `s` blurred on the GPU, shrunk first when a sigma is past `MAX_BLUR_SIGMA`; `s` on failure. */
@@ -143,7 +218,7 @@ export class MaskPainter {
 
   /** The runner's canvas after `passes`; null in the live preview when the GPU failed. */
   private run(
-    source: HTMLCanvasElement,
+    source: TexImageSource,
     size: PictureSize,
     passes: readonly GpuPass[],
   ): HTMLCanvasElement | null {

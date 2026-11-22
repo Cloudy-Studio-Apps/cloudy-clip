@@ -7,10 +7,11 @@ export { HtmlMediaEngine } from "./engine/engine.html";
 /**
  * Extension points the preview reads: `previewOverlays` (layers drawn over the frame),
  * `pictureFilters` (GPU passes on a clip's own picture before it lands: a clip's grade) and
- * `frameFilters` (GPU passes on a composition's composed frame: a whole-timeline grade). Contribute
- * with `ctx.contribute(point, …)`.
+ * `frameFilters` (GPU passes on a composition's composed frame: a whole-timeline grade) and
+ * `maskSources` (where a mask kind's matte file comes from: an auto mask's). Contribute with
+ * `ctx.contribute(point, …)`.
  */
-export { frameFilters, pictureFilters, previewOverlays } from "./preview.points";
+export { frameFilters, maskSources, pictureFilters, previewOverlays } from "./preview.points";
 /**
  * Marks a pass uniform as a GLSL `int` (`gpuInt(2)`, or 2–4 numbers for `ivec2`…`ivec4`); a plain
  * number is a `float`.
@@ -52,6 +53,8 @@ export type {
   LiveSound,
   LoopRange,
   LoudnessReading,
+  MaskSource,
+  MatteUrl,
   MixLevels,
   MonitorState,
   PictureFilter,

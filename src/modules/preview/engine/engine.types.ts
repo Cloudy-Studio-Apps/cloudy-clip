@@ -11,6 +11,7 @@ import type {
   FrameFilter,
   LineAt,
   LiveSound,
+  MaskSource,
   PictureFilter,
   LoudnessReading,
   MixLevels,
@@ -27,6 +28,7 @@ import type {
   KeyTrack,
   MasterMix,
   MediaId,
+  PictureSize,
   ProjectFormat,
   ProjectState,
   SoundEffect,
@@ -407,6 +409,8 @@ export interface EngineOptions {
   filterFailed?(id: string, error: unknown): void;
   /** A mask's feather or a luma matte failed on the GPU in the live preview, which drew it hard. */
   maskFailed?(error: unknown): void;
+  /** Where masks of a shape kind get their matte file (`maskSources`), if anything gives one. */
+  maskSource?(kind: string): MaskSource | undefined;
   /** Called after each frame drawn. */
   onDrawn?(): void;
 }
@@ -513,6 +517,16 @@ export interface MaskPainterOptions {
   strict: boolean;
   /** The live preview drew without the GPU. */
   onFailure(error: unknown): void;
+}
+
+/** An auto mask's matte frame, ready to draw over its clip's picture. */
+export interface MatteFrame {
+  source: HTMLVideoElement | HTMLImageElement | HTMLCanvasElement;
+  /** The frame's own size. */
+  width: number;
+  height: number;
+  /** The clip's picture fitted to the format, in output px: what the frame covers in mask space. */
+  fitted: PictureSize;
 }
 
 /** A matte's alpha and the canvas operation that cuts a clip's picture with it. */
