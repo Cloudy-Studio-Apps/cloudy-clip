@@ -178,20 +178,25 @@ impl Job {
     }
 
     /// One frame through SAM: encoded, decoded by `decode`, then remembered. Each part takes the
-    /// model on its own, so picking a frame meanwhile waits for one part, not a whole frame.
+    /// model on its own, so picking a frame meanwhile waits for one part, not a whole frame; a
+    /// cancel is checked before each part, so it too waits for one part at most.
     fn step(
         &self,
         frame: &Frame,
         mut decode: impl FnMut(&mut Sam, &Embedding) -> Result<Decoded, String>,
     ) -> AppResult<(Decoded, MemoryEntry)> {
+        let embedding = self.part(|sam| sam.embed(frame))?;
+        let decoded = self.part(|sam| decode(sam, &embedding))?;
+        let entry = self.part(|sam| sam.remember(&embedding, &decoded))?;
+        Ok((decoded, entry))
+    }
+
+    /// One SAM part, unless the segment was cancelled.
+    fn part<T>(&self, work: impl FnMut(&mut Sam) -> Result<T, String>) -> AppResult<T> {
         if self.token.is_cancelled() {
             return Err(cancelled());
         }
-        let models = &self.models;
-        let embedding = models.run(self.quality, |sam| sam.embed(frame))?;
-        let decoded = models.run(self.quality, |sam| decode(sam, &embedding))?;
-        let entry = models.run(self.quality, |sam| sam.remember(&embedding, &decoded))?;
-        Ok((decoded, entry))
+        self.models.run(self.quality, work)
     }
 
     /// `count` frames from frame `first`, unless cancelled first.
