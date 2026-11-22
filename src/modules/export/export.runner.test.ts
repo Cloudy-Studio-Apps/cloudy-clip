@@ -67,6 +67,7 @@ describe("match target on export", () => {
       media: {} as RunnerDeps["media"],
       log: createLogger("test"),
       matcher: () => matcher,
+      maskSource: () => undefined,
     });
     runner.start();
     await vi.waitFor(() => expect(queue.getState().jobs[0]!.status).toBe("done"));

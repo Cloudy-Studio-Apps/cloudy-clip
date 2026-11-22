@@ -1,5 +1,5 @@
 import { notify } from "@/core";
-import { reversedMedia, usedMedia } from "./logic/sources";
+import { reversedMedia, shownMasks, usedMedia } from "./logic/sources";
 import { frameCount, frameTime } from "./logic/timing";
 import { formatInfo } from "./logic/presets";
 import { withCorrection } from "./logic/correction";
@@ -16,6 +16,7 @@ export function createExportRunner({
   media,
   log,
   matcher,
+  maskSource,
 }: RunnerDeps): ExportRunner {
   let running = false;
   let disposed = false;
@@ -54,8 +55,15 @@ export function createExportRunner({
     );
     const proxied = videos.filter((id) => media.getProbe(id)?.proxy?.state === "ready");
     const reversed = [...reversedMedia(job.project, job.compositionId, job.range)];
-    if (!formatInfo(job.spec.format).picture || proxied.length + reversed.length === 0) return;
-    enter(job.id, "preparing", "Preparing full-size copies");
+    const masked = shownMasks(job.project, job.compositionId, job.range).flatMap(
+      ({ clip, mask }) => {
+        const source = maskSource(mask.shape.kind);
+        return source ? [{ clip, mask, source }] : [];
+      },
+    );
+    const count = proxied.length + reversed.length + masked.length;
+    if (!formatInfo(job.spec.format).picture || count === 0) return;
+    if (count > masked.length) enter(job.id, "preparing", "Preparing full-size copies");
     for (const [index, id] of proxied.entries()) {
       await media.prepareMaster(id, (progress) =>
         update(job.id, { progress: (index + progress) / proxied.length }),
@@ -65,6 +73,14 @@ export function createExportRunner({
     for (const [index, id] of reversed.entries()) {
       await media.prepareReversed(id, true, (progress) =>
         update(job.id, { progress: (index + progress) / reversed.length }),
+      );
+      if (stopped(job.id)) throw new Cancelled();
+    }
+    if (masked.length > 0) enter(job.id, "preparing", "Preparing auto masks");
+    for (const [index, { clip, mask, source }] of masked.entries()) {
+      const options = { reversed: clip.speed?.reversed === true };
+      await source.prepare(clip, mask, options, (progress) =>
+        update(job.id, { progress: (index + progress) / masked.length }),
       );
       if (stopped(job.id)) throw new Cancelled();
     }

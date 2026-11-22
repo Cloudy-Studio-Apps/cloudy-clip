@@ -45,6 +45,50 @@ export interface Want {
   /** The cache name of the matte (`matte-…`) or, for a still, of the still file (`still-…`). */
   matte: string;
   still: boolean;
+  /** The clip plays backwards: the matte's reversed copy is wanted too. */
+  reversed: boolean;
+  /** What the matte is made from: prompts, range, quality, refine. */
+  shape: AutoShape;
+}
+
+/** A matte that was made, by its derived names, for the source span it covers. */
+export interface MadeMatte {
+  name: string;
+  reversed?: string;
+  from: Micros;
+  to: Micros;
+  /** One PNG (a still image) rather than a video. */
+  still: boolean;
+}
+
+/** One step of a want in the queue: a segment to track, then its matte (or a still's one file). */
+export type Work = { want: Want; name: string } & (
+  { step: "segment"; index: number } | { step: "matte" } | { step: "still" }
+);
+
+/** Someone waiting for a want to be made (export). */
+export interface Waiter {
+  resolve(): void;
+  reject(error: Error): void;
+  onProgress(progress: number): void;
+}
+
+/**
+ * The tracking queue of one kernel (`createAutomaskJobs`): one job at a time, segments first,
+ * then the matte.
+ */
+export interface AutomaskJobs {
+  /** What the document needs now; anything running that is no longer in it is cancelled. */
+  want(wants: Want[]): void;
+  /** Makes `want` if needed (export asks this way); rejects when it fails or is cancelled. */
+  prepare(want: Want, onProgress: (progress: number) => void): Promise<void>;
+  /** The matte made under this name (with `reversed`, also its reversed copy), if any. */
+  made(matte: string, reversed: boolean): MadeMatte | undefined;
+  /** Stops a mask's job, running or waiting, until its want changes; how many were stopped. */
+  cancel(clipId: ClipId, maskId: MaskId): number;
+  /** Forgets what was made (the files were deleted) and makes what's wanted again. */
+  forget(): void;
+  dispose(): void;
 }
 
 /** The user's own choices for auto masks. Saved with the app, never in the project. */
@@ -77,8 +121,8 @@ export interface MaskJobState {
   /** 0..1 of the running job. */
   progress: number;
   error?: string;
-  /** The matte files made last, by cache name, for the span they cover. */
-  lastMatte?: { name: string; reversed?: string; from: Micros; to: Micros };
+  /** The matte files made last, by cache name, for the span they cover: what the preview draws. */
+  lastMatte?: MadeMatte;
   problems: ProblemSpan[];
   scores: FrameScore[];
 }
@@ -107,6 +151,8 @@ export interface AutomaskApi {
   readonly ui: StoreApi<AutomaskUi>;
   /** The native side, for the module's own UI and followers. */
   readonly service: AutomaskService;
+  /** The tracking queue. */
+  readonly jobs: AutomaskJobs;
 }
 
 /** A click on the picture, 0..1 of its width and height. */

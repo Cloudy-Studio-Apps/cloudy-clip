@@ -32,3 +32,13 @@ export function problemSpans(scores: FrameScore[], frame: Micros): ProblemSpan[]
   });
   return out;
 }
+
+/** The length of one frame from scores sorted by time: their smallest step (0 for one frame). */
+export function frameOf(scores: readonly FrameScore[]): Micros {
+  let frame = Infinity;
+  for (let i = 1; i < scores.length; i++) {
+    const step = scores[i]!.atUs - scores[i - 1]!.atUs;
+    if (step > 0 && step < frame) frame = step;
+  }
+  return Number.isFinite(frame) ? frame : 0;
+}

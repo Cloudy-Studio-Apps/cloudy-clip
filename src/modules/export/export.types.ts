@@ -1,7 +1,7 @@
 import type { StoreApi } from "zustand/vanilla";
 import type { Logger, Micros } from "@/core";
 import type { MediaApi } from "@/modules/media";
-import type { PreviewApi } from "@/modules/preview";
+import type { MaskSource, PreviewApi } from "@/modules/preview";
 import type {
   CompositionId,
   CompressorParams,
@@ -431,6 +431,8 @@ export interface RunnerDeps {
   log: Logger;
   /** What matches a mix to its target, when a module contributes one. Read at run time. */
   matcher(): LoudnessMatcher | undefined;
+  /** Where masks of a shape kind get their matte (`maskSources`), whose `prepare` runs first. */
+  maskSource(kind: string): MaskSource | undefined;
 }
 
 /** Runs the queue. */

@@ -1,7 +1,7 @@
 import { Upload } from "lucide-react";
 import { appMenuItems, appPages, defineModule, PAGE_GROUP_DELIVER, showPage } from "@/core";
 import { mediaRef } from "@/modules/media";
-import { previewRef } from "@/modules/preview";
+import { maskSources, previewRef } from "@/modules/preview";
 import { exportCommands } from "./export.commands";
 import { exportMcpTools } from "./export.mcp";
 import { loudnessMatchers } from "./export.points";
@@ -35,6 +35,7 @@ export const exportModule = defineModule({
       media: require(mediaRef),
       log,
       matcher: () => points.get(loudnessMatchers)[0],
+      maskSource: (kind) => points.get(maskSources).find((s) => s.kind === kind),
     });
     onDispose(runner.dispose);
 

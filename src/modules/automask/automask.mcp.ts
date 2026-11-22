@@ -1,16 +1,15 @@
 import { z } from "zod";
-import { commandTool, defineMcpTool, textResult, type Micros } from "@/core";
-import { projectRef, sourceSpan, speedOf, timeOfContent, type Clip } from "@/modules/project";
-import { addAutoMask, setAutoOptions, setAutoPrompt, trackAutoMask } from "./automask.commands";
+import { commandTool, defineMcpTool, textResult } from "@/core";
+import { projectRef } from "@/modules/project";
+import {
+  addAutoMask,
+  cancelAutoMask,
+  setAutoOptions,
+  setAutoPrompt,
+  trackAutoMask,
+} from "./automask.commands";
 import { automaskRef } from "./automask.ref";
-
-/** The timeline time the clip plays file time `source` at (not clamped to the clip). */
-function timelineTime(clip: Clip, source: Micros): Micros {
-  const played = speedOf(clip).reversed
-    ? clip.sourceIn + sourceSpan(clip) - source
-    : source - clip.sourceIn;
-  return timeOfContent(clip, (clip.animationOrigin ?? 0) + played);
-}
+import { timelineTime } from "./logic/time";
 
 /** Every auto mask with where its work is, and the stretches that need a look. */
 const status = defineMcpTool({
@@ -58,5 +57,6 @@ export const automaskMcpTools = [
   commandTool(setAutoPrompt, { name: "automask_set_prompt" }),
   commandTool(setAutoOptions, { name: "automask_set_options" }),
   commandTool(trackAutoMask, { name: "automask_track" }),
+  commandTool(cancelAutoMask, { name: "automask_cancel", writes: true }),
   status,
 ];

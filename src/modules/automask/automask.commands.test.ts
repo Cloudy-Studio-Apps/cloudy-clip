@@ -20,14 +20,14 @@ vi.mock("@tauri-apps/api/event", () => ({ listen: () => Promise.resolve(() => un
 
 const S = 1_000_000;
 
-const stub = (id: string) =>
+const stub = (id: string, api: Record<string, unknown> = {}) =>
   defineModule({
-    ref: defineModuleRef<Record<string, never>>(id),
+    ref: defineModuleRef<Record<string, unknown>>(id),
     name: id,
     tier: "feature",
     commands: [],
     mcpTools: [],
-    setup: () => ({ api: {} }),
+    setup: () => ({ api }),
   });
 
 const mediaClip = (
@@ -125,6 +125,7 @@ beforeEach(async () => {
     createFakeMediaModule(probes),
     stub("mask"),
     stub("settings"),
+    stub("preview", { redraw: () => undefined }),
     automaskModule,
   ]);
 });

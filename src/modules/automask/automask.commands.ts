@@ -136,7 +136,7 @@ export const setAutoOptions = defineCommand({
       if (shape.kind !== "auto") return;
       if (quality) shape.quality = quality;
       for (const [key, value] of Object.entries(refine ?? {})) {
-        shape.refine[key as keyof typeof shape.refine] = value;
+        if (value !== undefined) shape.refine[key as keyof typeof shape.refine] = value;
       }
     });
     return {};
@@ -182,5 +182,18 @@ export const trackAutoMask = defineCommand({
       if (mask.shape.kind === "auto") mask.shape.range = next;
     });
     return { range: next };
+  },
+});
+
+/** Stops an auto mask's tracking and matte making; the range stays and what finished is kept. */
+export const cancelAutoMask = defineCommand({
+  id: "automask.cancel",
+  label: "Cancel auto mask",
+  description:
+    "Stops the work on an auto mask (its tracking, then its matte): the range stays, finished stretches are kept, and nothing starts again for it until its clicks, range or options change. Not undoable. Returns { cancelled }: how many jobs were stopped (0 when none ran or waited).",
+  undoable: false,
+  input: z.object({ clipId: z.string(), maskId: z.string() }),
+  run(ctx, { clipId, maskId }) {
+    return { cancelled: ctx.require(automaskRef).jobs.cancel(clipId, maskId) };
   },
 });

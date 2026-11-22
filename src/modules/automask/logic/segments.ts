@@ -1,4 +1,12 @@
-import type { ClipId, MaskId, MediaId, ProjectState } from "@/modules/project";
+import {
+  speedOf,
+  type Clip,
+  type ClipId,
+  type ClipMask,
+  type MaskId,
+  type MediaId,
+  type ProjectState,
+} from "@/modules/project";
 import type { AutoShape, Segment, Want } from "../automask.types";
 import { stableHash } from "./hash";
 
@@ -63,25 +71,37 @@ export function wanted(
 ): Want[] {
   const out: Want[] = [];
   for (const clip of Object.values(project.clips)) {
-    const mediaId = clip.mediaId;
-    const media = mediaId ? project.media[mediaId] : undefined;
-    if (!mediaId || !media || !clip.masks) continue;
-    const revision = revisionOf(mediaId);
-    if (revision === undefined) continue;
-    const file = `${mediaId}@${revision}`;
-    const still = media.kind === "image";
-    for (const mask of Object.values(clip.masks)) {
-      const shape = mask.shape;
-      if (shape.kind !== "auto") continue;
+    for (const mask of Object.values(clip.masks ?? {})) {
       if (picking && picking.clipId === clip.id && picking.maskId === mask.id) continue;
-      const base = { clipId: clip.id, maskId: mask.id, mediaId, still };
-      if (still) {
-        if (shape.prompts.length === 0) continue;
-        out.push({ ...base, segments: [], matte: stillName(shape, file) });
-      } else if (shape.range) {
-        out.push({ ...base, segments: segmentsOf(shape, file), matte: matteName(shape, file) });
-      }
+      const want = wantOf(project, revisionOf, clip, mask);
+      if (want) out.push(want);
     }
   }
   return out;
+}
+
+/** What one mask needs made, as `wanted` says; null for a mask that needs nothing. */
+export function wantOf(
+  project: Pick<ProjectState, "media">,
+  revisionOf: (id: MediaId) => number | undefined,
+  clip: Clip,
+  mask: ClipMask,
+): Want | null {
+  const { mediaId } = clip;
+  const media = mediaId ? project.media[mediaId] : undefined;
+  const shape = mask.shape;
+  if (!mediaId || !media || shape.kind !== "auto") return null;
+  const revision = revisionOf(mediaId);
+  if (revision === undefined) return null;
+  const file = `${mediaId}@${revision}`;
+  const still = media.kind === "image";
+  const reversed = !still && speedOf(clip).reversed;
+  const base = { clipId: clip.id, maskId: mask.id, mediaId, still, reversed, shape };
+  if (still) {
+    return shape.prompts.length === 0
+      ? null
+      : { ...base, segments: [], matte: stillName(shape, file) };
+  }
+  if (!shape.range) return null;
+  return { ...base, segments: segmentsOf(shape, file), matte: matteName(shape, file) };
 }

@@ -1,4 +1,11 @@
-import { type Clip, type CompositionId, type MediaId, type ProjectState } from "@/modules/project";
+import {
+  orderedMasks,
+  type Clip,
+  type ClipMask,
+  type CompositionId,
+  type MediaId,
+  type ProjectState,
+} from "@/modules/project";
 import type { ExportRange } from "../export.types";
 
 /** Every clip a stretch of a composition shows or plays, at any depth. */
@@ -50,4 +57,17 @@ export function reversedMedia(
     (clip) => clip.speed?.reversed && project.tracks[clip.trackId]?.kind === "video",
   );
   return new Set(shown.flatMap((clip) => clip.mediaId ?? []));
+}
+
+/** The enabled masks of the clips a stretch shows (on video tracks), each with its clip. */
+export function shownMasks(
+  project: ProjectState,
+  compositionId: CompositionId,
+  range: ExportRange,
+): { clip: Clip; mask: ClipMask }[] {
+  return playedClips(project, compositionId, range)
+    .filter((clip) => project.tracks[clip.trackId]?.kind === "video")
+    .flatMap((clip) =>
+      orderedMasks(clip).flatMap((mask) => (mask.on === false ? [] : [{ clip, mask }])),
+    );
 }
