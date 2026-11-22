@@ -112,6 +112,13 @@ beforeEach(async () => {
   state.clips.v = mediaClip("v", "v1", "vid");
   state.clips.i = mediaClip("i", "v1", "img", { sourceIn: 0 });
   state.clips.g = mediaClip("g", "v1", "gif", { sourceIn: 0 });
+  state.tracks.v1!.clipIds.push("r", "f");
+  state.clips.r = mediaClip("r", "v1", "vid", {
+    speed: { rate: 1, pitchCorrection: true, reversed: true },
+  });
+  state.clips.f = mediaClip("f", "v1", "vid", {
+    speed: { rate: 2, pitchCorrection: true, reversed: false },
+  });
   state.clips.s = mediaClip("s", "a1", "vid");
   await kernel.modules.loadAll([
     createProjectModule(state),
@@ -176,6 +183,11 @@ describe("automask commands", () => {
     expect(shapeOf(id).prompts.map((p) => p.at)).toEqual([S, 4 * S]);
     await ok(set(2 * S, []));
     expect(await code(set(5 * S, []))).toBe("automask.last_prompt");
+    // Nothing to remove there, and two times on one frame are one prompt.
+    expect(await code(set(3 * S, []))).toBe("automask.invalid");
+    await ok(set(3 * S + 5_000));
+    await ok(set(3 * S + 10_000, [{ ...CENTER, include: false }]));
+    expect(shapeOf(id).prompts.map((p) => p.at)).toEqual([2 * S, 4 * S]);
   });
 
   it("track on a still is not_still", async () => {
@@ -204,6 +216,19 @@ describe("automask commands", () => {
     expect(shapeOf(id).range).toEqual({ from: S + 500_000, to: 5 * S });
     await track();
     expect(shapeOf(id).range).toEqual({ from: S, to: 5 * S });
+  });
+
+  it("a reversed or sped clip is tracked inside the part of the file it plays", async () => {
+    // Reversed still plays file 1 s..5 s; at 2x, the same 4 s of the clip play file 1 s..9 s.
+    const track = async (clipId: string, to?: number) => {
+      const { maskId } = await ok<{ maskId: string }>(
+        kernel.bus.run(addAutoMask, { clipId, at: 3 * S, points: [CENTER] }),
+      );
+      await ok(kernel.bus.run(trackAutoMask, { clipId, maskId, to }));
+      return (doc().clips[clipId]!.masks![maskId]!.shape as AutoShape).range;
+    };
+    expect(await track("r")).toEqual({ from: S, to: 5 * S });
+    expect((await track("f", 20 * S))!.to).toBe(9 * S);
   });
 
   it("setOptions refuses refine outside 0..100", async () => {

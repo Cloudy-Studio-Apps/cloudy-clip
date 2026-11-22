@@ -12,7 +12,7 @@ import { requireAuto, requireTarget } from "./automask.guards";
 import { buildPrompt, frameAt } from "./automask.prompt";
 import { automaskRef } from "./automask.ref";
 import { autoBox, autoPoint, autoQuality, autoRefine, micros } from "./automask.schema";
-import { snapToFrame } from "./logic/frames";
+import { snapWithin } from "./logic/frames";
 
 const SPACE =
   "Clicks and boxes are in output px from the frame's top-left; they are mapped through the clip's picture at \"at\" (a timeline time) to 0..1 of the file's picture.";
@@ -95,6 +95,8 @@ export const setAutoPrompt = defineCommand({
     if (prompt) {
       prompts.push(prompt);
       prompts.sort((a, b) => a.at - b.at);
+    } else if (prompts.length === shape.prompts.length) {
+      throw new CommandFailure("automask.invalid", "There are no clicks on this frame.");
     } else if (prompts.length === 0) {
       throw new CommandFailure("automask.last_prompt", "An auto mask needs at least one frame.");
     }
@@ -163,7 +165,7 @@ export const trackAutoMask = defineCommand({
     const { shape } = requireAuto(clip, maskId);
     const lo = clip.sourceIn;
     const hi = Math.min(lo + sourceSpan(clip), picture.duration);
-    const fit = (t: number) => snapToFrame(Math.min(Math.max(t, lo), hi), picture.fps);
+    const fit = (t: number) => snapWithin(t, picture.fps, lo, hi);
     const first = shape.prompts[0]!.at;
     const last = shape.prompts[shape.prompts.length - 1]!.at;
     const before = shape.range ?? { from: first, to: last };

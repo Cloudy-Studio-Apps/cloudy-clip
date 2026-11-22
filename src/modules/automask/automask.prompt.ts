@@ -3,32 +3,23 @@ import {
   animatedClip,
   clipTransform,
   formatOf,
+  sourceSpan,
   sourceTimeAt,
   type AutoPrompt,
   type ProjectState,
 } from "@/modules/project";
-import { snapToFrame } from "./logic/frames";
+import { snapWithin } from "./logic/frames";
 import { toSourcePoint } from "./logic/picture";
-import type { AutoTarget } from "./automask.types";
-
-interface Click {
-  x: number;
-  y: number;
-  include: boolean;
-}
-interface Box {
-  x: number;
-  y: number;
-  width: number;
-  height: number;
-}
+import type { AutoTarget, BoxInput, PointInput } from "./automask.types";
 
 /** The file's time (on its frame grid) of timeline time `at`; `automask.invalid` outside the clip. */
 export function frameAt({ clip, picture, still }: AutoTarget, at: number): number {
   if (at < clip.start || at > clip.start + clip.duration) {
     throw new CommandFailure("automask.invalid", `Time ${at} is outside clip "${clip.id}".`);
   }
-  return still ? 0 : snapToFrame(sourceTimeAt(clip, at), picture.fps);
+  if (still) return 0;
+  const hi = Math.min(clip.sourceIn + sourceSpan(clip), picture.duration);
+  return snapWithin(sourceTimeAt(clip, at), picture.fps, clip.sourceIn, hi);
 }
 
 /**
@@ -41,8 +32,8 @@ export function buildPrompt(
   state: ProjectState,
   target: AutoTarget,
   at: number,
-  points: Click[],
-  box?: Box,
+  points: PointInput[],
+  box?: BoxInput,
 ): AutoPrompt | null {
   const { clip, picture } = target;
   const time = frameAt(target, at);
