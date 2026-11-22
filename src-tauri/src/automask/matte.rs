@@ -67,6 +67,7 @@ impl DerivedKind for Matte {
             })
             .await
             .map_err(|e| e.to_string())??;
+        // shortcut: a constant frame rate is assumed (one decoded guide frame per plan frame), upgrade when variable frame rate footage drifts
         let guide = if self.refine.edge > 0 {
             let until = plan.to_us + frame_us as u64;
             Some(read_frames(
@@ -96,6 +97,7 @@ struct Gathered {
     order: Vec<usize>,
 }
 
+// shortcut: every raw PNG of the range is held in memory (~45 MB/min), upgrade when long ranges are matted to read each chunk's PNGs by offset
 fn gather(paths: &[PathBuf], plan: &Plan) -> Result<Gathered, String> {
     let mut size = None;
     let mut raw = Vec::new();
@@ -212,7 +214,20 @@ pub(super) async fn encode(
         cmd.args([
             "-c:v", "libx264", "-preset", "veryfast", "-crf", "12", "-pix_fmt", "yuv420p",
         ])
-        .args(["-g", "15", "-keyint_min", "15", "-sc_threshold", "0"])
+        // Tagged limited range (luma 16..235), so every player maps alpha the same way. x264
+        // writes the range only with a colour space; the reversed copy keeps both.
+        .args([
+            "-color_range",
+            "tv",
+            "-colorspace",
+            "bt709",
+            "-g",
+            "15",
+            "-keyint_min",
+            "15",
+            "-sc_threshold",
+            "0",
+        ])
         .args(["-write_tmcd", "0", "-movflags", "+faststart", "-f", "mp4"]);
     } else {
         cmd.args([

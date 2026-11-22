@@ -3,8 +3,9 @@
 //! ([`model`], [`onnx`]), frames from FFmpeg ([`frames`]), SAM's parts ([`sam`], [`decoded`],
 //! [`memory`]), picking a frame ([`pick`]), tracking segments ([`track`], [`queue`]) into raw
 //! results ([`raw`]), and refining those ([`refine`]) into matte files ([`matte`], [`still`],
-//! [`mattes`]).
+//! [`mattes`]), kept in the cache ([`cache`]).
 
+pub mod cache;
 pub mod commands;
 pub(crate) mod decoded;
 pub(crate) mod frames;
