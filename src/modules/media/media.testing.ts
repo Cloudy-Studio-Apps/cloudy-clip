@@ -29,6 +29,7 @@ export function createFakeMediaModule(probes: Record<string, MediaProbe>) {
           mediaUrl: (id: string) => `fake://${id}`,
           prepareMaster: async () => false,
           masterUrl: (id: string) => `fake://${id}`,
+          derivedFileUrl: (id: string, name: string) => `fake://${id}/${name}`,
           levelsClip: async () => "levels",
           prepareReversed: async () => undefined,
           reversedUrl: (id: string) => `fake://${id}?reversed`,

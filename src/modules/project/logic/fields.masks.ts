@@ -63,10 +63,17 @@ function autoProblem(
     if (b && !(unit(b.x) && unit(b.y) && unit(b.x + b.width) && unit(b.y + b.height))) {
       return "an auto mask box would be outside the picture";
     }
+    if (!Number.isInteger(p.at) || p.at < 0) return "an auto mask prompt would be at a bad time";
     if (p.at <= last) return "auto mask prompts would not be in increasing time order";
     last = p.at;
   }
-  if (s.range && s.range.from >= s.range.to) return "an auto mask range would be empty";
+  if (s.range) {
+    const { from, to } = s.range;
+    if (!Number.isInteger(from) || !Number.isInteger(to) || from < 0) {
+      return "an auto mask range would have a bad time";
+    }
+    if (from >= to) return "an auto mask range would be empty";
+  }
   return null;
 }
 

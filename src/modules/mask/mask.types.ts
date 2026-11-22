@@ -1,5 +1,9 @@
+import type { ComponentType } from "react";
 import type { StoreApi } from "zustand/vanilla";
+import type { MenuItem } from "@/ui";
 import type {
+  Clip,
+  ClipId,
   ClipMask,
   MaskId,
   MaskMapping,
@@ -8,6 +12,28 @@ import type {
   ProjectFormat,
   Vec2,
 } from "@/modules/project";
+
+/** A button of the Mask tab's tool row, after Pen and Freehand: how another module adds masks. */
+export interface MaskTool {
+  /** Unique id, `<module>.<name>`. */
+  id: string;
+  /** Lower comes first. */
+  order: number;
+  /** The button, rendered for the clip the tab shows. */
+  component: ComponentType<{ clip: Clip }>;
+}
+
+/** Entries another module adds to a mask row's menu, for the masks it owns. */
+export interface MaskRowAction {
+  /** Unique id, `<module>.<name>`. */
+  id: string;
+  /** Lower comes first. */
+  order: number;
+  /** Whether the entries show for this mask. */
+  applies(mask: ClipMask): boolean;
+  /** The entries, placed before Color. */
+  items(clipId: ClipId, mask: ClipMask): MenuItem[];
+}
 
 /** The shapes a mask can be added as. */
 export type MaskPreset = "rectangle" | "ellipse" | "star" | "heart" | "linear" | "mirror";

@@ -229,6 +229,8 @@ export interface MediaApi {
   prepareMaster(id: MediaId, onProgress: (progress: number) => void): Promise<boolean>;
   /** URL of the sharpest picture the webview can decode: the master, otherwise the original. */
   masterUrl(id: MediaId): string;
+  /** URL that streams a derived file of a media item by its cache name (a matte, a still, ...). */
+  derivedFileUrl(id: MediaId, name: string): string;
   /**
    * Id of a tiny clip, video black on its left half and video white on its right, stating the
    * color tags `tags` (`ProbeMeta.colorTags`), made once per kind with FFmpeg and registered like
@@ -309,6 +311,7 @@ export interface MediaState extends Omit<
   | "levelsClip"
   | "prepareReversed"
   | "reversedUrl"
+  | "derivedFileUrl"
   | "denoised"
   | "denoisedUrl"
   | "wantDenoised"

@@ -10,7 +10,7 @@ import {
   Star,
 } from "lucide-react";
 import { useStore } from "zustand";
-import { useModule } from "@/core";
+import { useModule, usePoint } from "@/core";
 import { useVisibleLayers } from "@/modules/transform";
 import {
   IDENTITY_TRANSFORM,
@@ -20,6 +20,7 @@ import {
   type Clip,
 } from "@/modules/project";
 import { Button, SegmentedControl } from "@/ui";
+import { maskTools } from "../mask.points";
 import { maskRef } from "../mask.ref";
 import type { MaskPreset } from "../mask.types";
 import type { useMaskEdit } from "./mask.edit.hook";
@@ -39,6 +40,7 @@ export function MaskPresets({ clip, edit }: { clip: Clip; edit: ReturnType<typeo
   const project = useModule(projectRef).store;
   const { ui } = useModule(maskRef);
   const drawing = useStore(ui, (s) => s.drawing);
+  const tools = [...usePoint(maskTools)].sort((a, b) => a.order - b.order);
   const layer = useVisibleLayers().find((l) => l.clipId === clip.id);
 
   const choose = (value: string) => {
@@ -97,6 +99,9 @@ export function MaskPresets({ clip, edit }: { clip: Clip; edit: ReturnType<typeo
         >
           <Pencil /> Freehand
         </Button>
+        {tools.map(({ id, component: Tool }) => (
+          <Tool key={id} clip={clip} />
+        ))}
       </div>
     </div>
   );

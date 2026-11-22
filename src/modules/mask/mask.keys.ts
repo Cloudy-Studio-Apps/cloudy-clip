@@ -42,7 +42,10 @@ export const maskKeys: KeyTarget = {
           return (found && read(found)) ?? 0;
         },
       });
-      const own = MASK_FIELDS.map((name) => ({
+      const auto = mask.shape.kind === "auto"; // moved or rotated never: only feather, expansion, opacity
+      const own = MASK_FIELDS.filter(
+        (n) => !auto || (n !== "x" && n !== "y" && n !== "rotation"),
+      ).map((name) => ({
         ...base(`masks.${id}.${name}`, label(name), name, (m) => m[name]),
         commitStatic: (run, clipId, value) =>
           run.execute(updateMask, { clipId, maskId: id, patch: { [name]: Number(value) } }),

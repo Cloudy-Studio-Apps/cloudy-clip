@@ -10,8 +10,10 @@ import {
   Trash2,
 } from "lucide-react";
 import { useState } from "react";
+import { usePoint } from "@/core";
 import { MARKER_COLORS, MARKER_HEX, type ClipMask } from "@/modules/project";
 import { IconButton, MenuList, Popover, SelectField, cn } from "@/ui";
+import { maskRowActions } from "../mask.points";
 import type { useMaskEdit } from "./mask.edit.hook";
 
 const MODES = [
@@ -56,6 +58,11 @@ export function MaskRow({ clipId, mask, index, count, selected, edit, onSelect }
     if (next && next !== mask.name) patch({ name: next });
     setName(null);
   };
+  const actions = usePoint(maskRowActions);
+  const contributed = [...actions]
+    .sort((a, b) => a.order - b.order)
+    .filter((a) => a.applies(mask))
+    .flatMap((a) => a.items(clipId, mask));
   const preset = mask.shape.kind !== "path" && mask.shape.kind !== "auto";
   const items = [
     ...(preset
@@ -68,6 +75,7 @@ export function MaskRow({ clipId, mask, index, count, selected, edit, onSelect }
           },
         ]
       : []),
+    ...contributed,
     {
       label: "Color",
       icon: Palette,

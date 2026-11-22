@@ -7,6 +7,7 @@ import {
   type Kernel,
   type AnyModuleDefinition,
 } from "@/core";
+import { automaskModule } from "@/modules/automask";
 import { audioModule } from "@/modules/audio";
 import { collabModule } from "@/modules/collab";
 import { compositionModule } from "@/modules/composition";
@@ -60,6 +61,7 @@ const MODULES: AnyModuleDefinition[] = [
   keyframeModule,
   pathModule,
   maskModule,
+  automaskModule,
   markerModule,
   collabModule,
   tintModule,

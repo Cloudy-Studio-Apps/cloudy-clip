@@ -109,6 +109,7 @@ export const mediaModule = defineModule({
         mediaUrl: service.mediaUrl,
         prepareMaster: service.prepareMaster,
         masterUrl: service.masterUrl,
+        derivedFileUrl: service.derivedFileUrl,
         levelsClip: service.levelsClip,
         ...createDerivedFiles(service, (id) => getProbe(id)?.revision),
         animation: state.animation,

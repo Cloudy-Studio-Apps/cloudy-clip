@@ -3,7 +3,17 @@
  * track mattes.
  * @module mask
  */
-export type { MaskApi, MaskNumbers, MaskPointInput, MaskPreset, MaskUiState } from "./mask.types";
+export type {
+  MaskApi,
+  MaskNumbers,
+  MaskPointInput,
+  MaskPreset,
+  MaskRowAction,
+  MaskTool,
+  MaskUiState,
+} from "./mask.types";
+/** Where other modules add buttons to the Mask tab (`maskTools`) and entries to a row's menu (`maskRowActions`). */
+export { maskRowActions, maskTools } from "./mask.points";
 /** Add masks to picture clips, edit them (keyed values get a key at `at`), delete and reorder them. */
 export { addMask, removeMasks, reorderMask, updateMask } from "./mask.commands";
 /** Edit a path mask's points (keyed on an animated path), turn a preset mask into points. */
