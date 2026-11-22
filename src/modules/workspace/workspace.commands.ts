@@ -130,11 +130,11 @@ export const listRecent = defineCommand({
   },
 });
 
-/** Shows the start dialog. */
+/** Shows the start screen. */
 export const showStart = defineCommand({
   id: "workspace.showStart",
   label: "Home",
-  description: "Shows the start dialog: recent projects and new ones.",
+  description: "Shows the start screen: recent projects and new ones.",
   undoable: false,
   input: z.object({}),
   run: (ctx) => ctx.require(workspaceRef).ui.setState({ start: "home" }),

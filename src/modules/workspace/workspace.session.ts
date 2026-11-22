@@ -97,7 +97,7 @@ export function createWorkspace({ project, media, preview, nameOf }: WorkspaceDe
     },
   });
 
-  // An agent starting on an empty project shouldn't stay hidden behind the dialog.
+  // An agent starting on an empty project shouldn't stay hidden behind the start screen.
   const stopWatching = project.store.subscribe((next, previous) => {
     if (ui.getState().start !== "hidden" && isEmpty(previous) && !isEmpty(next)) {
       ui.setState({ start: "hidden" });

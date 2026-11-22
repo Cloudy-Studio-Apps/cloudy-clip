@@ -66,6 +66,12 @@ Read in [English](CHANGELOG.md).
   `subtitle_reset_to_style`, `subtitle_add_cue`, `subtitle_split_cue`, `subtitle_merge_cues`,
   `subtitle_import` y `subtitle_to_srt`.
 
+### Cambiado
+
+- La app abre en una pantalla de inicio a ventana completa (proyecto nuevo, proyectos recientes,
+  abrir un archivo) en lugar de un diálogo sobre un editor vacío, con una foca tranquila mientras
+  carga. Ciérrala (o pulsa Esc) para empezar en un editor vacío.
+
 ## [0.1.0] - 2026-11-17
 
 ### Añadido

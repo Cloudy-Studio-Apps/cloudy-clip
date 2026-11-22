@@ -17,7 +17,7 @@ export interface WorkspaceSession {
   status: SaveStatus;
 }
 
-/** What the start dialog shows. */
+/** What the start screen shows. */
 export type StartView = "hidden" | "home" | "all";
 
 /** The workspace's dialogs. */
@@ -156,7 +156,7 @@ export interface WorkspaceCore {
   leave(): Promise<void>;
   /**
    * Finishes every `beforeLeave` task, in the order added, outside the bus: call it, and await
-   * it, before running `workspace.new` or `workspace.open` (the start dialog, the pickers, the
+   * it, before running `workspace.new` or `workspace.open` (the start screen, the pickers, the
    * recent list, window close do). A task that throws is logged and the rest go on.
    */
   prepareLeave(): Promise<void>;

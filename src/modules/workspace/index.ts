@@ -1,5 +1,5 @@
 /**
- * Workspace module: which project is open and where it lives. The start dialog, saving and
+ * Workspace module: which project is open and where it lives. The start screen, saving and
  * autosave, opening, renaming and the recent list. The document itself lives in `project`.
  * @module workspace
  */
