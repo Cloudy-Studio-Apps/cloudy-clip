@@ -10,6 +10,8 @@ export interface SegmentedOption<T extends string> {
   icon?: ComponentType<{ className?: string }>;
   /** Draws a divider before this choice, to set groups of choices apart. */
   divided?: boolean;
+  /** Dimmed and not clickable, while the other choices work. */
+  disabled?: boolean;
 }
 
 /** A color as hue (0–360), saturation and value (0–1). */

@@ -34,17 +34,17 @@ export function AutoSettings() {
   const { settings, service } = useModule(automaskRef);
   const device = useStore(settings, (s) => s.device);
   const quality = useStore(settings, (s) => s.defaultQuality);
-  const [info, setInfo] = useState<DeviceInfo | null>(null);
-  const [bytes, setBytes] = useState<number | null>(null);
+  const [info, setInfo] = useState<DeviceInfo | "unknown" | null>(null);
+  const known = info === "unknown" ? null : info;
+  const [bytes, setBytes] = useState<number | "unknown" | null>(null);
   const [confirming, setConfirming] = useState(false);
 
   useEffect(() => {
-    void service.deviceInfo().then(setInfo, () => undefined);
-    void service.storage().then(setBytes, () => undefined);
+    void service.deviceInfo().then(setInfo, () => setInfo("unknown"));
+    void service.storage().then(setBytes, () => setBytes("unknown"));
   }, [service]);
 
   const chooseDevice = (value: (typeof DEVICES)[number]["value"]) => {
-    if (value === "gpu" && info && !info.gpu) return; // the kit has no per-option disabled
     service.setDevice(value).then(
       () => settings.setState({ device: value }),
       (error: unknown) => notify("error", error instanceof Error ? error.message : String(error)),
@@ -65,19 +65,26 @@ export function AutoSettings() {
           label="Run on"
           value={device}
           onChange={chooseDevice}
-          options={DEVICES.map((o) => ({
-            ...o,
-            ...(o.value === "gpu" && info && !info.gpu && { hint: info.gpuReason ?? undefined }),
-          }))}
+          options={DEVICES.map((o) => {
+            if (o.value !== "gpu" || !known || known.gpu) return o;
+            return { ...o, disabled: true, hint: known.gpuReason ?? undefined };
+          })}
         />
-        {info && !info.gpu && (
+        {known && !known.gpu && (
           <div className="text-sm text-muted-foreground">
-            {info.gpuReason ?? "The GPU can't be used here."}
+            {known.gpuReason ?? "The GPU can't be used here."}
           </div>
         )}
         {info && (
           <div className="text-sm text-muted-foreground">
-            This computer: <b>{info.gpu ? "GPU available" : "CPU"}</b> ({info.cores} cores).
+            This computer:{" "}
+            {known ? (
+              <>
+                <b>{known.gpu ? "GPU available" : "CPU"}</b> ({known.cores} cores).
+              </>
+            ) : (
+              <b>Unknown</b>
+            )}
           </div>
         )}
       </Row>
@@ -90,13 +97,15 @@ export function AutoSettings() {
         />
         <div className="text-sm text-muted-foreground">
           What a new auto mask starts with; each mask can change it. On this computer a 10-second
-          1080p clip takes about <b>{ESTIMATE[quality]}</b> ({ESTIMATE.faster} Faster,{" "}
-          {ESTIMATE.better} Better).
+          1080p clip takes about {ESTIMATE.faster} with Faster and about {ESTIMATE.better} with
+          Better.
         </div>
       </Row>
       <Row label="Tracked masks on disk">
         <div className="flex items-center gap-2.5">
-          <span className="font-mono text-base">{bytes === null ? "…" : formatSize(bytes)}</span>
+          <span className="font-mono text-base">
+            {bytes === null ? "…" : bytes === "unknown" ? "Unknown" : formatSize(bytes)}
+          </span>
           {confirming ? (
             <>
               <span className="text-sm">
@@ -110,7 +119,11 @@ export function AutoSettings() {
               </Button>
             </>
           ) : (
-            <Button size="sm" disabled={!bytes} onClick={() => setConfirming(true)}>
+            <Button
+              size="sm"
+              disabled={typeof bytes !== "number" || bytes === 0}
+              onClick={() => setConfirming(true)}
+            >
               Clear
             </Button>
           )}
