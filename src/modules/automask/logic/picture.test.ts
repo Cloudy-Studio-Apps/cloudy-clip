@@ -6,7 +6,6 @@ const format = { width: 1920, height: 1080, fps: 30 };
 const source = { width: 1920, height: 1080 };
 const layer = (transform = {}) => ({
   source,
-  fit: "contain" as const,
   transform: { ...IDENTITY_TRANSFORM, ...transform },
 });
 
