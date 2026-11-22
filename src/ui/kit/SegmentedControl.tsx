@@ -40,7 +40,8 @@ export function SegmentedControl<T extends string>({
               disabled={disabled || option.disabled}
               title={option.hint}
               className={cn(
-                "inline-flex cursor-pointer disabled:opacity-50 items-center justify-center gap-1.5 whitespace-nowrap font-hand text-[13px] font-bold disabled:cursor-default",
+                "inline-flex cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap font-hand text-[13px] font-bold disabled:cursor-default",
+                option.disabled && !disabled && "opacity-50",
                 selected
                   ? "text-foreground shadow-[inset_0_-2px_0_var(--mark)]"
                   : "text-muted-foreground enabled:hover:text-foreground",
