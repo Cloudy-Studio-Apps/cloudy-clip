@@ -30,6 +30,7 @@ import { speedModule } from "@/modules/speed";
 import { stickerModule } from "@/modules/sticker";
 import { subtitleModule } from "@/modules/subtitle";
 import { textModule } from "@/modules/text";
+import { storageModule } from "@/modules/storage";
 import { themeModule } from "@/modules/theme";
 import { tintModule } from "@/modules/tint";
 import { timelineModule } from "@/modules/timeline";
@@ -42,6 +43,7 @@ const log = createLogger("app");
 /** Built-in modules, in any order: the kernel orders them by their dependencies. */
 const MODULES: AnyModuleDefinition[] = [
   settingsModule,
+  storageModule,
   themeModule,
   projectModule,
   elementModule,

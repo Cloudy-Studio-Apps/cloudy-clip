@@ -10,6 +10,7 @@ Leer en [español](CHANGELOG.es.md).
 
 ### Added
 
+- **Settings → Storage:** choose where the cache and render files go (another disk keeps playback smooth), see what each kind takes and clear it. Settings opens from the start screen too.
 - **Auto mask:** click anything in the frame (a person, an object) and a mask follows it. Add
   clicks to include or exclude parts, or draw a box, then Track: the object is followed on your
   computer by SAM 2.1, with no upload, and the mask keeps up through trims, speed changes and

@@ -10,6 +10,7 @@ Read in [English](CHANGELOG.md).
 
 ### Añadido
 
+- **Ajustes → Almacenamiento:** elige dónde van la caché y los archivos de render (otro disco mantiene fluida la reproducción), mira lo que ocupa cada tipo y límpialo. Los Ajustes también se abren desde la pantalla de inicio.
 - **Máscara automática:** haz clic en cualquier cosa del fotograma (una persona, un objeto) y una
   máscara la sigue. Añade clics para incluir o excluir partes, o dibuja un recuadro, y pulsa
   Seguir: SAM 2.1 sigue el objeto en tu equipo, sin subir nada, y la máscara se mantiene al

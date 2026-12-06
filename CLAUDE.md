@@ -125,6 +125,7 @@ src/
     speed/      how fast a clip plays: the box over the clip, the Speed section, Freeze frame, Reverse (feature)
     solid/      solid colors and gradients: the element, library items, the dialog (feature)
     settings/   the Settings window, filled by sections other modules contribute (feature)
+    storage/    cache and render folders: the Storage section of Settings, sizes, clearing (feature)
     theme/      themes for the interface: colors, fonts, corners, the Appearance section (feature)
     marker/     bookmarks on a composition's timeline: flags in the ruler, notes, colors, snapping, M keys (feature)
     collab/     agents as collaborators: presence, access, pointer, Follow (feature)
