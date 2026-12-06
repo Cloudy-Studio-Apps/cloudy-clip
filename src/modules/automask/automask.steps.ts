@@ -9,7 +9,11 @@ import type {
   Want,
 } from "./automask.types";
 
-const promptOf = (p: AutoPrompt): PromptInput => ({ atUs: p.at, points: p.points, box: p.box });
+export const promptOf = (p: AutoPrompt): PromptInput => ({
+  atUs: p.at,
+  points: p.points,
+  box: p.box,
+});
 
 /** A failure's message (the native side rejects with `{ code, message }`). */
 export function messageOf(error: unknown): string {
@@ -61,7 +65,13 @@ export async function makeMatte(
     onProgress,
   );
   const scores = await service.scores(mediaId, names);
-  const matte = { name: files.name, from: range.from, to: range.to, still: false };
+  const matte = {
+    name: files.name,
+    from: range.from,
+    to: range.to,
+    still: false,
+    prompts: want.shape.prompts,
+  };
   return { matte: files.reversed ? { ...matte, reversed: files.reversed } : matte, scores };
 }
 
@@ -70,5 +80,5 @@ export async function makeStill(service: AutomaskService, want: Want): Promise<M
   const { mediaId, shape } = want;
   const prompt = promptOf(shape.prompts[0]!);
   const name = await service.makeStill(mediaId, want.matte, prompt, shape.quality, shape.refine);
-  return { name, from: 0, to: 0, still: true };
+  return { name, from: 0, to: 0, still: true, prompts: want.shape.prompts };
 }

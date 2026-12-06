@@ -59,10 +59,9 @@ export function MaskRow({ clipId, mask, index, count, selected, edit, onSelect }
     setName(null);
   };
   const actions = usePoint(maskRowActions);
-  const contributed = [...actions]
-    .sort((a, b) => a.order - b.order)
-    .filter((a) => a.applies(mask))
-    .flatMap((a) => a.items(clipId, mask));
+  const applying = [...actions].sort((a, b) => a.order - b.order).filter((a) => a.applies(mask));
+  const contributed = applying.flatMap((a) => a.items(clipId, mask));
+  const tags = applying.flatMap((a) => (a.tag ? [a.tag] : []));
   const preset = mask.shape.kind !== "path" && mask.shape.kind !== "auto";
   const items = [
     ...(preset
@@ -143,6 +142,9 @@ export function MaskRow({ clipId, mask, index, count, selected, edit, onSelect }
           }}
         />
       )}
+      {tags.map((Tag, i) => (
+        <Tag key={i} clipId={clipId} mask={mask} />
+      ))}
       <SelectField
         label="Mask mode"
         value={mask.mode}

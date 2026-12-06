@@ -1,7 +1,8 @@
 import type { MediaApi } from "@/modules/media";
 import { sourceSpan, sourceTimeAt, type Clip, type ProjectState } from "@/modules/project";
 import { revisionOf } from "./automask.follow";
-import type { AutoShape, AutomaskService, FrameSource } from "./automask.types";
+import { promptOf } from "./automask.steps";
+import type { AutoShape, AutomaskService, FrameSource, RefineInput } from "./automask.types";
 import { snapWithin } from "./logic/frames";
 import { segmentsOf } from "./logic/segments";
 
@@ -17,6 +18,8 @@ export function frameSource(
   clip: Clip,
   shape: AutoShape,
   at: number,
+  /** Loads the frame refined with these values (the section's slider preview) instead of raw. */
+  refine?: RefineInput,
 ): FrameSource | null {
   const { mediaId } = clip;
   const asset = mediaId ? project.media[mediaId] : undefined;
@@ -29,9 +32,11 @@ export function frameSource(
   const prompt = shape.prompts.find((p) => p.at === t);
   if (prompt) {
     return {
-      key: `p${JSON.stringify(prompt)}${shape.quality}`,
+      key: `p${JSON.stringify(prompt)}${shape.quality}${JSON.stringify(refine)}`,
       load: async () => ({
-        mask: await service.frame(mediaId, t, shape.quality, prompt.points, prompt.box),
+        mask: refine
+          ? await service.refineFrame(mediaId, null, t, promptOf(prompt), shape.quality, refine)
+          : await service.frame(mediaId, t, shape.quality, prompt.points, prompt.box),
         prompt,
       }),
     };
@@ -41,7 +46,12 @@ export function frameSource(
   const segment = segmentsOf(shape, `${mediaId}@${revision}`).find((s) => t >= s.from && t <= s.to);
   if (!segment) return null;
   return {
-    key: `${segment.name}@${t}`,
-    load: async () => ({ mask: await service.rawFrame(mediaId, segment.name, t), prompt: null }),
+    key: `${segment.name}@${t}${JSON.stringify(refine)}`,
+    load: async () => ({
+      mask: refine
+        ? await service.refineFrame(mediaId, segment.name, t, null, shape.quality, refine)
+        : await service.rawFrame(mediaId, segment.name, t),
+      prompt: null,
+    }),
   };
 }

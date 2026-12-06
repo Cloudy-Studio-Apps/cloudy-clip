@@ -126,6 +126,8 @@ beforeEach(async () => {
     stub("mask"),
     stub("settings"),
     stub("transform"),
+    stub("inspector"),
+    stub("timeline"),
     stub("preview", { redraw: () => undefined }),
     automaskModule,
   ]);

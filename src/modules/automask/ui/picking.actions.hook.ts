@@ -33,12 +33,11 @@ export function usePickingActions() {
         })
         .then(fail);
     },
-    /** Moves the playhead to the previous (-1) or next (1) problem frame. */
-    problem(dir: 1 | -1) {
-      const picking = ui.getState().picking;
-      const clip = picking && project.getState().clips[picking.clipId];
-      const job = picking?.maskId
-        ? status.getState().masks[`${picking.clipId}/${picking.maskId}`]
+    /** Moves the playhead to the previous (-1) or next (1) problem frame of the picked mask, or of `subject`. */
+    problem(dir: 1 | -1, subject = ui.getState().picking) {
+      const clip = subject && project.getState().clips[subject.clipId];
+      const job = subject?.maskId
+        ? status.getState().masks[`${subject.clipId}/${subject.maskId}`]
         : undefined;
       if (!clip || !job) return;
       const starts = job.problems.map((p) =>

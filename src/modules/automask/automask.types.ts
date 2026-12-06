@@ -59,6 +59,14 @@ export interface MadeMatte {
   to: Micros;
   /** One PNG (a still image) rather than a video. */
   still: boolean;
+  /** The clicks it was made from, to tell which frames changed since. */
+  prompts: AutoPrompt[];
+}
+
+/** How a state reads in a tag: its colour family and its words. */
+export interface AutoTagInfo {
+  tone: "idle" | "ready" | "busy" | "warn";
+  label: string;
 }
 
 /** One step of a want in the queue: a segment to track, then its matte (or a still's one file). */
@@ -86,6 +94,8 @@ export interface AutomaskJobs {
   made(matte: string, reversed: boolean): MadeMatte | undefined;
   /** Stops a mask's job, running or waiting, until its want changes (masks sharing that matte, as a split clip's halves do, stop with it); how many were stopped. */
   cancel(clipId: ClipId, maskId: MaskId): number;
+  /** Starts a failed or cancelled mask again with its inputs unchanged. */
+  retry(clipId: ClipId, maskId: MaskId): void;
   /** Forgets what was made (the files were deleted) and makes what's wanted again. */
   forget(): void;
   dispose(): void;

@@ -1,9 +1,11 @@
 import { defineModule, notify } from "@/core";
-import { maskTools } from "@/modules/mask";
+import { inspectorSections } from "@/modules/inspector";
+import { maskRowActions, maskTools } from "@/modules/mask";
 import { mediaRef } from "@/modules/media";
 import { maskSources, previewOverlays, previewRef } from "@/modules/preview";
 import { projectRef } from "@/modules/project";
 import { settingsSections } from "@/modules/settings";
+import { timelineOverlays } from "@/modules/timeline";
 import {
   addAutoMask,
   cancelAutoMask,
@@ -19,17 +21,27 @@ import { createAutomaskService } from "./automask.service";
 import { createAutoMaskSource } from "./automask.sources";
 import { createAutomaskSettings, createAutomaskStatus, createAutomaskUi } from "./automask.store";
 import type { AutomaskService } from "./automask.types";
-import { AutoPicking, AutoSettings, AutoTool } from "./ui";
+import { createAutoRowAction } from "./automask.rows";
+import { AutoMarks, AutoPicking, AutoSection, AutoSettings, AutoTool } from "./ui";
 
 /** Auto masks: shapes that follow an object you click on. */
 export const automaskModule = defineModule({
   ref: automaskRef,
   name: "Auto mask",
   tier: "feature",
-  requires: ["project", "mask", "media", "settings", "preview", "transform"],
+  requires: [
+    "project",
+    "mask",
+    "media",
+    "settings",
+    "preview",
+    "transform",
+    "inspector",
+    "timeline",
+  ],
   commands: [addAutoMask, setAutoPrompt, setAutoOptions, trackAutoMask, cancelAutoMask],
   mcpTools: automaskMcpTools,
-  async setup({ contribute, onDispose, require, log }) {
+  async setup({ bus, contribute, onDispose, require, log }) {
     const { store: project } = require(projectRef);
     const media = require(mediaRef);
     const preview = require(previewRef);
@@ -50,6 +62,17 @@ export const automaskModule = defineModule({
     contribute(maskSources, createAutoMaskSource(project, media, status, jobs));
     contribute(previewOverlays, { id: "automask.picking", component: AutoPicking });
     contribute(maskTools, { id: "automask.tool", order: 10, component: AutoTool });
+    contribute(maskRowActions, createAutoRowAction(bus, ui, jobs));
+    contribute(timelineOverlays, { id: "automask.marks", component: AutoMarks });
+    contribute(inspectorSections, {
+      id: "automask.section",
+      tab: "mask",
+      title: "Auto mask",
+      order: 50,
+      appliesTo: ({ clip }) => Object.values(clip.masks ?? {}).some((m) => m.shape.kind === "auto"),
+      bare: true,
+      component: AutoSection,
+    });
     contribute(settingsSections, {
       id: "automask.settings",
       label: "Auto mask",

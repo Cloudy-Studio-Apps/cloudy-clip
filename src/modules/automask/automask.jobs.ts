@@ -232,6 +232,11 @@ export function createAutomaskJobs(
       supersede();
       return keys.size;
     },
+    retry(clipId, maskId) {
+      for (const w of wants)
+        if (w.clipId === clipId && w.maskId === maskId) stopped.delete(matteKey(w));
+      want(wants);
+    },
     forget() {
       present.clear();
       made.clear();

@@ -33,6 +33,8 @@ export interface MaskRowAction {
   applies(mask: ClipMask): boolean;
   /** The entries, placed before Color. */
   items(clipId: ClipId, mask: ClipMask): MenuItem[];
+  /** A small tag the row shows before its mode (its state), for the masks it applies to. */
+  tag?: ComponentType<{ clipId: ClipId; mask: ClipMask }>;
 }
 
 /** The shapes a mask can be added as. */
