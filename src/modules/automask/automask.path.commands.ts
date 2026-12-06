@@ -38,7 +38,10 @@ export const toPath = defineCommand({
     const job = api.status.getState().masks[`${clipId}/${maskId}`];
     const matte = job?.state === "ready" ? job.lastMatte : undefined;
     if (!matte) {
-      throw new CommandFailure("automask.not_tracked", "Track the mask and let it finish before converting it.");
+      throw new CommandFailure(
+        "automask.not_tracked",
+        "Track the mask and let it finish before converting it.",
+      );
     }
     const outlines = await api.service.outlines(target.media.id, matte.name, matte.from, matte.to);
     api.service.forgetOutlines();

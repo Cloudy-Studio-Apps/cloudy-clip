@@ -33,7 +33,8 @@ function maskInRange(mask: ClipMask): boolean {
   if (s.kind === "mirror") numbers.push(["width", s.width]);
   if (s.kind === "path") numbers.push(["scale", s.scale]);
   if (s.kind === "auto") {
-    for (const v of Object.values(s.refine)) if (!(Number.isInteger(v) && v >= 0 && v <= 100)) return false;
+    for (const v of Object.values(s.refine))
+      if (!(Number.isInteger(v) && v >= 0 && v <= 100)) return false;
   }
   return (
     numbers.every(([name, value]) => inRange(name, value)) &&
