@@ -10,6 +10,20 @@ Read in [English](CHANGELOG.md).
 
 ### Añadido
 
+- **Máscara automática:** haz clic en cualquier cosa del fotograma (una persona, un objeto) y una
+  máscara la sigue. Añade clics para incluir o excluir partes, o dibuja un recuadro, y pulsa
+  Seguir: SAM 2.1 sigue el objeto en tu equipo, sin subir nada, y la máscara se mantiene al
+  recortar, cambiar la velocidad o invertir el clip. Los fotogramas donde la máscara puede fallar
+  (perdido o dudoso) se marcan en la línea de tiempo y en la pestaña Máscara; recórrelos, haz clic
+  para corregir uno y solo ese tramo se sigue de nuevo. Afinar (Consistencia, Limpieza, Borde)
+  cambia la matte sin volver a seguir. La calidad es Rápida o Mejor. La máscara funciona con
+  invertir, difuminado, opacidad y modos como cualquier otra, y se exporta tal como se ve en la
+  vista previa. Convertir en trayectoria la vuelve una máscara de trayectoria editable con claves.
+- Una sección **Máscaras automáticas** en Ajustes: dónde ejecutar (Auto, GPU o CPU), la calidad
+  predeterminada, el espacio que ocupan las máscaras seguidas en disco (con Borrar) y las
+  licencias del modelo.
+- Los agentes tienen `automask_add`, `automask_set_prompt`, `automask_set_options`,
+  `automask_track`, `automask_cancel`, `automask_status`, `automask_look` y `automask_to_path`.
 - **Seguir trayectoria:** dibuja una trayectoria sobre el fotograma, a mano alzada (un trazo que se
   suaviza en pocos puntos) o con la pluma (clic para esquinas, arrastrar para curvas), y cualquier
   número de clips la siguen. Progreso (0–100 %, con claves puestas por ti del inicio al final del

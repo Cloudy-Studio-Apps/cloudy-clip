@@ -10,6 +10,18 @@ Leer en [español](CHANGELOG.es.md).
 
 ### Added
 
+- **Auto mask:** click anything in the frame (a person, an object) and a mask follows it. Add
+  clicks to include or exclude parts, or draw a box, then Track: the object is followed on your
+  computer by SAM 2.1, with no upload, and the mask keeps up through trims, speed changes and
+  Reverse. Frames where the mask may be wrong (lost or unsure) are marked on the timeline and in
+  the Mask tab; step through them, click to fix one, and only that stretch is tracked again.
+  Refine (Consistency, Cleanup, Edge) changes the matte without tracking again. Quality is Faster
+  or Better. The mask works with invert, feather, opacity and modes like any other, and exports as
+  it looks in the preview. Convert to path turns it into an editable path mask with keys.
+- An **Auto masks** section in Settings: where to run (Auto, GPU or CPU), the default quality, the
+  space the tracked masks take on disk (with Clear) and the model licenses.
+- Agents get `automask_add`, `automask_set_prompt`, `automask_set_options`, `automask_track`,
+  `automask_cancel`, `automask_status`, `automask_look` and `automask_to_path`.
 - **Follow path:** draw a path on the frame, freehand (one stroke, smoothed into a few points) or
   with the pen (click for corners, drag for curves), and any number of clips follow it. Progress
   (0–100 %, keyed for you from the clip's start to its end) moves a clip along the path at an even

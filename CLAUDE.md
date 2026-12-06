@@ -9,7 +9,7 @@ Two product ideas drive the architecture:
 1. **Agents are first-class editors.** An MCP server is built in and on by default. An agent can do anything a user can do, on the same live project, and the user can undo it. Neither side has powers the other lacks. The user's own app settings, like the theme, aren't part of the project: those stay the user's alone.
 2. **Plugins come later, but the API is designed now.** Built-in modules register through the same surface third-party plugins will use.
 
-**Scope of v1:** media import, timeline, timeline preview (plus the inspector, canvas transforms, linked picture/sound clips, clip sound controls, constant clip speed with Freeze frame and Reverse, text clips with full styling and fonts, solid colors and gradients, blend modes and opacity, junctions with transitions between clips, stickers in packs, keyframes on values and sound with curves, speed ramps, color grading on the Tint page, and a Settings window with themes). Projects save and reopen (workspace), and compositions export to files (export). No picture effects or AI features yet. Do not scaffold modules beyond this unless asked.
+**Scope of v1:** media import, timeline, timeline preview (plus the inspector, canvas transforms, linked picture/sound clips, clip sound controls, constant clip speed with Freeze frame and Reverse, text clips with full styling and fonts, solid colors and gradients, blend modes and opacity, junctions with transitions between clips, stickers in packs, keyframes on values and sound with curves, speed ramps, color grading on the Tint page, and a Settings window with themes). Projects save and reopen (workspace), and compositions export to files (export). No picture effects yet. The one AI feature is the auto mask (on-device SAM 2.1, in `automask`); no other. Do not scaffold modules beyond this unless asked.
 
 ## Commands
 
@@ -54,7 +54,7 @@ These are the rules, and they are strict. How things work is described in the `R
 10. A feature owns its whole surface: its commands, MCP tools, UI and contributions live in its folder, even when the data it edits lives in `project`. Don't add a feature's command to another module.
 11. `<name>.module.ts` is wiring only: `defineModule`, `ctx.contribute`, creating stores and services. No logic.
 12. **No module-level singletons** for state or services. `setup(ctx)` runs once per kernel and creates them (store factories in `<name>.store.ts`), registering each cleanup with `ctx.onDispose` right after acquiring it.
-13. A point lives in the module that reads it (`<name>.points.ts`). The shell reads `layoutPanels`, `keybindings`, `topBarItems`, `appOverlays`, `appPages`, `appPageGroups` and `appMenuItems`; the timeline reads `timelineOverlays`, `timelineTabs`, `timelineTools`, `timelineDocks` and `timelineSnapTargets`; `media` reads `librarySections` and `libraryKinds`; the preview reads `previewOverlays`, `pictureFilters` and `frameFilters`; `element` reads `elements`, `sharedGroups` and `propTypes`; the inspector reads `propertyControls`, `sectionLayouts`, `inspectorTabs`, `inspectorSections` and `fieldActions`; `sticker` reads `stickerPacks` and `stickerStyles`; `settings` reads `settingsSections`; `theme` reads `themes`; `keyframe` reads `keyTargets`; `workspace` reads `relinkKinds`; `tint` reads `tintLooks`; `export` reads `loudnessMatchers`.
+13. A point lives in the module that reads it (`<name>.points.ts`). The shell reads `layoutPanels`, `keybindings`, `topBarItems`, `appOverlays`, `appPages`, `appPageGroups` and `appMenuItems`; the timeline reads `timelineOverlays`, `timelineTabs`, `timelineTools`, `timelineDocks` and `timelineSnapTargets`; `media` reads `librarySections` and `libraryKinds`; `mask` reads `maskTools` and `maskRowActions`; the preview reads `previewOverlays`, `pictureFilters`, `frameFilters` and `maskSources`; `element` reads `elements`, `sharedGroups` and `propTypes`; the inspector reads `propertyControls`, `sectionLayouts`, `inspectorTabs`, `inspectorSections` and `fieldActions`; `sticker` reads `stickerPacks` and `stickerStyles`; `settings` reads `settingsSections`; `theme` reads `themes`; `keyframe` reads `keyTargets`; `workspace` reads `relinkKinds`; `tint` reads `tintLooks`; `export` reads `loudnessMatchers`.
 
 **Commands and state**
 
@@ -130,9 +130,10 @@ src/
     collab/     agents as collaborators: presence, access, pointer, Follow (feature)
     tint/       the Tint page: grading as layers or nodes, scopes, looks (feature)
     sound/      the Sound page, empty for now (feature)
+    automask/   auto masks: click an object, SAM 2.1 tracks it on-device, refine, problem frames, convert to a path (feature)
     export/     the Export page and queue: frames from the preview engine, sound mixed by FFmpeg (feature)
     workspace/  the open project: start dialog, save, autosave, open, recent list
-src-tauri/      the Rust side: native media server + proxies (media/), export through FFmpeg (export/), installed fonts (fonts/), MCP server (mcp/), project files (workspace/), LUT files (tint/)
+src-tauri/      the Rust side: native media server + proxies (media/), export through FFmpeg (export/), installed fonts (fonts/), MCP server (mcp/), project files (workspace/), LUT files (tint/), the auto mask model and tracking (automask/)
 ```
 
 | Topic                                                  | README                                                                            |
