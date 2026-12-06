@@ -144,6 +144,13 @@ export interface AutomaskUi {
   live: Record<string, { at: Micros; png: string }>;
 }
 
+/** Where to get the mask picture of one frame: a key that changes with the picture, and how to load it. */
+export interface FrameSource {
+  key: string;
+  /** The model's mask for the frame, and the clicks on it (null on a tracked frame). */
+  load(): Promise<{ mask: FrameMask; prompt: AutoPrompt | null }>;
+}
+
 /** The automask module's API for one kernel. */
 export interface AutomaskApi {
   readonly status: StoreApi<AutomaskStatus>;
@@ -169,6 +176,11 @@ export interface BoxInput {
   width: number;
   height: number;
 }
+
+/** A click or box made on the frame, in output px from its top-left. */
+export type Press =
+  | { kind: "click"; x: number; y: number; include: boolean }
+  | { kind: "box"; x: number; y: number; width: number; height: number };
 
 /** The clicks and box at one time of the source. */
 export interface PromptInput {

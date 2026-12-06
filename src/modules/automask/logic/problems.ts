@@ -42,3 +42,13 @@ export function frameOf(scores: readonly FrameScore[]): Micros {
   }
   return Number.isFinite(frame) ? frame : 0;
 }
+
+/** The start of the problem span before (`dir` -1) or after (1) `now`, among their `starts`; undefined when there is none. */
+export function stepProblem(
+  starts: readonly Micros[],
+  now: Micros,
+  dir: 1 | -1,
+): Micros | undefined {
+  const sorted = [...starts].sort((a, b) => a - b);
+  return dir > 0 ? sorted.find((s) => s > now + 1000) : sorted.filter((s) => s < now - 1000).at(-1);
+}

@@ -1,6 +1,7 @@
 import { defineModule, notify } from "@/core";
+import { maskTools } from "@/modules/mask";
 import { mediaRef } from "@/modules/media";
-import { maskSources, previewRef } from "@/modules/preview";
+import { maskSources, previewOverlays, previewRef } from "@/modules/preview";
 import { projectRef } from "@/modules/project";
 import { settingsSections } from "@/modules/settings";
 import {
@@ -18,14 +19,14 @@ import { createAutomaskService } from "./automask.service";
 import { createAutoMaskSource } from "./automask.sources";
 import { createAutomaskSettings, createAutomaskStatus, createAutomaskUi } from "./automask.store";
 import type { AutomaskService } from "./automask.types";
-import { AutoSettings } from "./ui";
+import { AutoPicking, AutoSettings, AutoTool } from "./ui";
 
 /** Auto masks: shapes that follow an object you click on. */
 export const automaskModule = defineModule({
   ref: automaskRef,
   name: "Auto mask",
   tier: "feature",
-  requires: ["project", "mask", "media", "settings", "preview"],
+  requires: ["project", "mask", "media", "settings", "preview", "transform"],
   commands: [addAutoMask, setAutoPrompt, setAutoOptions, trackAutoMask, cancelAutoMask],
   mcpTools: automaskMcpTools,
   async setup({ contribute, onDispose, require, log }) {
@@ -47,6 +48,8 @@ export const automaskModule = defineModule({
     // A new matte (or its state) changes what the paused preview shows.
     onDispose(status.subscribe(() => preview.redraw()));
     contribute(maskSources, createAutoMaskSource(project, media, status, jobs));
+    contribute(previewOverlays, { id: "automask.picking", component: AutoPicking });
+    contribute(maskTools, { id: "automask.tool", order: 10, component: AutoTool });
     contribute(settingsSections, {
       id: "automask.settings",
       label: "Auto mask",

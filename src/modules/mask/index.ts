@@ -22,10 +22,10 @@ export { convertMask, setPoints } from "./mask.points.commands";
 export { setMatte } from "./mask.matte.commands";
 /**
  * Where a clip's picture sits in the frame, with points carried back: `frameMapping` (frame px
- * from the frame's center), `toMask` (a frame point as a point in mask space) and `invertible`
+ * from the frame's center), `toMask` (a frame point as a point in mask space), `toFrame` (the way back) and `invertible`
  * (false when the picture is scaled to nothing).
  */
-export { frameMapping, invertible, toMask } from "./logic/mapping";
+export { frameMapping, invertible, toFrame, toMask } from "./logic/mapping";
 /** Module definition, loaded by the app shell. */
 export { maskModule } from "./mask.module";
 /** Handle for `require(maskRef)` / `useModule(maskRef)`. */

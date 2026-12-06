@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { commandTool, defineMcpTool, textResult } from "@/core";
+import { commandTool, defineMcpTool, errorResult, textResult, toAppError } from "@/core";
 import { projectRef } from "@/modules/project";
 import {
   addAutoMask,
@@ -8,6 +8,7 @@ import {
   setAutoPrompt,
   trackAutoMask,
 } from "./automask.commands";
+import { lookAtMask } from "./automask.look";
 import { automaskRef } from "./automask.ref";
 import { timelineTime } from "./logic/time";
 
@@ -51,6 +52,33 @@ const status = defineMcpTool({
   },
 });
 
+/** The frame as the picking view shows it: an image with the mask painted over it. */
+const look = defineMcpTool({
+  name: "automask_look",
+  readOnly: true,
+  input: z.object({
+    clipId: z.string(),
+    maskId: z.string(),
+    at: z.number().int().min(0).optional().describe("Timeline microseconds; default your playhead"),
+    view: z.enum(["overlay", "matte", "cutout", "outline"]).optional(),
+  }),
+  description:
+    'Returns an image of an auto mask\'s frame at "at" (timeline microseconds; your playhead by default), painted as the picking view shows it: "overlay" (default: the mask tinted, with the clicks as green + and red -), "matte" (white on black), "cutout" (the picture over a checkerboard) or "outline" (its edge). Also { time, coverage, box }: the share of the picture the mask covers (0..1) and the box around it in output px (null with no mask). Works on any clicked or tracked frame, so before the mask is tracked too; a frame with neither shows the picture alone. Neither your playhead nor the preview moves, and a capture never shows it. Fails with automask.clip_not_found, automask.not_found and automask.not_media.',
+  async handler({ clipId, maskId, at, view }, ctx) {
+    try {
+      const { data, ...info } = await lookAtMask(ctx, clipId, maskId, at, view ?? "overlay");
+      return {
+        content: [
+          { type: "image", data, mimeType: "image/png" },
+          { type: "text", text: JSON.stringify(info) },
+        ],
+      };
+    } catch (error) {
+      return errorResult(toAppError(error));
+    }
+  },
+});
+
 /** Agents click on objects and track them with the same commands as the user. */
 export const automaskMcpTools = [
   commandTool(addAutoMask, { name: "automask_add" }),
@@ -59,4 +87,5 @@ export const automaskMcpTools = [
   commandTool(trackAutoMask, { name: "automask_track" }),
   commandTool(cancelAutoMask, { name: "automask_cancel", writes: true }),
   status,
+  look,
 ];

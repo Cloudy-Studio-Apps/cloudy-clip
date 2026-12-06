@@ -125,6 +125,7 @@ beforeEach(async () => {
     createFakeMediaModule(probes),
     stub("mask"),
     stub("settings"),
+    stub("transform"),
     stub("preview", { redraw: () => undefined }),
     automaskModule,
   ]);
