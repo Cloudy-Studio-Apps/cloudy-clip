@@ -8,7 +8,7 @@ import {
   useKernel,
   usePoint,
 } from "@/core";
-import { MenuList, Popover, SealMark } from "@/ui";
+import { MenuList, Popover, Wordmark } from "@/ui";
 import { buildAppMenu } from "./app.menu";
 
 /** What the menu lists, read when it opens so enabled entries are current. */
@@ -47,10 +47,7 @@ export function Brand() {
           aria-label="Cloudy Clip menu"
           className="flex shrink-0 cursor-pointer items-center gap-2 rounded-[3px] pr-1 hover:bg-hover"
         >
-          <SealMark className="h-[30px] w-9" />
-          <span className="font-hand text-display font-extrabold leading-none tracking-[-0.01em]">
-            cloudy clip
-          </span>
+          <Wordmark />
         </button>
       }
     >

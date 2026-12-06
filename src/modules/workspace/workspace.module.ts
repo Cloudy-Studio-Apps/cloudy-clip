@@ -17,9 +17,9 @@ import { workspaceRef } from "./workspace.ref";
 import { onWindowClose } from "./workspace.service";
 import { createWorkspace } from "./workspace.session";
 import type { WorkspaceApi } from "./workspace.types";
-import { MediaRelinkRows, ProjectTitle, RelinkHost, StartDialogHost } from "./ui";
+import { MediaRelinkRows, ProjectTitle, RelinkHost, StartScreen } from "./ui";
 
-/** The open project: the start dialog, saving, opening, the recent list. */
+/** The open project: the start screen, saving, opening, the recent list. */
 export const workspaceModule = defineModule({
   ref: workspaceRef,
   name: "Workspace",
@@ -36,7 +36,13 @@ export const workspaceModule = defineModule({
     });
     onDispose(core.dispose);
     const api: WorkspaceApi = { ...core, ...createPickers(bus, core) };
-    void core.recents.load();
+    // Read before the first paint, so the start screen's rows don't arrive late.
+    await core.recents.load();
+    const checked = core.recents
+      .refresh()
+      .catch((error: unknown) => log.warn("Could not check the recent files", error));
+    // An offline network path can take the OS timeout; it mustn't hold up the start.
+    await Promise.race([checked, new Promise((done) => setTimeout(done, 300))]);
 
     let warned = false;
     try {
@@ -58,7 +64,7 @@ export const workspaceModule = defineModule({
 
     contribute(
       appOverlays,
-      { id: "workspace.start", component: StartDialogHost },
+      { id: "workspace.start", component: StartScreen },
       { id: "workspace.relink", component: RelinkHost },
     );
     contribute(relinkKinds, {

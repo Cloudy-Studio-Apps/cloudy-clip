@@ -9,7 +9,7 @@ Two product ideas drive the architecture:
 1. **Agents are first-class editors.** An MCP server is built in and on by default. An agent can do anything a user can do, on the same live project, and the user can undo it. Neither side has powers the other lacks. The user's own app settings, like the theme, aren't part of the project: those stay the user's alone.
 2. **Plugins come later, but the API is designed now.** Built-in modules register through the same surface third-party plugins will use.
 
-**Scope of v1:** media import, timeline, timeline preview (plus the inspector, canvas transforms, linked picture/sound clips, clip sound controls, constant clip speed with Freeze frame and Reverse, text clips with full styling and fonts, solid colors and gradients, blend modes and opacity, junctions with transitions between clips, stickers in packs, keyframes on values and sound with curves, speed ramps, color grading on the Tint page, and a Settings window with themes). Projects save and reopen (workspace), and compositions export to files (export). No picture effects yet. The one AI feature is the auto mask (on-device SAM 2.1, in `automask`); no other. Do not scaffold modules beyond this unless asked.
+**Scope of v1:** media import, timeline, timeline preview (plus the inspector, canvas transforms, linked picture/sound clips, clip sound controls, constant clip speed with Freeze frame and Reverse, text clips with full styling and fonts, solid colors and gradients, blend modes and opacity, junctions with transitions between clips, stickers in packs, keyframes on values and sound with curves, speed ramps, color grading on the Tint page, subtitles marked on text clips, with styles, the Subtitles page and `.srt` in and out, and a Settings window with themes). Projects save and reopen (workspace), and compositions export to files (export). No picture effects yet. The one AI feature is the auto mask (on-device SAM 2.1, in `automask`); no other. Do not scaffold modules beyond this unless asked.
 
 ## Commands
 
@@ -92,7 +92,7 @@ These are the rules, and they are strict. How things work is described in the `R
 
 **UI**
 
-33. Reuse before writing: the kit in `@/ui` (`Button`, `IconButton`, `SegmentedControl`, `ToolbarButton`, `EmptyState`, `ProgressBar`, `Waveform`, `Kbd`, `FoldSection`, `GradientField`, `SealMark`, `SealSketch`, `SketchPage`, `cn`). A piece a second module needs moves to `@/ui` instead of being copied. Icons come from `lucide-react`.
+33. Reuse before writing: the kit in `@/ui` (`Button`, `IconButton`, `SegmentedControl`, `ToolbarButton`, `EmptyState`, `ProgressBar`, `Waveform`, `Kbd`, `FoldSection`, `GradientField`, `SealMark`, `SealSketch`, `Wordmark`, `SketchPage`, `cn`). A piece a second module needs moves to `@/ui` instead of being copied. Icons come from `lucide-react`.
 34. Components use semantic tokens only (`bg-surface`, `text-muted-foreground`, `border-border`, `bg-primary`, `bg-clip-video`, …). Tailwind's default palette is reset, so `bg-neutral-900` doesn't exist; palette scales (`ice`, `seal`, `blush`, `sand`) are for brand art and media badges only. App chrome never hard-codes a color: themes change every token, so a fixed color is only for what sits over a picture.
 35. Sharp shapes: `rounded-xs` (2px) to `rounded-lg` (8px), nothing above 8px, no pills (only avatars, switch and slider thumbs, EQ points and curve handles are round). Type scale is `text-2xs`…`text-md` (10–14px), plus `text-display` for the wordmark. UI fonts are Shantell Sans (`font-hand`, for titles, tabs and buttons), Atkinson Hyperlegible and Courier Prime (Fontsource, offline). Inter and JetBrains Mono stay bundled for text clips. The look follows `docs/prototype/designs/b-mesa-de-noche.html`.
 36. The seal (`SealMark`) appears in light touches only: the logo, empty states, waiting. Never as clutter. `SealMark` is the foca watona: spotted, with dark deadpan open eyes.
@@ -130,6 +130,7 @@ src/
     collab/     agents as collaborators: presence, access, pointer, Follow (feature)
     tint/       the Tint page: grading as layers or nodes, scopes, looks (feature)
     sound/      the Sound page, empty for now (feature)
+    subtitle/   subtitles: text clips marked as cues of a style, the Subtitles page, `.srt` in and out (feature)
     automask/   auto masks: click an object, SAM 2.1 tracks it on-device, refine, problem frames, convert to a path (feature)
     export/     the Export page and queue: frames from the preview engine, sound mixed by FFmpeg (feature)
     workspace/  the open project: start dialog, save, autosave, open, recent list

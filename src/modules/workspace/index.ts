@@ -1,5 +1,5 @@
 /**
- * Workspace module: which project is open and where it lives. The start dialog, saving and
+ * Workspace module: which project is open and where it lives. The start screen, saving and
  * autosave, opening, renaming and the recent list. The document itself lives in `project`.
  * @module workspace
  */
@@ -30,6 +30,9 @@ export { relinkKinds } from "./workspace.points";
 
 /** One missing file in the relink dialog (name, Locate…), for a `RelinkKind`'s rows. */
 export { RelinkRow } from "./ui";
+
+/** `path`, ending in an extension (the project's by default), for a path a save dialog gave. */
+export { withExtension } from "./logic/names";
 
 /** Module definition, loaded by the app shell. */
 export { workspaceModule } from "./workspace.module";

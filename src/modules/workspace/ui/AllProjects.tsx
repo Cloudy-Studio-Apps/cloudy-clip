@@ -19,7 +19,7 @@ export function AllProjects() {
   }, [items, search]);
 
   return (
-    <section className="flex h-[400px] flex-col gap-2">
+    <section className="flex min-h-[400px] flex-1 flex-col gap-2">
       <div className="flex items-center gap-2">
         <IconButton label="Back" onClick={() => ui.setState({ start: "home" })}>
           <ArrowLeft className="size-4" />

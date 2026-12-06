@@ -28,6 +28,7 @@ import { solidModule } from "@/modules/solid";
 import { soundModule } from "@/modules/sound";
 import { speedModule } from "@/modules/speed";
 import { stickerModule } from "@/modules/sticker";
+import { subtitleModule } from "@/modules/subtitle";
 import { textModule } from "@/modules/text";
 import { themeModule } from "@/modules/theme";
 import { tintModule } from "@/modules/tint";
@@ -63,6 +64,7 @@ const MODULES: AnyModuleDefinition[] = [
   maskModule,
   automaskModule,
   markerModule,
+  subtitleModule,
   collabModule,
   tintModule,
   soundModule,

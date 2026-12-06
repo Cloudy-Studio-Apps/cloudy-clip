@@ -24,6 +24,23 @@ Read in [English](CHANGELOG.md).
   licencias del modelo.
 - Los agentes tienen `automask_add`, `automask_set_prompt`, `automask_set_options`,
   `automask_track`, `automask_cancel`, `automask_status`, `automask_look` y `automask_to_path`.
+- **Más transiciones: 33 mosaicos en la pestaña Transitions (transiciones), antes eran 7.**
+  **Basic** (básicas) añade **Clock wipe** (barrido de reloj), **Circle open** (círculo que se
+  abre), **Circle close** (círculo que se cierra), **Split** (partir), **Split vertical** (partir en
+  vertical), **Dip to white** (fundido a blanco) y **Top to bottom** (de arriba abajo); **Motion**
+  (movimiento) añade **Push left**, **Push right**, **Push up** y **Push down** (empujar a la
+  izquierda, a la derecha, arriba y abajo), **Slide left** (deslizar a la izquierda) y **Slide up**
+  (deslizar hacia arriba); **Camera** (cámara) añade **Zoom in** (acercar), **Zoom out** (alejar),
+  **Spin** (giro), **Spin left** (giro a la izquierda) y **Shake** (sacudida); **Light** (luz) añade
+  **Blink** (parpadeo), **Light leak** (fuga de luz) y **Film burn** (quemadura de película);
+  **Blur** (desenfoque) añade **Woosh up** (silbido hacia arriba); **Distort** (distorsión) añade
+  **Pixelate** (pixelado), **Luma fade** (fundido por luminancia) y **Ripple** (onda); **Glitch**
+  (fallo visual) añade **RGB split** (separación RGB). Donde aplican, usan las opciones comunes:
+  suavizado, dirección, intensidad, suavidad y color. **Zoom**, **Spin**, **Shake** y **Push**
+  necesitan la tarjeta gráfica para su desenfoque, y **Luma fade** y **Ripple** la necesitan del
+  todo. Sin ella, la vista previa los muestra más simples, una sola vez, con un aviso, y una
+  exportación se detiene con un mensaje en lugar de escribir la versión simple. Los agentes ven
+  todos los mosaicos con `transition_list_presets`.
 - **Seguir trayectoria:** dibuja una trayectoria sobre el fotograma, a mano alzada (un trazo que se
   suaviza en pocos puntos) o con la pluma (clic para esquinas, arrastrar para curvas), y cualquier
   número de clips la siguen. Progreso (0–100 %, con claves puestas por ti del inicio al final del
@@ -51,6 +68,23 @@ Read in [English](CHANGELOG.md).
   sobre el pivote.
 - Los agentes tienen `transform_flip`, y `element_set_props` acepta `scaleX`, `scaleY`, `pivotX`
   y `pivotY` dentro de `transform`.
+- **Subtítulos:** marca clips de texto como subtítulos, cada uno con un estilo (Classic, Punchy,
+  Intense, Whisper o uno tuyo) que fija su aspecto y posición. Si cambias un estilo, cambian todos
+  los subtítulos que lo seguían; uno que cambiaste a mano conserva sus valores (se muestra con un
+  rombo, con la acción Restablecer al estilo).
+- Una página **Subtítulos** lista cada cue con palabras y tiempos editables, añade, divide y une
+  cues, ajusta tiempos con las teclas `[`, `]` y Alt+flechas, y muestra la imagen y el sonido bajo
+  la línea de tiempo. Importa y exporta `.srt` (y lee `.vtt`).
+- Los agentes tienen `subtitle_add_style`, `subtitle_update_style`, `subtitle_rename_style`,
+  `subtitle_remove_style`, `subtitle_reorder_styles`, `subtitle_mark`, `subtitle_unmark`,
+  `subtitle_reset_to_style`, `subtitle_add_cue`, `subtitle_split_cue`, `subtitle_merge_cues`,
+  `subtitle_import` y `subtitle_to_srt`.
+
+### Cambiado
+
+- La app abre en una pantalla de inicio a ventana completa (proyecto nuevo, proyectos recientes,
+  abrir un archivo) en lugar de un diálogo sobre un editor vacío, con una foca tranquila mientras
+  carga. Ciérrala (o pulsa Esc) para empezar en un editor vacío.
 
 ## [0.1.0] - 2026-11-17
 

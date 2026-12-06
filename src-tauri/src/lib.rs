@@ -7,12 +7,14 @@ mod fonts;
 mod mcp;
 mod media;
 mod sound;
+mod subtitle;
 mod tint;
 mod webview;
 mod workspace;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    webview::prepare();
     let result = tauri::Builder::default()
         .on_permission_request(sound::permission_request)
         .plugin(tauri_plugin_opener::init())
@@ -59,6 +61,7 @@ pub fn run() {
             media::disks::media_list_disks,
             media::facts::media_file_facts,
             media::levels::media_levels_clip,
+            media::peaks::media_peaks,
             mcp::commands::mcp_register_tools,
             mcp::commands::mcp_respond,
             mcp::commands::mcp_status,
@@ -76,6 +79,8 @@ pub fn run() {
             sound::commands::sound_silences_begin,
             sound::commands::sound_silences_cancel,
             sound::commands::sound_silences_finish,
+            subtitle::subtitle_read_text,
+            subtitle::subtitle_write_text,
             tint::tint_read_lut,
             workspace::commands::workspace_exists,
             workspace::commands::workspace_read,

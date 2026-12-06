@@ -17,6 +17,9 @@ export { SealMark } from "./brand/SealMark";
 /** The foca watona drawing itself, for an empty page; finished at once under reduced motion. */
 export { SealSketch } from "./brand/SealSketch";
 
+/** The logo: the seal beside "cloudy clip"; `seal` sizes (and animates) the seal. */
+export { Wordmark } from "./brand/Wordmark";
+
 /** A page with nothing on it yet: the seal draws itself over a title and one line. */
 export { SketchPage } from "./kit/SketchPage";
 /** A text button: `primary`, `secondary` or `mark`, `sm` or `md`. */
@@ -69,6 +72,8 @@ export { FoldSection } from "./kit/FoldSection";
 export { SelectField } from "./kit/SelectField";
 /** Label/value pairs in two columns; values in mono. */
 export { InfoList } from "./kit/InfoList";
+/** The rows `[start, end)` of a fixed-height list to render for a scroll offset, with overscan. */
+export { visibleWindow } from "./logic/window";
 /** Normalizes `#abc`/`abc`/`#aabbcc` to lowercase `#aabbcc`, or null. */
 export { normalizeHex, hexToHsv, hsvToHex } from "./lib/color";
 

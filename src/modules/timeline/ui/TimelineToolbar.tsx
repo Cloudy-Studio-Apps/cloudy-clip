@@ -1,11 +1,11 @@
 import { Film, Music, Scissors, Trash, Unlink } from "lucide-react";
 import { Fragment, useMemo } from "react";
 import { useStore } from "zustand";
-import { ErrorBoundary, useKernel, useModule, usePoint } from "@/core";
+import { ErrorBoundary, LOCAL_ACTOR, useKernel, useModule, usePoint } from "@/core";
 import { previewRef } from "@/modules/preview";
 import { partnersOf, projectRef } from "@/modules/project";
 import { ToolbarButton, ToolbarSeparator } from "@/ui";
-import { inScope, kindInScope } from "../logic/scope";
+import { clipInScope, inScope, kindInScope } from "../logic/scope";
 import { playheadSplit } from "../logic/split";
 import { timelineTools } from "../timeline.points";
 import { timelineRef } from "../timeline.ref";
@@ -33,6 +33,7 @@ export function TimelineToolbar() {
       ordered.filter((tool) => tool.slot === "end"),
     ];
   }, [tools, scope]);
+  const { store: projectStore, view: compositions } = useModule(projectRef);
   const selection = useStore(timeline.view, (s) => s.selection);
   const canUnlink = useStore(useModule(projectRef).store.api, (s) =>
     selection.some((id) => partnersOf(s, id).length > 0),
@@ -54,7 +55,16 @@ export function TimelineToolbar() {
         <ToolbarAction
           icon={<Scissors />}
           label="Split at playhead (S)"
-          onClick={() => void bus.run(splitAt, playheadSplit(playback.getTime(), selection))}
+          onClick={() => {
+            const input = playheadSplit(
+              projectStore.getState(),
+              playback.getTime(),
+              selection,
+              scope,
+              compositions.openFor(LOCAL_ACTOR),
+            );
+            if (input) void bus.run(splitAt, input);
+          }}
         >
           Split
         </ToolbarAction>
@@ -67,13 +77,20 @@ export function TimelineToolbar() {
           icon={<Trash />}
           label="Delete selected (Delete)"
           disabled={selection.length === 0}
-          onClick={() =>
-            void bus.run(deleteClips, { clipIds: selection, soundOnly: scope === "sound" })
-          }
+          onClick={() => {
+            // The selection is shared with the Edit page: the Subtitles page deletes cues only.
+            const { clips } = projectStore.api.getState();
+            const clipIds =
+              scope === "subtitle"
+                ? selection.filter((id) => clips[id] !== undefined && clipInScope(clips[id], scope))
+                : selection;
+            if (clipIds.length === 0) return;
+            void bus.run(deleteClips, { clipIds, soundOnly: scope === "sound" });
+          }}
         >
           Delete
         </ToolbarAction>
-        {scope !== "sound" && (
+        {scope === "all" && (
           <ToolbarButton
             icon={<Unlink />}
             title="Unlink picture and sound"

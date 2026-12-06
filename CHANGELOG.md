@@ -22,6 +22,15 @@ Leer en [español](CHANGELOG.es.md).
   space the tracked masks take on disk (with Clear) and the model licenses.
 - Agents get `automask_add`, `automask_set_prompt`, `automask_set_options`, `automask_track`,
   `automask_cancel`, `automask_status`, `automask_look` and `automask_to_path`.
+- **More transitions, 33 tiles in the Transitions tab (up from 7).** Basic adds Clock wipe, Circle
+  open, Circle close, Split, Split vertical, Dip to white and Top to bottom; Motion adds Push in
+  four directions, Slide left and Slide up; Camera adds Zoom in, Zoom out, Spin, Spin left and
+  Shake; Light adds Blink, Light leak and Film burn; Blur adds Woosh up; Distort adds Pixelate,
+  Luma fade and Ripple; Glitch adds RGB split. Where they apply, they take the shared options: ease,
+  direction, intensity, softness and color. Zoom, spin, shake and push need the graphics card for
+  their blur, and luma fade and ripple need it outright. Without one the live preview shows them
+  plainer, once, with a notice, and an export stops with a message rather than writing the plainer
+  look. Agents see every tile through `transition_list_presets`.
 - **Follow path:** draw a path on the frame, freehand (one stroke, smoothed into a few points) or
   with the pen (click for corners, drag for curves), and any number of clips follow it. Progress
   (0–100 %, keyed for you from the clip's start to its end) moves a clip along the path at an even
@@ -46,6 +55,23 @@ Leer en [español](CHANGELOG.es.md).
   pivot.
 - Agents get `transform_flip`, and `element_set_props` takes `scaleX`, `scaleY`, `pivotX` and
   `pivotY` under `transform`.
+- **Subtitles:** mark text clips as subtitles, each with a style (Classic, Punchy, Intense, Whisper
+  or your own) that sets its look and position. Change a style and every subtitle that followed it
+  changes; a subtitle you changed by hand keeps its own values (shown with a diamond, with a
+  Reset to style action).
+- A **Subtitles** page lists every cue with editable words and times, adds, splits and merges cues,
+  nudges times with the `[`, `]` and Alt+arrow keys, and shows the picture and sound under the
+  timeline. Import and export `.srt` (and read `.vtt`).
+- Agents get `subtitle_add_style`, `subtitle_update_style`, `subtitle_rename_style`,
+  `subtitle_remove_style`, `subtitle_reorder_styles`, `subtitle_mark`, `subtitle_unmark`,
+  `subtitle_reset_to_style`, `subtitle_add_cue`, `subtitle_split_cue`, `subtitle_merge_cues`,
+  `subtitle_import` and `subtitle_to_srt`.
+
+### Changed
+
+- The app opens on a full-window start screen (new project, recent projects, open a file) instead of a
+  dialog over an empty editor, with a quiet seal while it loads. Close it (or press Esc) to start in
+  an empty editor.
 
 ## [0.1.0] - 2026-11-17
 
