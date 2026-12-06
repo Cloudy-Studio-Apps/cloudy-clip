@@ -9,6 +9,15 @@ import type { ExportJob, ExportRunner, ExportSpec, ExportStatus, RunnerDeps } fr
 /** Thrown out of a job that was cancelled. */
 class Cancelled extends Error {}
 
+/** `work`'s result, or Cancelled as soon as `signal` aborts (the work itself runs on). */
+function unlessAborted<T>(work: Promise<T>, signal: AbortSignal): Promise<T> {
+  if (signal.aborted) return Promise.reject(new Cancelled());
+  const aborted = new Promise<never>((_, reject) =>
+    signal.addEventListener("abort", () => reject(new Cancelled()), { once: true }),
+  );
+  return Promise.race([work, aborted]);
+}
+
 /** Runs the queue, one export at a time, outside the bus: an export takes minutes. */
 export function createExportRunner({
   queue,
@@ -48,8 +57,11 @@ export function createExportRunner({
     }
   }
 
-  /** A file that plays through a proxy gets its full-size copy first. */
-  async function prepareSources(job: ExportJob): Promise<void> {
+  /**
+   * A file that plays through a proxy gets its full-size copy first. Cancelling stops the wait at
+   * once; the copies and masks go on being made for the next time.
+   */
+  async function prepareSources(job: ExportJob, signal: AbortSignal): Promise<void> {
     const videos = [...usedMedia(job.project, job.compositionId, job.range)].filter(
       (id) => job.project.media[id]?.kind === "video",
     );
@@ -65,22 +77,31 @@ export function createExportRunner({
     if (!formatInfo(job.spec.format).picture || count === 0) return;
     if (count > masked.length) enter(job.id, "preparing", "Preparing full-size copies");
     for (const [index, id] of proxied.entries()) {
-      await media.prepareMaster(id, (progress) =>
-        update(job.id, { progress: (index + progress) / proxied.length }),
+      await unlessAborted(
+        media.prepareMaster(id, (progress) =>
+          update(job.id, { progress: (index + progress) / proxied.length }),
+        ),
+        signal,
       );
       if (stopped(job.id)) throw new Cancelled();
     }
     for (const [index, id] of reversed.entries()) {
-      await media.prepareReversed(id, true, (progress) =>
-        update(job.id, { progress: (index + progress) / reversed.length }),
+      await unlessAborted(
+        media.prepareReversed(id, true, (progress) =>
+          update(job.id, { progress: (index + progress) / reversed.length }),
+        ),
+        signal,
       );
       if (stopped(job.id)) throw new Cancelled();
     }
     if (masked.length > 0) enter(job.id, "preparing", "Preparing auto masks");
     for (const [index, { clip, mask, source }] of masked.entries()) {
       const options = { reversed: clip.speed?.reversed === true };
-      await source.prepare(clip, mask, options, (progress) =>
-        update(job.id, { progress: (index + progress) / masked.length }),
+      await unlessAborted(
+        source.prepare(clip, mask, options, (progress) =>
+          update(job.id, { progress: (index + progress) / masked.length }),
+        ),
+        signal,
       );
       if (stopped(job.id)) throw new Cancelled();
     }
@@ -133,7 +154,7 @@ export function createExportRunner({
   async function run(job: ExportJob): Promise<void> {
     active = { id: job.id, nativeId: null, abort: new AbortController() };
     try {
-      await prepareSources(job);
+      await prepareSources(job, active.abort.signal);
       if (stopped(job.id)) throw new Cancelled();
       const spec = await matchedSpec(job, active.abort.signal);
       if (stopped(job.id)) throw new Cancelled();
