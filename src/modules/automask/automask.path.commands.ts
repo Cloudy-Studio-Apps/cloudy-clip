@@ -39,6 +39,7 @@ export const toPath = defineCommand({
       throw new CommandFailure("automask.not_tracked", "Track the mask before converting it.");
     }
     const outlines = await api.service.outlines(target.media.id, matte.name, matte.from, matte.to);
+    api.service.forgetOutlines();
     // The document may have moved on while the native side worked.
     const state = store.getState();
     const { clip } = requireTarget(ctx, state, clipId);

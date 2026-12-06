@@ -54,6 +54,9 @@ export function createAutomaskService(): AutomaskService {
       }
       return last.found;
     },
+    forgetOutlines() {
+      last = undefined;
+    },
     storage: () => invoke<number>("automask_storage"),
     clear: () => invoke("automask_clear"),
     listenToNotices: (onNotice) =>

@@ -1,6 +1,9 @@
 import type { PathPoint, Vec2 } from "@/modules/project";
 import type { PathFrame } from "../automask.types";
 
+/** The most frames between two kept keys. */
+const MAX_GAP = 60;
+
 /** Samples taken along each curve between two points to measure a shape. */
 const SAMPLES = 4;
 
@@ -72,9 +75,12 @@ export function thinKeys(frames: PathFrame[], tolerancePx: number): PathFrame[] 
   const kept = [frames[0]!];
   let anchor = 0;
   for (let end = 2; end < frames.length; end++) {
-    const fits = frames
-      .slice(anchor + 1, end)
-      .every((f) => drift(frames[anchor]!, frames[end]!, f) <= tolerancePx);
+    // shortcut: a key at least every 60 frames keeps thinning linear, upgrade when long static shots need fewer keys
+    const fits =
+      end - anchor <= MAX_GAP &&
+      frames
+        .slice(anchor + 1, end)
+        .every((f) => drift(frames[anchor]!, frames[end]!, f) <= tolerancePx);
     if (!fits) {
       anchor = end - 1;
       kept.push(frames[anchor]!);

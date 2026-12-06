@@ -59,6 +59,7 @@ export function ConvertDialog({
       .catch((error: unknown) => current && setFailed(String(error)));
     return () => {
       current = false;
+      service.forgetOutlines();
     };
   }, [service, mediaId, matte]);
 
