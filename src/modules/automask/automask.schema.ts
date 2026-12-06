@@ -13,11 +13,13 @@ export const autoBox = z.object({
   height: finite.positive(),
 });
 
-/** The three refine sliders, each 0..100 (checked by the command, which fails with `automask.invalid`). */
+const whole = z.number().int();
+
+/** The three refine sliders, each a whole number 0..100 (checked by the command, which fails with `automask.invalid`). */
 export const autoRefine = z.object({
-  consistency: finite,
-  cleanup: finite,
-  edge: finite,
+  consistency: whole,
+  cleanup: whole,
+  edge: whole,
 });
 
 /** How an auto mask is tracked. */

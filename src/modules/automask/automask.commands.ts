@@ -127,7 +127,7 @@ export const setAutoPrompt = defineCommand({
 export const setAutoOptions = defineCommand({
   id: "automask.setOptions",
   label: "Auto mask options",
-  description: `Sets an auto mask's "quality" (faster or better; tracks again) and any of "refine" consistency, cleanup and edge (each 0 to 100; only remakes the matte). Fails with automask.clip_not_found, automask.not_found and automask.invalid.`,
+  description: `Sets an auto mask's "quality" (faster or better; tracks again) and any of "refine" consistency, cleanup and edge (each a whole number 0 to 100; only remakes the matte). Fails with automask.clip_not_found, automask.not_found and automask.invalid.`,
   undoable: true,
   input: z.object({
     clipId: z.string(),

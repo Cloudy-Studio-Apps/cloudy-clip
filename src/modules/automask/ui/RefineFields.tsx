@@ -93,8 +93,8 @@ export function RefineFields({
           min={0}
           max={100}
           step={1}
-          onInput={(value) => preview(key, value)}
-          onCommit={(value) => commit(key, value)}
+          onInput={(value) => preview(key, Math.round(value))}
+          onCommit={(value) => commit(key, Math.round(value))}
         />
       ))}
       <img

@@ -85,7 +85,11 @@ const maskShape = z.discriminatedUnion("kind", [
     ),
     range: z.strictObject({ from: z.number().int(), to: z.number().int() }).nullable(),
     quality: z.enum(["faster", "better"]),
-    refine: z.strictObject({ consistency: z.number(), cleanup: z.number(), edge: z.number() }),
+    refine: z.strictObject({
+      consistency: z.number().int(),
+      cleanup: z.number().int(),
+      edge: z.number().int(),
+    }),
   }),
 ]);
 
