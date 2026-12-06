@@ -100,11 +100,14 @@ pub fn run() {
             // Capped, so quitting can never hang on a stuck FFmpeg.
             let _ = tauri::async_runtime::block_on(tokio::time::timeout(
                 std::time::Duration::from_secs(5),
+                // Together: automask alone can take 3 s, which mustn't eat the others' time.
                 async {
-                    automask::stop(app).await;
-                    export::stop(app).await;
-                    sound::stop(app).await;
-                    media::stop(app).await;
+                    tokio::join!(
+                        automask::stop(app),
+                        export::stop(app),
+                        sound::stop(app),
+                        media::stop(app),
+                    );
                 },
             ));
         }
