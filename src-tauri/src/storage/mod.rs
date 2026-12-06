@@ -1,7 +1,9 @@
 //! Where Cloudy Clip keeps its files: a cache place and a render place, each a folder the
 //! user can move. Other modules declare their kinds of files here and ask for paths.
 
+pub mod commands;
 pub mod config;
+pub mod usage;
 
 use std::collections::HashSet;
 use std::path::PathBuf;
