@@ -218,16 +218,21 @@ impl Storage {
     }
 
     /// Changes the config in one step: reads it, applies `change`, saves, then applies it.
-    /// Every place's fallback and low-space guard reset, so a re-picked folder gets another try.
-    pub(super) async fn update(&self, change: impl FnOnce(&mut Config)) -> AppResult<Config> {
+    /// With `Some(place)`, that place's fallback and low-space guard reset, so a re-picked
+    /// folder gets another try (probe it first); `None` leaves both alone.
+    pub(super) async fn update(
+        &self,
+        place: Option<Place>,
+        change: impl FnOnce(&mut Config),
+    ) -> AppResult<Config> {
         let _turn = self.updating.lock().await;
         let mut config = self.config();
         change(&mut config);
         config::save(&self.file, &config).await?;
         let mut state = self.state.write().unwrap_or_else(PoisonError::into_inner);
-        state.fallback = [false; 2];
-        for warned in &self.warned {
-            warned.store(false, Ordering::Relaxed);
+        if let Some(place) = place {
+            state.fallback[place.index()] = false;
+            self.warned[place.index()].store(false, Ordering::Relaxed);
         }
         state.config = config.clone();
         Ok(config)
