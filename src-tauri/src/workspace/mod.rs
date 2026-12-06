@@ -30,7 +30,9 @@ pub(crate) async fn write_atomic(path: &Path, contents: &str) -> AppResult<()> {
         .parent()
         .ok_or_else(|| AppError::InvalidInput(format!("No folder in {}", path.display())))?;
     tokio::fs::create_dir_all(parent).await?;
-    let temporary = path.with_extension("tmp");
+    let mut name = path.file_name().unwrap_or_default().to_os_string();
+    name.push(".tmp");
+    let temporary = path.with_file_name(name);
     let mut file = tokio::fs::File::create(&temporary).await?;
     file.write_all(contents.as_bytes()).await?;
     file.sync_all().await?;

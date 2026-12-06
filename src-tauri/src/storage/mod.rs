@@ -64,6 +64,8 @@ pub struct Storage {
     kinds: Mutex<Vec<Kind>>,
     providers: Mutex<Vec<InUse>>,
     warned: [AtomicBool; 2],
+    /// Keeps `update` calls one after another.
+    updating: tokio::sync::Mutex<()>,
 }
 
 /// Probes the chosen folders and manages `Arc<Storage>`.
@@ -100,6 +102,7 @@ pub fn setup(app: &mut App) {
         kinds: Mutex::default(),
         providers: Mutex::default(),
         warned: [AtomicBool::new(false), AtomicBool::new(false)],
+        updating: tokio::sync::Mutex::new(()),
     }));
 }
 
@@ -173,7 +176,7 @@ impl Storage {
             .push(provider);
     }
 
-    /// Every path any provider says is in use.
+    /// Every path any provider says is in use. Providers must not call back into `Storage`.
     pub fn in_use(&self) -> HashSet<PathBuf> {
         let providers = self
             .providers
@@ -214,22 +217,20 @@ impl Storage {
         self.read().config.clone()
     }
 
-    /// Saves first, then applies: the place's fallback and low-space guard reset.
-    pub(super) async fn set_config(&self, config: Config) -> AppResult<()> {
+    /// Changes the config in one step: reads it, applies `change`, saves, then applies it.
+    /// Every place's fallback and low-space guard reset, so a re-picked folder gets another try.
+    pub(super) async fn update(&self, change: impl FnOnce(&mut Config)) -> AppResult<Config> {
+        let _turn = self.updating.lock().await;
+        let mut config = self.config();
+        change(&mut config);
         config::save(&self.file, &config).await?;
         let mut state = self.state.write().unwrap_or_else(PoisonError::into_inner);
-        for place in [Place::Cache, Place::Render] {
-            let changed = match place {
-                Place::Cache => state.config.cache != config.cache,
-                Place::Render => state.config.render != config.render,
-            };
-            if changed {
-                state.fallback[place.index()] = false;
-                self.warned[place.index()].store(false, Ordering::Relaxed);
-            }
+        state.fallback = [false; 2];
+        for warned in &self.warned {
+            warned.store(false, Ordering::Relaxed);
         }
-        state.config = config;
-        Ok(())
+        state.config = config.clone();
+        Ok(config)
     }
 }
 
