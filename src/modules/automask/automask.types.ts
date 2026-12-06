@@ -84,7 +84,7 @@ export interface AutomaskJobs {
   prepare(want: Want, onProgress: (progress: number) => void): Promise<void>;
   /** The matte made under this name (with `reversed`, also its reversed copy), if any. */
   made(matte: string, reversed: boolean): MadeMatte | undefined;
-  /** Stops a mask's job, running or waiting, until its want changes; how many were stopped. */
+  /** Stops a mask's job, running or waiting, until its want changes (masks sharing that matte, as a split clip's halves do, stop with it); how many were stopped. */
   cancel(clipId: ClipId, maskId: MaskId): number;
   /** Forgets what was made (the files were deleted) and makes what's wanted again. */
   forget(): void;

@@ -31,9 +31,17 @@ export function followAutomask(
     clearTimeout(timer);
     timer = setTimeout(update, SETTLE_MS);
   };
+  // Proxy progress writes the probes many times a second: only a file becoming read (or relinked)
+  // changes what's wanted, and reacting to the rest would keep the debounce from ever firing.
+  const filesOf = (state: ReturnType<MediaApi["probes"]["getState"]>) =>
+    Object.entries(state.probes)
+      .map(([id, probe]) => `${id}:${probe.status}:${probe.revision ?? 0}`)
+      .join();
   const stops = [
     project.subscribe(later),
-    media.probes.subscribe(later),
+    media.probes.subscribe((next, before) => {
+      if (next.probes !== before.probes && filesOf(next) !== filesOf(before)) later();
+    }),
     ui.subscribe((next, before) => {
       if (next.picking !== before.picking) later();
     }),

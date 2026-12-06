@@ -18,8 +18,9 @@ describe("matteTimeAt", () => {
 
   it("a reversed clip reads the reversed copy", () => {
     const back = clip({ speed: { rate: 1, pitchCorrection: true, reversed: true } });
-    // 1 s into a clip playing 2..6 s backwards shows source 5 s; the copy of 1..6 s holds it at 1 s.
-    expect(matteTimeAt(back, 6 * S, { from: 1 * S, to: 6 * S }, true)).toBe(1 * S);
+    // 1 s into a clip playing 2..6 s backwards shows source 5 s, 4 s into the matte of 1..6 s; its
+    // reversed copy is one frame (40 ms) longer than 5 s, and mirrors on that, as the picture's does.
+    expect(matteTimeAt(back, 6 * S, { from: 1 * S, to: 6 * S }, true, 5.04 * S)).toBe(1.04 * S);
   });
 
   it("outside the tracked range is null", () => {

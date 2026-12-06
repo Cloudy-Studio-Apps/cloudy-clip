@@ -51,8 +51,8 @@ export function createAutomaskJobs(
     status.setState(({ masks }) => ({
       masks: { ...masks, [key]: { ...(masks[key] ?? EMPTY), ...next } },
     }));
-  const current = (w: Want) =>
-    wants.filter((x) => keyOf(x) === keyOf(w) && matteKey(x) === matteKey(w));
+  /** Every mask wanting the same matte (a split clip's halves share their names). */
+  const current = (w: Want) => wants.filter((x) => matteKey(x) === matteKey(w));
   const report = (w: Want, state: MaskJobState["state"], progress: number) => {
     // A cancelled matte still being made (it can't be stopped) stays shown as cancelled.
     if (stopped.has(matteKey(w))) return;
@@ -155,8 +155,9 @@ export function createAutomaskJobs(
     } finally {
       running = null;
       if (item.step === "segment") {
+        const done = new Set([item.want, ...current(item.want)].map(keyOf));
         ui.setState(({ live }) => ({
-          live: Object.fromEntries(Object.entries(live).filter(([k]) => k !== keyOf(item.want))),
+          live: Object.fromEntries(Object.entries(live).filter(([k]) => !done.has(k))),
         }));
       }
       void pump();
@@ -180,8 +181,7 @@ export function createAutomaskJobs(
     wants = next;
     const keys = new Set(next.map(keyOf));
     const active = running && !running.stopped ? running.want : null;
-    const isActive = (w: Want) =>
-      active !== null && keyOf(active) === keyOf(w) && matteKey(active) === matteKey(w);
+    const isActive = (w: Want) => active !== null && matteKey(active) === matteKey(w);
     status.setState(({ masks }) => {
       const out: Record<string, MaskJobState> = {};
       for (const [k, job] of Object.entries(masks)) {
@@ -224,7 +224,11 @@ export function createAutomaskJobs(
         stopped.set(k, null);
         settle(k, new Error("The auto mask was cancelled."));
       }
-      for (const w of open) patch(keyOf(w), stateOf(w, status.getState().masks[keyOf(w)]));
+      // The work is shared: every mask wanting a stopped matte shows it stopped.
+      const sharing = wants.filter((w) => keys.has(matteKey(w)));
+      for (const w of [...open, ...sharing]) {
+        patch(keyOf(w), stateOf(w, status.getState().masks[keyOf(w)]));
+      }
       supersede();
       return keys.size;
     },

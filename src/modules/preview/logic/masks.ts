@@ -23,15 +23,19 @@ export function liveMasks(
 
 /**
  * Where a matte file covering source `from..to` is at timeline time `time`: the source time minus
- * `from`, or with `reversed` the place in its reversed copy (`to − source`). Null outside the range.
+ * `from`. With `reversed`, the place in its reversed copy, mirrored on the copy's own length as the
+ * picture's reversed copy is (`copyLength`, once known; `to − from` until then). Null outside the
+ * range.
  */
 export function matteTimeAt(
   clip: Clip,
   time: Micros,
   matte: { from: Micros; to: Micros },
   reversed: boolean,
+  copyLength?: Micros,
 ): Micros | null {
   const source = sourceTimeAt(clip, time);
   if (source < matte.from || source > matte.to) return null;
-  return reversed ? matte.to - source : source - matte.from;
+  const along = source - matte.from;
+  return reversed ? (copyLength ?? matte.to - matte.from) - along : along;
 }

@@ -1,4 +1,4 @@
-import { microsToSeconds, type Micros } from "@/core";
+import { microsToSeconds, secondsToMicros, type Micros } from "@/core";
 import {
   clipPlacement,
   IDENTITY_TRANSFORM,
@@ -75,9 +75,14 @@ export class MaskMattes {
       }
       const at = matteTimeAt({ ...clip, speed }, time, matte, speed.reversed);
       if (at === null) continue;
-      const seconds = microsToSeconds(at);
-      const slot = this.pool.acquire(`${path}#mask:${mask.id}`, clip, "video", seconds, matte.url);
+      const key = `${path}#mask:${mask.id}`;
+      const slot = this.pool.acquire(key, clip, "video", microsToSeconds(at), matte.url);
       if (!slot) continue;
+      // A reversed copy mirrors on its own length (a frame longer than the range), as the picture's.
+      const { duration } = slot.element;
+      const copy = speed.reversed && Number.isFinite(duration) ? secondsToMicros(duration) : null;
+      const exact = copy === null ? at : matteTimeAt({ ...clip, speed }, time, matte, true, copy)!;
+      const seconds = microsToSeconds(exact);
       syncSlot(slot, seconds, play !== null && play.rate > 0, play?.rate ?? 1, play?.ramped);
       if (!this.pool.hasFrame(slot)) ready = false;
       this.keep(path, mask.id, slot);
