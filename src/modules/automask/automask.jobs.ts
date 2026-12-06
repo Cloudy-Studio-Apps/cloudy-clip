@@ -15,6 +15,7 @@ import type {
   Work,
 } from "./automask.types";
 import { frameOf, problemSpans } from "./logic/problems";
+import { sameJob } from "./logic/status";
 
 const EMPTY: MaskJobState = { state: "untracked", progress: 0, problems: [], scores: [] };
 const keyOf = (w: { clipId: string; maskId: string }) => `${w.clipId}/${w.maskId}`;
@@ -182,18 +183,22 @@ export function createAutomaskJobs(
     const keys = new Set(next.map(keyOf));
     const active = running && !running.stopped ? running.want : null;
     const isActive = (w: Want) => active !== null && matteKey(active) === matteKey(w);
-    status.setState(({ masks }) => {
-      const out: Record<string, MaskJobState> = {};
-      for (const [k, job] of Object.entries(masks)) {
-        out[k] = keys.has(k) ? job : { ...job, state: "untracked", progress: 0 };
-      }
-      for (const w of next) {
-        const job = masks[keyOf(w)];
-        // The running want keeps its progress.
-        out[keyOf(w)] = job && isActive(w) ? job : stateOf(w, job);
-      }
-      return { masks: out };
-    });
+    const masks = status.getState().masks;
+    const out: Record<string, MaskJobState> = {};
+    for (const [k, job] of Object.entries(masks)) {
+      out[k] = keys.has(k) ? job : { ...job, state: "untracked", progress: 0 };
+    }
+    for (const w of next) {
+      const job = masks[keyOf(w)];
+      // The running want keeps its progress.
+      out[keyOf(w)] = job && isActive(w) ? job : stateOf(w, job);
+    }
+    // Most project edits change no mask: no new state, so nothing redraws.
+    const outKeys = Object.keys(out);
+    const same =
+      outKeys.length === Object.keys(masks).length &&
+      outKeys.every((k) => sameJob(masks[k], out[k]));
+    if (!same) status.setState({ masks: out });
     supersede();
     void pump();
   }

@@ -23,6 +23,7 @@ import { createAutoMaskSource } from "./automask.sources";
 import { createAutomaskSettings, createAutomaskStatus, createAutomaskUi } from "./automask.store";
 import type { AutomaskService } from "./automask.types";
 import { createAutoRowAction } from "./automask.rows";
+import { drawChanged } from "./logic/status";
 import { AutoMarks, AutoPicking, AutoSection, AutoSettings, AutoTool, ConvertHost } from "./ui";
 
 /** Auto masks: shapes that follow an object you click on. */
@@ -58,8 +59,8 @@ export const automaskModule = defineModule({
     void service.setDevice(settings.getState().device).catch(() => undefined);
     onDispose(await service.listenToNotices((message) => notify("info", message)));
     onDispose(followAutomask(project, media, ui, jobs));
-    // A new matte (or its state) changes what the paused preview shows.
-    onDispose(status.subscribe(() => preview.redraw()));
+    // A new matte (or its state) changes what the paused preview shows; progress doesn't.
+    onDispose(status.subscribe((next, prev) => drawChanged(next, prev) && preview.redraw()));
     contribute(maskSources, createAutoMaskSource(project, media, status, jobs));
     contribute(previewOverlays, { id: "automask.picking", component: AutoPicking });
     contribute(appOverlays, { id: "automask.convert", component: ConvertHost });
