@@ -9,6 +9,7 @@ import type {
   MaskShape,
   MediaAsset,
   MediaId,
+  PathPoint,
 } from "@/modules/project";
 
 /** What an auto mask needs of its clip: the clip, its file and the file's picture facts. */
@@ -150,6 +151,8 @@ export interface AutomaskUi {
   tool: "add" | "remove" | "box";
   /** Whether the playhead follows the tracking. */
   follow: boolean;
+  /** The mask the Convert to path dialog is open for. */
+  converting: { clipId: ClipId; maskId: MaskId } | null;
   /** The latest frame of a running track, by `${clipId}/${maskId}`. */
   live: Record<string, { at: Micros; png: string }>;
 }
@@ -242,6 +245,24 @@ export interface MatteFiles {
   reversed: string | null;
 }
 
+/** The edge of the object in one matte frame, from the native side. */
+export interface Outline {
+  /** Source time of the frame. */
+  atUs: number;
+  /** The largest piece's closed edge, 0..1 of the picture (`[x, y]`); empty when the frame has no object. */
+  points: [number, number][];
+  /** Pieces of the object in the frame. */
+  pieces: number;
+  /** Holes in the object. */
+  holes: number;
+}
+
+/** One time of a converted path: its points, relative to the picture's center (output px). */
+export interface PathFrame {
+  at: Micros;
+  points: PathPoint[];
+}
+
 /** Native access of auto masks: one wrapper per Tauri command. */
 export interface AutomaskService {
   deviceInfo(): Promise<DeviceInfo>;
@@ -295,6 +316,8 @@ export interface AutomaskService {
     quality: AutoQuality,
     refine: RefineInput,
   ): Promise<FrameMask>;
+  /** The outline of the object in every frame of a made matte (its derived name) over `[fromUs, toUs]`. */
+  outlines(id: string, matte: string, fromUs: number, toUs: number): Promise<Outline[]>;
   /** Bytes the tracked and matte files take on disk. */
   storage(): Promise<number>;
   /** Deletes every tracked and matte file. */

@@ -7,10 +7,13 @@ use tauri::State;
 
 use super::AutomaskState;
 use super::decoded::Point;
+use super::frames::{Plan, read_frames};
 use super::model::{Device, Quality, cores, gpu_reason};
+use super::outline::{Outline, outline};
 use super::pick::pick;
 use crate::error::{AppError, AppResult};
 use crate::media::MediaRegistry;
+use crate::media::proxy::{ffprobe, find_tools};
 use crate::media::registry::{MediaKind, kind_of};
 
 /// What auto masks can run on here.
@@ -143,4 +146,56 @@ pub(super) fn prompts(points: &[PointIn], r#box: Option<&BoxIn>) -> AppResult<Ve
         ));
     }
     Ok(prompts)
+}
+
+/// The outline of the object in each frame of a made matte (`matte`: its derived name, as
+/// `automask_make_matte` returned it) for the source range `from_us..to_us` it was made over: the
+/// largest piece's edge in 0..1 of the picture, traced from the matte read at 256 px on the long
+/// side, with how many pieces and holes the frame has. It follows the matte, so the refine values
+/// too.
+#[tauri::command]
+pub async fn automask_outlines(
+    id: String,
+    matte: String,
+    from_us: u64,
+    to_us: u64,
+    registry: State<'_, Arc<MediaRegistry>>,
+) -> AppResult<Vec<Outline>> {
+    let path = registry
+        .derived_path_of(&id, &matte)
+        .ok_or_else(|| AppError::NotFound(format!("No matte {matte}")))?;
+    let tools =
+        find_tools().ok_or_else(|| AppError::Unavailable("FFmpeg isn't installed".into()))?;
+    let probe = ffprobe(&tools, &path, false)
+        .await
+        .map_err(AppError::Unavailable)?;
+    let fps = probe.fps.filter(|fps| *fps > 0.0);
+    let frame_us =
+        1e6 / fps.ok_or_else(|| AppError::Unavailable("The matte has no rate".into()))?;
+    let (mw, mh) = probe.shown_size();
+    let scale = 256.0 / mw.max(mh).max(1) as f64;
+    let size = (
+        ((mw as f64 * scale).round() as u32).max(2),
+        ((mh as f64 * scale).round() as u32).max(2),
+    );
+    let span = to_us.saturating_sub(from_us);
+    let plan = Plan {
+        from_us,
+        to_us,
+        frame_us,
+        frames: (span as f64 / frame_us).round() as usize + 1,
+    };
+    let mut frames = read_frames(&tools, &path, 0, span + frame_us as u64 * 2, size)
+        .map_err(AppError::Unavailable)?;
+    let mut outlines = Vec::with_capacity(plan.frames);
+    while let Some(frame) = frames.next().await {
+        let frame = frame.map_err(AppError::Unavailable)?;
+        if outlines.len() >= plan.frames {
+            break;
+        }
+        let gray: Vec<u8> = frame.rgb.chunks_exact(3).map(|p| p[0]).collect();
+        let at = plan.at(outlines.len());
+        outlines.push(outline(&gray, size.0 as usize, size.1 as usize, at));
+    }
+    Ok(outlines)
 }

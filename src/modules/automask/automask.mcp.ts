@@ -9,6 +9,7 @@ import {
   trackAutoMask,
 } from "./automask.commands";
 import { lookAtMask } from "./automask.look";
+import { toPath } from "./automask.path.commands";
 import { automaskRef } from "./automask.ref";
 import { timelineTime } from "./logic/time";
 
@@ -86,6 +87,7 @@ export const automaskMcpTools = [
   commandTool(setAutoOptions, { name: "automask_set_options" }),
   commandTool(trackAutoMask, { name: "automask_track" }),
   commandTool(cancelAutoMask, { name: "automask_cancel", writes: true }),
+  commandTool(toPath, { name: "automask_to_path" }),
   status,
   look,
 ];

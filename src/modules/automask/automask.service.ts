@@ -6,6 +6,7 @@ import type {
   FrameMask,
   FrameScore,
   MatteFiles,
+  Outline,
   TrackEvent,
 } from "./automask.types";
 
@@ -42,6 +43,8 @@ export function createAutomaskService(): AutomaskService {
       invoke<string>("automask_make_still", { id, name, prompt, quality, refine }),
     refineFrame: (id, segment, atUs, prompt, quality, refine) =>
       invoke<FrameMask>("automask_refine_frame", { id, segment, atUs, prompt, quality, refine }),
+    outlines: (id, matte, fromUs, toUs) =>
+      invoke<Outline[]>("automask_outlines", { id, matte, fromUs, toUs }),
     storage: () => invoke<number>("automask_storage"),
     clear: () => invoke("automask_clear"),
     listenToNotices: (onNotice) =>

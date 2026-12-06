@@ -14,6 +14,7 @@ pub mod mattes;
 pub(crate) mod memory;
 pub(crate) mod model;
 pub(crate) mod onnx;
+pub(crate) mod outline;
 pub(crate) mod pick;
 pub(crate) mod queue;
 pub(crate) mod raw;

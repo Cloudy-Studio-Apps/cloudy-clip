@@ -32,6 +32,7 @@ pub fn run() {
             automask::commands::automask_device_info,
             automask::commands::automask_frame,
             automask::commands::automask_set_device,
+            automask::commands::automask_outlines,
             automask::cache::automask_clear,
             automask::mattes::automask_make_matte,
             automask::mattes::automask_make_still,

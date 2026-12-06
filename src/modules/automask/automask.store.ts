@@ -29,6 +29,7 @@ export function createAutomaskUi(): StoreApi<AutomaskUi> {
     view: "overlay",
     tool: "add",
     follow: true,
+    converting: null,
     live: {},
   }));
 }

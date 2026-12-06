@@ -1,4 +1,4 @@
-import { RefreshCw, Wand2 } from "lucide-react";
+import { RefreshCw, Spline, Wand2 } from "lucide-react";
 import type { StoreApi } from "zustand/vanilla";
 import { notify, type CommandBus } from "@/core";
 import type { MaskRowAction } from "@/modules/mask";
@@ -42,6 +42,11 @@ export function createAutoRowAction(
         label: "Track again",
         icon: RefreshCw,
         onSelect: () => void trackAgain(bus, jobs, clipId, mask.id),
+      },
+      {
+        label: "Convert to path",
+        icon: Spline,
+        onSelect: () => ui.setState({ converting: { clipId, maskId: mask.id } }),
       },
     ],
   };

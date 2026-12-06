@@ -9,6 +9,8 @@ import {
   type Clip,
 } from "@/modules/project";
 import { addAutoMask, setAutoOptions, setAutoPrompt, trackAutoMask } from "./automask.commands";
+import { toPath } from "./automask.path.commands";
+import { automaskRef } from "./automask.ref";
 import { automaskModule } from "./automask.module";
 import type { AutoShape } from "./automask.types";
 
@@ -289,5 +291,68 @@ describe("automask commands", () => {
       kernel.history.undo();
       expect(doc()).toEqual(expected);
     }
+  });
+
+  describe("toPath", () => {
+    // A square (0..1 of the 16:9 picture) at file 1 s, and the same one 100 output px to the right at 2 s.
+    const square = (left: number): [number, number][] => [
+      [left, 0.4],
+      [left + 0.2, 0.4],
+      [left + 0.2, 0.6],
+      [left, 0.6],
+    ];
+    const outlines = [
+      { atUs: S, points: square(0.4), pieces: 1, holes: 0 },
+      { atUs: 2 * S, points: square(0.4 + 100 / 1080), pieces: 1, holes: 0 },
+    ];
+    const track = async () => {
+      const maskId = await add();
+      const api = kernel.modules.require(automaskRef);
+      vi.spyOn(api.service, "outlines").mockResolvedValue(outlines);
+      return { maskId, api };
+    };
+
+    it("replaces the auto mask with a keyed path in one undo step", async () => {
+      const { maskId, api } = await track();
+      api.status.setState({
+        masks: {
+          [`v/${maskId}`]: {
+            state: "ready",
+            progress: 1,
+            problems: [],
+            scores: [],
+            lastMatte: { name: "automask-m.mp4", from: S, to: 2 * S, still: false, prompts: [] },
+          },
+        },
+      });
+      const before = doc();
+      const done = await ok<{ maskId: string }>(
+        kernel.bus.run(toPath, { clipId: "v", maskId, points: 24 }),
+      );
+      expect(done.maskId).toBe(maskId);
+      const clip = doc().clips.v!;
+      const mask = clip.masks![maskId]!;
+      expect(clip.maskOrder).toEqual([maskId]);
+      expect(mask).toMatchObject({ name: "Path 1", mode: "add", opacity: 1 });
+      expect(mask.shape.kind).toBe("path");
+      if (mask.shape.kind !== "path") return;
+      expect(mask.shape.pointOrder).toHaveLength(24);
+      const first = mask.shape.pointOrder[0]!;
+      // Content times: the clip plays from file 1 s, so file 1 s and 2 s are 0 and 1 s.
+      const x = clip.animation![`masks.${maskId}.shape.points.${first}.x`]!;
+      expect(x.keys.map((k) => k.t)).toEqual([0, S]);
+      expect(Number(x.keys[1]!.value) - Number(x.keys[0]!.value)).toBeCloseTo(100, 0);
+      kernel.history.undo();
+      expect(doc()).toEqual(before);
+    });
+
+    it("before tracking is not_tracked", async () => {
+      const { maskId } = await track();
+      const before = doc();
+      expect(await code(kernel.bus.run(toPath, { clipId: "v", maskId }))).toBe(
+        "automask.not_tracked",
+      );
+      expect(doc()).toBe(before);
+    });
   });
 });

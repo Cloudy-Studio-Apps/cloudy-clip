@@ -1,5 +1,5 @@
 import { useStore } from "zustand";
-import { Wand2, Waypoints } from "lucide-react";
+import { Spline, Wand2, Waypoints } from "lucide-react";
 import { formatTimecode, notify, useKernel, useModule } from "@/core";
 import { InspectorSection, type InspectorContext } from "@/modules/inspector";
 import { maskRef } from "@/modules/mask";
@@ -117,6 +117,14 @@ export function AutoSection({ context }: { context: InspectorContext }) {
             onClick={() => void trackAgain(bus, jobs, clip.id, maskId)}
           >
             <Waypoints /> Track
+          </Button>
+          <Button
+            size="sm"
+            disabled={!matte || matte.still || busy}
+            title="Make a path mask with points and keys that follow the object"
+            onClick={() => ui.setState({ converting: { clipId: clip.id, maskId } })}
+          >
+            <Spline /> Convert
           </Button>
         </div>
         <SegmentedControl
