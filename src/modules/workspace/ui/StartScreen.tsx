@@ -1,8 +1,9 @@
 import { X } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { useStore } from "zustand";
-import { createLogger, useModule } from "@/core";
+import { ErrorBoundary, createLogger, useModule, usePoint } from "@/core";
 import { IconButton, Wordmark } from "@/ui";
+import { startScreenItems } from "../workspace.points";
 import { workspaceRef } from "../workspace.ref";
 import { AllProjects } from "./AllProjects";
 import { NewProjectColumn } from "./NewProjectColumn";
@@ -19,6 +20,7 @@ export function StartScreen() {
   const { ui, recents } = useModule(workspaceRef);
   const start = useStore(ui, (s) => s.start);
   const shown = start !== "hidden";
+  const items = usePoint(startScreenItems);
   const rootRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -47,9 +49,18 @@ export function StartScreen() {
     >
       <header className="flex items-center justify-between px-4 py-3">
         <Wordmark />
-        <IconButton label="Close" onClick={() => ui.setState({ start: "hidden" })}>
-          <X className="size-4" />
-        </IconButton>
+        <div className="flex items-center gap-1">
+          {[...items]
+            .sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
+            .map(({ id, component: Item }) => (
+              <ErrorBoundary key={id} name={id}>
+                <Item />
+              </ErrorBoundary>
+            ))}
+          <IconButton label="Close" onClick={() => ui.setState({ start: "hidden" })}>
+            <X className="size-4" />
+          </IconButton>
+        </div>
       </header>
       <div className="mx-auto w-full max-w-[880px] px-4 py-6">
         {start === "all" ? (

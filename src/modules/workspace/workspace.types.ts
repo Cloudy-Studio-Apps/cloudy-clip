@@ -47,6 +47,14 @@ export interface RelinkKind {
   component: ComponentType<RelinkRowsProps>;
 }
 
+/** A control on the start screen's header, contributed to `startScreenItems` (Settings' gear). */
+export interface StartScreenItem {
+  id: string;
+  /** Lower comes first. */
+  order?: number;
+  component: ComponentType;
+}
+
 /** A project in the recent list, with what its row shows. */
 export interface RecentProject {
   path: string;

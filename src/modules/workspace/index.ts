@@ -20,13 +20,17 @@ export type {
   RelinkKind,
   RelinkRowsProps,
   SaveStatus,
+  StartScreenItem,
   StartView,
   WorkspaceApi,
   WorkspaceSession,
 } from "./workspace.types";
 
-/** Kinds of file kept by path that the relink dialog lists (media is the workspace's own). */
-export { relinkKinds } from "./workspace.points";
+/**
+ * `relinkKinds`: kinds of file kept by path that the relink dialog lists (media is the
+ * workspace's own). `startScreenItems`: controls in the start screen's header, before Close.
+ */
+export { relinkKinds, startScreenItems } from "./workspace.points";
 
 /** One missing file in the relink dialog (name, Locate…), for a `RelinkKind`'s rows. */
 export { RelinkRow } from "./ui";

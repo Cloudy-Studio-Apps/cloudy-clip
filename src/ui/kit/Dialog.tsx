@@ -1,4 +1,4 @@
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { cn } from "../lib/cn";
 
@@ -14,6 +14,18 @@ interface DialogProps {
 
 /** A modal panel over a dim backdrop. Closes on Escape or a press outside it. */
 export function Dialog({ title, onClose, children, footer, size = "default" }: DialogProps) {
+  const panelRef = useRef<HTMLDivElement>(null);
+
+  // Take focus on open and give it back on close, so Esc and Tab act on the dialog, not on
+  // whatever sat under it (the start screen stops keys at its root).
+  useEffect(() => {
+    const before = document.activeElement;
+    panelRef.current?.focus();
+    return () => {
+      if (before instanceof HTMLElement && before.isConnected) before.focus();
+    };
+  }, []);
+
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") onClose();
@@ -30,11 +42,13 @@ export function Dialog({ title, onClose, children, footer, size = "default" }: D
       }}
     >
       <div
+        ref={panelRef}
+        tabIndex={-1}
         role="dialog"
         aria-modal="true"
         aria-label={title}
         className={cn(
-          "flex max-h-[90vh] flex-col rounded-sm border border-border-strong bg-popover shadow-popover",
+          "outline-none flex max-h-[90vh] flex-col rounded-sm border border-border-strong bg-popover shadow-popover",
           size === "wide" ? "w-[720px]" : "w-[360px]",
         )}
       >

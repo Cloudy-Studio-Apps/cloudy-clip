@@ -1,3 +1,4 @@
+import { startScreenItems } from "@/modules/workspace";
 import { appMenuItems, appOverlays, defineModule, keybindings, topBarItems } from "@/core";
 import { openSettings, settingsCommands } from "./settings.commands";
 import { settingsRef } from "./settings.ref";
@@ -9,11 +10,13 @@ export const settingsModule = defineModule({
   ref: settingsRef,
   name: "Settings",
   tier: "feature",
+  requires: ["workspace"],
   commands: settingsCommands,
   setup({ contribute }) {
     const store = createSettingsState();
     contribute(appOverlays, { id: "settings.dialog", component: SettingsDialog });
     contribute(topBarItems, { id: "settings.button", slot: "right", component: SettingsButton });
+    contribute(startScreenItems, { id: "settings.button", order: 0, component: SettingsButton });
     contribute(keybindings, {
       id: "settings.open",
       key: ",",
