@@ -3,6 +3,7 @@
 
 pub mod commands;
 pub mod config;
+pub mod report;
 pub mod usage;
 
 use std::collections::HashSet;

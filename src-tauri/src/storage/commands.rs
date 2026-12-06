@@ -6,7 +6,8 @@ use std::time::Duration;
 
 use tauri::{AppHandle, State};
 
-use super::usage::{StorageReport, clear_folder, report};
+use super::report::{StorageReport, report};
+use super::usage::clear_folder;
 use super::{Place, Storage, config};
 use crate::error::{AppError, AppResult};
 
@@ -55,15 +56,21 @@ pub async fn storage_set_folder(
             ));
         }
     }
-    let other = match place {
-        Place::Cache => Place::Render,
-        Place::Render => Place::Cache,
+    let default = storage.default_root();
+    let new_root = chosen.clone().unwrap_or_else(|| default.clone());
+    // Effective roots come from the config under update's lock, so concurrent moves agree.
+    let effective = |p: Place, dir: &Option<PathBuf>| match dir {
+        Some(dir) if !storage.fallback(p) => dir.clone(),
+        _ => default.clone(),
     };
-    let old = storage.root(place);
-    let other_root = storage.root(other);
-    let new_root = chosen.clone().unwrap_or_else(|| storage.default_root());
     storage
         .update(Some(place), |c| {
+            let cache = effective(Place::Cache, &c.cache);
+            let render = effective(Place::Render, &c.render);
+            let (old, other_root) = match place {
+                Place::Cache => (cache, render),
+                Place::Render => (render, cache),
+            };
             match place {
                 Place::Cache => c.cache = chosen,
                 Place::Render => c.render = chosen,
