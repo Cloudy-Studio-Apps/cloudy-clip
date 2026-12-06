@@ -65,6 +65,7 @@
   --destructive: oklch(0.66 0.19 25);
   --destructive-soft: oklch(0.3 0.08 25);
   --destructive-soft-foreground: oklch(0.88 0.06 25);
+  --warning: oklch(0.82 0.13 85);
   --stage: #0e1013;
   --popover: #2a2e33;
   --lane: #14171b;

@@ -38,6 +38,7 @@ export const CATPPUCCIN_MOCHA: ThemeDefinition = {
     destructive: "#f38ba8",
     "destructive-soft": "#45293a",
     "destructive-soft-foreground": "color-mix(in oklch, var(--destructive) 70%, var(--foreground))",
+    warning: "oklch(0.82 0.13 85)",
     "clip-video": "color-mix(in oklch, #cba6f7 22%, #181825)",
     "clip-audio": "color-mix(in oklch, #a6e3a1 22%, #181825)",
     "clip-type": "color-mix(in oklch, #f9e2af 22%, #181825)",

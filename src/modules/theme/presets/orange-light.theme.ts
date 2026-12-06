@@ -37,6 +37,7 @@ export const ORANGE_LIGHT: ThemeDefinition = {
     destructive: "oklch(0.58 0.19 25)",
     "destructive-soft": "oklch(0.95 0.03 25)",
     "destructive-soft-foreground": "color-mix(in oklch, var(--destructive) 70%, var(--foreground))",
+    warning: "oklch(0.55 0.13 70)",
     "clip-video": "color-mix(in oklch, oklch(0.64 0.19 45) 20%, oklch(1 0 0))",
     "clip-audio": "color-mix(in oklch, oklch(0.6 0.13 155) 20%, oklch(1 0 0))",
     "clip-type": "color-mix(in oklch, oklch(0.72 0.14 70) 20%, oklch(1 0 0))",

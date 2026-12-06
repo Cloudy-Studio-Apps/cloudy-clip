@@ -37,6 +37,7 @@ export const LILAC: ThemeDefinition = {
     destructive: "oklch(0.58 0.19 25)",
     "destructive-soft": "oklch(0.95 0.03 25)",
     "destructive-soft-foreground": "color-mix(in oklch, var(--destructive) 70%, var(--foreground))",
+    warning: "oklch(0.55 0.13 70)",
     "clip-video": "color-mix(in oklch, oklch(0.54 0.16 293) 20%, oklch(1 0 0))",
     "clip-audio": "color-mix(in oklch, oklch(0.6 0.13 155) 20%, oklch(1 0 0))",
     "clip-type": "color-mix(in oklch, oklch(0.72 0.14 70) 20%, oklch(1 0 0))",

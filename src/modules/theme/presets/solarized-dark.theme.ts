@@ -38,6 +38,7 @@ export const SOLARIZED_DARK: ThemeDefinition = {
     destructive: "#dc322f",
     "destructive-soft": "#3a1f24",
     "destructive-soft-foreground": "color-mix(in oklch, var(--destructive) 70%, var(--foreground))",
+    warning: "oklch(0.82 0.13 85)",
     "clip-video": "color-mix(in oklch, #268bd2 22%, #073642)",
     "clip-audio": "color-mix(in oklch, #859900 22%, #073642)",
     "clip-type": "color-mix(in oklch, #b58900 22%, #073642)",

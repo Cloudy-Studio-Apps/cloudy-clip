@@ -40,7 +40,7 @@ export function ProblemLine({
           label: `${problems.length} problem span${problems.length > 1 ? "s" : ""}`,
         }}
       />
-      <TriangleAlert className="size-3.5 shrink-0 text-sand-300" />
+      <TriangleAlert className="size-3.5 shrink-0 text-warning" />
       <span
         className="min-w-0 flex-1 truncate font-mono text-xs text-muted-foreground"
         title={where}

@@ -37,6 +37,7 @@ export const NORD: ThemeDefinition = {
     destructive: "#bf616a",
     "destructive-soft": "#4a3a42",
     "destructive-soft-foreground": "color-mix(in oklch, var(--destructive) 70%, var(--foreground))",
+    warning: "oklch(0.82 0.13 85)",
     "clip-video": "color-mix(in oklch, #88c0d0 22%, #3b4252)",
     "clip-audio": "color-mix(in oklch, #a3be8c 22%, #3b4252)",
     "clip-type": "color-mix(in oklch, #ebcb8b 22%, #3b4252)",

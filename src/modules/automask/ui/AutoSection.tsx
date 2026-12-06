@@ -71,7 +71,16 @@ export function AutoSection({ context }: { context: InspectorContext }) {
     <InspectorSection title="Auto mask">
       <div className="flex min-w-0 flex-col gap-2">
         <div className="flex min-h-7 items-center gap-2 text-base text-muted-foreground">
-          <AutoTag tag={tagOf(job)} />
+          <AutoTag
+            tag={
+              busy
+                ? {
+                    tone: "busy",
+                    label: `${job.state === "refining" ? "Refining" : "Tracking"} ${Math.round(job.progress * 100)}%`,
+                  }
+                : tagOf(job)
+            }
+          />
           {busy ? (
             <>
               <ProgressBar value={job.progress} className="flex-1" />

@@ -70,7 +70,7 @@ export function AutoMarks() {
             key={`${p.kind}${p.from}`}
             title={`${p.kind === "lost" ? "Lost" : "Unsure"}`}
             className={
-              p.kind === "lost" ? "absolute h-[7px] bg-destructive" : "absolute h-[7px] bg-sand-300"
+              p.kind === "lost" ? "absolute h-[7px] bg-destructive" : "absolute h-[7px] bg-warning"
             }
             style={{ ...span(p.from, p.to), top }}
           />
@@ -79,7 +79,7 @@ export function AutoMarks() {
           <div
             key={p.at}
             className={`absolute size-2.5 -translate-x-1/2 rotate-45 shadow-[0_0_0_2px_var(--surface)] ${
-              matte && changedSince(p, matte.prompts) ? "bg-sand-300" : "bg-primary"
+              matte && changedSince(p, matte.prompts) ? "bg-warning" : "bg-primary"
             }`}
             style={{ left: x(p.at), top: (top + bottom) / 2 - 5 }}
           />

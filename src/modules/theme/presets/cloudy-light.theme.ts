@@ -35,6 +35,7 @@ export const CLOUDY_LIGHT: ThemeDefinition = {
     destructive: "oklch(0.58 0.2 25)",
     "destructive-soft": "oklch(0.94 0.04 25)",
     "destructive-soft-foreground": "oklch(0.45 0.16 25)",
+    warning: "oklch(0.55 0.13 70)",
     stage: "oklch(0.93 0.008 250)",
     popover: "oklch(1 0 0)",
     lane: "oklch(0.965 0.005 250)",

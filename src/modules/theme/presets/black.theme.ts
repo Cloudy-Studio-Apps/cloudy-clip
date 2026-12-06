@@ -37,6 +37,7 @@ export const BLACK: ThemeDefinition = {
     destructive: "#ef4444",
     "destructive-soft": "#2b0f0f",
     "destructive-soft-foreground": "color-mix(in oklch, var(--destructive) 70%, var(--foreground))",
+    warning: "oklch(0.82 0.13 85)",
     "clip-video": "color-mix(in oklch, #fafafa 22%, #0a0a0a)",
     "clip-audio": "color-mix(in oklch, #4ade80 22%, #0a0a0a)",
     "clip-type": "color-mix(in oklch, #fbbf24 22%, #0a0a0a)",

@@ -38,6 +38,7 @@ export const ROSE_PINE_DAWN: ThemeDefinition = {
     destructive: "#b4637a",
     "destructive-soft": "#f3dfe4",
     "destructive-soft-foreground": "color-mix(in oklch, var(--destructive) 70%, var(--foreground))",
+    warning: "oklch(0.55 0.13 70)",
     "clip-video": "color-mix(in oklch, #907aa9 20%, #fffaf3)",
     "clip-audio": "color-mix(in oklch, #286983 20%, #fffaf3)",
     "clip-type": "color-mix(in oklch, #ea9d34 20%, #fffaf3)",

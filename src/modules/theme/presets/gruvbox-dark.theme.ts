@@ -37,6 +37,7 @@ export const GRUVBOX_DARK: ThemeDefinition = {
     destructive: "#fb4934",
     "destructive-soft": "#4a2a24",
     "destructive-soft-foreground": "color-mix(in oklch, var(--destructive) 70%, var(--foreground))",
+    warning: "oklch(0.82 0.13 85)",
     "clip-video": "color-mix(in oklch, #fe8019 22%, #32302f)",
     "clip-audio": "color-mix(in oklch, #b8bb26 22%, #32302f)",
     "clip-type": "color-mix(in oklch, #fabd2f 22%, #32302f)",

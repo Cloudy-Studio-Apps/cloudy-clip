@@ -37,6 +37,7 @@ export const DRACULA: ThemeDefinition = {
     destructive: "#ff5555",
     "destructive-soft": "#4a2a30",
     "destructive-soft-foreground": "color-mix(in oklch, var(--destructive) 70%, var(--foreground))",
+    warning: "oklch(0.82 0.13 85)",
     "clip-video": "color-mix(in oklch, #bd93f9 22%, #21222c)",
     "clip-audio": "color-mix(in oklch, #50fa7b 22%, #21222c)",
     "clip-type": "color-mix(in oklch, #ffb86c 22%, #21222c)",

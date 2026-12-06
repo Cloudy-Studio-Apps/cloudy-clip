@@ -37,6 +37,7 @@ export const PAPER: ThemeDefinition = {
     destructive: "#a63a2b",
     "destructive-soft": "#f3d9cf",
     "destructive-soft-foreground": "color-mix(in oklch, var(--destructive) 70%, var(--foreground))",
+    warning: "oklch(0.55 0.13 70)",
     "clip-video": "color-mix(in oklch, #8b4a2b 20%, #fbf6e9)",
     "clip-audio": "color-mix(in oklch, #4f7a35 20%, #fbf6e9)",
     "clip-type": "color-mix(in oklch, #a8781f 20%, #fbf6e9)",

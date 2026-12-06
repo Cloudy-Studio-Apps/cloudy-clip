@@ -37,6 +37,7 @@ export const THEME_TOKEN_NAMES = [
   "destructive",
   "destructive-soft",
   "destructive-soft-foreground",
+  "warning",
   // Clips on the timeline
   "clip-video",
   "clip-audio",

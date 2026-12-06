@@ -38,6 +38,7 @@ export const CATPPUCCIN_LATTE: ThemeDefinition = {
     destructive: "#d20f39",
     "destructive-soft": "#f6d2da",
     "destructive-soft-foreground": "color-mix(in oklch, var(--destructive) 70%, var(--foreground))",
+    warning: "oklch(0.55 0.13 70)",
     "clip-video": "color-mix(in oklch, #8839ef 20%, #eff1f5)",
     "clip-audio": "color-mix(in oklch, #40a02b 20%, #eff1f5)",
     "clip-type": "color-mix(in oklch, #df8e1d 20%, #eff1f5)",

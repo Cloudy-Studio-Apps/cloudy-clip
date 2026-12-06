@@ -38,7 +38,7 @@ export function ClickList({
             {prompt.box && <SquareDashed className="size-3.5" aria-label="Box" />}
             <span className="flex-1" />
             {tracked && changedSince(prompt, tracked) && (
-              <span className="text-sand-300">changed</span>
+              <span className="text-warning">changed</span>
             )}
             <IconButton label="Go to this frame" onClick={() => playback.seek(time)}>
               <Crosshair />

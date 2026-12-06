@@ -10,7 +10,8 @@ Import it only through `@/ui` (enforced by ESLint).
 
 - `styles/tokens.css`: the palette (ice, seal, blush, sand) and the semantic tokens of Cloudy
   Dark, the default. Other themes change these values at runtime (`src/modules/theme`), so
-  components use tokens and never read a theme.
+  components use tokens and never read a theme. `--warning` (`text-warning`, `bg-warning`) is the
+  amber for things that need a look (changed, unsure); every theme that sets colors sets it too.
 - `styles/base.css`: page defaults, focus ring, thin square scrollbars (`data-scroll="wide"` for
   the timeline).
 - `src/index.css` maps them to Tailwind. Tailwind's default colors and radii are reset, so only

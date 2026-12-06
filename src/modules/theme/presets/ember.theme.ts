@@ -43,6 +43,7 @@ export const EMBER: ThemeDefinition = {
     destructive: "#ff004d",
     "destructive-soft": "#3d0819",
     "destructive-soft-foreground": "#ff7a9c",
+    warning: "oklch(0.82 0.13 85)",
     "clip-video": "#0e3f6b",
     "clip-audio": "#2e4a1f",
     "clip-type": "#66400a",

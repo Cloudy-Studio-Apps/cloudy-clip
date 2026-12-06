@@ -5,7 +5,7 @@ const TONES: Record<AutoTagInfo["tone"], string> = {
   idle: "text-muted-foreground",
   ready: "text-online",
   busy: "text-primary",
-  warn: "text-sand-300",
+  warn: "text-warning",
 };
 
 /** A small outlined state word of an auto mask: the row's tag and the section's status. */

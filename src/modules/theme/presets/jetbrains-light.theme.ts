@@ -38,6 +38,7 @@ export const JETBRAINS_LIGHT: ThemeDefinition = {
     destructive: "#db3b4b",
     "destructive-soft": "#fde8ea",
     "destructive-soft-foreground": "color-mix(in oklch, var(--destructive) 70%, var(--foreground))",
+    warning: "oklch(0.55 0.13 70)",
     "clip-video": "color-mix(in oklch, #3574f0 20%, #ffffff)",
     "clip-audio": "color-mix(in oklch, #208a3c 20%, #ffffff)",
     "clip-type": "color-mix(in oklch, #c27d04 20%, #ffffff)",

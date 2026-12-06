@@ -38,6 +38,7 @@ export const HIGH_CONTRAST_DARK: ThemeDefinition = {
     destructive: "#ff6b6b",
     "destructive-soft": "#3d0000",
     "destructive-soft-foreground": "color-mix(in oklch, var(--destructive) 70%, var(--foreground))",
+    warning: "oklch(0.82 0.13 85)",
     "clip-video": "color-mix(in oklch, #ffd500 22%, #0a0a0a)",
     "clip-audio": "color-mix(in oklch, #4dff88 22%, #0a0a0a)",
     "clip-type": "color-mix(in oklch, #ffb84d 22%, #0a0a0a)",

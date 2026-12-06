@@ -84,7 +84,7 @@ export function RefineFields({
 
   return (
     <div className="flex min-w-0 flex-col gap-1">
-      <div className="font-hand text-[13px] font-bold">Refine</div>
+      <div className="font-hand text-base font-bold">Refine</div>
       {FIELDS.map(({ key, label }) => (
         <SliderField
           key={key}
