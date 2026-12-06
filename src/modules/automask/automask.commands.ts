@@ -75,22 +75,37 @@ export const addAutoMask = defineCommand({
 export const setAutoPrompt = defineCommand({
   id: "automask.setPrompt",
   label: "Set auto mask clicks",
-  description: `Sets the clicks and box of the frame at timeline time "at" (snapped to the file's frames): replaces that frame's, or adds a frame in order; no points and no box removes that frame. The last frame can't be removed. Only the stretches next to that frame track again. ${SPACE} Fails with ${FAILS}, and automask.last_prompt.`,
+  description: `Sets the clicks and box of the frame at timeline time "at" (snapped to the file's frames): replaces that frame's, or adds a frame in order; no points and no box removes that frame. The last frame can't be removed. Instead of "points"/"box" you can give "add": { point?: { x, y, include }, box? } in output px, which is added to the frame's stored clicks (the stored ones are kept exactly; a new box replaces the frame's box). Only the stretches next to that frame track again. ${SPACE} Fails with ${FAILS}, and automask.last_prompt.`,
   undoable: true,
   input: z.object({
     clipId: z.string(),
     maskId: z.string(),
     at: micros,
-    points: z.array(autoPoint),
+    points: z.array(autoPoint).default([]),
     box: autoBox.optional(),
+    add: z.object({ point: autoPoint.optional(), box: autoBox.optional() }).optional(),
   }),
-  run(ctx, { clipId, maskId, at, points, box }) {
+  run(ctx, { clipId, maskId, at, points, box, add }) {
     const { store } = ctx.require(projectRef);
     const state = store.getState();
     const target = requireTarget(ctx, state, clipId);
     const { shape } = requireAuto(target.clip, maskId);
-    const prompt = buildPrompt(state, target, at, points, box);
     const frame = frameAt(target, at);
+    let prompt: AutoPrompt | null;
+    if (add) {
+      const news = buildPrompt(state, target, at, add.point ? [add.point] : [], add.box);
+      if (!news) throw new CommandFailure("automask.invalid", "Give a click or a box to add.");
+      const stored = shape.prompts.find((p) => p.at === frame);
+      const merged: AutoPrompt = {
+        at: frame,
+        points: [...(stored?.points ?? []), ...news.points],
+      };
+      const newBox = news.box ?? stored?.box;
+      if (newBox) merged.box = newBox;
+      prompt = merged;
+    } else {
+      prompt = buildPrompt(state, target, at, points, box);
+    }
     const prompts: AutoPrompt[] = shape.prompts.filter((p) => p.at !== frame);
     if (prompt) {
       prompts.push(prompt);

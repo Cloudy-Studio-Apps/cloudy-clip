@@ -177,11 +177,6 @@ export interface BoxInput {
   height: number;
 }
 
-/** A click or box made on the frame, in output px from its top-left. */
-export type Press =
-  | { kind: "click"; x: number; y: number; include: boolean }
-  | { kind: "box"; x: number; y: number; width: number; height: number };
-
 /** The clicks and box at one time of the source. */
 export interface PromptInput {
   atUs: number;

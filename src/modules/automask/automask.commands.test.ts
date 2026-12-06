@@ -192,6 +192,25 @@ describe("automask commands", () => {
     expect(shapeOf(id).prompts.map((p) => p.at)).toEqual([2 * S, 4 * S]);
   });
 
+  it("setPrompt add appends to the stored clicks and keeps an edge point exact", async () => {
+    const id = await add();
+    const at = 3 * S;
+    const press = (x: number, include: boolean) =>
+      kernel.bus.run(setAutoPrompt, {
+        clipId: "v",
+        maskId: id,
+        at,
+        add: { point: { x, y: 960, include } },
+      });
+    // The picture's left edge is stored as exactly 0, and later presses keep it.
+    await ok(press(0, true));
+    await ok(press(540, false));
+    const points = shapeOf(id).prompts[0]!.points;
+    expect(points).toHaveLength(3);
+    expect(points[1]!.x).toBe(0);
+    expect(points[2]!.include).toBe(false);
+  });
+
   it("track on a still is not_still", async () => {
     const id = (
       await ok<{ maskId: string }>(

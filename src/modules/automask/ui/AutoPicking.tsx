@@ -7,7 +7,6 @@ import { projectRef, useOpenFormat } from "@/modules/project";
 import { transformRef, useVisibleLayers } from "@/modules/transform";
 import { addAutoMask, setAutoPrompt } from "../automask.commands";
 import { automaskRef } from "../automask.ref";
-import { withPress } from "../logic/clicks";
 import { FollowChip } from "./FollowChip";
 import { PickingBar } from "./PickingBar";
 import { usePickingFollow } from "./picking.follow.hook";
@@ -62,7 +61,7 @@ function PickingLayer({ subject, picking }: { subject: PickingSubject; picking: 
   const root = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const rubber = useRef<HTMLDivElement>(null);
-  const prompt = usePickingFrame({ canvas, root, clip, mask, layer, format, picking });
+  usePickingFrame({ canvas, root, clip, mask, layer, format, picking });
   usePickingFollow(clip, maskId && `${subject.clipId}/${maskId}`);
 
   useEffect(() => {
@@ -81,19 +80,24 @@ function PickingLayer({ subject, picking }: { subject: PickingSubject; picking: 
       format,
       rubber: rubber.current,
       onDone(result) {
-        const include = !(result.kind === "click" && result.alt) && ui.getState().tool !== "remove";
-        const body = withPress(
-          format,
-          layer,
-          maskId ? prompt.current : null,
-          result.kind === "box" ? result : { ...result, include },
-        );
+        const tool = ui.getState().tool;
+        // With Box selected only a drag makes a box; a plain click does nothing.
+        if (result.kind === "click" && tool === "box") return;
         const at = playback.getTime();
         const { clipId } = subject;
+        const point =
+          result.kind === "click"
+            ? { x: result.x, y: result.y, include: !result.alt && tool !== "remove" }
+            : undefined;
+        const box =
+          result.kind === "box"
+            ? { x: result.x, y: result.y, width: result.width, height: result.height }
+            : undefined;
+        // The command adds the press to the frame's stored clicks: they are never re-sent.
         const done =
           maskId === null
-            ? bus.run(addAutoMask, { clipId, at, ...body })
-            : bus.run(setAutoPrompt, { clipId, maskId, at, ...body });
+            ? bus.run(addAutoMask, { clipId, at, points: point ? [point] : [], box })
+            : bus.run(setAutoPrompt, { clipId, maskId, at, add: { point, box } });
         void done.then((outcome) => {
           if (!outcome.ok) return notify("error", outcome.error.message);
           if (maskId !== null) return;
