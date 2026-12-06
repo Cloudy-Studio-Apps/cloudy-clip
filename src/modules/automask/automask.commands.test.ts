@@ -21,6 +21,8 @@ vi.mock("@tauri-apps/api/core", () => ({
 vi.mock("@tauri-apps/api/event", () => ({ listen: () => Promise.resolve(() => undefined) }));
 
 const S = 1_000_000;
+/** One frame at the fixture's 30 fps, rounded as the frame grid is. */
+const FRAME = 33_333;
 
 const stub = (id: string, api: Record<string, unknown> = {}) =>
   defineModule({
@@ -236,11 +238,11 @@ describe("automask commands", () => {
     expect(shapeOf(id).range).toEqual({ from: S + 500_000, to: 4 * S });
     await track(3 * S, 3 * S);
     expect(shapeOf(id).range).toEqual({ from: S + 500_000, to: 4 * S });
-    // Past the played part of the file, it stops at the clip's end.
+    // Past the played part of the file, it stops at the clip's last frame.
     await track(undefined, 11 * S);
-    expect(shapeOf(id).range).toEqual({ from: S + 500_000, to: 5 * S });
+    expect(shapeOf(id).range).toEqual({ from: S + 500_000, to: 5 * S - FRAME });
     await track();
-    expect(shapeOf(id).range).toEqual({ from: S, to: 5 * S });
+    expect(shapeOf(id).range).toEqual({ from: S, to: 5 * S - FRAME });
   });
 
   it("track with every click outside the played part is invalid", async () => {
@@ -264,8 +266,8 @@ describe("automask commands", () => {
       await ok(kernel.bus.run(trackAutoMask, { clipId, maskId, to }));
       return (doc().clips[clipId]!.masks![maskId]!.shape as AutoShape).range;
     };
-    expect(await track("r")).toEqual({ from: S, to: 5 * S });
-    expect((await track("f", 20 * S))!.to).toBe(9 * S);
+    expect(await track("r")).toEqual({ from: S, to: 5 * S - FRAME });
+    expect((await track("f", 20 * S))!.to).toBe(9 * S - FRAME);
   });
 
   it("setOptions refuses refine outside 0..100", async () => {
