@@ -839,19 +839,19 @@ export type MaskMode = "add" | "subtract" | "intersect" | "difference";
 /** How an auto mask is tracked: `faster` or `better` (the larger model). */
 export type AutoQuality = "faster" | "better";
 
-/** Post-processing of an auto mask's matte, each 0 to 100. */
+/** Post-processing of an auto mask's matte, each a whole number 0 to 100 (0 is off). */
 export interface AutoRefine {
   /** Steadiness of the matte from frame to frame. */
   consistency: number;
   /** Removal of small stray specks and holes. */
   cleanup: number;
-  /** Grows (+) or shrinks (-) the matte's edge. */
+  /** Edge detail: how closely the matte's edge follows the picture. */
   edge: number;
 }
 
-/** What the user clicked at one time of the clip: points (include or exclude) and/or a box, in normalized picture coordinates (0 to 1). */
+/** What the user clicked on one frame: points (include or exclude) and/or a box, in normalized picture coordinates (0 to 1). */
 export interface AutoPrompt {
-  /** Clip content time. */
+  /** The frame's time in the source file (not the clip's content time). */
   at: Micros;
   points: { x: number; y: number; include: boolean }[];
   box?: { x: number; y: number; width: number; height: number };
@@ -878,7 +878,7 @@ export type MaskShape =
       kind: "auto";
       /** Strictly increasing by `at`; the matte is tracked from them. */
       prompts: AutoPrompt[];
-      /** Limits the tracked span; null means the whole clip. */
+      /** The span of the source file that is tracked (file time); null means not tracked yet, so the mask is off. */
       range: { from: Micros; to: Micros } | null;
       quality: AutoQuality;
       refine: AutoRefine;
