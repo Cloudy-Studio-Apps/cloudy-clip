@@ -135,7 +135,7 @@ src/
     automask/   auto masks: click an object, SAM 2.1 tracks it on-device, refine, problem frames, convert to a path (feature)
     export/     the Export page and queue: frames from the preview engine, sound mixed by FFmpeg (feature)
     workspace/  the open project: start dialog, save, autosave, open, recent list
-src-tauri/      the Rust side: native media server + proxies (media/), export through FFmpeg (export/), installed fonts (fonts/), MCP server (mcp/), project files (workspace/), LUT files (tint/), the auto mask model and tracking (automask/)
+src-tauri/      the Rust side: native media server + proxies (media/), export through FFmpeg (export/), installed fonts (fonts/), MCP server (mcp/), project files (workspace/), LUT files (tint/), the auto mask model and tracking (automask/), cache and render folders (storage/)
 ```
 
 | Topic                                                  | README                                                                            |

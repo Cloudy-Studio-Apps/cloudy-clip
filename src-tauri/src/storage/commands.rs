@@ -37,7 +37,8 @@ pub async fn storage_get(
     fresh(app, storage.inner().clone()).await
 }
 
-/// Moves `place` to `path`, or back to the default with `None`. The folder left behind joins
+/// Moves `place` to `path` (its `Cloudy Clip` subfolder, see [`config::app_folder`]), or back
+/// to the default with `None`. A folder inside a kind folder is refused. The folder left behind joins
 /// the previous folders, so its files can be cleaned. Files already there are not moved.
 #[tauri::command]
 pub async fn storage_set_folder(
@@ -46,10 +47,27 @@ pub async fn storage_set_folder(
     place: Place,
     path: Option<String>,
 ) -> AppResult<StorageReport> {
-    let chosen = path.map(PathBuf::from);
+    let picked = path.map(PathBuf::from);
+    if picked.as_ref().is_some_and(|p| !p.is_absolute()) {
+        return Err(AppError::InvalidInput(
+            "That folder can't be written to.".into(),
+        ));
+    }
+    let chosen = picked.as_deref().map(config::app_folder);
+    if let Some(dir) = &chosen {
+        let inside = storage.kinds().iter().any(|k| {
+            [Place::Cache, Place::Render]
+                .iter()
+                .any(|&p| dir.starts_with(storage.root(p).join(k.id)))
+        });
+        if inside {
+            return Err(AppError::InvalidInput(
+                "That folder is inside Cloudy Clip's own files. Pick another.".into(),
+            ));
+        }
+    }
     if let Some(dir) = chosen.clone() {
-        let ok = dir.is_absolute()
-            && blocking(move || config::writable(&dir, Duration::from_secs(1))).await?;
+        let ok = blocking(move || config::writable(&dir, Duration::from_secs(1))).await?;
         if !ok {
             return Err(AppError::InvalidInput(
                 "That folder can't be written to.".into(),

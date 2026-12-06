@@ -16,7 +16,7 @@ can be set before a project is open.
   - **Cache:** files read constantly while editing. Proxies, reversed copies, denoised sound,
     the frames of animated images, PNGs of images the webview can't show, levels clips.
   - **Render files:** full-size masters made for export (large, written while sources are read),
-    and the export's notes about half-written files.
+    the export's notes about half-written files, and scratch files of sound analyses.
 - **A storage utility on the Rust side.**
   - Each module declares a **kind**: `id`, `place` (`Cache` or `Render`), `label`, `description`.
   - It asks the utility for the kind's folder, `<place folder>/<id>/`, created when asked for.
@@ -46,8 +46,12 @@ can be set before a project is open.
     way out (free space, or move Render files in Settings → Storage). An export that needs that
     master stops with that message.
 - **A folder check.**
-  - Change… refuses a folder that isn't writable (it writes and removes a probe file).
-  - At launch, a chosen folder that's missing or not writable (an external disk not plugged in)
+  - A picked folder is never used as is: files go to its `Cloudy Clip` subfolder (unless it is
+    named that already), so kind folders can't be the user's own (`~/images`, `D:\Images`).
+    The path is normalized lexically (`.` and `..` resolved).
+  - Change… refuses a folder that isn't writable (it writes and removes a probe file) or that
+    lies inside a kind folder.
+  - At launch, a chosen folder whose picked folder is missing or not writable (an external disk not plugged in)
     falls back to the default for that session, with one notice. The choice is kept, so
     plugging the disk back in and restarting uses it again.
 
@@ -133,6 +137,7 @@ can be set before a project is open.
   | `levels`   | media  | Cache  |
   | `masters`  | media  | Render |
   | `exports`  | export | Render |
+  | `scratch`  | export | Render |
   - `reversed.master` (a reversed full-size copy) is a master.
   - Labels and descriptions are one line each, for example "Proxies: smaller copies for smooth
     playback. Rebuilt when needed."

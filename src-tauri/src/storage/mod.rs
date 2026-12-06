@@ -90,7 +90,7 @@ pub fn setup(app: &mut App) {
             && !config::writable(dir, Duration::from_secs(1))
         {
             eprintln!(
-                "[storage] {place:?} folder {} is not writable; using the default",
+                "[storage] {place:?} folder {} is missing or not writable; using the default",
                 dir.display()
             );
             fallback[place.index()] = true;

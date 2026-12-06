@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { notify } from "@/core";
+import { notify, toAppError } from "@/core";
 import {
   clearKind,
   clearPlace,
@@ -22,7 +22,7 @@ export function StorageSection() {
   useEffect(() => {
     getStorage().then(setReport, (e: unknown) => {
       setFailed(true);
-      notify("error", String(e));
+      notify("error", toAppError(e).message);
     });
   }, []);
 
@@ -33,7 +33,7 @@ export function StorageSection() {
       const next = await action();
       if (next) setReport(next);
     } catch (error) {
-      notify("error", String(error));
+      notify("error", toAppError(error).message);
     } finally {
       setBusy(false);
     }
