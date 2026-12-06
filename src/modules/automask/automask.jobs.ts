@@ -1,5 +1,5 @@
 import type { StoreApi } from "zustand/vanilla";
-import { notify, type Logger } from "@/core";
+import { notify, toAppError, type Logger } from "@/core";
 import { makeMatte, makeStill, messageOf, trackSegment } from "./automask.steps";
 import type {
   AutomaskJobs,
@@ -26,7 +26,8 @@ const matteKey = (w: Want) => (w.reversed ? `${w.matte}+reversed` : w.matte);
  * The auto mask queue of one kernel: one step at a time, never two of the same name (the native
  * side refuses a second track of a running segment). A want's missing segments are tracked first
  * (a segment is there when `scores` has frames for it), then its matte is made and its problem
- * spans read. A running segment no longer wanted is cancelled. A failure is told once and not
+ * spans read. A matte whose segments are gone (the Cache folder moved) tracks them again, once.
+ * A running segment no longer wanted is cancelled. A failure is told once and not
  * tried again until the want changes (or export asks for it).
  */
 export function createAutomaskJobs(
@@ -39,6 +40,8 @@ export function createAutomaskJobs(
   /** Wants export waits for, by matte key. */
   const asked = new Map<string, { want: Want; waiters: Waiter[] }>();
   const present = new Set<string>();
+  /** Matte keys whose segments were tracked again once because the matte found them missing. */
+  const retracked = new Set<string>();
   const made = new Map<
     string,
     { matte: MadeMatte; scores: FrameScore[]; problems: ProblemSpan[] }
@@ -130,6 +133,7 @@ export function createAutomaskJobs(
   function done(want: Want, matte: MadeMatte, scores: FrameScore[]): void {
     const k = matteKey(want);
     made.set(k, { matte, scores, problems: problemSpans(scores, frameOf(scores)) });
+    retracked.delete(k);
     for (const x of current(want)) patch(keyOf(x), stateOf(x));
     settle(k);
   }
@@ -152,7 +156,12 @@ export function createAutomaskJobs(
     try {
       await work(item);
     } catch (error) {
-      if (!job.stopped && !disposed) fail(item.want, error);
+      const k = matteKey(item.want);
+      // A segment tracked into a Cache folder since moved away: track it again, once.
+      if (item.step === "matte" && toAppError(error).code === "not_found" && !retracked.has(k)) {
+        retracked.add(k);
+        for (const s of item.want.segments) present.delete(s.name);
+      } else if (!job.stopped && !disposed) fail(item.want, error);
     } finally {
       running = null;
       if (item.step === "segment") {
