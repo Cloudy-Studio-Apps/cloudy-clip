@@ -243,6 +243,18 @@ describe("automask commands", () => {
     expect(shapeOf(id).range).toEqual({ from: S, to: 5 * S });
   });
 
+  it("track with every click outside the played part is invalid", async () => {
+    const id = await add(); // clicked at file 2 s
+    kernel.modules.require(projectRef).store.api.setState((s) => ({
+      ...s,
+      clips: { ...s.clips, v: { ...s.clips.v!, sourceIn: 3 * S, duration: 2 * S } },
+    }));
+    expect(await code(kernel.bus.run(trackAutoMask, { clipId: "v", maskId: id }))).toBe(
+      "automask.invalid",
+    );
+    expect(shapeOf(id).range).toBeNull();
+  });
+
   it("a reversed or sped clip is tracked inside the part of the file it plays", async () => {
     // Reversed still plays file 1 s..5 s; at 2x, the same 4 s of the clip play file 1 s..9 s.
     const track = async (clipId: string, to?: number) => {

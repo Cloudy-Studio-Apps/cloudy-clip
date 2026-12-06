@@ -162,7 +162,7 @@ export const setAutoOptions = defineCommand({
 export const trackAutoMask = defineCommand({
   id: "automask.track",
   label: "Track auto mask",
-  description: `Sets the range an auto mask is tracked over, in the file's time (microseconds): "from" and/or "to"; with neither, the whole part of the file the clip plays. The range only grows: the side not named keeps the earlier range (the span of the clicked frames on a first track). It is cut to the part of the file the clip plays and snapped to frames. Returns at once; the work runs in the background (see automask_status). Fails with automask.clip_not_found, automask.not_found, automask.not_media, automask.not_still (a still has nothing to track) and automask.invalid.`,
+  description: `Sets the range an auto mask is tracked over, in the file's time (microseconds): "from" and/or "to"; with neither, the whole part of the file the clip plays. The range only grows: the side not named keeps the earlier range (the span of the clicked frames on a first track). It is cut to the part of the file the clip plays and snapped to frames. Returns at once; the work runs in the background (see automask_status). Fails with automask.clip_not_found, automask.not_found, automask.not_media, automask.not_still (a still has nothing to track) and automask.invalid (also when no click lies inside the range).`,
   undoable: true,
   input: z.object({
     clipId: z.string(),
@@ -191,6 +191,10 @@ export const trackAutoMask = defineCommand({
     };
     if (next.to <= next.from) {
       throw new CommandFailure("automask.invalid", "The range has nothing to track.");
+    }
+    // A segment needs a clicked end; a trimmed head can leave every click outside.
+    if (!shape.prompts.some((p) => p.at >= next.from && p.at <= next.to)) {
+      throw new CommandFailure("automask.invalid", "Click the object inside the clip first.");
     }
     ctx.mutate(store, (draft) => {
       const mask = draft.clips[clipId]!.masks![maskId]!;
