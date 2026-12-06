@@ -7,6 +7,7 @@ mod fonts;
 mod mcp;
 mod media;
 mod sound;
+mod storage;
 mod subtitle;
 mod tint;
 mod webview;
@@ -22,6 +23,7 @@ pub fn run() {
         .plugin(tauri_plugin_http::init())
         .plugin(tauri_plugin_fs::init())
         .setup(|app| {
+            storage::setup(app);
             media::setup(app);
             automask::setup(app);
             export::setup(app);

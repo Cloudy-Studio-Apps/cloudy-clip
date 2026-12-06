@@ -1,9 +1,8 @@
 //! Tauri commands of the workspace module.
 
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 
 use tauri::{AppHandle, Manager};
-use tokio::io::AsyncWriteExt;
 
 use crate::error::{AppError, AppResult};
 
@@ -13,21 +12,6 @@ const RECENTS_FILE: &str = "recent.json";
 /// Project commands take paths from the webview and from agents, so they only touch project files.
 fn project_path(raw: &str) -> AppResult<PathBuf> {
     super::file_path(raw, EXTENSION)
-}
-
-/// Writes next to the target and renames over it, so a crash never leaves half a file.
-async fn write_atomic(path: &Path, contents: &str) -> AppResult<()> {
-    let parent = path
-        .parent()
-        .ok_or_else(|| AppError::InvalidInput(format!("No folder in {}", path.display())))?;
-    tokio::fs::create_dir_all(parent).await?;
-    let temporary = path.with_extension("cclip.tmp");
-    let mut file = tokio::fs::File::create(&temporary).await?;
-    file.write_all(contents.as_bytes()).await?;
-    file.sync_all().await?;
-    drop(file);
-    tokio::fs::rename(&temporary, path).await?;
-    Ok(())
 }
 
 /// Text of a project file.
@@ -45,7 +29,7 @@ pub async fn workspace_read(path: String) -> Result<String, AppError> {
 /// Saves a project file, creating its folder when needed.
 #[tauri::command]
 pub async fn workspace_write(path: String, contents: String) -> Result<(), AppError> {
-    write_atomic(&project_path(&path)?, &contents).await
+    super::write_atomic(&project_path(&path)?, &contents).await
 }
 
 /// Renames a project file. Never overwrites.
@@ -107,5 +91,5 @@ pub async fn workspace_recents_read(app: AppHandle) -> Result<String, AppError> 
 /// Saves the recent list.
 #[tauri::command]
 pub async fn workspace_recents_write(app: AppHandle, contents: String) -> Result<(), AppError> {
-    write_atomic(&recents_path(&app)?, &contents).await
+    super::write_atomic(&recents_path(&app)?, &contents).await
 }

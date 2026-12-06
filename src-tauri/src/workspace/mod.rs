@@ -5,7 +5,7 @@ pub mod commands;
 
 use std::path::{Path, PathBuf};
 
-use tokio::io::AsyncReadExt;
+use tokio::io::{AsyncReadExt, AsyncWriteExt};
 
 use crate::error::{AppError, AppResult};
 
@@ -22,6 +22,21 @@ pub fn file_path(raw: &str, extension: &str) -> AppResult<PathBuf> {
         )));
     }
     Ok(path)
+}
+
+/// Writes next to the target and renames over it, so a crash never leaves half a file.
+pub(crate) async fn write_atomic(path: &Path, contents: &str) -> AppResult<()> {
+    let parent = path
+        .parent()
+        .ok_or_else(|| AppError::InvalidInput(format!("No folder in {}", path.display())))?;
+    tokio::fs::create_dir_all(parent).await?;
+    let temporary = path.with_extension("tmp");
+    let mut file = tokio::fs::File::create(&temporary).await?;
+    file.write_all(contents.as_bytes()).await?;
+    file.sync_all().await?;
+    drop(file);
+    tokio::fs::rename(&temporary, path).await?;
+    Ok(())
 }
 
 /// Refuses a file over `max` bytes before reading it.
