@@ -3,6 +3,7 @@ import { useStore } from "zustand";
 import { notify, useModule } from "@/core";
 import { Button, SegmentedControl } from "@/ui";
 import { automaskRef } from "../automask.ref";
+import { messageOf } from "../automask.steps";
 import type { DeviceInfo } from "../automask.types";
 
 const DEVICES = [
@@ -47,14 +48,14 @@ export function AutoSettings() {
   const chooseDevice = (value: (typeof DEVICES)[number]["value"]) => {
     service.setDevice(value).then(
       () => settings.setState({ device: value }),
-      (error: unknown) => notify("error", error instanceof Error ? error.message : String(error)),
+      (error: unknown) => notify("error", messageOf(error)),
     );
   };
   const clear = () => {
     setConfirming(false);
     service.clear().then(
       () => setBytes(0),
-      (error: unknown) => notify("error", error instanceof Error ? error.message : String(error)),
+      (error: unknown) => notify("error", messageOf(error)),
     );
   };
 
