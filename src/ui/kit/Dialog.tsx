@@ -20,7 +20,9 @@ export function Dialog({ title, onClose, children, footer, size = "default" }: D
   // whatever sat under it (the start screen stops keys at its root).
   useEffect(() => {
     const before = document.activeElement;
-    panelRef.current?.focus();
+    // An autoFocus field inside has already taken focus; leave it there.
+    const panel = panelRef.current;
+    if (panel && !panel.contains(before)) panel.focus();
     return () => {
       if (before instanceof HTMLElement && before.isConnected) before.focus();
     };
