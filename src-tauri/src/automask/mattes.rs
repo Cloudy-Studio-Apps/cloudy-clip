@@ -74,6 +74,7 @@ pub async fn automask_make_matte(
     refine: RefineIn,
     reversed: bool,
     on_progress: Channel<f32>,
+    state: State<'_, AutomaskState>,
     registry: State<'_, Arc<MediaRegistry>>,
     jobs: State<'_, ProxyJobs>,
 ) -> AppResult<MatteFiles> {
@@ -96,12 +97,15 @@ pub async fn automask_make_matte(
     let masks = jobs.storage().path("masks");
     for segment in &segments {
         file_name(segment)?;
-        let path = raw_path(&masks, &source, segment).await;
-        if !path.map_err(AppError::Unavailable)?.is_file() {
+        let path = raw_path(&masks, &source, segment)
+            .await
+            .map_err(AppError::Unavailable)?;
+        if !path.is_file() {
             return Err(AppError::NotFound(format!(
                 "The segment {segment} isn't tracked"
             )));
         }
+        state.index.hold(path);
     }
     let matte = Matte {
         name,

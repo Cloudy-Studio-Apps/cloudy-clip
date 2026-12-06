@@ -4,8 +4,8 @@ use std::sync::Arc;
 
 use base64::Engine;
 use serde::{Deserialize, Serialize};
-use tauri::State;
 use tauri::ipc::Channel;
+use tauri::{AppHandle, State};
 
 use super::AutomaskState;
 use super::commands::{BoxIn, FrameMask, PointIn, prompts};
@@ -15,8 +15,9 @@ use super::raw::{RawFrame, raw_path, read_scores};
 use super::track::{Segment, track};
 use crate::error::{AppError, AppResult};
 use crate::media::MediaRegistry;
-use crate::media::proxy::ProxyJobs;
+use crate::media::proxy::{ProxyJobs, check_room};
 use crate::media::registry::{MediaKind, kind_of};
+use crate::storage::Place;
 
 /// A clicked frame: its source time, clicks and box (as for `automask_frame`).
 #[derive(Deserialize)]
@@ -67,7 +68,12 @@ pub struct FrameScore {
 /// frame to `on_frame` and keeping the results. Resolves when the segment is done (at once when
 /// it was done before), or fails with "Cancelled" after `automask_cancel`.
 #[tauri::command]
+#[expect(
+    clippy::too_many_arguments,
+    reason = "a command takes its arguments and the states it uses"
+)]
 pub async fn automask_track(
+    app: AppHandle,
     id: String,
     segment: SegmentIn,
     quality: String,
@@ -89,7 +95,16 @@ pub async fn automask_track(
         let _ = on_frame.send(event);
     };
     let masks = jobs.storage().path("masks");
-    track(models, &state.queue, &masks, source, segment, quality, send).await
+    let raw = raw_path(&masks, &source, &segment.name)
+        .await
+        .map_err(AppError::Unavailable)?;
+    if !tokio::fs::try_exists(&raw).await.unwrap_or(false) {
+        check_room(jobs.storage(), &app, Place::Cache).await;
+    }
+    track(models, &state.queue, &masks, source, segment, quality, send).await?;
+    // Tracked now or before: a generic Clear must not take it while the mask still needs it.
+    state.index.hold(raw);
+    Ok(())
 }
 
 /// Stops tracking the segment `name`; nothing when it isn't queued or running.

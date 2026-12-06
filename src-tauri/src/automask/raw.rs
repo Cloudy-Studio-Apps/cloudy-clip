@@ -7,7 +7,7 @@
 //! segment is done, so a file under the final name is always whole; a partial file a crash left
 //! is swept with the other partial files of `masks` at startup.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::fs::File;
 use std::io::{self, BufReader, BufWriter, ErrorKind, Read, Seek, SeekFrom, Write};
 use std::path::{Path, PathBuf};
@@ -163,9 +163,10 @@ struct Indexed {
     entries: Arc<Vec<Entry>>,
 }
 
-/// The frames of the raw files read so far, so reading one frame doesn't scan the whole file.
+/// The frames of the raw files read so far, so reading one frame doesn't scan the whole file, and
+/// the raw files this session tracked or made mattes from, which storage's Clear must keep.
 #[derive(Default)]
-pub(crate) struct RawIndex(Mutex<HashMap<PathBuf, Indexed>>);
+pub(crate) struct RawIndex(Mutex<HashMap<PathBuf, Indexed>>, Mutex<HashSet<PathBuf>>);
 
 impl RawIndex {
     /// The picture size and the frame nearest `at_us`, or `None` when the file has no frame.
@@ -205,12 +206,24 @@ impl RawIndex {
         Ok(Some((size, read_png(&mut reader, entry)?)))
     }
 
-    /// The raw files read so far, which storage's Clear keeps.
+    /// Keeps `path` in use for the rest of the session.
+    pub(crate) fn hold(&self, path: PathBuf) {
+        if let Ok(mut held) = self.1.lock() {
+            held.insert(path);
+        }
+    }
+
+    /// The raw files held or read so far, which storage's Clear keeps.
     pub(crate) fn paths(&self) -> Vec<PathBuf> {
-        self.0
+        let mut paths: Vec<PathBuf> = self
+            .0
             .lock()
             .map(|known| known.keys().cloned().collect())
-            .unwrap_or_default()
+            .unwrap_or_default();
+        if let Ok(held) = self.1.lock() {
+            paths.extend(held.iter().cloned());
+        }
+        paths
     }
 }
 

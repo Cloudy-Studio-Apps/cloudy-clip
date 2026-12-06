@@ -97,8 +97,6 @@ export interface AutomaskJobs {
   cancel(clipId: ClipId, maskId: MaskId): number;
   /** Starts a failed or cancelled mask again with its inputs unchanged. */
   retry(clipId: ClipId, maskId: MaskId): void;
-  /** Forgets what was made (the files were deleted) and makes what's wanted again. */
-  forget(): void;
   dispose(): void;
 }
 

@@ -242,12 +242,6 @@ export function createAutomaskJobs(
         if (w.clipId === clipId && w.maskId === maskId) stopped.delete(matteKey(w));
       want(wants);
     },
-    forget() {
-      present.clear();
-      made.clear();
-      stopped.clear();
-      want(wants);
-    },
     dispose() {
       disposed = true;
       if (running?.name.startsWith("seg-"))
