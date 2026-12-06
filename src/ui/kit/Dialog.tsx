@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { cn } from "../lib/cn";
 
@@ -18,15 +18,17 @@ export function Dialog({ title, onClose, children, footer, size = "default" }: D
 
   // Take focus on open and give it back on close, so Esc and Tab act on the dialog, not on
   // whatever sat under it (the start screen stops keys at its root).
+  // Read during the first render, before React commits an autoFocus field inside.
+  const [before] = useState(() => document.activeElement);
+
   useEffect(() => {
-    const before = document.activeElement;
-    // An autoFocus field inside has already taken focus; leave it there.
     const panel = panelRef.current;
-    if (panel && !panel.contains(before)) panel.focus();
+    // An autoFocus field inside has already taken focus; leave it there.
+    if (panel && !panel.contains(document.activeElement)) panel.focus();
     return () => {
       if (before instanceof HTMLElement && before.isConnected) before.focus();
     };
-  }, []);
+  }, [before]);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
