@@ -120,8 +120,12 @@ export function AutoSection({ context }: { context: InspectorContext }) {
           </Button>
           <Button
             size="sm"
-            disabled={!matte || busy}
-            title="Make a path mask with points and keys that follow the object"
+            disabled={job?.state !== "ready" || !matte}
+            title={
+              job?.state === "ready"
+                ? "Make a path mask with points and keys that follow the object"
+                : "Track the mask and let it finish before converting it."
+            }
             onClick={() => ui.setState({ converting: { clipId: clip.id, maskId } })}
           >
             <Spline /> Convert

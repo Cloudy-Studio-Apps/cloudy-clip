@@ -358,9 +358,23 @@ describe("automask commands", () => {
       expect(doc()).toEqual(before);
     });
 
-    it("before tracking is not_tracked", async () => {
-      const { maskId } = await track();
+    it("before tracking, or changed since, is not_tracked", async () => {
+      const { maskId, api } = await track();
       const before = doc();
+      expect(await code(kernel.bus.run(toPath, { clipId: "v", maskId }))).toBe(
+        "automask.not_tracked",
+      );
+      api.status.setState({
+        masks: {
+          [`v/${maskId}`]: {
+            state: "changed",
+            progress: 0,
+            problems: [],
+            scores: [],
+            lastMatte: { name: "automask-m.mp4", from: S, to: 2 * S, still: false, prompts: [] },
+          },
+        },
+      });
       expect(await code(kernel.bus.run(toPath, { clipId: "v", maskId }))).toBe(
         "automask.not_tracked",
       );
