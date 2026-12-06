@@ -120,7 +120,7 @@ export function AutoSection({ context }: { context: InspectorContext }) {
           </Button>
           <Button
             size="sm"
-            disabled={!matte || matte.still || busy}
+            disabled={!matte || busy}
             title="Make a path mask with points and keys that follow the object"
             onClick={() => ui.setState({ converting: { clipId: clip.id, maskId } })}
           >

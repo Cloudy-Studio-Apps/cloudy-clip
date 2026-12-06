@@ -70,7 +70,7 @@ export function ConvertDialog({
     const hi = lo + sourceSpan(clip);
     const frames = thinKeys(
       pathFrames(
-        outlines.filter((o) => o.atUs >= lo && o.atUs <= hi),
+        matte.still ? outlines.slice(0, 1) : outlines.filter((o) => o.atUs >= lo && o.atUs <= hi),
         points,
         fitted,
         (source) => contentOfSource(clip, source),
@@ -84,7 +84,7 @@ export function ConvertDialog({
     );
     const dropped = outlines.filter((o) => o.pieces > 1 || o.holes > 0).length;
     return { fitted, keys: frames.length, shape: near && pathData(near.points), dropped };
-  }, [outlines, picture, clip, project, playback, points, smoothness]);
+  }, [outlines, picture, clip, matte, project, playback, points, smoothness]);
 
   const [from, to] = [timelineTime(clip, matte.from), timelineTime(clip, matte.to)].sort(
     (a, b) => a - b,
@@ -158,8 +158,9 @@ export function ConvertDialog({
             A key is kept only where the shape moved more than this.
           </p>
           <div className="text-base">
-            {view ? `About ${view.keys} keys` : "Counting keys"} over {formatTimecode(from!)} –{" "}
-            {formatTimecode(to!)}
+            {matte.still
+              ? "A still: the path has no keys."
+              : `${view ? `About ${view.keys} keys` : "Counting keys"} over ${formatTimecode(from!)} – ${formatTimecode(to!)}`}
           </div>
           {view && view.dropped > 0 && (
             <div className="rounded-xs border border-warning/50 bg-warning/10 p-2 text-sm">

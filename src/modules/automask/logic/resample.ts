@@ -20,26 +20,30 @@ function evenly(polygon: readonly Vec2[], n: number): Vec2[] {
   return out;
 }
 
+/** The ring is sampled this many times finer than `n` to pick where the points start. */
+const FINE = 16;
+
 /**
  * `n` points by arc length along a closed polygon. With the `previous` frame's points, the start
  * and the direction are the ones that put each point nearest its old place (least summed
- * distance), so a point follows the same part of the edge from frame to frame.
+ * distance, the start searched in sixteenths of a point spacing), so a point follows the same
+ * part of the edge from frame to frame.
  */
 export function resample(polygon: Vec2[], n: number, previous: Vec2[] | null): Vec2[] {
   if (polygon.length === 0) return [];
-  const forward = evenly(polygon, n);
-  if (!previous || previous.length !== n) return forward;
-  let best = forward;
+  if (!previous || previous.length !== n) return evenly(polygon, n);
+  const fine = evenly(polygon, n * FINE);
+  let best: Vec2[] = [];
   let bestCost = Infinity;
-  for (const ring of [forward, [...forward].reverse()]) {
-    for (let shift = 0; shift < n; shift++) {
+  for (const ring of [fine, [...fine].reverse()]) {
+    for (let shift = 0; shift < FINE * n; shift++) {
       let cost = 0;
       for (let i = 0; i < n && cost < bestCost; i++) {
-        cost += gap(ring[(i + shift) % n]!, previous[i]!);
+        cost += gap(ring[(shift + i * FINE) % ring.length]!, previous[i]!);
       }
       if (cost < bestCost) {
         bestCost = cost;
-        best = ring.map((_, i) => ring[(i + shift) % n]!);
+        best = previous.map((_, i) => ring[(shift + i * FINE) % ring.length]!);
       }
     }
   }

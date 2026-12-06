@@ -21,7 +21,7 @@ export const toPath = defineCommand({
   id: "automask.toPath",
   label: "Convert auto mask to path",
   description:
-    'Replaces a tracked auto mask with a path mask of "points" (8 to 64, default 24) that follows the object\'s outline, made from the final matte (after refine). Only the largest piece of the object is kept; holes and smaller pieces are dropped. A frame is keyed only where the shape moved more than "smoothness" output px (0.5 to 4, default 1.5) from what its neighbors\' keys give. The mask keeps its id, mode, invert, opacity, feather and expansion, and its name says "Path" for "Auto". One undo step brings the auto mask back. Fails with automask.clip_not_found, automask.not_found, automask.not_media, automask.not_still, automask.not_tracked (no matte yet) and automask.invalid (no object in the matte). Returns { maskId }.',
+    'Replaces a tracked auto mask with a path mask of "points" (8 to 64, default 24) that follows the object\'s outline, made from the final matte (after refine). A still becomes a path with no keys. Only the largest piece of the object is kept; holes and smaller pieces are dropped. A frame is keyed only where the shape moved more than "smoothness" output px (0.5 to 4, default 1.5) from what its neighbors\' keys give. The mask keeps its id, mode, invert, opacity, feather and expansion, and its name says "Path" for "Auto". One undo step brings the auto mask back. Fails with automask.clip_not_found, automask.not_found, automask.not_media, automask.not_tracked (no matte yet) and automask.invalid (no object in the matte). Returns { maskId }.',
   undoable: true,
   input: z.object({
     clipId: z.string(),
@@ -34,9 +34,6 @@ export const toPath = defineCommand({
     const api = ctx.require(automaskRef);
     const target = requireTarget(ctx, store.getState(), clipId);
     requireAuto(target.clip, maskId);
-    if (target.still) {
-      throw new CommandFailure("automask.not_still", "A still image has nothing to convert.");
-    }
     const matte = api.status.getState().masks[`${clipId}/${maskId}`]?.lastMatte;
     if (!matte) {
       throw new CommandFailure("automask.not_tracked", "Track the mask before converting it.");
@@ -49,9 +46,10 @@ export const toPath = defineCommand({
     const fitted = clipPlacement(formatOf(state, clip), target.picture, IDENTITY_TRANSFORM);
     const lo = clip.sourceIn;
     const hi = lo + sourceSpan(clip);
+    // A still's one picture becomes the path with no keys.
     const frames = thinKeys(
       pathFrames(
-        outlines.filter((o) => o.atUs >= lo && o.atUs <= hi),
+        target.still ? outlines.slice(0, 1) : outlines.filter((o) => o.atUs >= lo && o.atUs <= hi),
         points,
         fitted,
         (source) => contentOfSource(clip, source),
@@ -64,7 +62,7 @@ export const toPath = defineCommand({
     const first = frames[0]!.points;
     const ids = first.map(() => createId("point"));
     const animation: Record<string, KeyTrack> = { ...clip.animation };
-    for (const frame of frames) {
+    for (const frame of target.still ? [] : frames) {
       ids.forEach((pid, j) => {
         for (const c of POINT_COORDS) {
           keyInto(animation, pointPath(maskId, pid, c), frame.at, frame.points[j]![c], 0);
@@ -81,7 +79,7 @@ export const toPath = defineCommand({
         name: mask.name.replace(/\bAuto\b/, "Path"),
         shape: { kind: "path", scale: 1, points: stored, pointOrder: ids },
       };
-      clipDraft.animation = animation;
+      if (!target.still) clipDraft.animation = animation;
     });
     return { maskId };
   },

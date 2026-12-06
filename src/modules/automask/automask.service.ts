@@ -12,6 +12,8 @@ import type {
 
 /** Creates the service over the Tauri commands of `src-tauri/src/automask`. The one place `invoke` is used here. */
 export function createAutomaskService(): AutomaskService {
+  // The Convert dialog and the command ask for the same outlines in a row: the last is kept.
+  let last: { key: string; found: Promise<Outline[]> } | undefined;
   return {
     deviceInfo: () => invoke<DeviceInfo>("automask_device_info"),
     setDevice: (device) => invoke("automask_set_device", { device }),
@@ -43,8 +45,15 @@ export function createAutomaskService(): AutomaskService {
       invoke<string>("automask_make_still", { id, name, prompt, quality, refine }),
     refineFrame: (id, segment, atUs, prompt, quality, refine) =>
       invoke<FrameMask>("automask_refine_frame", { id, segment, atUs, prompt, quality, refine }),
-    outlines: (id, matte, fromUs, toUs) =>
-      invoke<Outline[]>("automask_outlines", { id, matte, fromUs, toUs }),
+    outlines(id, matte, fromUs, toUs) {
+      const key = `${id}/${matte}/${fromUs}/${toUs}`;
+      if (last?.key !== key) {
+        const found = invoke<Outline[]>("automask_outlines", { id, matte, fromUs, toUs });
+        last = { key, found };
+        found.catch(() => last?.found === found && (last = undefined));
+      }
+      return last.found;
+    },
     storage: () => invoke<number>("automask_storage"),
     clear: () => invoke("automask_clear"),
     listenToNotices: (onNotice) =>

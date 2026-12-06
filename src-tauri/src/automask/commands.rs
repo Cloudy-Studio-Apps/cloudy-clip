@@ -10,7 +10,7 @@ use super::decoded::Point;
 use super::frames::{Plan, read_frames};
 use super::model::{Device, Quality, cores, gpu_reason};
 use super::outline::{Outline, outline};
-use super::pick::pick;
+use super::pick::{blocking, pick};
 use crate::error::{AppError, AppResult};
 use crate::media::MediaRegistry;
 use crate::media::proxy::{ffprobe, find_tools};
@@ -150,7 +150,7 @@ pub(super) fn prompts(points: &[PointIn], r#box: Option<&BoxIn>) -> AppResult<Ve
 
 /// The outline of the object in each frame of a made matte (`matte`: its derived name, as
 /// `automask_make_matte` returned it) for the source range `from_us..to_us` it was made over: the
-/// largest piece's edge in 0..1 of the picture, traced from the matte read at 256 px on the long
+/// largest piece's edge in 0..1 of the picture, traced from the matte read at 512 px on the long
 /// side, with how many pieces and holes the frame has. It follows the matte, so the refine values
 /// too.
 #[tauri::command]
@@ -169,11 +169,13 @@ pub async fn automask_outlines(
     let probe = ffprobe(&tools, &path, false)
         .await
         .map_err(AppError::Unavailable)?;
-    let fps = probe.fps.filter(|fps| *fps > 0.0);
-    let frame_us =
-        1e6 / fps.ok_or_else(|| AppError::Unavailable("The matte has no rate".into()))?;
+    // A still's matte is one picture with no rate.
+    let frame_us = probe
+        .fps
+        .filter(|fps| *fps > 0.0)
+        .map_or(1e6, |fps| 1e6 / fps);
     let (mw, mh) = probe.shown_size();
-    let scale = 256.0 / mw.max(mh).max(1) as f64;
+    let scale = 512.0 / mw.max(mh).max(1) as f64;
     let size = (
         ((mw as f64 * scale).round() as u32).max(2),
         ((mh as f64 * scale).round() as u32).max(2),
@@ -195,7 +197,8 @@ pub async fn automask_outlines(
         }
         let gray: Vec<u8> = frame.rgb.chunks_exact(3).map(|p| p[0]).collect();
         let at = plan.at(outlines.len());
-        outlines.push(outline(&gray, size.0 as usize, size.1 as usize, at));
+        let (w, h) = (size.0 as usize, size.1 as usize);
+        outlines.push(blocking(move || Ok(outline(&gray, w, h, at))).await?);
     }
     Ok(outlines)
 }

@@ -15,7 +15,7 @@ export function ConvertHost() {
   const matte = target
     ? status.getState().masks[`${target.clipId}/${target.maskId}`]?.lastMatte
     : undefined;
-  const ready = !!clip && mask?.shape.kind === "auto" && !!matte && !matte.still;
+  const ready = !!clip && mask?.shape.kind === "auto" && !!matte;
 
   useEffect(() => {
     if (!target || ready) return;

@@ -1,27 +1,65 @@
-import type { PathPoint } from "@/modules/project";
+import type { PathPoint, Vec2 } from "@/modules/project";
 import type { PathFrame } from "../automask.types";
 
-/** The places of a point that move the curve: itself and the ends of its two handles. */
-const spots = (p: PathPoint) => [
-  [p.x, p.y],
-  [p.x + p.inX, p.y + p.inY],
-  [p.x + p.outX, p.y + p.outY],
-];
+/** Samples taken along each curve between two points to measure a shape. */
+const SAMPLES = 4;
 
-/** The most any point or handle end of `frame` is from where keys at `a` and `b` would put it at `at`. */
-function drift(a: PathFrame, b: PathFrame, frame: PathFrame): number {
-  const t = (frame.at - a.at) / (b.at - a.at);
-  let worst = 0;
-  frame.points.forEach((p, i) => {
-    const from = spots(a.points[i]!);
-    const to = spots(b.points[i]!);
-    spots(p).forEach(([x, y], k) => {
-      const mx = from[k]![0]! + (to[k]![0]! - from[k]![0]!) * t;
-      const my = from[k]![1]! + (to[k]![1]! - from[k]![1]!) * t;
-      worst = Math.max(worst, Math.hypot(x! - mx, y! - my));
-    });
+/** Points along the closed curve of `points`: `SAMPLES` on each Bézier between neighbors. */
+function sample(points: readonly PathPoint[]): Vec2[] {
+  const out: Vec2[] = [];
+  points.forEach((p, i) => {
+    const q = points[(i + 1) % points.length]!;
+    const [x1, y1, x2, y2] = [p.x + p.outX, p.y + p.outY, q.x + q.inX, q.y + q.inY];
+    for (let k = 0; k < SAMPLES; k++) {
+      const t = k / SAMPLES;
+      const u = 1 - t;
+      const [a, b, c, d] = [u * u * u, 3 * u * u * t, 3 * u * t * t, t * t * t];
+      out.push({
+        x: a * p.x + b * x1 + c * x2 + d * q.x,
+        y: a * p.y + b * y1 + c * y2 + d * q.y,
+      });
+    }
   });
-  return worst;
+  return out;
+}
+
+/** The farthest any point of `from` is from the nearest point of `to`. */
+function reach(from: readonly Vec2[], to: readonly Vec2[]): number {
+  let worst = 0;
+  for (const p of from) {
+    let near = Infinity;
+    for (const q of to) near = Math.min(near, (p.x - q.x) ** 2 + (p.y - q.y) ** 2);
+    worst = Math.max(worst, near);
+  }
+  return Math.sqrt(worst);
+}
+
+/** Keys at `a` and `b` give `at` the points between theirs, by time. */
+function between(a: PathFrame, b: PathFrame, at: number): PathPoint[] {
+  const t = (at - a.at) / (b.at - a.at);
+  const mix = (m: number, n: number) => m + (n - m) * t;
+  return a.points.map((p, i) => {
+    const q = b.points[i]!;
+    return {
+      x: mix(p.x, q.x),
+      y: mix(p.y, q.y),
+      inX: mix(p.inX, q.inX),
+      inY: mix(p.inY, q.inY),
+      outX: mix(p.outX, q.outX),
+      outY: mix(p.outY, q.outY),
+    };
+  });
+}
+
+/**
+ * How far the shape that keys at `a` and `b` give at the time of `frame` is from `frame`'s own
+ * outline, in px: the larger of how far each is from the other. Points that slide along the same
+ * edge don't count, only the shape does.
+ */
+function drift(a: PathFrame, b: PathFrame, frame: PathFrame): number {
+  const keyed = sample(between(a, b, frame.at));
+  const own = sample(frame.points);
+  return Math.max(reach(keyed, own), reach(own, keyed));
 }
 
 /**
