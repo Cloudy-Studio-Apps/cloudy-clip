@@ -14,7 +14,9 @@
 //!   proxy behind. Quitting stops the encoders and removes their partial files ([`stop`]).
 //! - Progress is reported to the webview through [`PROXY_EVENT`].
 //! - A proxy is too small to export from, so a file that has one gets a *master* on its first
-//!   export: the same safe recipe at full size, cached beside the proxies.
+//!   export: the same safe recipe at full size, kept in the Render place (`masters`).
+//! - Every file goes in the folder of its storage kind ([`kind_dir`]), resolved when a job starts,
+//!   so a folder moved meanwhile only changes where the next job writes.
 
 use std::path::{Path, PathBuf};
 use std::process::Stdio;
@@ -31,6 +33,7 @@ use tokio::sync::Semaphore;
 use super::image;
 use super::registry::{MediaKind, MediaRegistry, always_converted};
 use super::stopper::ENCODERS;
+use crate::storage::{Place, Storage};
 
 /// Event carrying [`ProxyEvent`] payloads.
 pub const PROXY_EVENT: &str = "media://proxy";
@@ -108,13 +111,14 @@ pub(crate) struct Tools {
 
 /// Runs proxy jobs. One per app.
 pub struct ProxyJobs {
-    cache_dir: PathBuf,
+    storage: Arc<Storage>,
     encoder: Arc<Semaphore>,
 }
 
 impl ProxyJobs {
-    pub(crate) fn cache_dir(&self) -> &Path {
-        &self.cache_dir
+    /// Where every file the jobs make goes.
+    pub(crate) fn storage(&self) -> &Arc<Storage> {
+        &self.storage
     }
 
     /// One encode at a time, for every kind of job.
@@ -122,9 +126,9 @@ impl ProxyJobs {
         &self.encoder
     }
 
-    pub fn new(cache_dir: PathBuf) -> Self {
+    pub fn new(storage: Arc<Storage>) -> Self {
         Self {
-            cache_dir,
+            storage,
             encoder: Arc::new(Semaphore::new(1)),
         }
     }
@@ -139,7 +143,7 @@ impl ProxyJobs {
         path: PathBuf,
         kind: MediaKind,
     ) {
-        let cache_dir = self.cache_dir.clone();
+        let storage = self.storage.clone();
         let encoder = self.encoder.clone();
         tauri::async_runtime::spawn(async move {
             let emit = |state,
@@ -174,11 +178,12 @@ impl ProxyJobs {
                 );
                 return;
             };
+            check_room(&storage, &app, Place::Cache).await;
 
             if kind == MediaKind::Image {
                 let job = image::ImageJob {
                     tools: &tools,
-                    cache_dir: &cache_dir,
+                    storage: &storage,
                     encoder: &encoder,
                     registry: &registry,
                     id: &id,
@@ -212,7 +217,11 @@ impl ProxyJobs {
             } else {
                 "mp4"
             };
-            let target = match cache_path(&cache_dir, &path, extension).await {
+            let target = match kind_dir(&storage, "proxies").await {
+                Ok(folder) => cache_path(folder, &path, extension).await,
+                Err(message) => Err(message),
+            };
+            let target = match target {
                 Ok(target) => target,
                 Err(message) => {
                     report(ProxyState::Error, None, Some(message));
@@ -249,6 +258,7 @@ impl ProxyJobs {
     /// proxy needs none, because the original is what plays.
     pub async fn prepare_master(
         &self,
+        app: &AppHandle,
         registry: &MediaRegistry,
         id: &str,
         on_progress: impl Fn(f32),
@@ -257,8 +267,10 @@ impl ProxyJobs {
             return Ok(false);
         };
         let tools = find_tools().ok_or("FFmpeg was not found")?;
-        let target = cache_path(&self.cache_dir, &source, "master.mp4").await?;
+        let folder = kind_dir(&self.storage, "masters").await?;
+        let target = cache_path(folder, &source, "master.mp4").await?;
         if !tokio::fs::try_exists(&target).await.unwrap_or(false) {
+            ensure_room(&self.storage, app, Place::Render).await?;
             let _permit = self
                 .encoder
                 .acquire()
@@ -555,17 +567,41 @@ fn pretty(codec: &str) -> String {
 /// Bump when the proxy recipe changes, so proxies made by an older recipe are not reused.
 const PROXY_RECIPE: u32 = 2;
 
-/// Stable cache name for a source file version (FNV-1a over recipe, path, size, mtime).
+/// Stable cache name for a source file version (FNV-1a over recipe, path, size, mtime), in `dir`
+/// (a kind's folder, from [`kind_dir`]).
 pub(crate) async fn cache_path(
-    cache_dir: &Path,
+    dir: PathBuf,
     path: &Path,
     extension: &str,
 ) -> Result<PathBuf, String> {
     let stem = cache_stem(path).await?;
-    tokio::fs::create_dir_all(cache_dir)
+    Ok(dir.join(format!("{stem}.{extension}")))
+}
+
+/// The folder of the storage kind `id`, created when missing.
+pub(crate) async fn kind_dir(storage: &Storage, id: &str) -> Result<PathBuf, String> {
+    storage
+        .dir(id)
         .await
-        .map_err(|e| format!("Could not create the proxy folder: {e}"))?;
-    Ok(cache_dir.join(format!("{stem}.{extension}")))
+        .map_err(|e| format!("Could not create the {id} folder: {e}"))
+}
+
+/// Says when `place` is low on space (a notice, once), off the async threads.
+pub(crate) async fn check_room(storage: &Arc<Storage>, app: &AppHandle, place: Place) {
+    let (storage, app) = (storage.clone(), app.clone());
+    let _ = tauri::async_runtime::spawn_blocking(move || storage.check_room(&app, place)).await;
+}
+
+/// Fails with a readable message when `place` is low on space, off the async threads.
+pub(crate) async fn ensure_room(
+    storage: &Arc<Storage>,
+    app: &AppHandle,
+    place: Place,
+) -> Result<(), String> {
+    let (storage, app) = (storage.clone(), app.clone());
+    tauri::async_runtime::spawn_blocking(move || storage.ensure_room(&app, place))
+        .await
+        .map_err(|e| e.to_string())?
 }
 
 /// The part of [`cache_path`]'s name that stands for a source file version: every file cached
@@ -743,13 +779,20 @@ pub(super) async fn run_encoder(
 pub async fn stop(app: &AppHandle) {
     ENCODERS.stop().await;
     if let Some(jobs) = app.try_state::<ProxyJobs>() {
-        sweep_partials(jobs.cache_dir()).await;
+        sweep_kinds(jobs.storage()).await;
     }
 }
 
-/// Removes what an encoder was writing: `*.partial.*` files and folders in `cache_dir`.
-pub(super) async fn sweep_partials(cache_dir: &Path) {
-    let Ok(mut entries) = tokio::fs::read_dir(cache_dir).await else {
+/// [`sweep_partials`] in the folder of every media kind.
+pub(super) async fn sweep_kinds(storage: &Storage) {
+    for kind in super::KINDS {
+        sweep_partials(&storage.path(kind.id)).await;
+    }
+}
+
+/// Removes what an encoder was writing: `*.partial.*` files and folders in `folder`.
+pub(crate) async fn sweep_partials(folder: &Path) {
+    let Ok(mut entries) = tokio::fs::read_dir(folder).await else {
         return;
     };
     while let Ok(Some(entry)) = entries.next_entry().await {

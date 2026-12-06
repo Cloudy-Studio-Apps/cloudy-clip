@@ -400,13 +400,11 @@ async fn probe_and_decode(
         .map_err(AppError::Unavailable)?;
     let duration = probe.duration_us.unwrap_or(0).max(1);
 
-    let folder = notes.folder();
-    let scratch = folder
-        .parent()
-        .unwrap_or(folder)
-        .join(format!("beats-{job_id}.f32"));
-    tokio::fs::create_dir_all(notes.folder()).await?;
-    let note = notes.folder().join(format!("beats-{job_id}"));
+    let (folder, scratch_folder) = (notes.folder(), notes.scratch());
+    let scratch = scratch_folder.join(format!("beats-{job_id}.f32"));
+    tokio::fs::create_dir_all(&scratch_folder).await?;
+    tokio::fs::create_dir_all(&folder).await?;
+    let note = folder.join(format!("beats-{job_id}"));
     tokio::fs::write(&note, scratch.display().to_string()).await?;
     let found = decode(path, &scratch, job_id, duration, on_progress, beats).await;
     let _ = tokio::fs::remove_file(&scratch).await;

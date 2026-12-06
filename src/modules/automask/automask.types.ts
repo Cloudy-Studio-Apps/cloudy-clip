@@ -320,10 +320,6 @@ export interface AutomaskService {
   outlines(id: string, matte: string, fromUs: number, toUs: number): Promise<Outline[]>;
   /** Lets go of the outlines `outlines` kept for its next ask (the dialog closed, the command read them). */
   forgetOutlines(): void;
-  /** Bytes the tracked and matte files take on disk. */
-  storage(): Promise<number>;
-  /** Deletes every tracked and matte file. */
-  clear(): Promise<void>;
   /** Listens for notices of the native side (the GPU fell back to the processor); returns the unlisten. */
   listenToNotices(onNotice: (message: string) => void): Promise<() => void>;
 }

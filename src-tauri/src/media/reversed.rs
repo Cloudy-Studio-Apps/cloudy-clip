@@ -7,7 +7,8 @@
 //!   it's encoded once: pieces of encoded sound each add a gap, and over minutes that drifts.
 //! - Each file gets a preview copy and, for export, a full-quality one. Both follow the proxy
 //!   rules: one video and one audio stream, no timecode or data tracks.
-//! - A derived file ([`super::derived`]): cached beside the proxies, one encode at a time.
+//! - A derived file ([`super::derived`]): kept in `reversed` (`masters` at full quality), one
+//!   encode at a time.
 
 use std::future::Future;
 use std::path::{Path, PathBuf};

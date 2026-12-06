@@ -1,6 +1,7 @@
 //! Images: what the webview can't show gets a PNG, and animated files get their frames.
 //!
-//! Part of the proxy pipeline, so conversions share its one-at-a-time encoder and its cache.
+//! Part of the proxy pipeline, so conversions share its one-at-a-time encoder. PNGs go in the
+//! `images` storage kind, frames in `frames`.
 //!
 //! - A still in a format the webview shows, at most [`MAX_STILL_SIDE`] on its long side, is served
 //!   as it is. Anything else is converted to one PNG, served as the entry's proxy.
@@ -18,9 +19,10 @@ use std::sync::Arc;
 use tokio::sync::Semaphore;
 
 use super::proxy::{
-    Probe, ProbeMeta, ProxyState, Tools, cache_path, command, ffprobe, run_encoder,
+    Probe, ProbeMeta, ProxyState, Tools, cache_path, command, ffprobe, kind_dir, run_encoder,
 };
 use super::registry::{MediaRegistry, always_converted};
+use crate::storage::Storage;
 
 /// Stills never exceed this on their long side.
 const MAX_STILL_SIDE: u64 = 3840;
@@ -35,7 +37,7 @@ const DEFAULT_FRAME_RATE: f64 = 10.0;
 /// What preparing one image needs from the pipeline.
 pub(super) struct ImageJob<'a> {
     pub tools: &'a Tools,
-    pub cache_dir: &'a Path,
+    pub storage: &'a Storage,
     pub encoder: &'a Arc<Semaphore>,
     pub registry: &'a Arc<MediaRegistry>,
     pub id: &'a str,
@@ -78,7 +80,11 @@ pub(super) async fn prepare(
         report(ProxyState::Skipped, None, None, None);
         return;
     }
-    let folder = match cache_path(job.cache_dir, job.path, "frames").await {
+    let folder = match kind_dir(job.storage, "frames").await {
+        Ok(dir) => cache_path(dir, job.path, "frames").await,
+        Err(message) => Err(message),
+    };
+    let folder = match folder {
         Ok(folder) => folder,
         Err(message) => return report(ProxyState::Error, None, Some(message), None),
     };
@@ -131,7 +137,7 @@ async fn prepare_still(
         return Ok(());
     }
     let reason = "Converting this image for editing";
-    let target = cache_path(job.cache_dir, job.path, "png").await?;
+    let target = cache_path(kind_dir(job.storage, "images").await?, job.path, "png").await?;
     if !tokio::fs::try_exists(&target).await.unwrap_or(false) {
         encode_with(job, reason, report, convert_still(job, &target)).await?;
     }

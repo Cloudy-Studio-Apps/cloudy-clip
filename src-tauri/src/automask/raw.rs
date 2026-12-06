@@ -1,11 +1,11 @@
-//! Raw results: per tracked segment, one file beside the proxies holding each frame's mask
+//! Raw results: per tracked segment, one file in the `masks` storage kind holding each frame's mask
 //! probability with SAM's scores. Private to `automask`, never served.
 //!
 //! Format (little endian): `CCAMRAW1`, width u32, height u32, then per frame in the order it was
 //! tracked: at_us u64, score f32, iou f32, area f32, length u32, and `length` bytes of an 8-bit
 //! gray PNG (the probability, width x height). Written to `….partial.bin` and renamed when the
 //! segment is done, so a file under the final name is always whole; a partial file a crash left
-//! is swept with the proxies' at startup.
+//! is swept with the other partial files of `masks` at startup.
 
 use std::collections::HashMap;
 use std::fs::File;
@@ -32,13 +32,9 @@ pub(crate) struct RawFrame {
 
 /// Where the raw results of the segment `name` of `source` are kept. Named by [`cache_stem`], so
 /// a `PROXY_RECIPE` bump (or a changed file) leaves them behind and the segment is tracked again.
-pub(crate) async fn raw_path(
-    cache_dir: &Path,
-    source: &Path,
-    name: &str,
-) -> Result<PathBuf, String> {
+pub(crate) async fn raw_path(masks: &Path, source: &Path, name: &str) -> Result<PathBuf, String> {
     let stem = cache_stem(source).await?;
-    Ok(cache_dir.join(format!("{stem}.automask-raw.{name}.bin")))
+    Ok(masks.join(format!("{stem}.automask-raw.{name}.bin")))
 }
 
 /// A raw file being written. Dropped before [`RawWriter::finish`], it deletes what it wrote.
@@ -209,11 +205,12 @@ impl RawIndex {
         Ok(Some((size, read_png(&mut reader, entry)?)))
     }
 
-    /// Forgets every file, as they're deleted.
-    pub(crate) fn clear(&self) {
-        if let Ok(mut known) = self.0.lock() {
-            known.clear();
-        }
+    /// The raw files read so far, which storage's Clear keeps.
+    pub(crate) fn paths(&self) -> Vec<PathBuf> {
+        self.0
+            .lock()
+            .map(|known| known.keys().cloned().collect())
+            .unwrap_or_default()
     }
 }
 

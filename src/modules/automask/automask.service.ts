@@ -57,8 +57,6 @@ export function createAutomaskService(): AutomaskService {
     forgetOutlines() {
       last = undefined;
     },
-    storage: () => invoke<number>("automask_storage"),
-    clear: () => invoke("automask_clear"),
     listenToNotices: (onNotice) =>
       listen<{ message: string }>("automask://notice", ({ payload }) => onNotice(payload.message)),
   };

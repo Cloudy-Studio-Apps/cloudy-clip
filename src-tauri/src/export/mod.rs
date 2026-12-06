@@ -19,7 +19,27 @@ use std::sync::{Arc, RwLock};
 
 use tauri::{App, Manager};
 
+use crate::storage::{Kind, Place, Storage};
 use job::Job;
+
+/// The kinds of files export keeps while it works, in the Render place. Neither is cleared: each
+/// holds only what running jobs need, and goes when they end.
+pub const KINDS: [Kind; 2] = [
+    Kind {
+        id: "exports",
+        place: Place::Render,
+        label: "Export notes",
+        description: "Notes of exports in progress, so a crash leaves no half-written file.",
+        clearable: false,
+    },
+    Kind {
+        id: "scratch",
+        place: Place::Render,
+        label: "Scratch",
+        description: "Working files of sound analyses and beat finding while they run.",
+        clearable: false,
+    },
+];
 
 /// Exports running now, by id.
 #[derive(Default)]
@@ -59,13 +79,19 @@ impl Jobs {
 #[derive(Default)]
 pub struct FrameUrl(RwLock<Option<String>>);
 
-/// Folder of notes saying which partial files are in progress.
-pub struct PartialNotes(PathBuf);
+/// Where the notes saying which partial files are in progress go, and the scratch files of sound
+/// jobs. Read when a job starts, so a folder moved meanwhile only changes where the next job goes.
+pub struct PartialNotes(Arc<Storage>);
 
 impl PartialNotes {
-    /// The folder of the notes; a note is a file named after its job.
-    pub(crate) fn folder(&self) -> &Path {
-        &self.0
+    /// The folder of the notes (`exports`); a note is a file named after its job.
+    pub(crate) fn folder(&self) -> PathBuf {
+        self.0.path("exports")
+    }
+
+    /// The folder of scratch files (`scratch`), noted like partial files.
+    pub(crate) fn scratch(&self) -> PathBuf {
+        self.0.path("scratch")
     }
 }
 
@@ -94,13 +120,13 @@ pub fn setup(app: &mut App) {
     app.manage(jobs.clone());
     app.manage(FrameUrl::default());
 
-    let notes = app
-        .path()
-        .app_cache_dir()
-        .unwrap_or_else(|_| std::env::temp_dir().join("cloudy-clip"))
-        .join("exports");
-    sweep_partials(&notes);
-    app.manage(PartialNotes(notes));
+    let storage = app.state::<Arc<Storage>>().inner().clone();
+    for kind in KINDS {
+        storage.declare(kind);
+    }
+    let notes = PartialNotes(storage);
+    sweep_partials(&notes.folder());
+    app.manage(notes);
 
     let handle = app.handle().clone();
     tauri::async_runtime::spawn(async move {
@@ -122,6 +148,6 @@ pub async fn stop(app: &tauri::AppHandle) {
         jobs.cancel_all().await;
     }
     if let Some(notes) = app.try_state::<PartialNotes>() {
-        sweep_partials(&notes.0);
+        sweep_partials(&notes.folder());
     }
 }

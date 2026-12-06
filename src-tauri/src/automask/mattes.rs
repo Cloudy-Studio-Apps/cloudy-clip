@@ -3,8 +3,8 @@
 use std::sync::Arc;
 
 use serde::{Deserialize, Serialize};
-use tauri::State;
 use tauri::ipc::Channel;
+use tauri::{AppHandle, State};
 
 use super::AutomaskState;
 use super::commands::{FrameMask, prompts};
@@ -65,6 +65,7 @@ pub struct MatteFiles {
     reason = "a command takes its arguments and the states it uses"
 )]
 pub async fn automask_make_matte(
+    app: AppHandle,
     id: String,
     name: String,
     segments: Vec<String>,
@@ -91,9 +92,11 @@ pub async fn automask_make_matte(
             "A still image has no matte video".into(),
         ));
     }
+    // Resolved once: the matte reads its segments where they were checked.
+    let masks = jobs.storage().path("masks");
     for segment in &segments {
         file_name(segment)?;
-        let path = raw_path(jobs.cache_dir(), &source, segment).await;
+        let path = raw_path(&masks, &source, segment).await;
         if !path.map_err(AppError::Unavailable)?.is_file() {
             return Err(AppError::NotFound(format!(
                 "The segment {segment} isn't tracked"
@@ -102,7 +105,7 @@ pub async fn automask_make_matte(
     }
     let matte = Matte {
         name,
-        cache_dir: jobs.cache_dir().to_owned(),
+        masks,
         segments,
         from_us,
         to_us,
@@ -115,7 +118,7 @@ pub async fn automask_make_matte(
             let _ = channel.send((step + progress) / steps);
         }
     };
-    jobs.prepare(&registry, &id, &matte, &report(0.0))
+    jobs.prepare(&app, &registry, &id, &matte, &report(0.0))
         .await
         .map_err(AppError::Unavailable)?;
     let name = matte.name();
@@ -129,7 +132,7 @@ pub async fn automask_make_matte(
         full: false,
         of: Some(name.clone()),
     };
-    jobs.prepare(&registry, &id, &backwards, &report(1.0))
+    jobs.prepare(&app, &registry, &id, &backwards, &report(1.0))
         .await
         .map_err(AppError::Unavailable)?;
     Ok(MatteFiles {
@@ -147,6 +150,7 @@ pub async fn automask_make_matte(
     reason = "a command takes its arguments and the states it uses"
 )]
 pub async fn automask_make_still(
+    app: AppHandle,
     id: String,
     name: String,
     prompt: PromptIn,
@@ -173,7 +177,7 @@ pub async fn automask_make_still(
         prompts,
         refine,
     };
-    jobs.prepare(&registry, &id, &still, &|_| {})
+    jobs.prepare(&app, &registry, &id, &still, &|_| {})
         .await
         .map_err(AppError::Unavailable)?;
     Ok(still.name())

@@ -2,8 +2,8 @@
 //! streams, such as a reversed copy. Each kind says what it's made from, what its file is called
 //! and how FFmpeg makes it; this file does the rest, the same for every kind:
 //!
-//! - cached beside the proxies, under the source file's version and the kind's name, so a kind
-//!   whose settings or recipe change gets a new file;
+//! - cached in the folder of its storage kind ([`kind_of_name`]), under the source file's version
+//!   and the kind's name, so a kind whose settings or recipe change gets a new file;
 //! - written under a temporary name ([`write_whole`]), one encode at a time (the proxies' encoder);
 //! - attached to the registration it was made for, so a file replaced meanwhile changes nothing;
 //! - progress reported as 0..1;
@@ -13,8 +13,38 @@
 use std::future::Future;
 use std::path::{Path, PathBuf};
 
-use super::proxy::{ProxyJobs, Tools, cache_path, cache_stem, command, find_tools, run_encoder};
+use tauri::AppHandle;
+
+use super::proxy::{
+    ProxyJobs, Tools, cache_path, cache_stem, check_room, command, ensure_room, find_tools,
+    kind_dir, run_encoder,
+};
 use super::registry::MediaRegistry;
+use crate::storage::Place;
+
+/// The kinds [`cached_from`] looks in: every media kind but `levels`, and auto masks'.
+const SCANNED: [&str; 7] = [
+    "proxies", "reversed", "denoised", "frames", "images", "masters", "masks",
+];
+
+/// The storage kind a file cached under `name` (what follows its version's stem) belongs to.
+pub(crate) fn kind_of_name(name: &str) -> &'static str {
+    if name.contains("automask-") {
+        "masks"
+    } else if name == "master.mp4" || name.starts_with("reversed.master") {
+        "masters"
+    } else if name.starts_with("reversed") {
+        "reversed"
+    } else if name.starts_with("denoised") {
+        "denoised"
+    } else if name == "frames" {
+        "frames"
+    } else if name == "png" {
+        "images"
+    } else {
+        "proxies"
+    }
+}
 
 /// A kind of derived file, with its settings.
 pub(crate) trait DerivedKind {
@@ -69,6 +99,7 @@ impl ProxyJobs {
     /// that exists returns at once.
     pub(crate) async fn prepare<K: DerivedKind + Sync>(
         &self,
+        app: &AppHandle,
         registry: &MediaRegistry,
         id: &str,
         kind: &K,
@@ -77,8 +108,14 @@ impl ProxyJobs {
         let (source, generation) = kind.source(registry, id).ok_or("Unknown media id")?;
         let tools = find_tools().ok_or("FFmpeg was not found")?;
         let name = kind.name();
-        let target = cache_path(self.cache_dir(), &source, &name).await?;
+        let kind_id = kind_of_name(&name);
+        let target = cache_path(kind_dir(self.storage(), kind_id).await?, &source, &name).await?;
         if !tokio::fs::try_exists(&target).await.unwrap_or(false) {
+            if kind_id == "masters" {
+                ensure_room(self.storage(), app, Place::Render).await?;
+            } else {
+                check_room(self.storage(), app, Place::Cache).await;
+            }
             let _permit = self
                 .encoder()
                 .acquire()
@@ -94,26 +131,28 @@ impl ProxyJobs {
     }
 }
 
-/// The files cached for a source file version: `(name, path)`, its name being what follows the
-/// version's stem. Only whole files: those being written and the work folders of a running job
-/// are left out.
-async fn cached_from(cache_dir: &Path, source: &Path) -> Result<Vec<(String, PathBuf)>, String> {
+/// The files cached for a source file version in `folders`: `(name, path)`, its name being what
+/// follows the version's stem. Only whole files: those being written and the work folders of a
+/// running job are left out.
+async fn cached_from(folders: &[PathBuf], source: &Path) -> Result<Vec<(String, PathBuf)>, String> {
     let prefix = format!("{}.", cache_stem(source).await?);
     let unreadable = |e: std::io::Error| format!("Could not read the cache: {e}");
-    let mut entries = match tokio::fs::read_dir(cache_dir).await {
-        Ok(entries) => entries,
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(Vec::new()),
-        Err(e) => return Err(unreadable(e)),
-    };
     let mut files = Vec::new();
-    while let Some(entry) = entries.next_entry().await.map_err(unreadable)? {
-        let file_name = entry.file_name();
-        let Some(name) = file_name.to_str().and_then(|n| n.strip_prefix(&prefix)) else {
-            continue;
+    for folder in folders {
+        let mut entries = match tokio::fs::read_dir(folder).await {
+            Ok(entries) => entries,
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => continue,
+            Err(e) => return Err(unreadable(e)),
         };
-        let whole = entry.file_type().await.is_ok_and(|kind| kind.is_file());
-        if whole && !name.contains(".partial.") {
-            files.push((name.to_owned(), entry.path()));
+        while let Some(entry) = entries.next_entry().await.map_err(unreadable)? {
+            let file_name = entry.file_name();
+            let Some(name) = file_name.to_str().and_then(|n| n.strip_prefix(&prefix)) else {
+                continue;
+            };
+            let whole = entry.file_type().await.is_ok_and(|kind| kind.is_file());
+            if whole && !name.contains(".partial.") {
+                files.push((name.to_owned(), entry.path()));
+            }
         }
     }
     Ok(files)
@@ -133,13 +172,19 @@ impl ProxyJobs {
     ) -> Result<(), String> {
         let (source, _) = registry.original_of(id).ok_or("Unknown media id")?;
         let kept = |name: &str| keep.iter().any(|k| k == name);
+        let declared = self.storage().kinds();
+        let folders: Vec<PathBuf> = SCANNED
+            .into_iter()
+            .filter(|id| declared.iter().any(|k| k.id == *id))
+            .map(|id| self.storage().path(id))
+            .collect();
         let mut dropped = Vec::new();
-        for (name, path) in cached_from(self.cache_dir(), &source).await? {
+        for (name, path) in cached_from(&folders, &source).await? {
             if !name.starts_with(family) {
                 continue;
             }
             // What was made from this file is named after its version: read it before it goes.
-            for (inner, inner_path) in cached_from(self.cache_dir(), &path).await? {
+            for (inner, inner_path) in cached_from(&folders, &path).await? {
                 if !kept(&inner) && tokio::fs::remove_file(&inner_path).await.is_ok() {
                     dropped.push(inner);
                 }
@@ -157,7 +202,11 @@ impl ProxyJobs {
 
 #[cfg(test)]
 mod tests {
+    use std::sync::Arc;
+
     use super::*;
+    use crate::storage::Storage;
+    use crate::storage::config::Config;
 
     #[test]
     fn dropping_a_family_deletes_only_its_unwanted_cached_files() {
@@ -169,11 +218,24 @@ mod tests {
         std::fs::write(&source, b"user media").unwrap();
         let registry = MediaRegistry::default();
         registry.register("m1", &source, 10).unwrap();
-        let jobs = ProxyJobs::new(cache.clone());
+        let storage = Storage::new(
+            root.join("storage.json"),
+            cache.clone(),
+            Config::default(),
+            [false; 2],
+        );
+        for kind in crate::media::KINDS {
+            storage.declare(kind);
+        }
+        let jobs = ProxyJobs::new(Arc::new(storage));
 
         tauri::async_runtime::block_on(async {
             let stem = cache_stem(&source).await.unwrap();
-            let cached = |name: &str| cache.join(format!("{stem}.{name}"));
+            let cached = |name: &str| {
+                let folder = cache.join(kind_of_name(name));
+                std::fs::create_dir_all(&folder).unwrap();
+                folder.join(format!("{stem}.{name}"))
+            };
             for name in [
                 "denoised.3.kept.flac",
                 "denoised.2.old.wav",
@@ -183,7 +245,9 @@ mod tests {
                 std::fs::write(cached(name), b"x").unwrap();
             }
             let old_stem = cache_stem(&cached("denoised.2.old.wav")).await.unwrap();
-            let old_reversed = cache.join(format!("{old_stem}.reversed.denoised.2.old.wav.mp4"));
+            let old_reversed = cache
+                .join("reversed")
+                .join(format!("{old_stem}.reversed.denoised.2.old.wav.mp4"));
             std::fs::write(&old_reversed, b"x").unwrap();
 
             let keep = ["denoised.3.kept.flac".to_owned()];

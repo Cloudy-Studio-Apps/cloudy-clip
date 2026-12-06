@@ -199,15 +199,6 @@ impl MediaRegistry {
         }
     }
 
-    /// Forgets the derived files of every id whose name `matches`, as their files are deleted.
-    pub fn forget_derived_where(&self, matches: impl Fn(&str) -> bool) {
-        if let Ok(mut entries) = self.entries.write() {
-            for entry in entries.values_mut() {
-                entry.derived.retain(|name, _| !matches(name));
-            }
-        }
-    }
-
     /// Attaches a finished proxy to a registration of an id.
     pub fn set_proxy(&self, id: &str, generation: u64, proxy: PathBuf) {
         if let Ok(mut entries) = self.entries.write()
@@ -226,6 +217,26 @@ impl MediaRegistry {
         {
             entry.frames = Some(frames);
         }
+    }
+
+    /// Every file the registry knows: originals, proxies, masters, derived files and frames
+    /// folders. Storage's Clear keeps them.
+    pub fn paths_in_use(&self) -> Vec<PathBuf> {
+        let Ok(entries) = self.entries.read() else {
+            return Vec::new();
+        };
+        entries
+            .values()
+            .flat_map(|e| {
+                let held = [e.proxy.as_ref(), e.master.as_ref(), e.frames.as_ref()];
+                [Some(&e.original)]
+                    .into_iter()
+                    .chain(held)
+                    .flatten()
+                    .chain(e.derived.values())
+                    .cloned()
+            })
+            .collect()
     }
 
     /// The file of frame `n` of an id, if it has frames. It may not exist past the last frame.

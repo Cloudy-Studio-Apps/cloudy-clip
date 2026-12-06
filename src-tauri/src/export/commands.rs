@@ -69,14 +69,15 @@ pub async fn export_begin(
     let option = script_option(&tools.ffmpeg).await;
     let job = Job::start(&tools, &spec, card.as_deref(), option).map_err(AppError::Unavailable)?;
     let job_id = random_token()?;
-    tokio::fs::create_dir_all(&notes.0).await?;
+    let folder = notes.folder();
+    tokio::fs::create_dir_all(&folder).await?;
     // One partial file a line: the export's, then its stems'.
     let partials: Vec<String> = job
         .partials
         .iter()
         .map(|p| p.display().to_string())
         .collect();
-    tokio::fs::write(notes.0.join(&job_id), partials.join("\n")).await?;
+    tokio::fs::write(folder.join(&job_id), partials.join("\n")).await?;
     jobs.add(job_id.clone(), Arc::new(job));
     Ok(StartedExport {
         frame_url: format!("{base}/{job_id}"),
@@ -96,7 +97,7 @@ pub async fn export_finish(
         .ok_or_else(|| AppError::NotFound("That export is not running".into()))?;
     let outcome = job.finish().await;
     jobs.take(&job_id);
-    let _ = tokio::fs::remove_file(notes.0.join(&job_id)).await;
+    let _ = tokio::fs::remove_file(notes.folder().join(&job_id)).await;
     let path = outcome.map_err(AppError::Unavailable)?;
     Ok(path.display().to_string())
 }
@@ -111,7 +112,7 @@ pub async fn export_cancel(
     if let Some(job) = jobs.take(&job_id) {
         job.cancel().await;
     }
-    let _ = tokio::fs::remove_file(notes.0.join(&job_id)).await;
+    let _ = tokio::fs::remove_file(notes.folder().join(&job_id)).await;
     Ok(())
 }
 

@@ -25,7 +25,8 @@ const CHUNK: usize = 32;
 /// refined: `automask-<name>.mp4`.
 pub(crate) struct Matte {
     pub name: String,
-    pub cache_dir: PathBuf,
+    /// The `masks` folder the raw results are read from.
+    pub masks: PathBuf,
     pub segments: Vec<String>,
     pub from_us: u64,
     pub to_us: u64,
@@ -59,7 +60,7 @@ impl DerivedKind for Matte {
         };
         let mut paths = Vec::with_capacity(self.segments.len());
         for name in &self.segments {
-            paths.push(raw_path(&self.cache_dir, source, name).await?);
+            paths.push(raw_path(&self.masks, source, name).await?);
         }
         let (Gathered { size, raw, order }, plan) =
             tauri::async_runtime::spawn_blocking(move || {

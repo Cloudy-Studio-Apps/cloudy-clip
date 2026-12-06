@@ -42,14 +42,14 @@ pub(crate) struct Segment {
 pub(crate) async fn track(
     models: Arc<Models>,
     queue: &Queue,
-    cache_dir: &Path,
+    masks: &Path,
     source: PathBuf,
     segment: Segment,
     quality: Quality,
     on_frame: impl Fn(TrackEvent) + Send + 'static,
 ) -> AppResult<()> {
     let ticket = queue.enter(&segment.name)?;
-    let raw = raw_path(cache_dir, &source, &segment.name)
+    let raw = raw_path(masks, &source, &segment.name)
         .await
         .map_err(AppError::Unavailable)?;
     if tokio::fs::try_exists(&raw).await? {
@@ -83,7 +83,7 @@ pub(crate) async fn track(
             "A segment's clicked ends must be on different frames".into(),
         ));
     }
-    tokio::fs::create_dir_all(cache_dir).await?;
+    tokio::fs::create_dir_all(masks).await?;
     let token = ticket.token.clone();
     let size = probe.shown_size();
     blocking(move || {

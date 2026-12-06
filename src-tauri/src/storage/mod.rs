@@ -41,7 +41,6 @@ impl Place {
 }
 
 /// A kind of file a module keeps: a subfolder of a place.
-#[allow(dead_code)] // read by task 2
 #[derive(Clone, Copy, Debug)]
 pub struct Kind {
     pub id: &'static str,
@@ -59,7 +58,6 @@ struct State {
 }
 
 /// The folders, the declared kinds and the room checks. Managed as `Arc<Storage>`.
-#[allow(dead_code)] // used by tasks 2 and 3
 pub struct Storage {
     file: PathBuf,
     default: PathBuf,
@@ -98,19 +96,28 @@ pub fn setup(app: &mut App) {
             fallback[place.index()] = true;
         }
     }
-    app.manage(Arc::new(Storage {
-        file,
-        default,
-        state: RwLock::new(State { config, fallback }),
-        kinds: Mutex::default(),
-        providers: Mutex::default(),
-        warned: [AtomicBool::new(false), AtomicBool::new(false)],
-        updating: tokio::sync::Mutex::new(()),
-    }));
+    app.manage(Arc::new(Storage::new(file, default, config, fallback)));
 }
 
-#[allow(dead_code)] // used by tasks 2 and 3
 impl Storage {
+    /// A storage with nothing declared yet.
+    pub(crate) fn new(
+        file: PathBuf,
+        default: PathBuf,
+        config: Config,
+        fallback: [bool; 2],
+    ) -> Self {
+        Self {
+            file,
+            default,
+            state: RwLock::new(State { config, fallback }),
+            kinds: Mutex::default(),
+            providers: Mutex::default(),
+            warned: [AtomicBool::new(false), AtomicBool::new(false)],
+            updating: tokio::sync::Mutex::new(()),
+        }
+    }
+
     fn read(&self) -> std::sync::RwLockReadGuard<'_, State> {
         self.state.read().unwrap_or_else(PoisonError::into_inner)
     }

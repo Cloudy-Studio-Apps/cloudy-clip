@@ -100,6 +100,7 @@ pub async fn media_stat(path: String) -> Result<MediaFile, AppError> {
 /// `on_progress` gets 0..1. Returns whether the file has one.
 #[tauri::command]
 pub async fn media_prepare_master(
+    app: AppHandle,
     id: String,
     on_progress: Channel<f32>,
     registry: State<'_, Arc<MediaRegistry>>,
@@ -109,7 +110,7 @@ pub async fn media_prepare_master(
         let _ = on_progress.send(progress);
     };
     proxies
-        .prepare_master(&registry, &id, report)
+        .prepare_master(&app, &registry, &id, report)
         .await
         .map_err(AppError::Unavailable)
 }
@@ -118,6 +119,7 @@ pub async fn media_prepare_master(
 /// `on_progress` gets 0..1.
 #[tauri::command]
 pub async fn media_prepare_reversed(
+    app: AppHandle,
     id: String,
     full: bool,
     on_progress: Channel<f32>,
@@ -128,7 +130,7 @@ pub async fn media_prepare_reversed(
         let _ = on_progress.send(progress);
     };
     proxies
-        .prepare(&registry, &id, &Reversed { full, of: None }, &report)
+        .prepare(&app, &registry, &id, &Reversed { full, of: None }, &report)
         .await
         .map(|_| ())
         .map_err(AppError::Unavailable)
@@ -180,7 +182,12 @@ fn reversed_of(denoised: &Denoised) -> Reversed {
 /// export's denoise-then-reverse). Returns both files it made or found, each streamed at
 /// `<url>/<id>?derived=<name>`. `on_progress` gets 0..1 over both steps.
 #[tauri::command]
+#[expect(
+    clippy::too_many_arguments,
+    reason = "a command takes its arguments and the states it uses"
+)]
 pub async fn media_denoise(
+    app: AppHandle,
     id: String,
     amount_db: f64,
     floor_db: f64,
@@ -205,7 +212,7 @@ pub async fn media_denoise(
         name,
     };
     let path = proxies
-        .prepare(&registry, &id, &denoised, &report(0.0))
+        .prepare(&app, &registry, &id, &denoised, &report(0.0))
         .await
         .map_err(AppError::Unavailable)?;
     let forward = file(path, denoised.name());
@@ -217,7 +224,7 @@ pub async fn media_denoise(
     }
     let backwards = reversed_of(&denoised);
     let path = proxies
-        .prepare(&registry, &id, &backwards, &report(1.0))
+        .prepare(&app, &registry, &id, &backwards, &report(1.0))
         .await
         .map_err(AppError::Unavailable)?;
     Ok(DenoisedFiles {

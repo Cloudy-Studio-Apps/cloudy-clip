@@ -88,8 +88,8 @@ pub async fn automask_track(
     let send = move |event| {
         let _ = on_frame.send(event);
     };
-    let cache = jobs.cache_dir();
-    track(models, &state.queue, cache, source, segment, quality, send).await
+    let masks = jobs.storage().path("masks");
+    track(models, &state.queue, &masks, source, segment, quality, send).await
 }
 
 /// Stops tracking the segment `name`; nothing when it isn't queued or running.
@@ -113,7 +113,7 @@ pub async fn automask_scores(
     let mut paths = Vec::with_capacity(segments.len());
     for name in &segments {
         file_name(name)?;
-        let path = raw_path(jobs.cache_dir(), &source, name).await;
+        let path = raw_path(&jobs.storage().path("masks"), &source, name).await;
         paths.push(path.map_err(AppError::Unavailable)?);
     }
     blocking(move || {
@@ -163,7 +163,7 @@ pub(super) async fn raw_frame(
     let (source, _) = registry
         .original_of(id)
         .ok_or_else(|| AppError::NotFound(format!("No media {id}")))?;
-    let path = raw_path(jobs.cache_dir(), &source, segment)
+    let path = raw_path(&jobs.storage().path("masks"), &source, segment)
         .await
         .map_err(AppError::Unavailable)?;
     if !path.is_file() {

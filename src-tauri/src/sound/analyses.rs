@@ -23,11 +23,7 @@ pub type Analyses = Measures<Arc<StdMutex<Listening>>>;
 /// Where an analysis's long filter graph goes (`script_of` this), noted like an export's partial
 /// files so a crash leaves nothing behind.
 fn scratch_of(notes: &PartialNotes, id: &str) -> PathBuf {
-    let folder = notes.folder();
-    folder
-        .parent()
-        .unwrap_or(folder)
-        .join(format!("analysis-{id}"))
+    notes.scratch().join(format!("analysis-{id}"))
 }
 
 /// Starts measuring `spec`'s mix against `peak_limit` (dBTP), reporting 0 to 1 to `on_progress`.
@@ -54,6 +50,7 @@ pub async fn begin(
     find_mono(&tools, &mut spec.sound).await;
     let id = random_token()?;
     let scratch = scratch_of(notes, &id);
+    tokio::fs::create_dir_all(notes.scratch()).await?;
     let script = script_of(&scratch);
     let option = script_option(&tools.ffmpeg).await;
     let recipe = measure_arguments(&spec, MEASURE, &script, option);
@@ -66,12 +63,14 @@ pub async fn begin(
             let _ = on_progress.send(progress);
         }
     };
-    tokio::fs::create_dir_all(notes.folder()).await?;
-    tokio::fs::write(notes.folder().join(&id), scratch.display().to_string()).await?;
+    let folder = notes.folder();
+    tokio::fs::create_dir_all(&folder).await?;
+    let note = folder.join(&id);
+    tokio::fs::write(&note, scratch.display().to_string()).await?;
     let job = match Job::measure(&tools, recipe, script, listen) {
         Ok(job) => job,
         Err(e) => {
-            let _ = tokio::fs::remove_file(notes.folder().join(&id)).await;
+            let _ = tokio::fs::remove_file(&note).await;
             return Err(AppError::Unavailable(e));
         }
     };

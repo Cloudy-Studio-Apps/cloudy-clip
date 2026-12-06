@@ -4,7 +4,7 @@ use std::sync::Arc;
 
 use tauri::State;
 
-use super::proxy::{ProxyJobs, command, find_tools};
+use super::proxy::{ProxyJobs, command, find_tools, kind_dir};
 use super::registry::MediaRegistry;
 use super::stopper::ENCODERS;
 use crate::error::{AppError, AppResult};
@@ -48,7 +48,7 @@ fn levels_filter(tags: &str) -> Option<String> {
 /// A tiny clip of video black and white stating the color tags `tags` (`ProbeMeta.colorTags`),
 /// for measuring how the webview draws video with those tags: WebKitGTK expands the range of
 /// some kinds and not others. Registered like media, so it reaches a media element the same way.
-/// Made once per kind, in the app's cache folder. Returns its media id.
+/// Made once per kind, in the `levels` storage kind. Returns its media id.
 #[tauri::command]
 pub async fn media_levels_clip(
     tags: String,
@@ -60,8 +60,9 @@ pub async fn media_levels_clip(
     let key = tags.replace('/', "_");
     let tools =
         find_tools().ok_or_else(|| AppError::Unavailable("FFmpeg was not found".to_owned()))?;
-    let folder = jobs.cache_dir().parent().unwrap_or(jobs.cache_dir());
-    tokio::fs::create_dir_all(folder).await?;
+    let folder = kind_dir(jobs.storage(), "levels")
+        .await
+        .map_err(AppError::Unavailable)?;
     let clip = folder.join(format!("levels-{key}.mp4"));
     if !tokio::fs::try_exists(&clip).await.unwrap_or(false) {
         // Counted like every encoder, so quitting stops it; written aside and renamed when done,
