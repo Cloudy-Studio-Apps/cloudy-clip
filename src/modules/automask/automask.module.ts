@@ -61,7 +61,8 @@ export const automaskModule = defineModule({
     onDispose(followAutomask(project, media, ui, jobs));
     // A new matte (or its state) changes what the paused preview shows; progress doesn't.
     onDispose(status.subscribe((next, prev) => drawChanged(next, prev) && preview.redraw()));
-    contribute(maskSources, createAutoMaskSource(project, media, status, jobs));
+    contribute(maskSources, createAutoMaskSource(project, media, status, jobs, ui));
+    onDispose(ui.subscribe((next, prev) => next.picking !== prev.picking && preview.redraw()));
     contribute(previewOverlays, { id: "automask.picking", component: AutoPicking });
     contribute(appOverlays, { id: "automask.convert", component: ConvertHost });
     contribute(maskTools, { id: "automask.tool", order: 10, component: AutoTool });

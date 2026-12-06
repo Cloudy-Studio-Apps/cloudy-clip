@@ -26,12 +26,16 @@ const NONE: ReadonlyMap<MaskId, MatteFrame> = new Map();
 export class MaskMattes {
   /** What each clip path's masks draw this frame, set by `prepare`. */
   private readonly current = new Map<string, Map<MaskId, Slot | string>>();
+  /** The live preview, not a capture or an export. */
+  private readonly live: boolean;
 
   constructor(
     private readonly pool: MediaSlotPool,
     private readonly images: ImageCache,
     private readonly options: EngineOptions,
-  ) {}
+  ) {
+    this.live = (options.filterTarget ?? "preview") === "preview";
+  }
 
   /** Starts a frame: what the last one drew is forgotten. */
   reset(): void {
@@ -65,7 +69,7 @@ export class MaskMattes {
     for (const mask of masks) {
       const matte = this.options
         .maskSource?.(mask.shape.kind)
-        ?.url(clip, mask, { reversed: speed.reversed });
+        ?.url(clip, mask, { reversed: speed.reversed, live: this.live });
       if (!matte) continue;
       if (matte.still) {
         this.images.want(matte.url, { raster: false });

@@ -667,9 +667,11 @@ export interface MaskSource {
   kind: MaskShape["kind"];
   /**
    * The matte to draw now, or null: the mask is off. With `reversed`, the clip plays backwards and
-   * the matte is its reversed copy. Asked at every frame, so keep it cheap; it never waits.
+   * the matte is its reversed copy. `live` is the live preview (not a capture or an export), where
+   * a mask being edited can show the whole picture. Asked at every frame, so keep it cheap; it
+   * never waits.
    */
-  url(clip: Clip, mask: ClipMask, options: { reversed: boolean }): MatteUrl | null;
+  url(clip: Clip, mask: ClipMask, options: { reversed: boolean; live: boolean }): MatteUrl | null;
   /**
    * Resolves once the matte this mask wants exists, making it if needed (export waits this way;
    * `url` then gives it). `onProgress` gets 0..1. Rejects when it can't be made.

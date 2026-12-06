@@ -49,7 +49,8 @@ export async function lookAtMask(
   const preview = ctx.require(previewRef);
   const time = at ?? preview.clockFor(ctx.caller.key).getTime();
   const base = await load(
-    await preview.captureAt(time, project.view.requireOpen(ctx.caller.key).id),
+    // The clip alone, its masks off: the picture the clicks land on, as the picking view shows it.
+    await preview.captureAt(time, project.view.requireOpen(ctx.caller.key).id, { only: clipId }),
   );
   const format = formatOf(state, clip);
   const layer = { source: picture, transform: clipTransform(animatedClip(clip, time)) };

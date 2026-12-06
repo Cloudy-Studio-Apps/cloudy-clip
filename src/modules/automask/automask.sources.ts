@@ -3,19 +3,21 @@ import type { MediaApi } from "@/modules/media";
 import type { MaskSource } from "@/modules/preview";
 import type { Clip, ClipMask, ProjectState } from "@/modules/project";
 import { revisionOf } from "./automask.follow";
-import type { AutomaskJobs, AutomaskStatus, Want } from "./automask.types";
+import type { AutomaskJobs, AutomaskStatus, AutomaskUi, Want } from "./automask.types";
 import { wantOf } from "./logic/segments";
 
 /**
  * Where the preview's engines get an auto mask's matte: the one made for the mask as it is now
  * (so an export draws its own snapshot's), else the last one made for it while a new one is on the
- * way. Never made, or a video mask with no range: none, the mask is off.
+ * way. Never made, or a video mask with no range: none, the mask is off. The mask being picked is
+ * off in the live preview, so its whole picture shows to click on.
  */
 export function createAutoMaskSource(
   project: Pick<StoreApi<ProjectState>, "getState">,
   media: Pick<MediaApi, "getProbe" | "derivedFileUrl">,
   status: StoreApi<AutomaskStatus>,
   jobs: Pick<AutomaskJobs, "made" | "prepare">,
+  ui: Pick<StoreApi<AutomaskUi>, "getState">,
 ): MaskSource {
   // Names are hashes, and `url` is asked at every frame: kept per shape until it changes.
   const known = new WeakMap<object, Map<string, Want | null>>();
@@ -32,8 +34,10 @@ export function createAutoMaskSource(
   };
   return {
     kind: "auto",
-    url(clip, mask, { reversed }) {
+    url(clip, mask, { reversed, live }) {
       if (mask.shape.kind !== "auto" || !clip.mediaId) return null;
+      const picking = ui.getState().picking;
+      if (live && picking?.clipId === clip.id && picking.maskId === mask.id) return null;
       const want = wantFor(clip, mask, reversed);
       const made = want ? jobs.made(want.matte, want.reversed) : undefined;
       const last = made ?? status.getState().masks[`${clip.id}/${mask.id}`]?.lastMatte;
