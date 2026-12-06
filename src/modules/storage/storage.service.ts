@@ -10,8 +10,13 @@ export const getStorage = () => invoke<StorageReport>("storage_get");
 export const setFolder = (place: Place, path: string | null) =>
   invoke<StorageReport>("storage_set_folder", { place, path });
 
-/** Clears one clearable kind, or all of them with null. */
-export const clearKind = (kind: string | null) => invoke<StorageReport>("storage_clear", { kind });
+/** Clears one clearable kind. */
+export const clearKind = (kind: string) =>
+  invoke<StorageReport>("storage_clear", { kind, place: null });
+
+/** Clears every clearable kind of a place, in one call. */
+export const clearPlace = (place: Place) =>
+  invoke<StorageReport>("storage_clear", { kind: null, place });
 
 /** Clears the kind folders inside a previous folder. */
 export const clearPrevious = (path: string) =>

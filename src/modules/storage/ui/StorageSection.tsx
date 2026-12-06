@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { notify } from "@/core";
 import {
   clearKind,
+  clearPlace,
   clearPrevious,
   forgetPrevious,
   getStorage,
@@ -16,9 +17,13 @@ import { PreviousFolders } from "./PreviousFolders";
 export function StorageSection() {
   const [report, setReport] = useState<StorageReport | null>(null);
   const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
 
   useEffect(() => {
-    getStorage().then(setReport, (e: unknown) => notify("error", String(e)));
+    getStorage().then(setReport, (e: unknown) => {
+      setFailed(true);
+      notify("error", String(e));
+    });
   }, []);
 
   /** Runs one action and shows the report it returns. */
@@ -40,15 +45,11 @@ export function StorageSection() {
       return picked ? setFolder(place, picked) : null;
     });
 
-  // Clear all of a place goes kind by kind, so it never touches the other place.
-  const clearPlace = (ids: string[]) =>
-    run(async () => {
-      let last: StorageReport | null = null;
-      for (const id of ids) last = await clearKind(id);
-      return last;
-    });
-
-  if (!report) return null;
+  if (!report) {
+    return failed ? (
+      <div className="text-sm text-muted-foreground">Couldn't read storage.</div>
+    ) : null;
+  }
   return (
     <div className="flex flex-col">
       {report.places.map((info) => {
@@ -62,9 +63,7 @@ export function StorageSection() {
             onChange={() => void change(info.place, info.folder)}
             onReset={() => void run(() => setFolder(info.place, null))}
             onClear={(id) =>
-              void (id
-                ? run(() => clearKind(id))
-                : clearPlace(kinds.filter((k) => k.clearable).map((k) => k.id)))
+              void (id ? run(() => clearKind(id)) : run(() => clearPlace(info.place)))
             }
           />
         );

@@ -10,6 +10,6 @@ Where the app keeps its big files. Settings › Storage shows two places, Cache 
 - **Files:** `storage.service.ts` (the five Tauri commands, the folder dialog, the `storage-low` event), `storage.types.ts` (mirrors `src-tauri/src/storage/report.rs`), `logic/bytes.ts` (`formatBytes`), `ui/` (`StorageSection`, `PlaceBlock`, `KindRow`, `PreviousFolders`)
 - **Not yet:** the low-space notice can't open Settings (`notify` has no action)
 
-The kinds are declared by the Rust side; the section renders whatever the report lists. Every action returns a fresh report that replaces the one shown. At startup the module listens for `storage-low` (an error notice with the free space) and notices a place whose chosen folder fell back to the default.
+The kinds are declared by the Rust side; the section renders whatever the report lists. Clear all of a place is one `storage_clear` call with `place` (no `kind`). Every action returns a fresh report that replaces the one shown. At startup the module listens for `storage-low` (an error notice with the free space) and notices a place whose chosen folder fell back to the default.
 
 No commands and no MCP tools.

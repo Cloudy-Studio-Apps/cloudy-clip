@@ -1,11 +1,10 @@
 import { defineModule, notify } from "@/core";
 import { settingsSections } from "@/modules/settings";
 import { formatBytes } from "./logic/bytes";
+import { PLACE_TITLES } from "./logic/titles";
 import { storageRef } from "./storage.ref";
 import { getStorage, onLow } from "./storage.service";
 import { StorageSection } from "./ui";
-
-const TITLES = { cache: "Cache", render: "Render files" } as const;
 
 /** Storage: the Settings section for the cache and render folders, and the low-space notice. */
 export const storageModule = defineModule({
@@ -25,22 +24,24 @@ export const storageModule = defineModule({
       await onLow(({ place, freeBytes, folder }) =>
         notify(
           "error",
-          `Only ${formatBytes(freeBytes)} left on ${folder} (${TITLES[place]}). Clear space or move it in Settings → Storage.`,
+          `Only ${formatBytes(freeBytes)} left on ${folder} (${PLACE_TITLES[place]}). Clear space or move it in Settings → Storage.`,
         ),
       ),
     );
-    try {
-      for (const p of (await getStorage()).places) {
-        if (p.fallback) {
-          notify(
-            "error",
-            `${TITLES[p.place]} folder isn't available, so the default is used for now.`,
-          );
+    // Not awaited: it sizes every kind folder, which can be slow.
+    void getStorage().then(
+      (report) => {
+        for (const p of report.places) {
+          if (p.fallback) {
+            notify(
+              "error",
+              `${PLACE_TITLES[p.place]} folder isn't available, so the default is used for now.`,
+            );
+          }
         }
-      }
-    } catch (error) {
-      log.warn("Couldn't read storage", error);
-    }
+      },
+      (error: unknown) => log.warn("Couldn't read storage", error),
+    );
     return {};
   },
 });

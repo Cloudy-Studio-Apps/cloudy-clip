@@ -84,18 +84,20 @@ pub async fn storage_set_folder(
     fresh(app, storage.inner().clone()).await
 }
 
-/// Clears one clearable kind, or every clearable kind with `None`. Files in use and files
-/// still being written stay.
+/// Clears one clearable kind (`kind`, `place` ignored), or with `kind` `None` every clearable
+/// kind of `place`, or of both places when `place` is `None` too. Files in use and files still
+/// being written stay.
 #[tauri::command]
 pub async fn storage_clear(
     app: AppHandle,
     storage: State<'_, Arc<Storage>>,
     kind: Option<String>,
+    place: Option<Place>,
 ) -> AppResult<StorageReport> {
     let clearable: Vec<_> = storage
         .kinds()
         .into_iter()
-        .filter(|k| k.clearable)
+        .filter(|k| k.clearable && (kind.is_some() || place.is_none_or(|p| k.place == p)))
         .collect();
     let targets: Vec<_> = match kind {
         Some(id) => {

@@ -1,9 +1,8 @@
 import { Button } from "@/ui";
 import { formatBytes } from "../logic/bytes";
+import { PLACE_TITLES } from "../logic/titles";
 import type { KindUsage, PlaceInfo } from "../storage.types";
 import { KindRow } from "./KindRow";
-
-const TITLES = { cache: "Cache", render: "Render files" } as const;
 
 /** One place: its folder, free space, Change/Reset, its kinds and Clear all. */
 export function PlaceBlock({
@@ -26,7 +25,7 @@ export function PlaceBlock({
   return (
     <div className="flex flex-col gap-1 border-b border-border py-3 last:border-0">
       <div className="flex items-center gap-2">
-        <div className="font-hand text-base font-bold">{TITLES[info.place]}</div>
+        <div className="font-hand text-base font-bold">{PLACE_TITLES[info.place]}</div>
         <div className="ml-auto flex gap-2">
           <Button size="sm" disabled={busy} onClick={onChange}>
             Change…
