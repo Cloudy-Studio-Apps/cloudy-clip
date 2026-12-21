@@ -11,6 +11,7 @@
     "tauri": "tauri",
     "release:linux": "NO_STRIP=true tauri build --bundles deb,rpm,appimage",
     "release:arch": "tauri build --no-bundle && cd packaging/arch && makepkg -f --nodeps",
+    "release:mac": "tauri build --target universal-apple-darwin --bundles app,dmg",
     "release:tag": "node scripts/release-tag.mjs",
     "typecheck": "tsc",
     "lint": "eslint . && prettier --check .",
