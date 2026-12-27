@@ -76,6 +76,9 @@ Leer en [español](CHANGELOG.es.md).
 
 ### Fixed
 
+- On Linux, sound no longer crackles or cuts out in the preview: the editor took a position the
+  webview reports a second early for drift and kept jumping back. Clips also stop on time at a
+  cut, and short sounds and the last second of a file play whole. Exports were never affected.
 - A script that drives the editor shows up as one collaborator, not one per run, so Pause, Disconnect
   and undo hold between its runs. The top bar shows at most five agents and
   fades out when there are more; click it for the full list. It no longer covers the page tabs.

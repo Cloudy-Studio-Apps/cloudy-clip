@@ -89,6 +89,10 @@ Read in [English](CHANGELOG.md).
 
 ### Corregido
 
+- En Linux, el sonido de la vista previa ya no suena sucio ni se corta: el editor tomaba por
+  desfase una posición que el webview da un segundo adelantada y saltaba hacia atrás sin parar.
+  Además, los clips callan a tiempo en un corte, y los sonidos cortos y el último segundo de un
+  archivo suenan enteros. Las exportaciones nunca se vieron afectadas.
 - Un script que controla el editor aparece como un solo colaborador, no uno por ejecución, así que
   Pausar, Desconectar y deshacer se mantienen entre ejecuciones. La barra superior muestra como
   máximo cinco agentes y se desvanece si hay más; haz clic para ver la lista completa. Ya no tapa

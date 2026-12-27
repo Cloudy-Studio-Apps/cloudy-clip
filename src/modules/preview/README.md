@@ -109,6 +109,15 @@ url(clip, mask, { reversed }), prepare(clip, mask, { reversed }, onProgress) }`)
     tick), so a seek aims where the clock will be when it lands, using what the slot's last seek
     took (`seekCost`). A seek to the clock itself lands late on long-GOP files, stays over the
     limit and repeats every 500 ms.
+    **A sound's `currentTime` is not where it is heard.** WebKitGTK (2.54.6) reports what an element
+    in the Web Audio graph has decoded: a second ahead at 1x, two at 2x. Read as drift, that seeks
+    (and cuts) the sound on every frame. So drift is measured on `heardPosition` (`logic/heard.ts`),
+    which learns that lead after each start or seek; where the position is true, the lead is 0. The
+    same buffer has three more effects: a file fires `ended` a second early while its end still
+    sounds (`syncSlot` leaves it alone; `play()` would start it over), a sound started in the last
+    stretch of its file is seeked as it starts, or it goes back to the beginning, and a paused
+    element sounds on until it is seeked (`pauseIdle` does it when a clip ends). Changing the rate
+    mid-play skips what was decoded, so a speed ramp still seeks often there.
     Elements are chosen by track kind: clips on video tracks get a `<video>` silenced with
     `volume = 0` (pictures only; WebKitGTK stops handing a `muted` video's frames to the canvas);
     clips on audio tracks get an `<audio>`, also for a video file's sound (same URL, sound only).
@@ -186,7 +195,8 @@ url(clip, mask, { reversed }), prepare(clip, mask, { reversed }, onProgress) }`)
   - `logic/`: `junctions.ts` (`activeJunctions(project, trackId, time)`: overlapping junctions
     under the playhead with their `progress` and `elapsed`; `crossfadeGains(progress)`;
     `soundGains(project, composition, time)`), `random.ts` (`seededRandom(seed)`), `drift.ts`
-    (`driftSeek(state)`: where to seek a playing element, or `null`), `db.ts` (`peakToDb(peak)`:
+    (`driftSeek(state)`: where to seek a playing element, or `null`), `heard.ts`
+    (`heardPosition(state)`: where a playing sound element is heard, and its lead), `db.ts` (`peakToDb(peak)`:
     a linear peak in dBFS, `-Infinity` for silence, shared by the meters and the true peak; exported, for the Sound page's microphone meter),
     `dynamics.ts` (the one dynamics core, a port of FFmpeg's detector and gain curve: `compressorCurve(params, sampleRate)` (`acompressor`), `gateCurve(gate, sampleRate)` (`agate`, downward expansion, its default knee and `GATE_RANGE`) and `duckCurve(duck, sampleRate)` (`sidechaincompress` at `DUCK_THRESHOLD_DB`, `DUCK_RATIO`, with `mix = 1 − 10^(depthDb/20)` so the track goes down by `depthDb` at most) each work out a `DynamicsCurve` once per settings change; `dynamicsGain(state, curve, level)` moves the detector (`createDynamicsState()`) by one level and gives the factor for the whole frame, so stereo is linked as FFmpeg's `link=average` (`linkedLevel(left, right)`); `dynamicsStep(state, curve, input)` is one mono sample; pure and allocation-free for a worklet; `dynamicsTransfer(effect)`, exported, gives a compressor's or gate's steady curve in dBFS through that same `dynamicsGain`, for the Sound page's transfer graph), `effects.ts` (`createEffectRunner(sampleRate)`: one dynamics effect of any kind on stereo blocks, what the worklet runs), `deesser.ts` (`deesserStep(state, settings, sample)`: FFmpeg's `deesser`, one channel; `deesserFrequency(hz)` is its `f`) and `limiter.ts` (`limiterStep(state, settings, frame)`: FFmpeg's `alimiter` with a 5 ms lookahead, in place on an interleaved frame, never over the ceiling in sample peaks; `truePeakLimiterStep(state, settings, frame)`, what the effect runs: `alimiter` over a wide frame of each channel delayed by `TAPS / 2` samples and its three in-between samples from `truepeak.ts`, one gain for all, so the true peak stays at the ceiling too; the output is 255 samples late at 48 kHz). Every one matches ffmpeg n9.0.2 to float precision; the check, and the exact filter each effect must be exported as (`detection=peak`, the limiter's `level=disabled`, the de-esser's `f`, the duck's `mix`), are in
     `docs/superpowers/specs/2026-11-03-sound-dynamics-check.md`.

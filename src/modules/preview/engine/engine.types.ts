@@ -16,6 +16,7 @@ import type {
   LoudnessReading,
   MixLevels,
   MonitorState,
+  SoundStart,
   StereoLevel,
   VideoLevels,
 } from "../preview.types";
@@ -59,6 +60,10 @@ export interface Slot {
    * `seeked` before that, so drawing at `seeked` can paint black.
    */
   presented: boolean;
+  /** Where it last started, landed from a seek or changed rate; null until it does. */
+  start: SoundStart | null;
+  /** How far ahead of what is heard it reports since then, in seconds (`heardPosition`). */
+  lead: number;
 }
 
 /** The Web Audio chain of one sound element. */

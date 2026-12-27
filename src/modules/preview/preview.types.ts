@@ -702,6 +702,28 @@ export interface DriftState {
   seekCost: number;
 }
 
+/** Where a sound element last started or landed. */
+export interface SoundStart {
+  /** Position in the file (seconds). */
+  position: number;
+  /** `performance.now()` then. */
+  at: number;
+}
+
+/** A playing sound element, for telling where it is heard. */
+export interface HeardState {
+  /** Where the element says it is (seconds). */
+  reported: number;
+  /** Length of the file; `NaN` until known. */
+  duration: number;
+  start: SoundStart;
+  /** How far ahead of what is heard it reports, learned since that start (seconds). */
+  lead: number;
+  /** `performance.now()`. */
+  now: number;
+  rate: number;
+}
+
 /** A junction whose overlap is under the playhead. */
 export interface ActiveJunction {
   junction: Junction;

@@ -1,6 +1,7 @@
 import { createLogger, notify } from "@/core";
 import type { Clip, MediaId } from "@/modules/project";
 import { INITIAL_SEEK_COST } from "../logic/drift";
+import { markStart, seekSlot } from "./engine.sync";
 import type { EngineOptions, Slot } from "./engine.types";
 
 const log = createLogger("preview.engine");
@@ -33,7 +34,13 @@ export class MediaSlotPool {
   /** Pauses elements whose clip went away this frame, so they go quiet. */
   pauseIdle(): void {
     for (const slot of this.slots) {
-      if (slot.path === null && !slot.element.paused) slot.element.pause();
+      const { element, kind, path } = slot;
+      if (path !== null) continue;
+      const sounding = kind === "audio" && (!element.paused || element.ended);
+      if (!element.paused) element.pause();
+      // In the graph, WebKitGTK plays on what it has decoded (a second) after a pause or an early
+      // end: only a seek drops it.
+      if (sounding) seekSlot(slot, 0);
     }
   }
 
@@ -109,6 +116,7 @@ export class MediaSlotPool {
     slot.seekTarget = null;
     slot.seeks += 1;
     slot.presented = false;
+    slot.start = null;
     slot.element.src = url;
   }
 
@@ -157,9 +165,12 @@ export class MediaSlotPool {
       seekCost: INITIAL_SEEK_COST,
       seeks: 0,
       presented: false,
+      start: null,
+      lead: 0,
     };
     element.addEventListener("seeked", () => {
       slot.seekCost = (performance.now() - slot.lastSeekAt) / 1000;
+      markStart(slot, slot.seekTarget ?? element.currentTime);
       slot.seekTarget = null;
       this.watchForFrame(slot);
     });
