@@ -1,3 +1,4 @@
+import { startDrag } from "@/ui";
 import type { BoxSelectOptions } from "../keyframe.types";
 
 /** Draws a rubber band over the panel while the pointer drags, and hands the box over on release. */
@@ -16,24 +17,17 @@ export function startBoxSelect({ event, root, onDone }: BoxSelectOptions): void 
     right: Math.max(x0, e.clientX),
     bottom: Math.max(y0, e.clientY),
   });
-  const stop = () => {
-    window.removeEventListener("pointermove", move);
-    window.removeEventListener("pointerup", up);
-    window.removeEventListener("pointercancel", cancel);
-    band.remove();
-  };
-  function move(e: PointerEvent) {
-    const b = boxAt(e);
-    band.style.cssText = `left:${b.left - origin.left}px;top:${b.top - origin.top}px;width:${b.right - b.left}px;height:${b.bottom - b.top}px`;
-  }
-  function up(e: PointerEvent) {
-    stop();
-    onDone(boxAt(e));
-  }
-  function cancel() {
-    stop();
-  }
-  window.addEventListener("pointermove", move);
-  window.addEventListener("pointerup", up);
-  window.addEventListener("pointercancel", cancel);
+  startDrag({
+    event,
+    threshold: 0,
+    onMove(_dx, _dy, e) {
+      const b = boxAt(e);
+      band.style.cssText = `left:${b.left - origin.left}px;top:${b.top - origin.top}px;width:${b.right - b.left}px;height:${b.bottom - b.top}px`;
+    },
+    onEnd(_dragged, e) {
+      band.remove();
+      onDone(boxAt(e));
+    },
+    onCancel: () => band.remove(),
+  });
 }

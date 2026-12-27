@@ -1,4 +1,4 @@
-import { MICROS_PER_SECOND } from "@/core";
+import { MICROS_PER_SECOND, clamp01, roundTo } from "@/core";
 import { timeOfContent } from "@/modules/project";
 import type { Clip, KeyEase, Keyframe } from "@/modules/project";
 import type {
@@ -19,8 +19,9 @@ import { refId } from "./picking";
 /** The bezier that moves exactly as a linear ease does: what Smooth handles turns a linear segment into. */
 export const LINEAR_BEZIER: Bezier = { kind: "bezier", x1: 1 / 3, y1: 1 / 3, x2: 2 / 3, y2: 2 / 3 };
 
-const clamp01 = (n: number) => Math.min(1, Math.max(0, n));
-const round = (n: number) => Math.round(n * 10000) / 10000;
+/** Decimals a dragged handle keeps: finer than a pixel, short enough to read in the project. */
+const HANDLE_DECIMALS = 4;
+const round = (n: number) => roundTo(n, HANDLE_DECIMALS);
 
 /** The numbers of an ease's handles; anything but a bezier gives the linear equivalent. */
 function bezierOf(ease: KeyEase | undefined): Bezier {
@@ -185,7 +186,8 @@ export function handleDrag(
 /** The sources with these eases set on the keys that own them, as a handle drag shows them. */
 export function withEases(sources: readonly CurveSource[], eases: HandleState): CurveSource[] {
   return sources.map((source) => {
-    const id = (key: Keyframe) => `${source.clip.id}|${source.path}|${key.id}`;
+    const id = (key: Keyframe) =>
+      refId({ clipId: source.clip.id, path: source.path, keyId: key.id });
     if (!source.track.keys.some((key) => eases.has(id(key)))) return source;
     const keys = source.track.keys.map((key) => {
       const ease = eases.get(id(key));

@@ -73,8 +73,3 @@ export function paintMask(
 
 /** The mask overlay's root, which covers the frame exactly. */
 export const overlayOf = (from: Element) => from.closest<HTMLElement>("[data-mask-overlay]");
-
-/** Whether a key goes to a text field (which keeps Delete and Escape for itself). */
-export const isTextField = (target: EventTarget | null) =>
-  target instanceof HTMLElement &&
-  (target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName));

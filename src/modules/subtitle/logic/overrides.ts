@@ -1,4 +1,5 @@
-import { deepEqual, getPath, isPlainObject } from "@/modules/element";
+import { deepEqual, getPath } from "@/modules/element";
+import { isPlainObject } from "@/core";
 import type { SubtitleStyle } from "@/modules/project";
 
 // The font is one value (family and source together), not a group of fields.

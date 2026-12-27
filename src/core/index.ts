@@ -80,6 +80,9 @@ export type {
   TopBarItem,
 } from "./shell/shell.types";
 
+/** Whether a key event comes from a field the user is typing in. */
+export { isTyping } from "./shell/shell.typing";
+
 // MCP
 export {
   commandTool,
@@ -111,6 +114,18 @@ export type { AppError, Result } from "./errors/result.types";
 export { createLogger } from "./errors/logger";
 export type { Logger } from "./errors/logger.types";
 export { ErrorBoundary } from "./errors/ErrorBoundary";
+
+// Numbers and objects
+/** `value` kept between `min` and `max`. */
+export { clamp } from "./math/math";
+/** `value` kept between 0 and 1. */
+export { clamp01 } from "./math/math";
+/** The value `p` of the way from `a` to `b`. */
+export { lerp } from "./math/math";
+/** `value` rounded to `decimals` places. */
+export { roundTo } from "./math/math";
+/** Whether a value is a plain object (a group of values), not an array or null. */
+export { isPlainObject } from "./objects/objects";
 
 // Ids
 export { createId } from "./ids/ids";

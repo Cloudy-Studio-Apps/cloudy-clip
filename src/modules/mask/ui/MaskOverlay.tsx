@@ -1,6 +1,6 @@
 import { useEffect, useMemo } from "react";
 import { useStore } from "zustand";
-import { notify, useKernel, useModule } from "@/core";
+import { notify, useKernel, useModule, isTyping } from "@/core";
 import { inspectorRef, useClipAtPlayhead } from "@/modules/inspector";
 import {
   MARKER_HEX,
@@ -17,7 +17,7 @@ import { frameMapping, invertible } from "../logic/mapping";
 import { removeMasks } from "../mask.commands";
 import { maskRef } from "../mask.ref";
 import { useMaskEdit } from "./mask.edit.hook";
-import { isTextField, outlineData } from "./mask.paint";
+import { outlineData } from "./mask.paint";
 import { useMaskClip } from "./mask.subject.hook";
 import { MaskBox } from "./MaskBox";
 import { MaskPathPoints } from "./MaskPathPoints";
@@ -50,7 +50,7 @@ export function MaskOverlay() {
     transform.hideBox("mask", true);
     // Bubble phase: a drag's own Escape (capture) stops it before it gets here.
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "Escape" || isTextField(e.target)) return;
+      if (e.key !== "Escape" || isTyping(e.target)) return;
       ui.setState({ selectedMaskId: null, selectedPointId: null });
     };
     window.addEventListener("keydown", onKey);
@@ -64,7 +64,7 @@ export function MaskOverlay() {
     if (!selected || clipId === undefined) return;
     // Capture phase, before the timeline's Delete takes the clip that holds the mask.
     const onDelete = (e: KeyboardEvent) => {
-      if ((e.key !== "Delete" && e.key !== "Backspace") || isTextField(e.target)) return;
+      if ((e.key !== "Delete" && e.key !== "Backspace") || isTyping(e.target)) return;
       e.preventDefault();
       e.stopPropagation();
       const shape = project.getState().clips[clipId]?.masks?.[selected]?.shape;

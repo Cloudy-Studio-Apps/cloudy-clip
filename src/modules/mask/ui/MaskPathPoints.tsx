@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { useStore } from "zustand";
-import { notify, useModule } from "@/core";
+import { notify, useModule, isTyping } from "@/core";
 import { framePoint, paintPath, startPathEdit, type PointPart } from "@/modules/path";
 import {
   MARKER_HEX,
@@ -19,7 +19,7 @@ import { pointsToFrame, pointsToMask } from "../logic/mapping";
 import { maskRef } from "../mask.ref";
 import { startMaskDrag } from "./mask.box.gesture";
 import type { useMaskEdit } from "./mask.edit.hook";
-import { isTextField, overlayOf, spot } from "./mask.paint";
+import { overlayOf, spot } from "./mask.paint";
 
 /** How near the line a double-click adds a point, in output px. */
 const ADD_REACH = 24;
@@ -60,7 +60,7 @@ export function MaskPathPoints({ clipId, mask, mapping, format, edit }: MaskPath
   useEffect(() => {
     if (selected < 0) return;
     const onKey = (e: KeyboardEvent) => {
-      if ((e.key !== "Delete" && e.key !== "Backspace") || isTextField(e.target)) return;
+      if ((e.key !== "Delete" && e.key !== "Backspace") || isTyping(e.target)) return;
       e.preventDefault();
       e.stopPropagation();
       if (order.length < 4) return notify("info", "A mask needs at least three points.");

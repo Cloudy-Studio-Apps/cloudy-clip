@@ -1,8 +1,8 @@
-import type { CommandContext } from "@/core";
+import { isPlainObject, type CommandContext } from "@/core";
 import type { Clip, ClipTransform, ProjectFormat } from "@/modules/project";
 import type { GroupWrites, ResolvedElement } from "../element.types";
 import { groupValue } from "./clip";
-import { deepEqual, isPlainObject, mergeProps, minimizeProps, resolveProps } from "./values";
+import { deepEqual, mergeProps, minimizeProps, resolveProps } from "./values";
 
 /**
  * The clip's stored props after `patch` (normalized, minimized). Shared group keys are skipped; a

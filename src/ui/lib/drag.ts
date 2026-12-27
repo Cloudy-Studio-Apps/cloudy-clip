@@ -1,0 +1,60 @@
+import type { DragOptions } from "./drag.types";
+
+/** How far the pointer goes before a press is a drag, in px. */
+export const DRAG_PX = 3;
+
+/** Follows a press on `window` until release or cancel; Escape cancels and goes no further. */
+export function startDrag({
+  event,
+  threshold = DRAG_PX,
+  perFrame,
+  onMove,
+  onEnd,
+  onCancel,
+}: DragOptions): void {
+  const startX = event.clientX;
+  const startY = event.clientY;
+  let dragged = false;
+  let frame = 0;
+  let pending: PointerEvent | undefined;
+
+  const flush = () => {
+    cancelAnimationFrame(frame);
+    frame = 0;
+    const e = pending;
+    pending = undefined;
+    if (e) onMove(e.clientX - startX, e.clientY - startY, e);
+  };
+  const stop = () => {
+    window.removeEventListener("pointermove", move);
+    window.removeEventListener("pointerup", up);
+    window.removeEventListener("pointercancel", cancel);
+    window.removeEventListener("keydown", key, true);
+    cancelAnimationFrame(frame);
+  };
+  function move(e: PointerEvent) {
+    if (!dragged && Math.hypot(e.clientX - startX, e.clientY - startY) < threshold) return;
+    dragged = true;
+    pending = e;
+    if (!perFrame) flush();
+    else if (!frame) frame = requestAnimationFrame(flush);
+  }
+  function up(e: PointerEvent) {
+    flush();
+    stop();
+    onEnd(dragged, e);
+  }
+  function cancel() {
+    stop();
+    onCancel?.();
+  }
+  function key(e: KeyboardEvent) {
+    if (e.key !== "Escape") return;
+    e.stopPropagation();
+    cancel();
+  }
+  window.addEventListener("pointermove", move);
+  window.addEventListener("pointerup", up);
+  window.addEventListener("pointercancel", cancel);
+  window.addEventListener("keydown", key, true);
+}

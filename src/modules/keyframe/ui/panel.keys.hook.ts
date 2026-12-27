@@ -1,5 +1,5 @@
 import { useEffect, type RefObject } from "react";
-import { useKernel, useModule } from "@/core";
+import { useKernel, useModule, isTyping, report } from "@/core";
 import { projectRef, clipEnd, timeOfContent } from "@/modules/project";
 import { timelineRef } from "@/modules/timeline";
 import { moveKeys } from "../keyframe.edit.commands";
@@ -9,16 +9,7 @@ import { keepListed } from "../keyframe.view.store";
 import { keysAtTime, keysInBox, parseRef, refId, toggled } from "../logic/picking";
 import { startBoxSelect } from "./box.gesture";
 import { startKeyDrag } from "./key.gesture";
-import { report } from "./panel.actions.hook";
 import { useKeySnap } from "./snap.hook";
-
-/** Whether a key press belongs to a text field (the same rule as the app's keybindings). */
-function isTyping(target: EventTarget | null): boolean {
-  return (
-    target instanceof HTMLElement &&
-    (target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName))
-  );
-}
 
 /**
  * The panel's pointer and keyboard: presses select keys and start drags and rubber bands, a press

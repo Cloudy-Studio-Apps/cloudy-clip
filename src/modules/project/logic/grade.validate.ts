@@ -1,3 +1,4 @@
+import { isPlainObject } from "@/core";
 import type { ClipGrade, GradeNode, NodeRef } from "../project.types";
 import { DEFAULT_CORRECTION, UNSAFE_KEYS, WARPER_POINTS } from "./grade";
 import { limitProblem, rangeProblem } from "./grade.validate.ranges";
@@ -76,9 +77,6 @@ export function keyFromAbove(grade: ClipGrade, id: string, from: string): boolea
   return gradeReads(grade, node.input.node, from) || !picturePath(grade).has(from);
 }
 
-const isPlain = (value: unknown): value is Record<string, unknown> =>
-  typeof value === "object" && value !== null && !Array.isArray(value);
-
 /** A warper point's index as stored: a whole number 0 to `WARPER_POINTS - 1`, written plainly. */
 const isPointIndex = (key: string): boolean =>
   /^(0|[1-9][0-9]?)$/.test(key) && Number(key) < WARPER_POINTS;
@@ -133,7 +131,7 @@ function shapeProblem(id: string, values: unknown): string | null {
       }
       return null;
     }
-    if (!isPlain(value)) return bad("must be an object");
+    if (!isPlainObject(value)) return bad("must be an object");
     for (const [key, inner] of Object.entries(value)) {
       const here = path === "" ? key : `${path}.${key}`;
       if (UNSAFE_KEYS.has(key)) return `values.${here} of ${id} is not a correction field`;
@@ -149,7 +147,7 @@ function shapeProblem(id: string, values: unknown): string | null {
         }
         continue;
       }
-      const known = isPlain(base) && Object.hasOwn(base, key) ? base[key] : undefined;
+      const known = isPlainObject(base) && Object.hasOwn(base, key) ? base[key] : undefined;
       if (known === undefined) return `values.${here} of ${id} is not a correction field`;
       const problem = walk(inner, known, here);
       if (problem) return problem;

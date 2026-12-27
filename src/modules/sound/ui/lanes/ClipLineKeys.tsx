@@ -1,16 +1,8 @@
 import { useEffect } from "react";
-import { notify, useKernel, useModule } from "@/core";
+import { notify, useKernel, useModule, isTyping } from "@/core";
 import { keyframeRef, removeKeys } from "@/modules/keyframe";
 import { removeLineKeys } from "../../sound.line.commands";
 import { soundRef } from "../../sound.ref";
-
-/** Whether a key event comes from a field the user is typing in. */
-function typing(target: EventTarget | null): boolean {
-  return (
-    target instanceof HTMLElement &&
-    (target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName))
-  );
-}
 
 /**
  * The keyboard of the volume lines, drawn nowhere: while a point of a line is selected, Delete (or
@@ -28,7 +20,7 @@ export function ClipLineKeys() {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "Delete" && e.key !== "Backspace") return;
       const point = sound.getState().linePoint;
-      if (point && !typing(e.target)) {
+      if (point && !isTyping(e.target)) {
         e.preventDefault();
         e.stopImmediatePropagation();
         sound.setState({ linePoint: null });
@@ -40,7 +32,7 @@ export function ClipLineKeys() {
         return;
       }
       const { mode, focused, selection } = view.getState();
-      if (mode !== "normal" || !focused || selection.length === 0 || typing(e.target)) return;
+      if (mode !== "normal" || !focused || selection.length === 0 || isTyping(e.target)) return;
       e.preventDefault();
       e.stopImmediatePropagation();
       void bus.run(removeKeys, { keys: selection }).then((result) => {

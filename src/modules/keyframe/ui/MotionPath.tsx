@@ -1,6 +1,6 @@
 import { useMemo, useRef } from "react";
 import { useStore } from "zustand";
-import { useKernel, useModule } from "@/core";
+import { useKernel, useModule, report } from "@/core";
 import { projectRef, useOpenFormat } from "@/modules/project";
 import { timelineRef } from "@/modules/timeline";
 import { setKeyValues } from "../keyframe.edit.commands";
@@ -9,7 +9,6 @@ import { motionPath } from "../logic/motion";
 import { refId } from "../logic/picking";
 import type { FramePoint, MotionPathShape } from "../keyframe.types";
 import { startMotionDrag } from "./motion.gesture";
-import { report } from "./panel.actions.hook";
 
 /** Points the path is drawn with. */
 const SAMPLES = 120;

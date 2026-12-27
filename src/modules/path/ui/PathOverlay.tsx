@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { useStore } from "zustand";
-import { notify, useKernel, useModule } from "@/core";
+import { notify, useKernel, useModule, isTyping } from "@/core";
 import {
   projectRef,
   useOpenComposition,
@@ -22,10 +22,6 @@ import { framePoint, spot } from "./path.paint";
 
 /** How near the line a double-click adds a point, in output px. */
 const ADD_REACH = 24;
-
-const isTextField = (target: EventTarget | null) =>
-  target instanceof HTMLElement &&
-  (target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName));
 
 /** The overlay's root, which covers the frame exactly. */
 const overlayOf = (from: Element) => from.closest<HTMLElement>("[data-path-overlay]");
@@ -88,7 +84,7 @@ export function PathOverlay() {
     // With two points none can go: Delete is left to the timeline.
     if (!path || selected === null || path.points.length <= 2) return;
     const onKey = (e: KeyboardEvent) => {
-      if ((e.key !== "Delete" && e.key !== "Backspace") || isTextField(e.target)) return;
+      if ((e.key !== "Delete" && e.key !== "Backspace") || isTyping(e.target)) return;
       e.preventDefault();
       e.stopPropagation();
       ui.setState({ selectedPoint: null });

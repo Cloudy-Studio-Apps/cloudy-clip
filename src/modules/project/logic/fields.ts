@@ -1,3 +1,4 @@
+import { isPlainObject } from "@/core";
 import type { Draft } from "immer";
 import type { FieldChange, StorePolicy } from "@/core";
 import type { Clip, CompositionId, ProjectState, SoundEffect, TrackId } from "../project.types";
@@ -21,16 +22,12 @@ const RECORDS = [
 /** Derived from `clip.trackId`, `clip.start` and `track.compositionId`, so never fields of their own. */
 const DERIVED_FIELDS = new Set(["clipIds", "trackOrder"]);
 
-function isPlain(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
 function same(a: unknown, b: unknown): boolean {
   if (Object.is(a, b)) return true;
   if (Array.isArray(a) && Array.isArray(b)) {
     return a.length === b.length && a.every((item, i) => same(item, b[i]));
   }
-  if (!isPlain(a) || !isPlain(b)) return false;
+  if (!isPlainObject(a) || !isPlainObject(b)) return false;
   const keys = Object.keys(a);
   return (
     keys.length === Object.keys(b).length && keys.every((key) => key in b && same(a[key], b[key]))
@@ -50,7 +47,8 @@ function diffFields(
     const from = before[key];
     const to = after[key];
     if (same(from, to)) continue;
-    if (into && isPlain(from) && isPlain(to)) diffFields([...path, key], from, to, false, out);
+    if (into && isPlainObject(from) && isPlainObject(to))
+      diffFields([...path, key], from, to, false, out);
     else out.push({ path: [...path, key], before: from, after: to });
   }
 }

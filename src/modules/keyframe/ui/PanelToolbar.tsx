@@ -11,7 +11,7 @@ import {
   Spline,
 } from "lucide-react";
 import { useStore } from "zustand";
-import { useKernel, useModule } from "@/core";
+import { useKernel, useModule, report } from "@/core";
 import { previewRef } from "@/modules/preview";
 import { projectRef } from "@/modules/project";
 import { timelineRef } from "@/modules/timeline";
@@ -23,7 +23,6 @@ import { setKeys } from "../keyframe.edit.commands";
 import { allSmooth, smoothChanges } from "../logic/handles";
 import type { PanelClip } from "../keyframe.types";
 import type { PanelActions } from "../keyframe.types";
-import { report } from "./panel.actions.hook";
 
 /** The row Add key works on: the primary one when it is listed, else the first. */
 function targetRow(rows: readonly PanelClip[], primary: string | null) {

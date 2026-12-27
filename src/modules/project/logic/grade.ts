@@ -1,3 +1,4 @@
+import { isPlainObject } from "@/core";
 import type { ProjectState } from "../project.types";
 import {
   MIX_FAMILIES,
@@ -166,16 +167,12 @@ export function gradeOf(clip: Pick<Clip, "grade">): ClipGrade | null {
   return clip.grade ?? null;
 }
 
-function isPlain(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
 /**
  * `over` laid on `base`, going into plain objects only (arrays and numbers are replaced). Only
  * own keys are read, and `UNSAFE_KEYS` are skipped, so nothing reaches a prototype.
  */
 function overlay(base: unknown, over: unknown): unknown {
-  if (!isPlain(base) || !isPlain(over)) return over === undefined ? base : over;
+  if (!isPlainObject(base) || !isPlainObject(over)) return over === undefined ? base : over;
   const out: Record<string, unknown> = { ...base };
   for (const [key, value] of Object.entries(over)) {
     if (UNSAFE_KEYS.has(key)) continue;

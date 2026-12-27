@@ -1,5 +1,5 @@
 import { useEffect, type MutableRefObject, type RefObject } from "react";
-import { useKernel, useModule } from "@/core";
+import { useKernel, useModule, report } from "@/core";
 import { timelineRef } from "@/modules/timeline";
 import { moveKeys } from "../keyframe.edit.commands";
 import { setEase } from "../keyframe.ease.commands";
@@ -12,7 +12,6 @@ import { keysInBox, parseRef, refId, toggled } from "../logic/picking";
 import { startBoxSelect } from "./box.gesture";
 import { startCurveDrag } from "./curve.gesture";
 import { startHandleDrag } from "./handle.gesture";
-import { report } from "./panel.actions.hook";
 import { useKeySnap } from "./snap.hook";
 
 /** How near a press must be to a key to take it, in px. */

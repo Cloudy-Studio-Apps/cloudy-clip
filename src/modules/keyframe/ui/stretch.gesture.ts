@@ -1,5 +1,6 @@
 import { MICROS_PER_SECOND } from "@/core";
 import { stretchFactor } from "../logic/stretch";
+import { startDrag } from "@/ui";
 import type { StretchOptions } from "../keyframe.types";
 
 /** Smallest factor a stretch drag shows, so the keys never fold onto one point on screen. */
@@ -17,37 +18,20 @@ export function startStretch({
   onPreview,
   onDrop,
 }: StretchOptions): void {
-  const startX = event.clientX;
   let factor = 1;
-
-  const stop = () => {
-    window.removeEventListener("pointermove", move);
-    window.removeEventListener("pointerup", up);
-    window.removeEventListener("pointercancel", cancel);
-    window.removeEventListener("keydown", key, true);
-  };
-  function move(e: PointerEvent) {
-    const pointer = grabbed + ((e.clientX - startX) / pxPerSecond) * MICROS_PER_SECOND;
-    const raw = stretchFactor(anchor, grabbed, pointer);
-    factor = Math.abs(raw) < LEAST ? Math.sign(raw || 1) * LEAST : raw;
-    onPreview(factor);
-  }
-  function up() {
-    stop();
-    onPreview(undefined);
-    if (factor !== 1) onDrop(factor);
-  }
-  function cancel() {
-    stop();
-    onPreview(undefined);
-  }
-  function key(e: KeyboardEvent) {
-    if (e.key !== "Escape") return;
-    e.stopPropagation();
-    cancel();
-  }
-  window.addEventListener("pointermove", move);
-  window.addEventListener("pointerup", up);
-  window.addEventListener("pointercancel", cancel);
-  window.addEventListener("keydown", key, true);
+  startDrag({
+    event,
+    threshold: 0,
+    onMove(dx) {
+      const pointer = grabbed + (dx / pxPerSecond) * MICROS_PER_SECOND;
+      const raw = stretchFactor(anchor, grabbed, pointer);
+      factor = Math.abs(raw) < LEAST ? Math.sign(raw || 1) * LEAST : raw;
+      onPreview(factor);
+    },
+    onEnd() {
+      onPreview(undefined);
+      if (factor !== 1) onDrop(factor);
+    },
+    onCancel: () => onPreview(undefined),
+  });
 }

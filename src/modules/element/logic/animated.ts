@@ -1,6 +1,6 @@
+import { isPlainObject } from "@/core";
 import type { Clip } from "@/modules/project";
 import type { ResolvedElement } from "../element.types";
-import { isPlainObject } from "./values";
 
 /**
  * A patch split by what is animated: the leaves whose path is a key track on the clip (`keyed`,

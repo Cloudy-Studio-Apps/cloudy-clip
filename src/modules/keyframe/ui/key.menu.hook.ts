@@ -1,13 +1,13 @@
 import { Check, Copy, FlipHorizontal2, Trash2 } from "lucide-react";
 import { useMemo } from "react";
-import { useKernel, useModule } from "@/core";
+import { useKernel, useModule, report } from "@/core";
 import { previewRef } from "@/modules/preview";
 import { EASE_PRESETS } from "@/modules/project";
 import type { MenuItem } from "@/ui";
 import { setAfter } from "../keyframe.ease.commands";
 import { clearKeys } from "../keyframe.commands";
 import type { KeyMenus } from "../keyframe.types";
-import { report, useKeyActions } from "./panel.actions.hook";
+import { useKeyActions } from "./panel.actions.hook";
 
 const AFTER = [
   { id: "hold", label: "Hold" },

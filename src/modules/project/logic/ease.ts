@@ -1,3 +1,4 @@
+import { clamp01 } from "@/core";
 import type { EasePresetId, KeyEase } from "../project.types";
 
 const bezier = (x1: number, y1: number, x2: number, y2: number): KeyEase => ({
@@ -21,8 +22,6 @@ export const EASE_PRESETS: readonly { id: EasePresetId; label: string; ease: Key
   { id: "elastic", label: "Elastic", ease: { kind: "named", name: "elastic" } },
   { id: "hold", label: "Hold", ease: { kind: "hold" } },
 ];
-
-const clamp01 = (n: number) => Math.min(1, Math.max(0, n));
 
 /** y of a cubic bezier from (0,0) to (1,1) at x, by bisection on its parameter. */
 function bezierY(x1: number, y1: number, x2: number, y2: number, x: number): number {

@@ -1,11 +1,7 @@
-import type { Micros } from "@/core";
+import { isPlainObject, type Micros } from "@/core";
 import type { Clip, KeyTrack, KeyValue, Keyframe } from "../project.types";
 import { easeProgress } from "./ease";
 import { contentTime } from "./content";
-
-function isPlain(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
 
 /** Where a time falls once the track loops or ping-pongs after its last key. */
 function folded(track: KeyTrack, t: Micros): Micros {
@@ -78,7 +74,7 @@ function withPath(
   const child = root[head];
   return {
     ...root,
-    [head]: rest.length === 0 ? value : withPath(isPlain(child) ? child : {}, rest, value),
+    [head]: rest.length === 0 ? value : withPath(isPlainObject(child) ? child : {}, rest, value),
   };
 }
 

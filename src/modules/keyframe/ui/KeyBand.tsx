@@ -5,6 +5,7 @@ import { SCROLL_VAR } from "../keyframe.layout";
 import type { PanelWindow } from "../keyframe.types";
 import { keysInWindow } from "../logic/range";
 import { KeyDiamond } from "./KeyDiamond";
+import { refId } from "../logic/picking";
 
 /** What a band slides by: the timeline's scroll, kept on the panel as a CSS variable. */
 export const SCROLLED = { transform: `translateX(calc(var(${SCROLL_VAR}, 0px) * -1))` } as const;
@@ -40,8 +41,8 @@ export function KeyBand({ clip, path, track, scale, selectedIds }: KeyBandProps)
             )}
             <KeyDiamond
               x={timeToPx(time, pxPerSecond)}
-              keyRef={`${clip.id}|${path}|${key.id}`}
-              selected={selectedIds.has(`${clip.id}|${path}|${key.id}`)}
+              keyRef={refId({ clipId: clip.id, path, keyId: key.id })}
+              selected={selectedIds.has(refId({ clipId: clip.id, path, keyId: key.id }))}
               step={step}
               eased={!step && key.ease !== undefined && key.ease.kind !== "linear"}
               outside={!inside}

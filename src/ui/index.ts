@@ -11,6 +11,13 @@ export { cn } from "./lib/cn";
 /** Shrinks a picture (a data URL or base64 PNG) to a width as a JPEG data URL. */
 export { shrinkDataUrl } from "./lib/image";
 
+/**
+ * Follows a press until release or cancel, with a drag threshold, Escape and optional per-frame
+ * moves; `DRAG_PX` is how far the pointer goes before a press is a drag.
+ */
+export { startDrag, DRAG_PX } from "./lib/drag";
+export type { DragOptions } from "./lib/drag.types";
+
 /** The foca watona of the Cloudy Studio family, for the logo, empty states and waiting; `rough` adds its blue construction lines. */
 export { SealMark } from "./brand/SealMark";
 

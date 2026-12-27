@@ -138,7 +138,8 @@ export function dragPreview(
   values: ReadonlyMap<string, number>,
 ): CurveSource[] {
   return sources.map((source) => {
-    const id = (key: Keyframe) => `${source.clip.id}|${source.path}|${key.id}`;
+    const id = (key: Keyframe) =>
+      refId({ clipId: source.clip.id, path: source.path, keyId: key.id });
     if (!source.track.keys.some((key) => dragged.has(id(key)))) return source;
     const keys = source.track.keys
       .map((key) =>
@@ -183,7 +184,8 @@ export function dragKeys(curves: readonly ShownCurve[], list: readonly KeyRef[])
   const wanted = new Set(list.map(refId));
   return curves.flatMap((curve) =>
     curve.track.keys.flatMap((key) =>
-      wanted.has(`${curve.clip.id}|${curve.path}|${key.id}`) && typeof key.value === "number"
+      wanted.has(refId({ clipId: curve.clip.id, path: curve.path, keyId: key.id })) &&
+      typeof key.value === "number"
         ? [
             {
               ref: { clipId: curve.clip.id, path: curve.path, keyId: key.id },

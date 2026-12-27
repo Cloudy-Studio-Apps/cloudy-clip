@@ -1,6 +1,6 @@
 import { useMemo, useRef, type RefObject } from "react";
 import { useStore } from "zustand";
-import { useKernel, useModule } from "@/core";
+import { useKernel, useModule, report } from "@/core";
 import { projectRef, timeOfContent } from "@/modules/project";
 import { timeToPx } from "@/modules/timeline";
 import { scaleKeys } from "../keyframe.ease.commands";
@@ -8,7 +8,6 @@ import { keyframeRef } from "../keyframe.ref";
 import { refId } from "../logic/picking";
 import { selectionSpan } from "../logic/stretch";
 import { SCROLLED } from "./KeyBand";
-import { report } from "./panel.actions.hook";
 import { startStretch } from "./stretch.gesture";
 
 interface StretchBracketProps {

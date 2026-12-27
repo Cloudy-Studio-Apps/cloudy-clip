@@ -1,11 +1,12 @@
-import { appPages, EDITOR_PAGE, keybindings, matchKeybinding, pagesRef, type Kernel } from "@/core";
-
-function isTyping(target: EventTarget | null): boolean {
-  return (
-    target instanceof HTMLElement &&
-    (target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName))
-  );
-}
+import {
+  appPages,
+  EDITOR_PAGE,
+  keybindings,
+  matchKeybinding,
+  pagesRef,
+  type Kernel,
+  isTyping,
+} from "@/core";
 
 /**
  * Runs the `keybindings` point on `window`. Each binding maps to a command, so shortcuts,

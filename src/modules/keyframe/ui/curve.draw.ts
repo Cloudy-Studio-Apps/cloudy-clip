@@ -9,6 +9,7 @@ import {
 import type { CurveScene, ShownCurve } from "../keyframe.types";
 import { keyPoint } from "../logic/graph";
 import { handleSpots } from "../logic/handles";
+import { refId } from "../logic/picking";
 
 /** A curve is sampled at most once per this many px of width. */
 const SAMPLE_PX = 2;
@@ -131,7 +132,9 @@ export function drawCurves(ctx: CanvasRenderingContext2D, scene: CurveScene): vo
     for (const key of curve.track.keys) {
       const p = keyPoint(curve, key, pxPerSecond, scrollLeft);
       if (!p || p.x < -r || p.x > width + r) continue;
-      const picked = selection.has(`${curve.clip.id}|${curve.path}|${key.id}`);
+      const picked = selection.has(
+        refId({ clipId: curve.clip.id, path: curve.path, keyId: key.id }),
+      );
       ctx.beginPath();
       ctx.moveTo(p.x, p.y - r - 1);
       ctx.lineTo(p.x + r + 1, p.y);

@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { useStore } from "zustand";
-import { useKernel, useModule } from "@/core";
+import { useKernel, useModule, report } from "@/core";
 import {
   EASE_PRESETS,
   presetOf,
@@ -14,7 +14,6 @@ import { setEase } from "../keyframe.ease.commands";
 import { keyframeRef } from "../keyframe.ref";
 import type { KeyRef } from "../keyframe.types";
 import { EaseThumb } from "./EaseThumb";
-import { report } from "./panel.actions.hook";
 
 /** The preset every selected key has, `"custom"` when they agree on none, null when they differ. */
 function sharedPreset(

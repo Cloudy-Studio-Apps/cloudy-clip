@@ -1,13 +1,9 @@
 import { useEffect } from "react";
-import { useModule } from "@/core";
+import { useModule, isTyping } from "@/core";
 import { automaskRef } from "../automask.ref";
 import { usePickingActions } from "./picking.actions.hook";
 
 const VIEWS = ["overlay", "matte", "cutout", "outline"] as const;
-
-const typing = (target: EventTarget | null) =>
-  target instanceof HTMLElement &&
-  (target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName));
 
 /**
  * The keys of picking: 1 to 4 pick the view, `[` and `]` jump to the previous and next problem
@@ -18,7 +14,7 @@ export function usePickingKeys() {
   const actions = usePickingActions();
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (typing(e.target) || e.ctrlKey || e.metaKey) return;
+      if (isTyping(e.target) || e.ctrlKey || e.metaKey) return;
       const view = VIEWS["1234".indexOf(e.key)];
       if (view) ui.setState({ view });
       else if (e.key === "[") actions.problem(-1);

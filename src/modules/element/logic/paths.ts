@@ -1,4 +1,4 @@
-import { isPlainObject } from "./values";
+import { isPlainObject } from "@/core";
 
 /** Every path in a patch: groups and their fields (`outline`, `outline.width`). */
 export function leafPaths(values: Record<string, unknown>, prefix = ""): string[] {

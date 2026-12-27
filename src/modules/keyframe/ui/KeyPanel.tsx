@@ -1,9 +1,10 @@
 import { useMemo, useRef } from "react";
 import { useStore } from "zustand";
-import { useModule } from "@/core";
-import { cn, ContextMenu } from "@/ui";
+import { clamp, useModule } from "@/core";
+import { cn, ContextMenu, startDrag } from "@/ui";
 import { MIN_PANEL_HEIGHT, PANEL_HEADER_WIDTH } from "../keyframe.layout";
 import { keyframeRef } from "../keyframe.ref";
+import { refId } from "../logic/picking";
 import { ClipGroup } from "./ClipGroup";
 import { CurveGraph } from "./CurveGraph";
 import { PanelPlayhead } from "./PanelPlayhead";
@@ -40,10 +41,7 @@ function OpenPanel() {
   const actions = usePanelActions(rows, root);
   usePanelKeys(root, actions);
   usePanelSelection(rows);
-  const selectedIds = useMemo(
-    () => new Set(selection.map((ref) => `${ref.clipId}|${ref.path}|${ref.keyId}`)),
-    [selection],
-  );
+  const selectedIds = useMemo(() => new Set(selection.map(refId)), [selection]);
 
   // The divider moves the panel's height in the DOM and writes it once, on release.
   const drag = (down: React.PointerEvent<HTMLDivElement>) => {
@@ -52,28 +50,24 @@ function OpenPanel() {
     down.preventDefault();
     const handle = down.currentTarget;
     handle.setPointerCapture(down.pointerId);
-    const startY = down.clientY;
     const startHeight = panel.offsetHeight;
     const most = Math.max(
       MIN_PANEL_HEIGHT,
       (panel.parentElement?.clientHeight ?? startHeight) - KEEP_ABOVE,
     );
     let height = startHeight;
-    const move = (e: PointerEvent) => {
-      height = Math.round(
-        Math.min(most, Math.max(MIN_PANEL_HEIGHT, startHeight + startY - e.clientY)),
-      );
-      panel.style.height = `${height}px`;
-    };
-    const up = () => {
-      handle.removeEventListener("pointermove", move);
-      handle.removeEventListener("pointerup", up);
-      handle.removeEventListener("pointercancel", up);
-      view.setState({ panelHeight: height });
-    };
-    handle.addEventListener("pointermove", move);
-    handle.addEventListener("pointerup", up);
-    handle.addEventListener("pointercancel", up);
+    const commit = () => view.setState({ panelHeight: height });
+    startDrag({
+      event: down,
+      threshold: 0,
+      onMove(_dx, dy) {
+        height = Math.round(clamp(startHeight - dy, MIN_PANEL_HEIGHT, most));
+        panel.style.height = `${height}px`;
+      },
+      onEnd: commit,
+      // The height on screen is what stays.
+      onCancel: commit,
+    });
   };
 
   return (

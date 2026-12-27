@@ -1,12 +1,5 @@
 import { useMemo, type RefObject } from "react";
-import {
-  MICROS_PER_SECOND,
-  notify,
-  useKernel,
-  useModule,
-  type AppError,
-  type Result,
-} from "@/core";
+import { MICROS_PER_SECOND, notify, useKernel, useModule, report } from "@/core";
 import { previewRef } from "@/modules/preview";
 import { clipEnd, projectRef } from "@/modules/project";
 import { clipsInScope, timelineRef, timeToPx, useTimelineScope } from "@/modules/timeline";
@@ -20,11 +13,6 @@ import { selectionSpan } from "../logic/stretch";
 
 /** Room left around the clips when Fit zooms to them, in px. */
 const FIT_MARGIN = 24;
-
-/** Tells the user when a command failed (rule 32). */
-export function report(result: Result<unknown, AppError>): void {
-  if (!result.ok) notify("error", result.error.message);
-}
 
 /** The actions on the selected keys, for the panel and the menus. Commands run on the bus. */
 export function useKeyActions(): KeyActions {
