@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { labelOf } from "@/modules/element";
+import { enumLabel } from "@/modules/element";
 import { Button } from "@/ui";
 import type { CommandControlProps } from "../../inspector.types";
 
@@ -11,7 +11,7 @@ export function ChoicesControl({ field, run }: CommandControlProps) {
     <div className="flex flex-wrap gap-1">
       {values.map((value) => (
         <Button key={value} size="sm" onClick={() => run({ [field.name]: value })}>
-          {labelOf(value)}
+          {enumLabel(value)}
         </Button>
       ))}
     </div>

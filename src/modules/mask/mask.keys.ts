@@ -33,16 +33,21 @@ const label = (name: string) =>
  * Every keyable number of a picture clip's masks: `masks.<id>.opacity | feather | expansion | x | y |
  * rotation`, the shape's numbers (`masks.<id>.shape.width | height | roundness | points | inner |
  * scale`, by kind) and each path point's coordinates (`masks.<id>.shape.points.<pid>.x | y | inX |
- * inY | outX | outY`), one group per mask, labeled "<mask> · <field>" ("Mask 1 · Point 2 · X"). When the last key goes,
+ * inY | outX | outY`), one group per mask, labeled "<mask> · <field>" ("Mask 1 · Point 2 · X"; "Sky (2) · Feather" when two masks share a
+ * name). When the last key goes,
  * `mask.update` or `mask.setPoints` makes the value static.
  */
 export const maskKeys = defineKeyTarget({
   id: "mask.keys",
   fields(clip, track) {
     if (track.kind !== "video") return [];
-    return orderedMasks(clip).flatMap((mask) => {
+    const masks = orderedMasks(clip);
+    return masks.flatMap((mask, index) => {
       const id = mask.id;
-      const group = { prefix: `masks.${id}.`, label: mask.name };
+      // Two masks may share a name: then each is told apart by its position.
+      const twin = masks.some((m) => m !== mask && m.name === mask.name);
+      const title = twin ? `${mask.name} (${index + 1})` : mask.name;
+      const group = { prefix: `masks.${id}.`, label: title };
       const field = (
         path: string,
         name: string,
@@ -52,8 +57,8 @@ export const maskKeys = defineKeyTarget({
       ) =>
         keyField.number({
           path,
-          label: `${mask.name} · ${name}`,
-          section: mask.name,
+          label: `${title} · ${name}`,
+          section: title,
           group,
           shared: true,
           range: MASK_RANGES[key],

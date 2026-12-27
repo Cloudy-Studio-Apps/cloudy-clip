@@ -22,6 +22,7 @@ export const followGroup = defineSharedGroup({
       ui: { min: 0, max: 1, step: 0.001 },
       display: { scale: 100, unit: "%" },
       label: "Progress",
+      name: "Path progress",
     }),
     orient: prop.boolean({ label: "Orient along path" }),
   },

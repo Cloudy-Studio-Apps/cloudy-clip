@@ -54,9 +54,12 @@ export function dbToLinear(db: number): number {
   return 10 ** (db / 20);
 }
 
+/** A pan's side for people: left, centred, right. */
+export const PAN_SIDES = ["L", "C", "R"] as const;
+
 /** The side a pan leans to, for people: "L", "C" (centred) or "R". */
-export function panSide(pan: number): "L" | "C" | "R" {
-  return pan === 0 ? "C" : pan < 0 ? "L" : "R";
+export function panSide(pan: number): (typeof PAN_SIDES)[number] {
+  return PAN_SIDES[Math.sign(pan) + 1]!;
 }
 
 /**

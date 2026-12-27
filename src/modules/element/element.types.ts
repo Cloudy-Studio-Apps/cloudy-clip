@@ -24,6 +24,8 @@ export type PropCondition = string | ((props: Record<string, unknown>) => boolea
 export interface PropUi {
   /** Label in the panel; defaults to the field name ("letterSpacing" → "Letter spacing"). */
   label?: string;
+  /** The field's full name where it stands without its row or section, such as a keyframe row. */
+  name?: string;
   /** Control id from the inspector's `propertyControls`; defaults by value type. */
   control?: string;
   /** Range of the control, when it should be narrower than what may be stored. */

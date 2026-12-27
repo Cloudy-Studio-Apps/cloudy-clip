@@ -117,6 +117,7 @@ logic/
   layout.ts  # textLayout: Lays out a text: one entry per line (an empty line has width 0 but takes a full line), the box around them and each line's position from the box cent… Also DEFAULT_TEXT, clipText, defaultTextStyle, textStyleOf, mergeTextStyle, textFont, displayText, textPadding, +1.
   presets.ts  # presetStyle: The style fields a preset sets, in output pixels for `format` (fractions of its short side). Also presetTransform.
   snap.ts  # The style with its weight and italic moved to the closest face its font family has.
+  weights.ts  # Each font weight as the panel and a keyframe row read it: "Regular 400".
 ui/
   FontList.tsx  # Search box and a scrolling list that renders only the rows in view (fixed row height).
   FontPicker.tsx  # The family button (with a "Missing" note when its face could not load) and the searchable list it opens.

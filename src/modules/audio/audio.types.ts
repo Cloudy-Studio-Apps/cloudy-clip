@@ -1,3 +1,5 @@
+import type { NumberKeyField } from "@/modules/animation";
+
 /** The audio module has no API. */
 export type AudioApi = Record<string, never>;
 
@@ -10,7 +12,7 @@ export interface KeyedSound {
   label: string;
   min: number;
   max: number;
-  display: { scale?: number; unit?: string };
+  display: NonNullable<NumberKeyField["display"]>;
 }
 
 /** Which end of a clip a fade sits on. */

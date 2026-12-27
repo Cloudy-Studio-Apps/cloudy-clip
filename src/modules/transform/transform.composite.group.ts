@@ -12,6 +12,7 @@ export const compositeGroup = defineSharedGroup({
   order: 910,
   properties: {
     mode: prop.enum(BLEND_MODES, {
+      name: "Blend mode",
       labels: {
         normal: "Normal",
         add: "Add",

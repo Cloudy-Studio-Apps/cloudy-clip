@@ -28,8 +28,11 @@ declaration, and one command changes any element's values.
     colors `#rrggbb` lowercased, `trim` strings trimmed before `min`; shared groups under their key.
   - `logic/gradient.ts`: the `gradient` kind of value (`prop.gradient()`): `gradientSchema` (2 to 8 stops, always written whole), `DEFAULT_GRADIENT`, `gradientLine` (clockwise from left to right, ends reaching the corners), `gradientPaint` (a canvas paint for a box centered on the origin), `gradientCss`. It can't be keyed.
   - `logic/names.ts` (`fieldNames`, exported): every field's full name and section, following the panel's
-    layout ("Position X", "Outline color"; `Font` + `Size` only if two fields were both "Size"), kept in
+    layout ("Position X", "Outline color"; `Font` + `Size` only if two fields were both "Size"; a
+    property's `name`, for one whose panel label means little on its own, is used as it is), kept in
     `ResolvedElement.names`. Keyed fields (`element.keys.ts`) and so `keyframe_list_fields` use them.
+  - `logic/labels.ts` (`labelOf`, `enumLabel`, exported): a field's or enum value's label; keyed enums
+    carry `enumLabel` of every value, so a row reads like the control.
   - `logic/display.ts` (`toDisplay`/`fromDisplay`, exported: opacity 0–1 shown as %).
   - `logic/values.ts`: `mergeProps` (one level deep), `resolveProps`, `minimizeProps` (only what
     differs from the defaults; empty groups dropped), `getPath`.
@@ -134,7 +137,7 @@ logic/
   gradient.ts  # gradientSchema: A whole gradient: 2 to 8 stops. Also DEFAULT_GRADIENT, gradientLine, gradientPaint, gradientCss.
   groups.ts  # A shared group as an element uses it: without the `except` fields, with the element's `"<key>.<field>"` overrides applied.
   keyable.ts  # isKeyable: Whether a field can hold keys: a number, color, enum or boolean that is shown and editable. Also keyableFields.
-  labels.ts  # A field name as a label: the last path segment, camelCase split, first letter upper case.
+  labels.ts  # labelOf: A field name as a label: the last path segment, camelCase split, first letter upper case. Also enumLabel.
   layout.ts  # An element's panel: its layout (or a generated one) with every path checked and every control and label picked, then each supported shared group's se…
   measure.ts  # A `TextMeasure` over a 2D canvas context, so the engine and the canvas tools measure alike.
   names.ts  # Each field's full name and section, by path, following the panel's layout: the row's label or the property group's before the field's own ("Position…

@@ -72,7 +72,7 @@ keyframe.types.ts  # Types: Bezier, KeyState, KeyActions, PanelActions, Keyframe
 keyframe.view.commands.ts  # Switches the timeline between Normal, Keyframes and Curves.
 keyframe.view.store.ts  # createKeyframeView: The panel's state, per kernel and never in history. Also pruneSelection, keepListed.
 logic/
-  format.ts  # A value as a row shows it, like the inspector: "240 px", "85 %", "90°", "1.5x", "On", "#ff8800", an enum's label; plain objects and lists are "Shape".
+  format.ts  # A value as a row shows it, like the inspector: "240 px", "85 %", "90°", "1.5x", "1.2×", "-50 L", "On", "#ff8800", an enum's label; plain objects and…
   graph.ts  # valueScale: How a track's values sit in a plane `height` px tall with `padding` above and below. Also withScales, keyPoint, keyBoxes, dragPreview, curveSources, dragKeys.
   handles.ts  # handleSpots: The handles of the primary curve's selected keys, on the plane in px: one on the right of a key when its own segment is a bezier, one on the left whe… Also LINEAR_BEZIER, handlePoints, alignedEase, handleEases, handleDrag, withEases, allSmooth, smoothChanges.
   motion.ts  # The path a clip's position follows through its span (`samples` points, frame center plus `transform.x` / `transform.y`), and a diamond at each distin…

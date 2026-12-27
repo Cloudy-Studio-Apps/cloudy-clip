@@ -4,6 +4,7 @@ import { formatOfTrack, projectRef, type KeyValue } from "@/modules/project";
 import { setProps } from "./element.commands";
 import { elementRef } from "./element.ref";
 import { keyableFields } from "./logic/keyable";
+import { enumLabel } from "./logic/labels";
 import { getPath } from "./logic/values";
 
 /** A patch with `value` at a dotted path: `("a.b", 1)` is `{ a: { b: 1 } }`. */
@@ -36,7 +37,10 @@ export function elementKeys(ctx: Pick<ModuleContext, "require">): KeyTarget {
         } satisfies Partial<KeyField>;
         if (blend === "color") return keyField.color(field);
         if (blend === "step") {
-          return keyField.step({ ...field, values: spec.values, labels: spec.labels });
+          const labels =
+            spec.values &&
+            Object.fromEntries(spec.values.map((v) => [v, enumLabel(v, spec.labels)]));
+          return keyField.step({ ...field, values: spec.values, labels });
         }
         const display = {
           scale: spec.display?.scale,

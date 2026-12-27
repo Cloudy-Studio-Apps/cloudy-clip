@@ -1,4 +1,4 @@
-import { labelOf } from "@/modules/element";
+import { enumLabel } from "@/modules/element";
 import { SegmentedControl } from "@/ui";
 import type { FieldControlProps } from "../../inspector.types";
 import { pathPatch } from "../../logic/paths";
@@ -8,7 +8,7 @@ import { FieldRow } from "./FieldRow";
 export function ChoiceControl({ path, spec, value, label, live, disabled }: FieldControlProps) {
   const options = (spec.values ?? []).map((v) => ({
     value: v,
-    label: spec.labels?.[v] ?? labelOf(v),
+    label: enumLabel(v, spec.labels),
   }));
   return (
     <FieldRow label={label}>

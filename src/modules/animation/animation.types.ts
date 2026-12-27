@@ -48,8 +48,17 @@ interface KeyFieldParts {
   max?: number;
   /** A number that wraps instead of stopping at its range (360 for rotation). */
   wrap?: number;
-  /** How a number shows: stored × scale, with a unit and a step. */
-  display?: { scale?: number; unit?: string; step?: number };
+  /**
+   * How a number shows: stored × `scale`, with `unit`. `sides` names it by its sign instead of a
+   * unit (below zero, zero, above): a pan's L, C, R. `step` is in stored units, while `scale`
+   * applies to the shown value.
+   */
+  display?: {
+    scale?: number;
+    unit?: string;
+    step?: number;
+    sides?: readonly [string, string, string];
+  };
   /** The allowed values of an enum; a `step` field without them is true or false. */
   values?: readonly string[];
   /** How each of `values` shows. */

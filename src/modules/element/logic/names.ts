@@ -22,7 +22,7 @@ function counts(values: readonly string[]): Map<string, number> {
 /**
  * Each field's full name and section, by path, following the panel's layout: the row's label or the
  * property group's before the field's own ("Position X", "Outline color"), the section's title only
- * when two fields would be called the same.
+ * when two fields would be called the same. A declared `name` is used as it is.
  */
 export function fieldNames(
   element: LayoutSource,
@@ -72,8 +72,9 @@ export function fieldNames(
       return {
         path,
         section,
-        prefixed: prefix !== undefined,
-        label: prefix === undefined ? own : join(prefix, own),
+        // A declared `name` or a row or group already tells it apart from its section.
+        prefixed: spec.name !== undefined || prefix !== undefined,
+        label: spec.name ?? (prefix === undefined ? own : join(prefix, own)),
       };
     });
   const first = counts(named.map((n) => n.label));

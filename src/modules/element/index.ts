@@ -35,8 +35,8 @@ export { indexFields } from "./logic/fields";
 export { checkPanelCommand } from "./logic/commands";
 /** The fields of an element that can hold keys (numbers, colors, enums, booleans), and the test for one field. */
 export { isKeyable, keyableFields } from "./logic/keyable";
-/** The label of a field path ("letterSpacing" → "Letter spacing"). */
-export { labelOf } from "./logic/labels";
+/** The label of a field path ("letterSpacing" → "Letter spacing"), and of an enum's value. */
+export { enumLabel, labelOf } from "./logic/labels";
 /** Measures text over a 2D canvas context (the engine and canvas tools measure alike). */
 export { canvasTextMeasure } from "./logic/measure";
 /** The Zod schema of a patch of values. */

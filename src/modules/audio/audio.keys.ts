@@ -1,5 +1,11 @@
 import { defineKeyTarget, keyField } from "@/modules/animation";
-import { VOLUME_DB_MAX, VOLUME_DB_MIN, soundOf, type ClipSound } from "@/modules/project";
+import {
+  PAN_SIDES,
+  VOLUME_DB_MAX,
+  VOLUME_DB_MIN,
+  soundOf,
+  type ClipSound,
+} from "@/modules/project";
 import { setSound } from "./audio.commands";
 import type { KeyedSound } from "./audio.types";
 
@@ -12,7 +18,7 @@ const KEYED: readonly KeyedSound[] = [
     max: VOLUME_DB_MAX,
     display: { unit: "dB" },
   },
-  { key: "pan", label: "Pan", min: -1, max: 1, display: { scale: 100 } },
+  { key: "pan", label: "Pan", min: -1, max: 1, display: { scale: 100, sides: PAN_SIDES } },
 ];
 
 /** Volume and pan of clips on audio tracks (not placed compositions), as keyable fields. The keys sit on the sound clip. */

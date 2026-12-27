@@ -4,6 +4,7 @@ import { fontsRef } from "@/modules/fonts";
 import { checkExplicitFace } from "./logic/faces";
 import { DEFAULT_TEXT, defaultTextStyle, textLayout } from "./logic/layout";
 import { presetStyle, presetTransform } from "./logic/presets";
+import { WEIGHT_LABELS } from "./logic/weights";
 import { snapStyleToFamily } from "./logic/snap";
 import { drawText } from "./text.draw";
 import { textPanelLayout } from "./text.panel";
@@ -34,14 +35,17 @@ export const textProperties = {
   }),
   weight: prop.enum(["100", "200", "300", "400", "500", "600", "700", "800", "900"], {
     control: "font-weight",
+    labels: WEIGHT_LABELS,
+    name: "Weight",
   }),
-  italic: prop.boolean({ control: "font-italic" }),
+  italic: prop.boolean({ control: "font-italic", name: "Italic" }),
   letterSpacing: prop.number({
     min: -200,
     max: 1000,
     unit: "px",
     control: "slider",
     label: "Letters",
+    name: "Letter spacing",
     ui: { min: -20, max: 100, step: 0.5 },
   }),
   lineHeight: prop.number({
@@ -50,10 +54,11 @@ export const textProperties = {
     unit: "×",
     control: "slider",
     label: "Lines",
+    name: "Line height",
     ui: { min: 0.8, max: 2.5, step: 0.05 },
   }),
   align: prop.enum(["left", "center", "right"]),
-  uppercase: prop.boolean({ control: "icon-toggle", icon: "CaseUpper" }),
+  uppercase: prop.boolean({ control: "icon-toggle", icon: "CaseUpper", name: "Uppercase" }),
   fill: prop.group(
     { label: "Fill" },
     {

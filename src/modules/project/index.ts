@@ -229,6 +229,7 @@ export {
 export {
   DEFAULT_SOUND,
   LEVEL_SAMPLING,
+  PAN_SIDES,
   bandActive,
   dbToLinear,
   fadeLevel,
