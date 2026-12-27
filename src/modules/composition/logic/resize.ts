@@ -1,4 +1,4 @@
-import { IDENTITY_TRANSFORM } from "@/modules/project";
+import { IDENTITY_TRANSFORM, scaleTrack } from "@/modules/project";
 import type { ClipFit, ClipTransform, KeyTrack, ProjectFormat } from "@/modules/project";
 
 // shortcut: an off-center pivot drifts when the aspect changes (placing it needs the picture size), upgrade when resize gets picture sizes
@@ -40,18 +40,9 @@ export function scaleKeys(
   for (const field of SCALED) {
     const track = animation[`transform.${field}`];
     if (!track) continue;
-    scaled[`transform.${field}`] = {
-      ...track,
-      keys: track.keys.map((key) => ({
-        ...key,
-        value: scaleTransform(
-          { ...IDENTITY_TRANSFORM, [field]: key.value as number },
-          fit,
-          before,
-          after,
-        )[field],
-      })),
-    };
+    const one = { ...IDENTITY_TRANSFORM, [field]: 1 };
+    const k = scaleTransform(one, fit, before, after)[field];
+    scaled[`transform.${field}`] = scaleTrack(track, k);
   }
   return Object.keys(scaled).length > 0 ? { ...animation, ...scaled } : undefined;
 }

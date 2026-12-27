@@ -9,6 +9,8 @@ import {
   mirrorEase,
   moveTrackKeys,
   projectRef,
+  reshape,
+  segmentsOf,
   timeOfContent,
   type EasePresetId,
   type KeyEase,
@@ -152,7 +154,7 @@ export const scaleKeys = defineCommand({
         if (new Set(moves.values()).size < moves.size) {
           throw invalidValue(path, "can't be scaled that far: keys would land on the same time");
         }
-        const moved = moveTrackKeys(track, moves, tolerance);
+        let moved = moveTrackKeys(track, moves, tolerance);
         if (input.factor < 0) {
           const order = moved.keys.filter((k) => ids.has(k.id));
           // Picked keys side by side in the track: their segments flip with them. Otherwise a
@@ -161,14 +163,12 @@ export const scaleKeys = defineCommand({
           const together = at.every((n, i) => i === 0 || n === at[i - 1]! + 1);
           const eases = new Map<string, KeyEase | undefined>(
             order.map((k, i) => {
-              if (!together) {
-                return [k.id, mirrorEase(picked.find((p) => p.id === k.id)?.ease)];
-              }
+              if (!together) return [k.id, mirrorEase(k.ease)];
               const old = picked[picked.length - 2 - i];
               return [k.id, i === order.length - 1 ? undefined : mirrorEase(old?.ease)];
             }),
           );
-          moved.keys = moved.keys.map((k) => {
+          const keys = moved.keys.map((k) => {
             if (!eases.has(k.id)) return k;
             const ease = eases.get(k.id);
             return {
@@ -179,6 +179,9 @@ export const scaleKeys = defineCommand({
               ...(k.smooth && { smooth: k.smooth }),
             };
           });
+          // An unpicked key may sit between two flipped ones now.
+          const flipped = together ? segmentsOf({ ...track, keys: order }) : [];
+          moved = reshape({ ...moved, keys }, flipped);
         }
         edit.tracks[path] = moved;
       }

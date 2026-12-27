@@ -1,5 +1,12 @@
 import { MICROS_PER_SECOND } from "@/core";
-import { clipEnd, contentTime, timeOfContent, trackValue } from "@/modules/project";
+import {
+  clipEnd,
+  contentTime,
+  keyTimeAt,
+  moveTrackKeys,
+  timeOfContent,
+  trackValue,
+} from "@/modules/project";
 import type { Clip, Keyframe, KeyTrack } from "@/modules/project";
 import { CURVE_KEY_RADIUS } from "../keyframe.layout";
 import type {
@@ -128,31 +135,30 @@ export function keyBoxes(
 }
 
 /**
- * The sources as a drag shows them: each dragged key at its new time and value, the track kept in
- * order. `dragged` holds the `clipId|path|keyId` of the keys that move.
+ * The sources as a drag shows them, which is what `keyframe.move` writes on release: each dragged
+ * key at its new time and value, a key it lands on (within `tolerance`) gone. `dragged` holds the
+ * `clipId|path|keyId` of the keys that move.
  */
 export function dragPreview(
   sources: readonly CurveSource[],
   dragged: ReadonlySet<string>,
   delta: number,
   values: ReadonlyMap<string, number>,
+  tolerance: number,
 ): CurveSource[] {
   return sources.map((source) => {
     const id = (key: Keyframe) =>
       refId({ clipId: source.clip.id, path: source.path, keyId: key.id });
     if (!source.track.keys.some((key) => dragged.has(id(key)))) return source;
-    const keys = source.track.keys
-      .map((key) =>
-        dragged.has(id(key))
-          ? {
-              ...key,
-              t: contentTime(source.clip, timeOfContent(source.clip, key.t) + delta),
-              value: values.get(id(key)) ?? key.value,
-            }
-          : key,
-      )
-      .sort((a, b) => a.t - b.t);
-    return { ...source, track: { ...source.track, keys } };
+    const moves = new Map<string, number>();
+    const next = new Map<string, number>();
+    for (const key of source.track.keys) {
+      if (!dragged.has(id(key))) continue;
+      moves.set(key.id, keyTimeAt(source.clip, timeOfContent(source.clip, key.t) + delta));
+      const value = values.get(id(key));
+      if (value !== undefined) next.set(key.id, value);
+    }
+    return { ...source, track: moveTrackKeys(source.track, moves, tolerance, next) };
   });
 }
 

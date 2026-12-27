@@ -1,5 +1,5 @@
 import { MICROS_PER_SECOND, clamp01, roundTo } from "@/core";
-import { timeOfContent, bends } from "@/modules/project";
+import { timeOfContent, bends, goesForward } from "@/modules/project";
 import type { Clip, KeyEase, Keyframe } from "@/modules/project";
 import type {
   Bezier,
@@ -140,7 +140,8 @@ export function handleSpots(
 
 /**
  * The eases a handle at a time and value gives: its own segment's, with x kept between the two
- * keys and y free (a segment with no value change only moves in x), and on a smooth key the other
+ * keys and y free (a segment with no value change only moves in x), the other handle of the segment
+ * brought between the keys too when time would go back, and on a smooth key the other
  * side's, turned to stay in line.
  */
 export function handleEases(spot: HandleSpot, time: number, value: number): HandleState {
@@ -148,10 +149,14 @@ export function handleEases(spot: HandleSpot, time: number, value: number): Hand
   const dt = spot.end - spot.start;
   const x = dt === 0 ? undefined : round(clamp01((time - spot.start) / dt));
   const y = spot.dv === 0 ? undefined : round((value - spot.from) / spot.dv);
-  const moved: Bezier =
+  const dragged: Bezier =
     spot.side === "out"
       ? { ...ease, x1: x ?? ease.x1, y1: y ?? ease.y1 }
       : { ...ease, x2: x ?? ease.x2, y2: y ?? ease.y2 };
+  // Between the keys no pair of handles sends time back.
+  const moved = goesForward(dragged.x1, dragged.x2)
+    ? dragged
+    : { ...dragged, x1: clamp01(dragged.x1), x2: clamp01(dragged.x2) };
   const result = new Map<string, KeyEase>([[refId(spot.owner), moved]]);
   const { follow } = spot;
   if (follow) {

@@ -8,6 +8,7 @@ import {
   goesForward,
   handlesX,
   meetAt,
+  refitSegments,
   solveCubic,
 } from "./cubic";
 import { HANDLE_SLACK, MAX_PARTS, MIN_PART, READ_STEPS, ZERO_CHANGE } from "./ease.constants";
@@ -131,5 +132,6 @@ export const curve: EaseKind<Extract<KeyEase, { kind: "curve" }>> = {
         y: 1 - from.y,
       })),
   }),
+  refit: (ease, from, to) => refitSegments(ease, segmentsOf(ease.parts), from, to, half),
   jumps: ({ parts }) => parts.slice(0, -1).map(({ x }) => x),
 };

@@ -4,6 +4,8 @@ import {
   formatOf,
   frameDuration,
   projectRef,
+  reshape,
+  segmentsOf,
   type Keyframe,
   keyTolerance,
   keyTimeAt,
@@ -26,13 +28,17 @@ export const copyKeys = defineCommand({
     const state = ctx.require(projectRef).store.getState();
     const found = input.keys.map((ref) => ({ ref, ...requireKey(state, ref) }));
     const first = Math.min(...found.map(({ key }) => key.t));
-    const keys: CopiedKey[] = found.map(({ ref, key }) => ({
-      path: ref.path,
-      offset: key.t - first,
-      value: key.value,
-      ...(key.ease && { ease: key.ease }),
-      ...(key.smooth && { smooth: key.smooth }),
-    }));
+    const keys: CopiedKey[] = found.map(({ ref, key, track }) => {
+      const next = track.keys[track.keys.indexOf(key) + 1];
+      return {
+        path: ref.path,
+        offset: key.t - first,
+        value: key.value,
+        ...(next && { next: next.value }),
+        ...(key.ease && { ease: key.ease }),
+        ...(key.smooth && { smooth: key.smooth }),
+      };
+    });
     ctx.require(keyframeRef).clipboard.set(ctx.actor, { keys });
     return { copied: keys.length };
   },
@@ -83,7 +89,14 @@ export const pasteKeys = defineCommand({
         const kept = existing.keys.filter(
           (k) => !added.some((a) => Math.abs(a.t - k.t) <= tolerance),
         );
-        edit.tracks[path] = { ...existing, keys: [...kept, ...added].sort((a, b) => a.t - b.t) };
+        const keys = [...kept, ...added].sort((a, b) => a.t - b.t);
+        const copiedFrom = own.flatMap(({ value, next }, i) =>
+          next === undefined ? [] : [{ id: added[i]!.id, from: value, to: next }],
+        );
+        edit.tracks[path] = reshape({ ...existing, keys }, [
+          ...segmentsOf(existing),
+          ...copiedFrom,
+        ]);
         pasted += added.length;
       }
       if (Object.keys(edit.tracks).length > 0) edits.push(edit);

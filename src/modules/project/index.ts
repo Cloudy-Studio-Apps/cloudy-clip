@@ -297,6 +297,18 @@ export {
   simplify,
   trackValue,
 } from "./logic/animate";
+/**
+ * Fitting curves to keys after an edit that isn't one of the above: `reshape` keeps the size of a
+ * tall curve whose keys change by another amount now, given what each curve went between before
+ * (`segmentsOf` for a track's own).
+ */
+export { reshape, segmentsOf } from "./logic/reshape";
+/** Where the two handles of a segment sit, in time and in the value's own units. */
+export { segmentHandles } from "./logic/handles";
+/** What `segmentHandles` gives. */
+export type { SegmentHandles } from "./logic/ease/ease.types";
+/** Whether time never goes back on a curve with its handles at `x1` and `x2`: what a key accepts. */
+export { goesForward } from "./logic/ease/cubic";
 /** Motion paths: a place on a path by distance (`pathPointAt`) and its length. */
 export { pathLength, pathPointAt } from "./logic/path";
 /**
@@ -330,8 +342,10 @@ export {
   scalePath,
 } from "./logic/follow";
 /**
- * Editing key tracks: writing, moving and removing keys, replacing a span with straight points
- * while the rest plays as before (`writeSpan`), telling whether an ease bends (`bends`) and storing
+ * Editing key tracks: writing (`writeKey` cuts the curve it lands on, so the motion stays), moving
+ * and removing keys, changing the value of keys that exist (`withValues`),
+ * replacing a span with straight points while the rest plays as before (`writeSpan`), a number
+ * track with its values and curves times a number (`scaleTrack`: flips, resizes), telling whether an ease bends (`bends`) and storing
  * a clip's tracks (`setAnimation`).
  */
 export {
@@ -339,7 +353,9 @@ export {
   withoutKeys,
   withoutTracks,
   bends,
+  scaleTrack,
   setAnimation,
+  withValues,
   writeKey,
   writeSpan,
 } from "./logic/keys";

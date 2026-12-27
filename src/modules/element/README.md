@@ -25,7 +25,7 @@ declaration, and one command changes any element's values.
     colors `#rrggbb` lowercased, `trim` strings trimmed before `min`; shared groups under their key.
   - `logic/gradient.ts`: the `gradient` kind of value (`prop.gradient()`): `gradientSchema` (2 to 8 stops, always written whole), `DEFAULT_GRADIENT`, `gradientLine` (clockwise from left to right, ends reaching the corners), `gradientPaint` (a canvas paint for a box centered on the origin), `gradientCss`. It can't be keyed.
   - `logic/values.ts`: `mergeProps` (one level deep), `resolveProps`, `minimizeProps` (only what
-    differs from the defaults; empty groups dropped), `getPath`, `deepEqual`.
+    differs from the defaults; empty groups dropped), `getPath`.
   - `logic/groups.ts`: `narrowGroup`. An element's `"<key>.<field>"` property narrows a shared
     field: only `label`, `control`, `ui`, `display`, `hidden`, `readOnly`, `min`, `max`, with
     `min`/`max` kept inside the group's range; anything else is ignored with a warning.
@@ -130,7 +130,7 @@ logic/
   paths.ts  # Every path in a patch: groups and their fields (`outline`, `outline.width`).
   props.ts  # prop: Builders of declared properties. Also defaultControl.
   schema.ts  # The schema of a patch of an element's values: every field optional, groups partial, unknown keys refused; supported shared groups parse under their k…
-  values.ts  # deepEqual: Structural equality of plain values (numbers, strings, arrays, objects). Also mergeProps, resolveProps, minimizeProps, getPath.
+  values.ts  # mergeProps: `base` with `patch` applied; groups merge one level deep; `undefined` values are skipped. Also resolveProps, minimizeProps, getPath.
 ```
 
 <!-- file-tree:end -->

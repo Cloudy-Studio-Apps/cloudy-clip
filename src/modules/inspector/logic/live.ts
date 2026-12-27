@@ -1,5 +1,5 @@
-import { isPlainObject } from "@/core";
-import { deepEqual, mergeProps } from "@/modules/element";
+import { deepEqual, isPlainObject } from "@/core";
+import { mergeProps } from "@/modules/element";
 import type { PropsLive, PropsLiveDeps } from "../inspector.types";
 
 /** Whether applying `patch` would change any of the `resolved` values (groups field by field). */

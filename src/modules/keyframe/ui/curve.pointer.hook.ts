@@ -1,5 +1,6 @@
 import { useEffect, type MutableRefObject, type RefObject } from "react";
 import { useKernel, useModule, report } from "@/core";
+import { keyTolerance } from "@/modules/project";
 import { timelineRef } from "@/modules/timeline";
 import { moveKeys } from "../keyframe.edit.commands";
 import { setEase } from "../keyframe.ease.commands";
@@ -53,16 +54,18 @@ export function useCurvePointer(
       const dragged = new Set(keys.map((k) => refId(k.ref)));
       const frozen = new Map(curves.map((c) => [c.id, c.scale]));
       const base = state.current.sources;
+      const snap = snapFor(list);
+      const tolerance = keyTolerance(snap(false).frame);
       startCurveDrag({
         event,
         pxPerSecond: timeline.view.getState().pxPerSecond,
         keys,
-        snap: snapFor(list),
+        snap,
         onPreview: (s) => {
           state.current = {
             ...state.current,
             preview: s
-              ? { sources: dragPreview(base, dragged, s.delta, s.values), frozen }
+              ? { sources: dragPreview(base, dragged, s.delta, s.values, tolerance), frozen }
               : undefined,
           };
           schedule();

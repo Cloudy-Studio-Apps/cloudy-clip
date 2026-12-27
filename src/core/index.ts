@@ -126,6 +126,8 @@ export { lerp } from "./math/math";
 export { roundTo } from "./math/math";
 /** Whether a value is a plain object (a group of values), not an array or null. */
 export { isPlainObject } from "./objects/objects";
+/** Whether two plain values hold the same, member by member, whatever the order of the members. */
+export { deepEqual } from "./objects/objects";
 
 // Ids
 export { createId } from "./ids/ids";

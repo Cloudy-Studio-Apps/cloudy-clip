@@ -98,6 +98,8 @@ export interface CopiedKey {
   path: string;
   offset: Micros;
   value: KeyValue;
+  /** The value of the key after it, which its curve was made for. Missing on a track's last key. */
+  next?: KeyValue;
   ease?: KeyEase;
   smooth?: true;
 }

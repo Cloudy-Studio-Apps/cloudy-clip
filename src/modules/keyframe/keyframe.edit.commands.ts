@@ -10,6 +10,7 @@ import {
   moveTrackKeys,
   projectRef,
   timeOfContent,
+  withValues,
   withoutKeys,
   writeKey,
   type Clip,
@@ -179,11 +180,7 @@ export const moveKeys = defineCommand({
             values.set(key.id, checkKeyValue(requireField(api, clip, path).field, ref.value));
           }
         }
-        const moved = moveTrackKeys(first.track, moves, tolerance);
-        edit.tracks[path] = {
-          ...moved,
-          keys: moved.keys.map((k) => (values.has(k.id) ? { ...k, value: values.get(k.id)! } : k)),
-        };
+        edit.tracks[path] = moveTrackKeys(first.track, moves, tolerance, values);
       }
       edits.push(edit);
     }
@@ -231,10 +228,7 @@ export const setKeyValues = defineCommand({
           }
           values.set(key.id, next);
         }
-        edit.tracks[path] = {
-          ...track,
-          keys: track.keys.map((k) => (values.has(k.id) ? { ...k, value: values.get(k.id)! } : k)),
-        };
+        edit.tracks[path] = withValues(track, values);
       }
       edits.push(edit);
     }

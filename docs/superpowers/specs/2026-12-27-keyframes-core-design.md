@@ -234,6 +234,13 @@ or export and preview would turn a jump into a slope of up to 100 ms.
 Inserting before the first key takes the first key's curve. Adding after the last key takes the last
 key's curve. Updating a key that is already on the frame works as now.
 
+A curve is a multiple of the change between its keys, so when an edit gives a segment another change (a
+value edited, the next key removed, replaced by a moved one, or a new one pasted or inserted between), a
+tall curve on a number track keeps its size in the value's own units and the difference is added evenly:
+`y' = x + (y - x) * oldChange / newChange`. Tall is a height outside -1 to 2, so every preset still scales
+with the change. On a new change of about 0 a `bezier` becomes `value` and a `curve` with several parts
+becomes linear; on values that aren't numbers, a `curve` over 1 / `FLAT_CHANGE` tall becomes linear.
+
 `writeSpan` is reordered to use this: insert the two edge keys first (the split keeps the outside as it
 was), make the one before the span linear (or a cleared span would play half of the old curve), then
 replace what lies between them. That also fixes strokes next to an eased stretch, which today
@@ -606,16 +613,16 @@ Colors, gradients and shapes use a change of 1, since they draw progress. Outsid
 
 No number with a meaning is written inside the code. Each has a name, a one-line reason, and one home:
 
-| Home                                   | Holds                                                                                                                                                                                 |
-| -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `EASE_KINDS[kind].params`              | Each curve's ranges: `bounces` 0 to 10, `decay` 0 to 12, `count` 1 to 100                                                                                                             |
-| `project/logic/ease/ease.constants.ts` | `EASE_AMOUNT` 0.42 (the Ease preset is built from it), `LINEAR_HANDLES` 1/3 and 2/3, `EASE_DECIMALS` 4, `MIN_PART` 0.000001, `MAX_PARTS` 16, `FLAT_CHANGE` 0.0001, `ZERO_CHANGE` 1e-9 |
-| `project/logic/key.paths.ts`           | `KEY_PATHS` (volume, pan, speed, position X and Y, progress), `isUnder(path, prefix)`                                                                                                 |
-| `project/logic/sound.ts`               | `LEVEL_SAMPLING`: `step` 100 ms, `edge` 1 ms                                                                                                                                          |
-| `element/logic/gradient.ts`            | `GRADIENT_STOPS` 2 to 8, read by the schema and by `matchStops`                                                                                                                       |
-| `keyframe/keyframe.constants.ts`       | Behavior: `NUDGE` (1, and 10 with Shift), `MAX_SAMPLES`, `MIN_INFLUENCE` 0.001, zoom limits                                                                                           |
-| `keyframe/keyframe.layout.ts`          | Pixels only, as today: sizes, pick distances, grid spacing                                                                                                                            |
-| `@/ui` `lib/drag.ts`                   | `DRAG_PX` 3                                                                                                                                                                           |
+| Home                                   | Holds                                                                                                                                                                                                                     |
+| -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `EASE_KINDS[kind].params`              | Each curve's ranges: `bounces` 0 to 10, `decay` 0 to 12, `count` 1 to 100                                                                                                                                                 |
+| `project/logic/ease/ease.constants.ts` | `EASE_AMOUNT` 0.42 (the Ease preset is built from it), `LINEAR_HANDLES` 1/3 and 2/3, `EASE_DECIMALS` 4, `MIN_PART` 0.000001, `MAX_PARTS` 16, `FLAT_CHANGE` 0.0001, `ZERO_CHANGE` 1e-9, `TALL_BELOW` -1 and `TALL_ABOVE` 2 |
+| `project/logic/key.paths.ts`           | `KEY_PATHS` (volume, pan, speed, position X and Y, progress), `isUnder(path, prefix)`                                                                                                                                     |
+| `project/logic/sound.ts`               | `LEVEL_SAMPLING`: `step` 100 ms, `edge` 1 ms                                                                                                                                                                              |
+| `element/logic/gradient.ts`            | `GRADIENT_STOPS` 2 to 8, read by the schema and by `matchStops`                                                                                                                                                           |
+| `keyframe/keyframe.constants.ts`       | Behavior: `NUDGE` (1, and 10 with Shift), `MAX_SAMPLES`, `MIN_INFLUENCE` 0.001, zoom limits                                                                                                                               |
+| `keyframe/keyframe.layout.ts`          | Pixels only, as today: sizes, pick distances, grid spacing                                                                                                                                                                |
+| `@/ui` `lib/drag.ts`                   | `DRAG_PX` 3                                                                                                                                                                                                               |
 
 `LEVEL_SAMPLING` fixes a trap: export (`envelope.ts`) and preview (`line.ts`) each have their own copy of
 these two numbers, and sound only matches while the copies do.

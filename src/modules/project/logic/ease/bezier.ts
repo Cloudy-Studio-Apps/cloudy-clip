@@ -8,6 +8,7 @@ import {
   flatEase,
   goesForward,
   meetAt,
+  refitSegments,
   solveCubic,
 } from "./cubic";
 import { READ_STEPS } from "./ease.constants";
@@ -21,6 +22,13 @@ function half(segment: BezierSegment, change: number | undefined): KeyEase {
   const { x1, x2 } = cutHandlesX(segment);
   return { kind: "bezier", x1, y1: (a.y - from.y) / height, x2, y2: (b.y - from.y) / height };
 }
+
+const segmentOf = ({ x1, y1, x2, y2 }: Extract<KeyEase, { kind: "bezier" }>): BezierSegment => [
+  { x: 0, y: 0 },
+  { x: x1, y: y1 },
+  { x: x2, y: y2 },
+  { x: 1, y: 1 },
+];
 
 export const bezier: EaseKind<Extract<KeyEase, { kind: "bezier" }>> = {
   schema: z
@@ -36,16 +44,7 @@ export const bezier: EaseKind<Extract<KeyEase, { kind: "bezier" }>> = {
   progress: ({ x1, y1, x2, y2 }, u) =>
     u === 0 || u === 1 ? u : cubicAt(y1, y2, 1, solveCubic(x1, x2, u, READ_STEPS)),
   split(ease, u, change) {
-    const { x1, y1, x2, y2 } = ease;
-    const cut = cutCubic(
-      [
-        { x: 0, y: 0 },
-        { x: x1, y: y1 },
-        { x: x2, y: y2 },
-        { x: 1, y: 1 },
-      ],
-      u,
-    );
+    const cut = cutCubic(segmentOf(ease), u);
     const [left, right] = meetAt(cut.left, cut.right, bezier.progress(ease, u));
     return [half(left, change), half(right, change)];
   },
@@ -56,4 +55,6 @@ export const bezier: EaseKind<Extract<KeyEase, { kind: "bezier" }>> = {
     x2: 1 - x1,
     y2: 1 - y1,
   }),
+  refit: (ease, from, to) =>
+    refitSegments(ease, [segmentOf(ease)], from, to, ([segment], change) => half(segment!, change)),
 };

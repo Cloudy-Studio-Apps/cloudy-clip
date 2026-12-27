@@ -1,10 +1,5 @@
-import {
-  deepEqual,
-  getPath,
-  type PropSpec,
-  type ResolvedItem,
-  type ResolvedSection,
-} from "@/modules/element";
+import { deepEqual } from "@/core";
+import { getPath, type PropSpec, type ResolvedItem, type ResolvedSection } from "@/modules/element";
 
 /** A field's path and, for a color with an opacity, the sibling its control edits along with it. */
 function fieldPaths(path: string, spec: PropSpec | undefined): string[] {

@@ -350,6 +350,13 @@ export interface Keyframe {
   smooth?: true;
 }
 
+/** The two values the curve of a key goes between, by that key's id: what the curve was made for. */
+export interface KeySegment {
+  id: string;
+  from: KeyValue;
+  to: KeyValue;
+}
+
 /** A value at a time, for `writeSpan`: a point of a drawn stroke or a fader pass, in the keys' time. */
 export interface SpanPoint {
   t: Micros;

@@ -1,6 +1,7 @@
 import { clamp01, lerp } from "@/core";
 import type { EasePresetId, KeyEase } from "../project.types";
 import type { EaseKind } from "./ease/ease.types";
+import { MAX_HEIGHT } from "./ease/ease.constants";
 import { EASE_KINDS } from "./ease/kinds";
 
 const bezier = (x1: number, y1: number, x2: number, y2: number): KeyEase => ({
@@ -58,6 +59,23 @@ export function splitEase(
   change?: number,
 ): readonly [KeyEase | undefined, KeyEase | undefined] {
   return ease ? kindOf(ease).split(ease, u, change) : [undefined, undefined];
+}
+
+/**
+ * The curve for a segment that changes by `to` instead of `from`: a tall one keeps its size in the
+ * value's units, the difference added evenly over the segment. Any other comes back as it is.
+ */
+export function refitEase(ease: KeyEase, from: number, to: number): KeyEase {
+  return kindOf(ease).refit?.(ease, from, to) ?? ease;
+}
+
+/** `refitEase` for values that aren't numbers: a `curve` too tall for another change is linear. */
+export function settleEase(ease: KeyEase | undefined): KeyEase | undefined {
+  if (ease?.kind !== "curve") return ease;
+  const tall = ease.parts.some(({ y1, y2, y }) =>
+    [y1, y2, y].some((h) => Math.abs(h) > MAX_HEIGHT),
+  );
+  return tall ? { kind: "linear" } : ease;
 }
 
 /** The same segment played backwards. `named`, `spring` and `steps` stay as they are. */

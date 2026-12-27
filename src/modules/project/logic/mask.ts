@@ -12,6 +12,7 @@ import type {
   ProjectFormat,
   Vec2,
 } from "../project.types";
+import { scaleTrack } from "./keys";
 
 /** Circular arc as a cubic Bézier: control distance over radius. */
 const K = 0.5523;
@@ -236,16 +237,7 @@ export function scaleMasks(clip: Clip, k: number): Pick<Clip, "masks" | "animati
     Object.fromEntries(
       Object.entries(clip.animation).map(([path, track]) => [
         path,
-        isLength(path)
-          ? {
-              ...track,
-              keys: track.keys.map((key) =>
-                typeof key.value === "number"
-                  ? { ...key, value: scaled(key.value, k, maskField(path)) }
-                  : key,
-              ),
-            }
-          : track,
+        isLength(path) ? scaleTrack(track, k, MASK_RANGES[maskField(path)]) : track,
       ]),
     );
   return { ...(masks && { masks }), ...(animation && { animation }) };

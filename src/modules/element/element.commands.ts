@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { CommandFailure, defineCommand, type CommandContext } from "@/core";
+import { CommandFailure, deepEqual, defineCommand, type CommandContext } from "@/core";
 import {
   formatOf,
   frameDuration,
@@ -20,7 +20,6 @@ import { checkGroupsApply, checkResetPaths, parsePatch } from "./element.guards"
 import type { GroupWrites } from "./element.types";
 import { applyGroupPatch, applyPropsPatch, finishProps, resetPaths } from "./logic/apply";
 import { splitAnimated } from "./logic/animated";
-import { deepEqual } from "./logic/values";
 
 const clipIds = z.array(z.string()).min(1);
 

@@ -1,4 +1,4 @@
-import { isPlainObject, type Micros } from "@/core";
+import { deepEqual, isPlainObject, type Micros } from "@/core";
 import type { Clip, KeyLoop, KeyTrack, KeyValue, Keyframe } from "../project.types";
 import { BLENDS, inRange } from "./blend";
 import { contentTime, clampToClip } from "./content";
@@ -48,9 +48,9 @@ export function trackValue(track: KeyTrack, t: Micros): KeyValue {
 export function isStill(track: KeyTrack, i: number): boolean {
   const { ease, value } = track.keys[i]!;
   if (ease?.kind === "hold") return true;
-  // Plain JSON: an object with its members in another order counts as a change, the safe side.
-  const equal = JSON.stringify(value) === JSON.stringify(track.keys[i + 1]!.value);
-  return equal && !(ease && kindOf(ease).movesBetweenEqualKeys);
+  return (
+    deepEqual(value, track.keys[i + 1]!.value) && !(ease && kindOf(ease).movesBetweenEqualKeys)
+  );
 }
 
 /** `root` with `value` at `path`, copying only what lies along it. */

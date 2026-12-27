@@ -1,17 +1,4 @@
-import { isPlainObject } from "@/core";
-
-/** Structural equality of plain values (numbers, strings, arrays, objects). */
-export function deepEqual(a: unknown, b: unknown): boolean {
-  if (Object.is(a, b)) return true;
-  if (Array.isArray(a) && Array.isArray(b)) {
-    return a.length === b.length && a.every((item, i) => deepEqual(item, b[i]));
-  }
-  if (isPlainObject(a) && isPlainObject(b)) {
-    const keys = Object.keys(a);
-    return keys.length === Object.keys(b).length && keys.every((k) => deepEqual(a[k], b[k]));
-  }
-  return false;
-}
+import { deepEqual, isPlainObject } from "@/core";
 
 function definedOnly(group: Record<string, unknown>): Record<string, unknown> {
   return Object.fromEntries(Object.entries(group).filter(([, v]) => v !== undefined));

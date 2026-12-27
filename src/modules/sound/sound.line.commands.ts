@@ -112,7 +112,7 @@ const WHO =
 export const setLineKey = defineCommand({
   id: "sound.setLineKey",
   label: "Set volume line point",
-  description: `Writes a point on ${WHO}: at "at" (timeline microseconds) the volume is "db" (-60 to 12). A point on that frame is updated; otherwise one is added, easing like the one before it unless "ease" is given ({kind:"linear"}, {kind:"hold"}, {kind:"bezier",x1,y1,x2,y2} or {kind:"named",name:"bounce"|"elastic"}). The line holds its first level before the first point and its last after the last, and the fader adds to it. Moving or splitting clips never moves it. Fails with sound.not_audio, sound.track_not_found and composition.not_found. Returns { keyId }, the id of the point, for sound_move_line_keys and sound_remove_line_keys.`,
+  description: `Writes a point on ${WHO}: at "at" (timeline microseconds) the volume is "db" (-60 to 12). A point on that frame is updated; otherwise one is added, cutting the curve there in two so the line plays as before when "db" is the level it had; "ease" is the way from the new point to the next one ({kind:"linear"}, {kind:"hold"}, {kind:"bezier",x1,y1,x2,y2} or {kind:"named",name:"bounce"|"elastic"}). The line holds its first level before the first point and its last after the last, and the fader adds to it. Moving or splitting clips never moves it. Fails with sound.not_audio, sound.track_not_found and composition.not_found. Returns { keyId }, the id of the point, for sound_move_line_keys and sound_remove_line_keys.`,
   undoable: true,
   input: z.object({ target, compositionId, at, db: volumeDbSchema, ease: keyEase.optional() }),
   run(ctx, input) {
@@ -146,23 +146,21 @@ export const moveLineKeys = defineCommand({
       requireKeys(line, keyIds);
       const ids = new Set(keyIds);
       const moves = new Map<string, number>();
-      const levelled: KeyTrack = {
-        ...line,
-        keys: line.keys.map((key) => {
-          if (!ids.has(key.id)) return key;
-          const t = key.t + delta;
-          const db = Number(key.value) + deltaDb;
-          if (t < 0 || db < VOLUME_DB_MIN || db > VOLUME_DB_MAX) {
-            throw new CommandFailure(
-              "sound.invalid_value",
-              `A point would land at ${t} us, ${db} dB: times start at 0 and levels run from ${VOLUME_DB_MIN} to ${VOLUME_DB_MAX} dB.`,
-            );
-          }
-          moves.set(key.id, t);
-          return { ...key, value: db };
-        }),
-      };
-      return moveTrackKeys(levelled, moves, owner.tolerance);
+      const levels = new Map<string, number>();
+      for (const key of line.keys) {
+        if (!ids.has(key.id)) continue;
+        const t = key.t + delta;
+        const db = Number(key.value) + deltaDb;
+        if (t < 0 || db < VOLUME_DB_MIN || db > VOLUME_DB_MAX) {
+          throw new CommandFailure(
+            "sound.invalid_value",
+            `A point would land at ${t} us, ${db} dB: times start at 0 and levels run from ${VOLUME_DB_MIN} to ${VOLUME_DB_MAX} dB.`,
+          );
+        }
+        moves.set(key.id, t);
+        levels.set(key.id, db);
+      }
+      return moveTrackKeys(line, moves, owner.tolerance, levels);
     });
   },
 });

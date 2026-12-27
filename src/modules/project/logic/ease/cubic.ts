@@ -1,6 +1,6 @@
 import type { BezierSegment, KeyEase } from "../../project.types";
 import { splitCubic } from "../bezier";
-import { CUT_STEPS, FLAT_CHANGE, HANDLE_SLACK } from "./ease.constants";
+import { CUT_STEPS, FLAT_CHANGE, HANDLE_SLACK, TALL_ABOVE, TALL_BELOW } from "./ease.constants";
 
 /** Why a pair of handles is refused, for the schemas. */
 export const BACKWARDS =
@@ -91,4 +91,26 @@ export function valueEase(
 export function flatEase(segment: BezierSegment, change: number | undefined): KeyEase | undefined {
   if (Math.abs(segment[3].y - segment[0].y) >= FLAT_CHANGE) return undefined;
   return change === undefined ? { kind: "linear" } : valueEase(segment, change);
+}
+
+/**
+ * What `refit` of a kind made of beziers gives. `half` scales segments back to the unit square, as
+ * it does with a cut's.
+ */
+export function refitSegments(
+  ease: KeyEase,
+  segments: readonly BezierSegment[],
+  from: number,
+  to: number,
+  half: (segments: readonly BezierSegment[], change: number) => KeyEase,
+): KeyEase {
+  const tall = segments.some((s) => s.some(({ y }) => y < TALL_BELOW || y > TALL_ABOVE));
+  if (!tall) return ease;
+  // Between equal keys it had no size: nothing to keep.
+  if (from === 0) return { kind: "linear" };
+  const ramp = to / from - 1;
+  return half(
+    segments.map((s) => s.map(({ x, y }) => ({ x, y: y + x * ramp })) as BezierSegment),
+    from,
+  );
 }

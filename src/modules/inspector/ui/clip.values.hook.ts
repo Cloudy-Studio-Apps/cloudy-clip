@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { useModule } from "@/core";
-import { deepEqual } from "@/modules/element";
+import { deepEqual, useModule } from "@/core";
 import { previewRef } from "@/modules/preview";
 import { type Clip, clipShownAt } from "@/modules/project";
 

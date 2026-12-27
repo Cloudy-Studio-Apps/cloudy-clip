@@ -4,6 +4,12 @@ import type { KeyEase } from "../../project.types";
 /** The schema of a curve. Its `kind` tells it from the others, so `keyEase` can pick it. */
 export type EaseSchema<E extends KeyEase = KeyEase> = z.ZodType<E> & z.core.$ZodTypeDiscriminable;
 
+/** A segment's two handles: `x` in time (0 to 1), `v` in the value's own units from its key. */
+export interface SegmentHandles {
+  out: { x: number; v: number };
+  in: { x: number; v: number };
+}
+
 /** What a kind of curve can do. One file per kind, all of them in `EASE_KINDS`. */
 export interface EaseKind<E extends KeyEase> {
   schema: EaseSchema<E>;
@@ -22,6 +28,11 @@ export interface EaseKind<E extends KeyEase> {
   valueAt?(ease: E, u: number, from: number, to: number): number;
   /** The curve for values `k` times as large, when it holds numbers in their units. */
   scale?(ease: E, k: number): E;
+  /**
+   * The curve for a segment that changes by `to` instead of `from`, for a kind measured by that
+   * change. A tall one keeps its size in the value's units, the difference added evenly.
+   */
+  refit?(ease: E, from: number, to: number): KeyEase;
   /** Where it jumps or turns a corner between its ends (0 to 1, in order). */
   jumps?(ease: E): readonly number[];
   /** The value can leave and come back between two equal keys. */

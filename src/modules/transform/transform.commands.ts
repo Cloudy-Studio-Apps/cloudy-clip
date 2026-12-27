@@ -1,6 +1,13 @@
 import { z } from "zod";
 import { CommandFailure, defineCommand } from "@/core";
-import { clipTransform, projectRef, withoutTracks, isUnder, setAnimation } from "@/modules/project";
+import {
+  clipTransform,
+  projectRef,
+  scaleTrack,
+  withoutTracks,
+  isUnder,
+  setAnimation,
+} from "@/modules/project";
 
 /**
  * Puts clips' pictures back to fitted and centered. Moving, scaling, stretching, rotating and the
@@ -64,9 +71,9 @@ export const flipTransform = defineCommand({
         const clip = draft.clips[id]!;
         const transform = clipTransform(clip);
         clip.transform = { ...transform, [field]: -transform[field] };
-        for (const key of clip.animation?.[`transform.${field}`]?.keys ?? []) {
-          key.value = -(key.value as number);
-        }
+        const path = `transform.${field}`;
+        const track = state.clips[id]!.animation?.[path];
+        if (track) clip.animation![path] = scaleTrack(track, -1);
       }
     });
     const after = store.getState();
