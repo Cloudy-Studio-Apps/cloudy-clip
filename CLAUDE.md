@@ -55,7 +55,7 @@ These are the rules, and they are strict. How things work is described in the `R
 10. A feature owns its whole surface: its commands, MCP tools, UI and contributions live in its folder, even when the data it edits lives in `project`. Don't add a feature's command to another module.
 11. `<name>.module.ts` is wiring only: `defineModule`, `ctx.contribute`, creating stores and services. No logic.
 12. **No module-level singletons** for state or services. `setup(ctx)` runs once per kernel and creates them (store factories in `<name>.store.ts`), registering each cleanup with `ctx.onDispose` right after acquiring it.
-13. A point lives in the module that reads it (`<name>.points.ts`). The shell reads `layoutPanels`, `keybindings`, `topBarItems`, `appOverlays`, `appPages`, `appPageGroups` and `appMenuItems`; the timeline reads `timelineOverlays`, `timelineTabs`, `timelineTools`, `timelineDocks` and `timelineSnapTargets`; `media` reads `librarySections` and `libraryKinds`; `mask` reads `maskTools` and `maskRowActions`; the preview reads `previewOverlays`, `pictureFilters`, `frameFilters` and `maskSources`; `element` reads `elements`, `sharedGroups` and `propTypes`; the inspector reads `propertyControls`, `sectionLayouts`, `inspectorTabs`, `inspectorSections` and `fieldActions`; `sticker` reads `stickerPacks` and `stickerStyles`; `settings` reads `settingsSections`; `theme` reads `themes`; `keyframe` reads `keyTargets`; `workspace` reads `relinkKinds` and `startScreenItems`; `tint` reads `tintLooks`; `export` reads `loudnessMatchers`.
+13. A point lives in the module that reads it (`<name>.points.ts`). The shell reads `layoutPanels`, `keybindings`, `topBarItems`, `appOverlays`, `appPages`, `appPageGroups` and `appMenuItems`; the timeline reads `timelineOverlays`, `timelineTabs`, `timelineTools`, `timelineDocks` and `timelineSnapTargets`; `media` reads `librarySections` and `libraryKinds`; `mask` reads `maskTools` and `maskRowActions`; the preview reads `previewOverlays`, `pictureFilters`, `frameFilters` and `maskSources`; `element` reads `elements`, `sharedGroups` and `propTypes`; the inspector reads `propertyControls`, `sectionLayouts`, `inspectorTabs`, `inspectorSections` and `fieldActions`; `sticker` reads `stickerPacks` and `stickerStyles`; `settings` reads `settingsSections`; `theme` reads `themes`; `workspace` reads `relinkKinds` and `startScreenItems`; `tint` reads `tintLooks`; `export` reads `loudnessMatchers`; `animation` reads `keyTargets` and `keyOwners`.
 
 **Commands and state**
 
@@ -109,6 +109,7 @@ src/
   ui/           the UI kit: design tokens (styles/), stateless components (kit/), brand (SealMark)
   modules/      one folder per module (see docs/modules.md)
     project/    the document: compositions, media, tracks, clips; selectors; clip placement
+    animation/  who holds keys (clips, volume lines), what can be keyed, and the one way to write keys
     element/    kinds of clip: element declarations, shared groups, prop types, element.setProps
     junction/   what sits on a cut between two clips: junction kinds and their registry
     fonts/      font families (bundled, installed, Google) and face loading
@@ -121,7 +122,7 @@ src/
     text/       text clips: the Text tab, styling, in-place editing (feature)
     transition/ the transition junction kind, the seven presets, the Transitions tab (feature)
     sticker/    packs, topics and variations, the Stickers tab, static and animated art (feature)
-    keyframe/   keys on a clip's values over time: diamonds, the Keyframes and Curves panel, motion path (feature)
+    keyframe/   keys on a clip's values and on volume lines over time: diamonds, the Keyframes and Curves panel, motion path (feature)
     audio/      how a clip sounds: volume, pan, fades, EQ, pitch, the inspector's Audio tab (feature)
     speed/      how fast a clip plays: the box over the clip, the Speed section, Freeze frame, Reverse (feature)
     solid/      solid colors and gradients: the element, library items, the dialog (feature)

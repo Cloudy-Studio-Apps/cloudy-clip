@@ -210,7 +210,9 @@ one ended: the value adds `laps * (last - first)`. It works on `number` tracks; 
 `loop`. A track with `wrap` keeps an out-of-range result by wrapping it (rotation can turn forever),
 every other number stops at its range as now. `keyMoments` lists the repeats on both sides, since export
 samples sound there. It also lists the jumps inside a `steps` segment and the ends of a `curve`'s parts,
-or export and preview would turn a jump into a slope of up to 100 ms.
+or export and preview would turn a jump into a slope of up to 100 ms. On ping-pong's way back a mirrored
+jump is listed 1 µs later. Known gap: a jump that falls on a key's own time (a hold, the last step) still
+samples as a slope there, and at the first seam of a loop.
 
 ### Adding a key without changing the motion
 
@@ -222,8 +224,10 @@ or export and preview would turn a jump into a slope of up to 100 ms.
    - `bezier`: cut exactly (de Casteljau), each half scaled back to 0 to 1. A half of a strong curve can
      end up with a handle past its segment (`x1` up to 4/3, `x2` down to -1/3); see Handles past the ends.
    - `value` and `curve`: cut exactly, in their own units.
-   - `named`, `spring`, `steps`: can't be cut. Both halves take the curve, as today. This is the one case
-     where adding a key changes the motion.
+   - `named`, `spring`, `steps`: can't be cut. Both halves take the curve, as today, so adding a key
+     there changes the motion.
+   - A `curve` half with several parts that ends exactly where it starts can't be held by any kind: it
+     becomes linear, which changes the motion too. With almost no change but not none, it is still scaled.
    - A bezier half whose own value change is almost nothing (under `FLAT_CHANGE` of the segment's) can't be
      scaled back. On a number track it becomes `value`, which can hold it. On others it becomes linear.
 2. The key on the left takes the first half and the new key takes the second, or the `ease` the caller
@@ -232,7 +236,8 @@ or export and preview would turn a jump into a slope of up to 100 ms.
    `smooth`.
 
 Inserting before the first key takes the first key's curve. Adding after the last key takes the last
-key's curve. Updating a key that is already on the frame works as now.
+key's curve. A `value` curve is the exception: outside the keys a held value runs linear, or the curve
+would start a bump. Updating a key that is already on the frame works as now.
 
 A curve is a multiple of the change between its keys, so when an edit gives a segment another change (a
 value edited, the next key removed, replaced by a moved one, or a new one pasted or inserted between), a
@@ -258,13 +263,19 @@ Today a path mask has six tracks per point. It gets one track for the whole shap
   stays because it is where the value is stored, so reading needs no special case.
 - A point can still move on its own: the six `masks.<id>.shape.points.<pid>.<coord>` tracks remain, and
   win over the whole shape for that point. Every coordinate stays keyable, for agents and for the user:
-  right-click a point on the canvas, **Animate this point on its own**, which keys its six fields. These
-  fields are declared `quiet`, so the Add menu leaves them out.
+  right-click a point on the canvas, **Animate this point on its own** (`mask.animatePoint`, tool
+  `mask_animate_point`). It copies the point's numbers out of every key of the shape, with the same
+  times, curves and repeats, so nothing moves; without a shape track it keys the six at `at`. Stage 3
+  declares these fields `quiet`, so the Add menu leaves them out.
 - `mask.setPoints` with `at` writes one key on the shape track. A coordinate with its own track gets its
-  key there instead.
+  key there instead. No key is added to a shape track where that would move the whole mask (loops,
+  `spring`, `steps`…). A point moved past the ends of a repeating track is keyed at the matching time
+  inside the keys. Inside a curve that can't be cut, the other points are affected. The Path diamond keys
+  the point tracks only when every one has a track and there is no shape track.
 - Inserting a point adds it to every key of the shape, placed by `insertPoint` on that key's shape, so
   no shape changes. When points have tracks of their own, it is placed at every key time of the path, as
-  now, and the neighbors' own handle tracks are updated.
+  now, and the neighbors' own handle tracks are updated. Tracks that move alike (same times, curves,
+  repeats) hand these to the shape track, on insert and on convert.
 - Removing a point removes it from every key, with its own tracks.
 - `mask.convert` and `automask.toPath` write one shape track.
 
@@ -277,7 +288,8 @@ Version 8, written only when the document uses something new: a `mix` track, `be
 `bounded`, one of the four new curves, or a handle past its segment. Any other project keeps its current version. On opening, a key
 track that isn't valid (`keyTrackSchema`, new in `keys.schema.ts`) is dropped with a warning and the rest
 of the project opens, as broken grades are handled today. This covers clips, stored grade versions and
-volume lines.
+volume lines. What can be repaired is kept: keys out of order are sorted, and a key with no id, or one
+that repeats in its track, gets a new one.
 
 ## Reading values fast
 
@@ -350,6 +362,8 @@ export interface KeyOwner {
   read(field: KeyField, time: Micros): KeyValue;
   /** Stores its tracks in a draft; none means no keys. */
   write(draft: ProjectState, animation: Record<string, KeyTrack> | undefined): void;
+  /** What the clip owner runs its targets' `afterWrite` in. */
+  afterWrite?(ctx: CommandContext, paths: readonly string[]): Promise<void>;
 }
 ```
 
@@ -405,7 +419,8 @@ export interface KeyField {
 that aren't clips, `read(clip)` is never called (`KeyOwner.read` answers) and `commitStatic` may do
 nothing.
 
-**Names come from the panel's layout**, so nobody writes them twice. `element` builds a field's label from
+**Names come from the panel's layout**, so nobody writes them twice. Where they read badly without
+their row, `PropUi.name` gives the full name, and `display` can name the two sides of a pan. `element` builds a field's label from
 the row or section it sits in: row "Position" and field "X" give "Position X"; group "Outline" and field
 "Color" give "Outline color"; a field whose own label is already unique in the element keeps it ("Size").
 `section` is the section's title. `display` comes from the `PropSpec` (`display`, `unit`, `step`).
@@ -437,7 +452,7 @@ export interface KeyEdit {
   and forgotten when a point changes, so `field` is a lookup and never rebuilds a clip's fields. A state
   is never changed in place, so nothing can go stale.
 - `write` checks everything first and changes nothing if any part fails. It runs `conform`, stores in one
-  `ctx.mutate`, runs `commitStatic`, then the `afterWrite` of each target whose tracks changed. All in the
+  `ctx.mutate`, runs `commitStatic` (a whole value's before those inside it), then the `afterWrite` of each target whose tracks changed. All in the
   calling command, so one undo step.
 - Also exported: `keyAt(owner, field, time, value, ease?)`, which gives the track with a key there
   (inheriting the curve as above) and the key; `emptyTrack(field)`; `requireOwner`, `requireField`,
@@ -526,7 +541,7 @@ export interface EaseKind<E extends KeyEase> {
   params: Readonly<Record<string, { label: string; min: number; max: number; step: number }>>;
   progress(ease: E, u: number): number;
   /** The curve of each half when a key is added at `u`. */
-  split(ease: E, u: number, change: number): readonly [KeyEase, KeyEase];
+  split(ease: E, u: number, change: number | undefined): readonly [KeyEase, KeyEase];
   mirror(ease: E): E;
   /** Only where it differs from the usual: */
   valueAt?(ease: E, u: number, from: number, to: number): number;
@@ -633,7 +648,7 @@ these two numbers, and sound only matches while the copies do.
 
 | Repeated today                                                      | Becomes                                            | Used by                                          |
 | ------------------------------------------------------------------- | -------------------------------------------------- | ------------------------------------------------ |
-| Half a frame as the merge distance, 9 places                        | `keyTolerance(format)` in `project`                | `KeyOwner`, `element`, `mask`                    |
+| Half a frame as the merge distance, 9 places                        | `keyTolerance(frame)` in `project`                 | `KeyOwner`, `element`, `mask`                    |
 | `contentTime(clip, clampToClip(clip, at))`, 6 places                | `keyTimeAt(clip, at)` in `project`                 | the clip owner, `mask`                           |
 | `animatedClip(clip, clampToClip(…))`, 6 places                      | `clipShownAt(clip, time)` in `project`             | `inspector`, `audio`, `tint`, `follow`           |
 | "Is this curve not linear?", 5 places                               | `bends(key)` in `project`                          | `sound`, `keyframe`                              |
@@ -665,7 +680,7 @@ All in `keyframe`, all undoable unless noted, all check everything before writin
 
 | Command               | MCP tool               | Change                                                                                                                                           |
 | --------------------- | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `keyframe.set`        | `keyframe_set`         | Any plain value. `ease` takes a curve or a preset id. Without it: the split curve, a neighbor's, or the field's first curve                      |
+| `keyframe.set`        | `keyframe_set`         | Any plain value. `ease` takes a curve (a preset id too from stage 2). Without it: the split curve, a neighbor's, or the field's first curve      |
 | `keyframe.setMany`    | `keyframe_set_many`    | —                                                                                                                                                |
 | `keyframe.remove`     | `keyframe_remove`      | —                                                                                                                                                |
 | `keyframe.move`       | `keyframe_move`        | —                                                                                                                                                |
@@ -684,10 +699,13 @@ All in `keyframe`, all undoable unless noted, all check everything before writin
 | —                     | `keyframe_list_fields` | Adds `section` and `display`; takes any owner                                                                                                    |
 | —                     | `keyframe_list_eases`  | Adds `source`: `built-in`, an addon's module id, or `saved`                                                                                      |
 
+`mask.animatePoint` (`mask_animate_point`) is new, in `mask`: see Animated masks.
+
 **Removed**, since the ones above do the same: `sound.setLineKey`, `sound.moveLineKeys`,
 `sound.removeLineKeys`, `sound.writePass`, `sound.writePasses`, `sound.writeClipPass` and their tools. The
 Sound page calls the `keyframe.*` commands with the track's or composition's id. Drawing, Touch and Latch
-passes, dragging and deleting points work as before.
+passes, dragging and deleting points work as before, except that a point dragged only up or down no
+longer removes its neighbors within half a frame.
 
 ### `keyframe.easeKeys` exactly
 

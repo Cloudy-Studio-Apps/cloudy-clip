@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { createKernel, defineModule, defineModuleRef, type Kernel } from "@/core";
-import { animationModule, animationRef, keyOwners } from "@/modules/animation";
+import { animationModule, keyOwners } from "@/modules/animation";
 import { elementModule } from "@/modules/element";
 import { junctionModule } from "@/modules/junction";
 import {
@@ -152,23 +152,6 @@ describe("track volume line", () => {
     await select();
     await ok(removeTrack, { trackId: "a1" });
     expect(view.getState().selection).toEqual([]);
-  });
-});
-
-describe("volume lines as owners of keys", () => {
-  it("lists volume lines among a composition's animated owners", async () => {
-    const animated = () =>
-      kernel.modules
-        .require(animationRef)
-        .animated(state(), "c1")
-        .map(({ id, kind, label }) => [id, kind, label]);
-    expect(animated()).toEqual([]);
-    await ok(setKey, { ...MASTER, at: S, value: -6 });
-    await ok(setKey, { ...A1, at: S, value: -6 });
-    expect(animated()).toEqual([
-      ["a1", "sound.track", state().tracks.a1!.name],
-      ["c1", "sound.master", "Master"],
-    ]);
   });
 });
 

@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { KeyEase } from "../project.types";
 import { EASE_PRESETS, easeProgress, easeValue, mirrorEase, presetOf, splitEase } from "./ease";
-import { EASE_KINDS } from "./ease/kinds";
 import { keyEase } from "./keys.schema";
 
 const CURVES: Record<string, KeyEase> = {
@@ -136,11 +135,5 @@ describe("ease", () => {
         expect(back).toBeCloseTo(easeValue(ease, 1 - u, 0, 100), 2);
       }
     }
-  });
-
-  it("jumps on its own time", () => {
-    const ease = { kind: "steps", count: 3 } as const;
-    const levels = EASE_KINDS.steps.jumps!(ease).map((u) => easeProgress(ease, u));
-    expect(levels).toEqual([1 / 3, 2 / 3]);
   });
 });

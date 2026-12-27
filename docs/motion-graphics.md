@@ -28,18 +28,18 @@ An estimate of how much of the feature a user has today, in five steps:
 
 ## Animation
 
-| Feature                 | Description                                        | We have it? | % done | What is missing                                                                                                                    |
-| ----------------------- | -------------------------------------------------- | ----------- | ------ | ---------------------------------------------------------------------------------------------------------------------------------- |
-| Keyframes               | Change a value over time                           | Yes         | 50     | Adding a property, typing values and nudging keys in the panel; clear row names; keys on gradients, on a solid's size and on words |
-| Easing and curves       | Control how a move speeds up and settles           | Yes         | 50     | Easing into a key, not only out of it; a speed graph; zoom in the graph; curves between equal values; saving your own curves       |
-| Looping keys            | Repeat an animation without copying keys           | Yes         | 75     | Looping before the first key; loops that keep adding up (endless rotation)                                                         |
-| Motion paths            | Move a clip along a drawn curve                    | Yes         | 75     | Paths that animate; drawing the path itself into the picture                                                                       |
-| Transitions             | Animated change between two clips                  | Yes         | 75     | Using one at the start or end of a single clip                                                                                     |
-| Timing to music         | Land moves on the beat                             | Yes         | 100    | —                                                                                                                                  |
-| In / Out / Loop presets | One click makes a clip enter, leave or keep moving | Partly      | 25     | The presets, their panel and their data. Keyframes and curves exist; the prototype has a mockup                                    |
-| Stagger                 | Start many clips or keys one after another         | No          | 0      | A command that offsets the selected clips or keys by a set time and order                                                          |
-| Automatic motion        | Wiggle, spring, sway and spin without keys         | No          | 0      | Everything                                                                                                                         |
-| Sound-driven motion     | A value follows the volume of the music            | No          | 0      | Everything                                                                                                                         |
+| Feature                 | Description                                        | We have it? | % done | What is missing                                                                                                                                           |
+| ----------------------- | -------------------------------------------------- | ----------- | ------ | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Keyframes               | Change a value over time                           | Yes         | 50     | Adding a property, typing values and nudging keys in the panel; keys on gradients, on a solid's size and on words                                         |
+| Easing and curves       | Control how a move speeds up and settles           | Yes         | 50     | Easing into a key, not only out of it; a speed graph; zoom in the graph; curves between equal values, spring and steps in the app; saving your own curves |
+| Looping keys            | Repeat an animation without copying keys           | Yes         | 75     | Looping before the first key and loops that keep adding up, in the app (agents have both)                                                                 |
+| Motion paths            | Move a clip along a drawn curve                    | Yes         | 75     | Paths that animate; drawing the path itself into the picture                                                                                              |
+| Transitions             | Animated change between two clips                  | Yes         | 75     | Using one at the start or end of a single clip                                                                                                            |
+| Timing to music         | Land moves on the beat                             | Yes         | 100    | —                                                                                                                                                         |
+| In / Out / Loop presets | One click makes a clip enter, leave or keep moving | Partly      | 25     | The presets, their panel and their data. Keyframes and curves exist; the prototype has a mockup                                                           |
+| Stagger                 | Start many clips or keys one after another         | No          | 0      | A command that offsets the selected clips or keys by a set time and order                                                                                 |
+| Automatic motion        | Wiggle, spring, sway and spin without keys         | No          | 0      | Everything                                                                                                                                                |
+| Sound-driven motion     | A value follows the volume of the music            | No          | 0      | Everything                                                                                                                                                |
 
 ## Text
 

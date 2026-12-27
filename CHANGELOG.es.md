@@ -80,12 +80,43 @@ Read in [English](CHANGELOG.md).
   `subtitle_remove_style`, `subtitle_reorder_styles`, `subtitle_mark`, `subtitle_unmark`,
   `subtitle_reset_to_style`, `subtitle_add_cue`, `subtitle_split_cue`, `subtitle_merge_cues`,
   `subtitle_import` y `subtitle_to_srt`.
+- **Claves en las líneas de volumen:** las líneas de volumen de pista y Master que tienen claves
+  aparecen en el panel de fotogramas clave, cuando muestra todo lo animado, donde sus puntos se editan como
+  cualquier otra clave.
+- **Animar un solo punto de una máscara:** clic derecho en un punto del lienzo para darle sus
+  propias claves, sin mover nada.
 
 ### Cambiado
 
 - La app abre en una pantalla de inicio a ventana completa (proyecto nuevo, proyectos recientes,
   abrir un archivo) en lugar de un diálogo sobre un editor vacío, con una foca tranquila mientras
   carga. Ciérrala (o pulsa Esc) para empezar en un editor vacío.
+- Añadir una clave entre otras dos conserva el movimiento: la curva se parte en dos en lugar de
+  copiarse a las dos mitades. Bounce y Elastic no se pueden partir, así que ahí sí cambia.
+- El panel de fotogramas clave nombra cada fila por completo («Posición X») y muestra los valores como
+  el inspector.
+- Las máscaras de trayectoria animadas son mucho más rápidas, y la forma entera tiene sus claves en
+  una sola fila «Shape».
+- Arrastrar un punto de volumen hacia arriba o abajo ya no borra los puntos que tiene al lado.
+- Un proyecto que usa los nuevos tipos de claves se guarda en la versión 8, que las versiones
+  anteriores de Cloudy Clip no pueden abrir: una trayectoria de máscara animada, la rotación con
+  claves puestas desde ahora, una clave añadida en medio de una curva fuerte y las nuevas curvas y
+  repeticiones que pueden poner los agentes.
+- Para los agentes, las claves pertenecen a un dueño (un clip, una pista de audio, o una composición
+  para su Master): `clipId` pasa a ser `ownerId` en todas las herramientas `keyframe_*`, y
+  `keyframe_paste` usa `ownerIds` en lugar de `clipIds`. Los errores sobre claves son ahora
+  `animation.*`.
+- Para los agentes, `keyframe_set_after` es ahora `keyframe_set_loop`, que también repite antes de
+  la primera clave y puede ir sumando cada repetición (`offset`). `keyframe_set_ease` admite curvas
+  de muelle, escalones, libres y de valor.
+- Para los agentes, `keyframe_write_span` recibe `spans`, cada uno `{ from, to, points: [{ at,
+value }] }`, y devuelve los ids de las claves que escribió.
+- Para los agentes, desaparecen seis herramientas `sound_*`. `sound_set_line_key` → `keyframe_set`,
+  `sound_move_line_keys` → `keyframe_move` (y `keyframe_set_values` para los niveles),
+  `sound_remove_line_keys` → `keyframe_remove`, y `sound_write_pass`, `sound_write_passes` y
+  `sound_write_clip_pass` → `keyframe_write_span`. La ruta es `mix.volumeDb` en una pista,
+  `master.volumeDb` en un Master y `sound.volumeDb` en un clip.
+- Para los agentes, la nueva `mask_animate_point` pone claves a un solo punto de una máscara.
 
 ### Corregido
 
@@ -97,6 +128,13 @@ Read in [English](CHANGELOG.md).
   Pausar, Desconectar y deshacer se mantienen entre ejecuciones. La barra superior muestra como
   máximo cinco agentes y se desvanece si hay más; haz clic para ver la lista completa. Ya no tapa
   las pestañas de las páginas.
+- Con la página Sonido abierta, pegar claves con Ctrl+V ya no las pega dos veces, como dos pasos
+  de deshacer, y Supr y Ctrl+C también actúan una sola vez.
+- Copiar las mismas claves de las dos mitades de un clip dividido ya no pega dos claves en el mismo
+  fotograma.
+- Una pasada de fader que se está grabando cuando cambias entre la mezcla A y B se descarta en lugar
+  de escribirse en la otra mezcla.
+- Añadir un punto a una máscara animada con claves suavizadas ya no curva la forma entre las claves.
 
 ## [0.1.0] - 2026-11-17
 

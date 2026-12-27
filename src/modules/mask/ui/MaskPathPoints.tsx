@@ -38,7 +38,8 @@ interface MaskPathPointsProps {
  * The selected path mask on the canvas, edited as the motion path is (`startPathEdit` on its
  * points mapped into the frame): drag a point or a handle (Alt breaks the pair), double-click the
  * line to add a point, Delete removes the selected point while four or more stay (else a notice),
- * a right click on a point opens its menu (`MaskPointMarks`), a drag inside moves the mask's x/y. Each release sends one command at the playhead.
+ * a right click on a point opens its menu (`MaskPointMarks`), a drag inside moves the mask's x/y.
+ * Each release sends one command at the playhead.
  */
 export function MaskPathPoints({ clip, mask, mapping, format, edit }: MaskPathPointsProps) {
   const { ui } = useModule(maskRef);

@@ -10,8 +10,8 @@ Cloudy Clip is built so that **a user, an agent (over MCP), and a future plugin 
 │                  host, toasts, bootstrap (reads points;         │
 │                  imports no module)                             │
 │  ui/             UI kit: design tokens, stateless components    │
-│  modules/        project · fonts · media · timeline · preview   │
-│                  inspector · transform · text                   │
+│  modules/        project · animation · fonts · media · timeline │
+│                  preview · inspector · transform · text         │
 │                  (each: index.ts, *.ref.ts, *.module.ts,        │
 │                   *.types.ts, *.commands.ts, *.mcp.ts, ui/)     │
 │  core/           command bus · history · stores · module host · │
@@ -39,6 +39,20 @@ React state, no history); the release runs one `element.setProps({ clipIds, patc
 up the clip's element, checks the patch against the schema built from its declared properties,
 runs its `normalize`, stores only what differs from the defaults in `clip.props`, and becomes one
 undo step. Agents send the same patch through `element_set_props`.
+
+## How a key is written
+
+A key belongs to an **owner** (a clip, an audio track's volume line, a master's) and is named by
+`{ ownerId, path, keyId }`. The `animation` module is the only way to write one:
+
+1. The `keyframe` command (or `element.setProps` on a keyed value) asks `animation` for the owner
+   and the field at that path. Modules declare owners in `keyOwners` and fields in `keyTargets`.
+2. It builds the new track with `keyAt` or `editKeys`. A key added between two others cuts their
+   curve, so the motion stays (curves that can't be cut are the exception).
+3. `animation.write` checks every track first, stores them in one `ctx.mutate`, and runs what the
+   targets declare for afterwards, all in the calling command: one undo step.
+
+Reading is separate: `animatedClip` in `project` plays the saved tracks, with no module needed.
 
 ## How an agent call flows
 
@@ -85,7 +99,7 @@ export const timelineModule = defineModule({
 Cross-module rules:
 
 - Import other modules only through `@/modules/<name>` (their `index.ts`), and the kernel only through `@/core`. ESLint enforces this.
-- Dependencies point one way: `project ← element ← media ← preview ← timeline`. No module branches on a clip's kind: it asks the clip's element (`ElementApi.get(kind)`).
+- Dependencies point one way: `project ← animation ← element ← media ← preview ← timeline`. No module branches on a clip's kind: it asks the clip's element (`ElementApi.get(kind)`).
 
 ## State
 

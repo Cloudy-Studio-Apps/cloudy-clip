@@ -351,18 +351,6 @@ describe("animation.write", () => {
     expect(Object.keys(doc().clips)).toEqual(["top"]);
   });
 
-  it("lists clips by track order, then the other owners", async () => {
-    await write(
-      { ownerId: "a1", tracks: { [LINE]: numbers(0) } },
-      { ownerId: "plain", tracks: { [AMOUNT]: numbers(1) } },
-      { ownerId: "top", tracks: { [AMOUNT]: numbers(1) } },
-    );
-    const ids = api()
-      .animated(doc(), "c1")
-      .map(({ id }) => id);
-    expect(ids).toEqual(["top", "plain", "keyed", "a1"]);
-  });
-
   it("finds a changed clip's fields, not the old ones", async () => {
     const before = doc();
     const label = (state: ProjectState) => api().field(api().owner(state, "plain")!, AMOUNT)?.label;

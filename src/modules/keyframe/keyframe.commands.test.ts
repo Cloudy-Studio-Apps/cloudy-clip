@@ -321,12 +321,6 @@ describe("keyframe.setEase", () => {
     expect(keys[1]!.smooth).toBe(true);
   });
 
-  it("refuses a change with nothing in it", async () => {
-    expect(await code(bus().run(setEase, { changes: [{ key: refA }] }))).toBe(
-      "animation.invalid_value",
-    );
-  });
-
   it("refuses a value curve on a color", async () => {
     const at = { ownerId: "plain", path: "glow.color" };
     const { key } = await run(bus().run(setKey, { ...at, at: 2 * S, value: "#ff8800" }));

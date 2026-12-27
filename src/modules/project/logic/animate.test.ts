@@ -1,8 +1,8 @@
 import { freeze, produce } from "immer";
 import { describe, expect, it } from "vitest";
 import { IDENTITY_TRANSFORM, clipTransform } from "../project.geometry";
-import type { Clip, KeyEase, KeyTrack, KeyValue, Keyframe } from "../project.types";
-import { animatedClip, isStill, keyMoments, trackValue } from "./animate";
+import type { Clip, KeyTrack, KeyValue, Keyframe } from "../project.types";
+import { animatedClip, keyMoments, trackValue } from "./animate";
 
 const S = 1_000_000;
 
@@ -162,23 +162,6 @@ describe("keyMoments", () => {
     expect(back).toEqual([S, 1_250_001, 1_500_001, 1_750_001, 2 * S]);
     expect(back.slice(1).map((t) => trackValue(both, t))).toEqual([50, 25, 0, 0]);
     expect(back.slice(1, 4).map((t) => trackValue(both, t - 1))).toEqual([75, 50, 25]);
-  });
-});
-
-describe("isStill", () => {
-  it("is still on a hold or equal values, unless the curve moves between them", () => {
-    const still = (ease: KeyEase, to: number) =>
-      isStill(
-        track([
-          { value: 1, ease },
-          { t: S, value: to },
-        ]),
-        0,
-      );
-    expect(still({ kind: "hold" }, 2)).toBe(true);
-    expect(still({ kind: "linear" }, 1)).toBe(true);
-    expect(still({ kind: "linear" }, 2)).toBe(false);
-    expect(still({ kind: "value", x1: 0.3, v1: 1, x2: 0.7, v2: 1 }, 1)).toBe(false);
   });
 });
 

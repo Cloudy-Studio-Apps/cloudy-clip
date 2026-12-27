@@ -67,12 +67,38 @@ Leer en [español](CHANGELOG.es.md).
   `subtitle_remove_style`, `subtitle_reorder_styles`, `subtitle_mark`, `subtitle_unmark`,
   `subtitle_reset_to_style`, `subtitle_add_cue`, `subtitle_split_cue`, `subtitle_merge_cues`,
   `subtitle_import` and `subtitle_to_srt`.
+- **Keys on volume lines:** track and Master volume lines with keys are listed in the Keyframes
+  panel when it shows all animated, where their points can be edited like any other keys.
+- **Animate one mask point on its own:** right-click a point on the canvas to give it its own keys,
+  without moving anything.
 
 ### Changed
 
 - The app opens on a full-window start screen (new project, recent projects, open a file) instead of a
   dialog over an empty editor, with a quiet seal while it loads. Close it (or press Esc) to start in
   an empty editor.
+- Adding a key between two others keeps the motion: the curve is cut in two instead of being
+  copied to both halves. Bounce and Elastic can't be cut, so they still change.
+- The Keyframes panel names each row in full ("Position X") and shows values as the inspector does.
+- Animated path masks are much faster, and the whole shape is keyed as one "Shape" row.
+- Dragging a volume point up or down no longer removes the points right next to it.
+- A project that uses the new kinds of keys is saved as version 8, which older versions of Cloudy
+  Clip can't open: an animated mask path, rotation keyed from now on, a key added in the middle of
+  a strong curve, and the new curves and repeats agents can set.
+- For agents, keys belong to an owner (a clip, an audio track, or a composition for its Master):
+  `clipId` is now `ownerId` in every `keyframe_*` tool, and `keyframe_paste` takes `ownerIds`
+  instead of `clipIds`. Errors about keys are now `animation.*`.
+- For agents, `keyframe_set_after` is now `keyframe_set_loop`, which also repeats before the first
+  key and can add up each repeat (`offset`). `keyframe_set_ease` takes spring, steps, free-form and
+  value curves.
+- For agents, `keyframe_write_span` takes `spans`, each `{ from, to, points: [{ at, value }] }`,
+  and returns the ids of the keys it wrote.
+- For agents, six `sound_*` tools are gone. `sound_set_line_key` → `keyframe_set`,
+  `sound_move_line_keys` → `keyframe_move` (and `keyframe_set_values` for levels),
+  `sound_remove_line_keys` → `keyframe_remove`, and `sound_write_pass`, `sound_write_passes` and
+  `sound_write_clip_pass` → `keyframe_write_span`. The path is `mix.volumeDb` for a track,
+  `master.volumeDb` for a Master and `sound.volumeDb` for a clip.
+- For agents, the new `mask_animate_point` keys one mask point on its own.
 
 ### Fixed
 
@@ -82,6 +108,13 @@ Leer en [español](CHANGELOG.es.md).
 - A script that drives the editor shows up as one collaborator, not one per run, so Pause, Disconnect
   and undo hold between its runs. The top bar shows at most five agents and
   fades out when there are more; click it for the full list. It no longer covers the page tabs.
+- With the Sound page open, pasting keys with Ctrl+V no longer pastes them twice, as two undo
+  steps, and Delete and Ctrl+C act once too.
+- Copying the same keys from both halves of a split clip no longer pastes two keys on the same
+  frame.
+- A fader pass being recorded when you switch between mix A and B is dropped instead of being
+  written into the other mix.
+- Adding a point to an animated mask with eased keys no longer bends the shape between the keys.
 
 ## [0.1.0] - 2026-11-17
 
