@@ -64,7 +64,7 @@ export function useSoundEdit(context: InspectorContext) {
           if (value === undefined || animation?.[KEYED[key]] === undefined) continue;
           delete rest[key];
           await bus.run(setKey, {
-            clipId: id,
+            ownerId: id,
             path: KEYED[key],
             at: preview.playback.getTime(),
             value,

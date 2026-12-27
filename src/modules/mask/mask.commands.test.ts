@@ -424,7 +424,7 @@ describe("masks", () => {
   it("keying the last key away makes the value static", async () => {
     await ok(
       kernel.bus.run(removeKeys, {
-        keys: [{ clipId: "k", path: "masks.m1.feather", keyId: "k1" }],
+        keys: [{ ownerId: "k", path: "masks.m1.feather", keyId: "k1" }],
       }),
     );
     const clip = doc().clips.k!;

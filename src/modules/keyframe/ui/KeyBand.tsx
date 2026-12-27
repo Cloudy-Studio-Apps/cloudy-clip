@@ -42,8 +42,8 @@ export function KeyBand({ clip, path, track, scale, selectedIds }: KeyBandProps)
             )}
             <KeyDiamond
               x={timeToPx(time, pxPerSecond)}
-              keyRef={refId({ clipId: clip.id, path, keyId: key.id })}
-              selected={selectedIds.has(refId({ clipId: clip.id, path, keyId: key.id }))}
+              keyRef={refId({ ownerId: clip.id, path, keyId: key.id })}
+              selected={selectedIds.has(refId({ ownerId: clip.id, path, keyId: key.id }))}
               step={step}
               eased={!step && bends(key)}
               outside={!inside}

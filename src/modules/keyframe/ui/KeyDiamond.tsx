@@ -5,9 +5,9 @@ interface KeyDiamondProps {
   x: number;
   /** The diamond's centre from the top, in px, for one that isn't in a band (a volume line's point). */
   y?: number;
-  /** `clipId|path|keyId`, for the pointer tools. */
+  /** `ownerId|path|keyId`, for the pointer tools. */
   keyRef?: string;
-  /** `clipId|time` of a summary diamond, for the pointer tools. */
+  /** `ownerId|time` of a summary diamond, for the pointer tools. */
   summaryKey?: string;
   /** In a clip's summary row: smaller and grey, for every key at a time. */
   summary?: boolean;

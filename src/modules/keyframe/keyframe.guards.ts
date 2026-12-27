@@ -1,31 +1,38 @@
 import { z } from "zod";
+import { EASE_KINDS, type KeyEase, type KeyValue } from "@/modules/project";
 
 /** A time in microseconds, from 0. */
 export const time = z.number().int().min(0).describe("Microseconds");
 
+/** Whose keys a command is about. */
+export const ownerId = z.string().describe("What holds the keys: a clip id");
+
 /** One key, as the commands name it. */
 export const keyRef = z.object({
-  clipId: z.string(),
+  ownerId,
   path: z.string().describe('The field, e.g. "transform.x"'),
   keyId: z.string(),
 });
 
-/** A value a key can hold. */
-export const keyValue = z.union([z.number(), z.string(), z.boolean()]);
+/**
+ * A value a key can hold. Not `project`'s recursive schema, which tools could only describe with
+ * references: what a list or an object holds is checked by `checkKeyValue`.
+ */
+export const keyValue = z
+  .union([
+    z.number(),
+    z.string(),
+    z.boolean(),
+    z.array(z.unknown()),
+    z.record(z.string(), z.unknown()),
+  ])
+  .describe("What the field takes, as keyframe_list_fields says") as z.ZodType<KeyValue>;
 
-/** Groups keys by clip and path, once each, in the order given. */
-export function grouped<T extends { clipId: string; path: string; keyId: string }>(
-  keys: readonly T[],
-) {
-  const seen = new Set<string>();
-  const out = new Map<string, Map<string, T[]>>();
-  for (const key of keys) {
-    const id = `${key.clipId}\n${key.path}\n${key.keyId}`;
-    if (seen.has(id)) continue;
-    seen.add(id);
-    const paths = out.get(key.clipId) ?? new Map<string, T[]>();
-    out.set(key.clipId, paths);
-    paths.set(key.path, [...(paths.get(key.path) ?? []), key]);
-  }
-  return out;
-}
+/** The numbers of a kind of curve with their ranges, in words. */
+const ranges = (kind: KeyEase["kind"]) =>
+  Object.entries(EASE_KINDS[kind].params)
+    .map(([name, { min, max }]) => `${name} ${min} to ${max}`)
+    .join(", ");
+
+/** Every curve a key can take, for the descriptions of the commands that set one. */
+export const EASE_HELP = `{kind:"linear"}, {kind:"hold"}, {kind:"bezier",x1,y1,x2,y2} (x from 0 to 1, y free), {kind:"named",name:"bounce"|"elastic"}, {kind:"spring",bounces,decay} (${ranges("spring")}; swings past the value and settles on it), {kind:"steps",count} (${ranges("steps")}, whole; equal jumps), {kind:"curve",parts:[{x1,y1,x2,y2,x,y}]} (beziers end to end from (0,0), each ending at its x,y and the last at (1,1)) or, on number fields only, {kind:"value",x1,v1,x2,v2} (a bezier whose v1 and v2 are in the field's own units, measured from this key's value and from the next key's)`;

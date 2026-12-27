@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import { useStore } from "zustand";
 import { useKernel, useModule, report } from "@/core";
+import type { KeyRef } from "@/modules/animation";
 import {
   EASE_PRESETS,
   presetOf,
@@ -12,7 +13,6 @@ import { cn } from "@/ui";
 import { PRESET_STRIP_HEIGHT } from "../keyframe.layout";
 import { setEase } from "../keyframe.ease.commands";
 import { keyframeRef } from "../keyframe.ref";
-import type { KeyRef } from "../keyframe.types";
 import { EaseThumb } from "./EaseThumb";
 
 /** The preset every selected key has, `"custom"` when they agree on none, null when they differ. */
@@ -21,7 +21,7 @@ function sharedPreset(
   selection: readonly KeyRef[],
 ): EasePresetId | "custom" | null {
   const found = selection.flatMap((ref) => {
-    const key = clips[ref.clipId]?.animation?.[ref.path]?.keys.find((k) => k.id === ref.keyId);
+    const key = clips[ref.ownerId]?.animation?.[ref.path]?.keys.find((k) => k.id === ref.keyId);
     return key ? [presetOf(key.ease)] : [];
   });
   const first = found[0];

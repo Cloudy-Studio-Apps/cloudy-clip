@@ -1,7 +1,14 @@
 import { Film } from "lucide-react";
 import { beforeEach, describe, expect, it } from "vitest";
+import { z } from "zod";
 import { createKernel, defineModule, defineModuleRef, type Kernel } from "@/core";
-import { animationModule } from "@/modules/animation";
+import {
+  animationModule,
+  defineKeyTarget,
+  keyField,
+  keyTargets,
+  type KeyRef,
+} from "@/modules/animation";
 import { audioModule, resetSound, setSound } from "@/modules/audio";
 import {
   defineElement,
@@ -20,15 +27,16 @@ import {
   seedProject,
   soundOf,
   type Clip,
+  type KeyValue,
 } from "@/modules/project";
 import { copyKeys, pasteKeys } from "./keyframe.clipboard.commands";
 import { clearKeys } from "./keyframe.commands";
-import { scaleKeys, setAfter, setEase } from "./keyframe.ease.commands";
-import { moveKeys, removeKeys, setKey, setKeys } from "./keyframe.edit.commands";
+import { setEase, setLoop } from "./keyframe.ease.commands";
+import { moveKeys, removeKeys, setKey, setKeys, setKeyValues } from "./keyframe.edit.commands";
 import { keyframeModule } from "./keyframe.module";
-import { writeKeySpan } from "./keyframe.span.command";
 import { keyframeRef } from "./keyframe.ref";
-import type { KeyRef } from "./keyframe.types";
+import { scaleKeys } from "./keyframe.scale.command";
+import { writeKeySpan } from "./keyframe.span.command";
 
 const S = 1_000_000;
 
@@ -67,16 +75,43 @@ const group = defineSharedGroup({
   defaults: () => ({ x: 0, y: 0, scale: 1, rotation: 0 }),
 });
 
+const glowOf = (clip: Clip) => (clip as Clip & { glow?: Record<string, KeyValue> }).glow;
+
+/** A color and a plain object that can be keyed, under the clip's own `glow`. */
+const glow = defineKeyTarget({
+  id: "glow.keys",
+  fields: () => [
+    keyField.color({
+      path: "glow.color",
+      label: "Glow color",
+      section: "Glow",
+      shared: true,
+      read: (at) => glowOf(at)?.color ?? "#000000",
+      commitStatic: async () => {},
+    }),
+    keyField.mix({
+      path: "glow.shape",
+      label: "Glow shape",
+      section: "Glow",
+      shared: true,
+      schema: z.object({ size: z.number().max(100), points: z.array(z.number()) }),
+      read: (at) => glowOf(at)?.shape ?? { size: 0, points: [] },
+      commitStatic: async () => {},
+    }),
+  ],
+});
+
 const fixtures = defineModule({
   ref: defineModuleRef<Record<string, never>>("keyframe-test-fixtures"),
   name: "fixtures",
   tier: "feature",
-  requires: ["element"],
+  requires: ["element", "animation"],
   commands: [],
   mcpTools: [],
   setup({ contribute }) {
     contribute(elements, testElement, bareElement);
     contribute(sharedGroups, group);
+    contribute(keyTargets, glow);
     return { api: {} };
   },
 });
@@ -98,7 +133,7 @@ const doc = () => kernel.modules.require(projectRef).store.getState();
 const clipOf = (id: string) => doc().clips[id]!;
 const trackOf = (id: string, path: string) => clipOf(id).animation![path]!;
 const keyTime = (ref: KeyRef) =>
-  trackOf(ref.clipId, ref.path).keys.find((k) => k.id === ref.keyId)!.t;
+  trackOf(ref.ownerId, ref.path).keys.find((k) => k.id === ref.keyId)!.t;
 const api = () => kernel.modules.require(keyframeRef);
 
 async function run<T>(
@@ -167,7 +202,7 @@ beforeEach(async () => {
 describe("keyframe.setMany", () => {
   it("keys two fields in one undo step", async () => {
     await run(
-      bus().run(setKeys, { clipId: "plain", paths: ["transform.x", "transform.y"], at: 3 * S }),
+      bus().run(setKeys, { ownerId: "plain", paths: ["transform.x", "transform.y"], at: 3 * S }),
     );
     expect(clipOf("plain").animation).toHaveProperty(["transform.x"]);
     expect(clipOf("plain").animation).toHaveProperty(["transform.y"]);
@@ -179,7 +214,7 @@ describe("keyframe.setMany", () => {
 describe("keyframe.set", () => {
   it("adds a key with the current value at a timeline time", async () => {
     const { key } = await run(
-      bus().run(setKey, { clipId: "plain", path: "transform.x", at: 3 * S }),
+      bus().run(setKey, { ownerId: "plain", path: "transform.x", at: 3 * S }),
     );
     expect(trackOf("plain", "transform.x").keys).toEqual([
       expect.objectContaining({ id: key, t: S, value: 0 }),
@@ -187,7 +222,7 @@ describe("keyframe.set", () => {
   });
 
   it("copies the field's limits to the track", async () => {
-    await run(bus().run(setKey, { clipId: "plain", path: "transform.scale", at: 2 * S }));
+    await run(bus().run(setKey, { ownerId: "plain", path: "transform.scale", at: 2 * S }));
     expect(trackOf("plain", "transform.scale")).toMatchObject({
       blend: "number",
       shared: true,
@@ -197,19 +232,21 @@ describe("keyframe.set", () => {
   });
 
   it("refuses a field that can't be keyed and a value out of range", async () => {
-    expect(await code(bus().run(setKey, { clipId: "plain", path: "content", at: 0 }))).toBe(
+    expect(await code(bus().run(setKey, { ownerId: "plain", path: "content", at: 0 }))).toBe(
       "animation.not_keyable",
     );
     expect(
-      await code(bus().run(setKey, { clipId: "plain", path: "transform.scale", at: 0, value: 99 })),
+      await code(
+        bus().run(setKey, { ownerId: "plain", path: "transform.scale", at: 0, value: 99 }),
+      ),
     ).toBe("animation.invalid_value");
     expect(clipOf("plain").animation).toBeUndefined();
   });
 });
 
 describe("keyframe.move", () => {
-  const refA = { clipId: "a", path: "transform.x", keyId: "k1" };
-  const refB = { clipId: "b", path: "transform.x", keyId: "k2" };
+  const refA = { ownerId: "a", path: "transform.x", keyId: "k1" };
+  const refB = { ownerId: "b", path: "transform.x", keyId: "k2" };
 
   it("moves keys of two clips as one undo step", async () => {
     const [oldA, oldB] = [keyTime(refA), keyTime(refB)];
@@ -238,7 +275,7 @@ describe("keyframe.move", () => {
 
 describe("keyframe.remove", () => {
   it("forgets selected keys that are gone", async () => {
-    const ref = { clipId: "a", path: "transform.x", keyId: "k1" };
+    const ref = { ownerId: "a", path: "transform.x", keyId: "k1" };
     api().view.setState({ selection: [ref] });
     await run(bus().run(removeKeys, { keys: [ref] }));
     expect(api().view.getState().selection).toEqual([]);
@@ -246,7 +283,7 @@ describe("keyframe.remove", () => {
 
   it("leaves the last key's value as the static value", async () => {
     await run(
-      bus().run(removeKeys, { keys: [{ clipId: "only", path: "transform.x", keyId: "o" }] }),
+      bus().run(removeKeys, { keys: [{ ownerId: "only", path: "transform.x", keyId: "o" }] }),
     );
     expect(clipOf("only").animation).toBeUndefined();
     expect(clipOf("only").transform!.x).toBe(40);
@@ -256,15 +293,15 @@ describe("keyframe.remove", () => {
 describe("keyframe.clear", () => {
   it("clears a track to the value at `at`", async () => {
     // Clip a starts at 2s; at 3.5s its content is at 1.5s: halfway from 10 to 20.
-    await run(bus().run(clearKeys, { clipId: "a", paths: ["transform.x"], at: 3.5 * S }));
+    await run(bus().run(clearKeys, { ownerId: "a", paths: ["transform.x"], at: 3.5 * S }));
     expect(clipOf("a").animation).toBeUndefined();
     expect(clipOf("a").transform!.x).toBeCloseTo(15);
   });
 });
 
-describe("keyframe.setEase and setAfter", () => {
-  const refA = { clipId: "a", path: "transform.x", keyId: "k1" };
-  const refB = { clipId: "a", path: "transform.x", keyId: "k2" };
+describe("keyframe.setEase", () => {
+  const refA = { ownerId: "a", path: "transform.x", keyId: "k1" };
+  const refB = { ownerId: "a", path: "transform.x", keyId: "k2" };
 
   it("sets a preset by name on many keys", async () => {
     await run(
@@ -280,12 +317,44 @@ describe("keyframe.setEase and setAfter", () => {
     expect(keys[1]!.smooth).toBe(true);
   });
 
-  it("loops a field, holds again, and refuses a change with nothing in it", async () => {
-    await run(bus().run(setAfter, { clipId: "a", path: "transform.x", after: "loop" }));
-    expect(trackOf("a", "transform.x").after).toBe("loop");
-    await run(bus().run(setAfter, { clipId: "a", path: "transform.x", after: "hold" }));
-    expect(trackOf("a", "transform.x").after).toBeUndefined();
+  it("refuses a change with nothing in it", async () => {
     expect(await code(bus().run(setEase, { changes: [{ key: refA }] }))).toBe(
+      "animation.invalid_value",
+    );
+  });
+
+  it("refuses a value curve on a color", async () => {
+    const at = { ownerId: "plain", path: "glow.color" };
+    const { key } = await run(bus().run(setKey, { ...at, at: 2 * S, value: "#ff8800" }));
+    const ease = { kind: "value", x1: 0.3, v1: 5, x2: 0.7, v2: 0 } as const;
+    expect(
+      await code(bus().run(setEase, { changes: [{ key: { ...at, keyId: key }, ease }] })),
+    ).toBe("animation.invalid_value");
+  });
+});
+
+describe("keyframe.setLoop", () => {
+  const x = { ownerId: "a", path: "transform.x" };
+
+  it("sets what happens before and after, and leaves the side not given", async () => {
+    await run(bus().run(setLoop, { ...x, after: "loop" }));
+    expect(await run(bus().run(setLoop, { ...x, before: "offset" }))).toEqual({
+      before: "offset",
+      after: "loop",
+    });
+    expect(trackOf("a", "transform.x")).toMatchObject({ before: "offset", after: "loop" });
+    await run(bus().run(setLoop, { ...x, after: "hold" }));
+    expect(trackOf("a", "transform.x").before).toBe("offset");
+    expect(trackOf("a", "transform.x")).not.toHaveProperty("after");
+
+    expect(await code(bus().run(setLoop, x))).toBe("animation.invalid_value");
+    // A path from an agent finds only tracks, never what every object has.
+    expect(await code(bus().run(setLoop, { ...x, path: "constructor", after: "loop" }))).toBe(
+      "animation.key_not_found",
+    );
+    const color = { ownerId: "plain", path: "glow.color" };
+    await run(bus().run(setKey, { ...color, at: 2 * S }));
+    expect(await code(bus().run(setLoop, { ...color, after: "offset" }))).toBe(
       "animation.invalid_value",
     );
   });
@@ -293,7 +362,7 @@ describe("keyframe.setEase and setAfter", () => {
 
 describe("keyframe.scale", () => {
   const eased = { kind: "bezier", x1: 0.1, y1: 0.2, x2: 0.3, y2: 0.4 } as const;
-  const k = (keyId: string) => ({ clipId: "a", path: "transform.x", keyId });
+  const k = (keyId: string) => ({ ownerId: "a", path: "transform.x", keyId });
 
   it("reverses keys with a negative factor, mirroring their curves", async () => {
     await run(bus().run(setEase, { changes: [{ key: k("k1"), ease: eased }] }));
@@ -324,21 +393,21 @@ describe("keyframe.scale", () => {
 });
 
 describe("keyframe.copy and paste", () => {
-  const xKey = { clipId: "a", path: "transform.x", keyId: "k1" };
+  const xKey = { ownerId: "a", path: "transform.x", keyId: "k1" };
 
   it("pastes onto matching paths at a time, and only those", async () => {
     await run(bus().run(copyKeys, { keys: [xKey] }));
-    await run(bus().run(pasteKeys, { at: 5 * S, clipIds: ["plain"] }));
+    await run(bus().run(pasteKeys, { at: 5 * S, ownerIds: ["plain"] }));
     expect(trackOf("plain", "transform.x").keys).toHaveLength(1);
     expect(trackOf("plain", "transform.x").keys[0]!.t).toBe(3 * S);
-    expect(await code(bus().run(pasteKeys, { at: 0, clipIds: ["missing"] }))).toBe(
+    expect(await code(bus().run(pasteKeys, { at: 0, ownerIds: ["missing"] }))).toBe(
       "animation.owner_not_found",
     );
   });
 
   it("fails with no target when no copied field is on the clip", async () => {
     await run(bus().run(copyKeys, { keys: [xKey] }));
-    expect(await code(bus().run(pasteKeys, { at: 0, clipIds: ["bare"] }))).toBe(
+    expect(await code(bus().run(pasteKeys, { at: 0, ownerIds: ["bare"] }))).toBe(
       "keyframe.no_target",
     );
   });
@@ -349,9 +418,52 @@ describe("keyframe.copy and paste", () => {
   });
 });
 
+describe("a plain object as a value", () => {
+  it("keys, moves, copies and pastes a plain object", async () => {
+    const [small, big, odd] = [
+      { size: 10, points: [0, 2] },
+      { size: 20, points: [4, 6] },
+      { size: 30, points: [1, 1] },
+    ];
+    const at = { ownerId: "plain", path: "glow.shape" };
+    const { key: k1 } = await run(bus().run(setKey, { ...at, at: 2 * S, value: small }));
+    const { key: k2 } = await run(bus().run(setKey, { ...at, at: 4 * S, value: big }));
+    expect(glowOf(animatedClip(clipOf("plain"), 3 * S))!.shape).toEqual({
+      size: 15,
+      points: [2, 4],
+    });
+    expect(await code(bus().run(setKey, { ...at, at: 5 * S, value: { size: 999 } }))).toBe(
+      "animation.invalid_value",
+    );
+    const second = { ...at, keyId: k2 };
+    expect(await code(bus().run(setKeyValues, { keys: [{ ...second, offset: 1 }] }))).toBe(
+      "animation.invalid_value",
+    );
+    // Named twice: the last value counts.
+    const twice = [
+      { ...second, value: small },
+      { ...second, value: odd },
+    ];
+    await run(bus().run(moveKeys, { keys: twice, delta: S }));
+    expect(trackOf("plain", "glow.shape").keys.map(({ t, value }) => [t, value])).toEqual([
+      [0, small],
+      [3 * S, odd],
+    ]);
+    await run(bus().run(copyKeys, { keys: [{ ...at, keyId: k1 }, second] }));
+    await run(bus().run(pasteKeys, { at: 2 * S, ownerIds: ["a"] }));
+    expect(trackOf("a", "glow.shape")).toMatchObject({
+      blend: "mix",
+      keys: [
+        { t: 0, value: small },
+        { t: 3 * S, value: odd },
+      ],
+    });
+  });
+});
+
 describe("keys on a sound", () => {
   it("keys volume on an audio clip, leaving the rest of the sound as it is", async () => {
-    await run(bus().run(setKey, { clipId: "snd", path: "sound.volumeDb", at: S, value: -6 }));
+    await run(bus().run(setKey, { ownerId: "snd", path: "sound.volumeDb", at: S, value: -6 }));
     const sound = soundOf(animatedClip(clipOf("snd"), S));
     expect(sound.volumeDb).toBe(-6);
     expect(sound.pan).toBe(0);
@@ -360,19 +472,19 @@ describe("keys on a sound", () => {
   });
 
   it("doesn't offer sound keys on a picture clip", async () => {
-    expect(await code(bus().run(setKey, { clipId: "plain", path: "sound.pan", at: 0 }))).toBe(
+    expect(await code(bus().run(setKey, { ownerId: "plain", path: "sound.pan", at: 0 }))).toBe(
       "animation.not_keyable",
     );
   });
 
   it("doesn't offer sound keys on a composition placed in a track", async () => {
-    expect(await code(bus().run(setKey, { clipId: "placed", path: "sound.volumeDb", at: 0 }))).toBe(
-      "animation.not_keyable",
-    );
+    expect(
+      await code(bus().run(setKey, { ownerId: "placed", path: "sound.volumeDb", at: 0 })),
+    ).toBe("animation.not_keyable");
   });
 
   it("refuses a static value for a keyed one, and takes the others", async () => {
-    await run(bus().run(setKey, { clipId: "snd", path: "sound.volumeDb", at: S, value: -6 }));
+    await run(bus().run(setKey, { ownerId: "snd", path: "sound.volumeDb", at: S, value: -6 }));
     expect(await code(bus().run(setSound, { clipIds: ["snd"], patch: { volumeDb: -3 } }))).toBe(
       "audio.animated",
     );
@@ -383,14 +495,14 @@ describe("keys on a sound", () => {
 
   it("keeps the last value as the static one, and reset drops the keys in one step", async () => {
     const { key } = await run(
-      bus().run(setKey, { clipId: "snd", path: "sound.volumeDb", at: S, value: -6 }),
+      bus().run(setKey, { ownerId: "snd", path: "sound.volumeDb", at: S, value: -6 }),
     );
     await run(
-      bus().run(removeKeys, { keys: [{ clipId: "snd", path: "sound.volumeDb", keyId: key }] }),
+      bus().run(removeKeys, { keys: [{ ownerId: "snd", path: "sound.volumeDb", keyId: key }] }),
     );
     expect(clipOf("snd").animation).toBeUndefined();
     expect(clipOf("snd").sound?.volumeDb).toBe(-6);
-    await run(bus().run(setKey, { clipId: "snd", path: "sound.pan", at: S, value: 0.5 }));
+    await run(bus().run(setKey, { ownerId: "snd", path: "sound.pan", at: S, value: 0.5 }));
     await run(bus().run(resetSound, { clipIds: ["snd"] }));
     expect(clipOf("snd").animation).toBeUndefined();
     expect(clipOf("snd").sound).toBeUndefined();
@@ -399,18 +511,23 @@ describe("keys on a sound", () => {
     expect(clipOf("snd").sound?.volumeDb).toBe(-6);
   });
 
+  const line = { ownerId: "snd", path: "sound.volumeDb" };
+
   it("writes a stroke over a span in one step, the clip outside it playing as before", async () => {
     const level = (at: number) => soundOf(animatedClip(clipOf("snd"), at)).volumeDb;
     const outside = [0, S, 2 * S - 1, 3 * S + 1, 5 * S];
     const stroke = (from: number, to: number) =>
       bus().run(writeKeySpan, {
-        clipId: "snd",
-        path: "sound.volumeDb",
-        from,
-        to,
-        points: [
-          { at: from, value: -20 },
-          { at: to, value: -10 },
+        ...line,
+        spans: [
+          {
+            from,
+            to,
+            points: [
+              { at: from, value: -20 },
+              { at: to, value: -10 },
+            ],
+          },
         ],
       });
     // No keys: the clip holds its static level outside the stroke.
@@ -423,11 +540,68 @@ describe("keys on a sound", () => {
     expect(clipOf("snd").sound?.volumeDb).toBe(-6);
     // Eased keys around it: the ramps into the stroke keep their shape.
     const ease = { kind: "bezier", x1: 0.4, y1: 0, x2: 1, y2: 1 } as const;
-    await run(bus().run(setKey, { clipId: "snd", path: "sound.volumeDb", at: S, value: -6, ease }));
-    await run(bus().run(setKey, { clipId: "snd", path: "sound.volumeDb", at: 5 * S, value: -30 }));
+    await run(
+      bus().run(setKey, { ownerId: "snd", path: "sound.volumeDb", at: S, value: -6, ease }),
+    );
+    await run(bus().run(setKey, { ownerId: "snd", path: "sound.volumeDb", at: 5 * S, value: -30 }));
     const before = outside.map(level);
     await run(stroke(2 * S, 3 * S));
     outside.forEach((at, i) => expect(level(at)).toBeCloseTo(before[i]!, 6));
     expect(level(2.5 * S)).toBeCloseTo(-15, 6);
+  });
+
+  it("writes several spans as one step and says which keys it made", async () => {
+    await run(bus().run(setKey, { ...line, at: 5 * S, value: -6 }));
+    const { key } = await run(bus().run(setKey, { ...line, at: 1.5 * S, value: -6 }));
+    const old = trackOf("snd", "sound.volumeDb");
+    const flat = (from: number, to: number, value: number) => ({
+      from,
+      to,
+      points: [
+        { at: from, value },
+        { at: to, value },
+      ],
+    });
+    // The second starts where the first ends, and its point there wins.
+    const made = await run(
+      bus().run(writeKeySpan, {
+        ...line,
+        spans: [flat(S, 2 * S, -20), flat(2 * S, 3 * S, -30), flat(4 * S, 4.5 * S, -40)],
+      }),
+    );
+    const { keys } = trackOf("snd", "sound.volumeDb");
+    const at = (ids: readonly string[]) =>
+      keys.filter(({ id }) => ids.includes(id)).map(({ t, value }) => [t, value]);
+    expect(keys.some(({ id }) => id === key)).toBe(false);
+    // The hold key before the second span lies inside the first, so it is no edge.
+    expect(at(made.keyIds)).toEqual([
+      [S, -20],
+      [2 * S - 1, -20],
+      [2 * S, -30],
+      [3 * S, -30],
+      [4 * S, -40],
+      [4.5 * S, -40],
+    ]);
+    expect(at(made.edgeKeyIds)).toEqual(
+      [S - 1, 3 * S + 1, 4 * S - 1, 4.5 * S + 1].map((t) => [t, -6]),
+    );
+    kernel.history.undo();
+    expect(trackOf("snd", "sound.volumeDb")).toEqual(old);
+    // One span that can't be written, and none is.
+    const outside = { ...line, spans: [flat(S, 2 * S, -20), flat(3 * S, 7 * S, -20)] };
+    expect(await code(bus().run(writeKeySpan, outside))).toBe("keyframe.invalid_span");
+    expect(trackOf("snd", "sound.volumeDb")).toEqual(old);
+  });
+
+  it("takes a stroke that ends exactly at the clip's end", async () => {
+    const points = [
+      { at: 5 * S, value: -20 },
+      { at: 6 * S, value: -10 },
+    ];
+    const made = await run(
+      bus().run(writeKeySpan, { ...line, spans: [{ from: 5 * S, to: 6 * S, points }] }),
+    );
+    expect(made.keyIds).toHaveLength(2);
+    expect(trackOf("snd", "sound.volumeDb").keys.find((k) => k.t === 6 * S)?.value).toBe(-10);
   });
 });

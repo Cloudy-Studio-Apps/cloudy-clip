@@ -1,6 +1,6 @@
 import type { StoreApi } from "zustand";
 import type { ActorId, Micros } from "@/core";
-import type { KeyField } from "@/modules/animation";
+import type { KeyField, KeyRef } from "@/modules/animation";
 import type { ScreenBox } from "@/modules/timeline";
 import type { MenuItem } from "@/ui";
 import type {
@@ -34,13 +34,6 @@ export interface PanelActions extends KeyActions {
   paste(): void;
   selectAll(): void;
   fit(): void;
-}
-
-/** One key of one track of one clip. */
-export interface KeyRef {
-  clipId: ClipId;
-  path: string;
-  keyId: string;
 }
 
 /** The keyframe module's API. */
@@ -81,7 +74,7 @@ export interface KeyframeViewState {
   scope: "selected" | "all";
   folded: ClipId[];
   selection: KeyRef[];
-  /** `clipId:path` of curves on show. */
+  /** `ownerId:path` of curves on show. */
   shown: string[];
   primary: string | null;
   panelHeight: number;
@@ -175,7 +168,7 @@ export interface ValueScale {
 
 /** A curve on show, before it has a scale: its track, its color slot and whether it is the primary. */
 export interface CurveSource {
-  /** `clipId:path`, as `view.shown` keeps it. */
+  /** `ownerId:path`, as `view.shown` keeps it. */
   id: string;
   clip: Clip;
   path: string;
@@ -197,7 +190,7 @@ export interface CurveScene {
   scrollLeft: number;
   width: number;
   height: number;
-  /** `clipId|path|keyId` of the selected keys. */
+  /** `ownerId|path|keyId` of the selected keys. */
   selection: ReadonlySet<string>;
 }
 
@@ -291,7 +284,7 @@ export interface HandleSpot {
   follow?: { owner: KeyRef; segments: SegmentPair };
 }
 
-/** The eases a handle drag sets, by the `clipId|path|keyId` of the key that owns each. */
+/** The eases a handle drag sets, by the `ownerId|path|keyId` of the key that owns each. */
 export type HandleState = ReadonlyMap<string, KeyEase>;
 
 /** What a drag of a handle needs. */

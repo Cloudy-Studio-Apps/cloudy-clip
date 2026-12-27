@@ -4,7 +4,7 @@ import { useKernel, useModule, report } from "@/core";
 import { previewRef } from "@/modules/preview";
 import { EASE_PRESETS } from "@/modules/project";
 import type { MenuItem } from "@/ui";
-import { setAfter } from "../keyframe.ease.commands";
+import { setLoop } from "../keyframe.ease.commands";
 import { clearKeys } from "../keyframe.commands";
 import type { KeyMenus } from "../keyframe.types";
 import { useKeyActions } from "./panel.actions.hook";
@@ -54,7 +54,7 @@ export function useKeyMenus(): KeyMenus {
               icon: id === current ? Check : undefined,
               onSelect: () =>
                 void bus
-                  .run(setAfter, { clipId: clip.id, path: field.path, after: id })
+                  .run(setLoop, { ownerId: clip.id, path: field.path, after: id })
                   .then(report),
             })),
           });
@@ -66,7 +66,7 @@ export function useKeyMenus(): KeyMenus {
           group: "remove",
           onSelect: () =>
             void bus
-              .run(clearKeys, { clipId: clip.id, paths: [field.path], at: playback.getTime() })
+              .run(clearKeys, { ownerId: clip.id, paths: [field.path], at: playback.getTime() })
               .then(report),
         });
         return items;

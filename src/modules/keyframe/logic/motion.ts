@@ -1,3 +1,4 @@
+import type { KeyRef } from "@/modules/animation";
 import {
   clipEnd,
   clipTransform,
@@ -8,7 +9,7 @@ import {
   type ProjectFormat,
   KEY_PATHS,
 } from "@/modules/project";
-import type { FramePoint, KeyRef, MotionPathShape } from "../keyframe.types";
+import type { FramePoint, MotionPathShape } from "../keyframe.types";
 
 /** One axis at a time on the clip's content: its track, else its static value. */
 function axis(clip: Clip, path: string, track: KeyTrack | undefined, t: number): number {
@@ -51,7 +52,7 @@ export function motionPath(clip: Clip, format: ProjectFormat, samples: number): 
   for (const { path, track } of tracks) {
     for (const key of track.keys) {
       const refs = byTime.get(key.t) ?? [];
-      refs.push({ clipId: clip.id, path, keyId: key.id });
+      refs.push({ ownerId: clip.id, path, keyId: key.id });
       byTime.set(key.t, refs);
     }
   }

@@ -1,10 +1,11 @@
 import { useEffect, type RefObject } from "react";
 import { useKernel, useModule, isTyping, report } from "@/core";
+import type { KeyRef } from "@/modules/animation";
 import { projectRef, clipEnd, timeOfContent } from "@/modules/project";
 import { timelineRef } from "@/modules/timeline";
 import { moveKeys } from "../keyframe.edit.commands";
 import { keyframeRef } from "../keyframe.ref";
-import type { KeyBox, KeyRef, PanelActions, PanelClip } from "../keyframe.types";
+import type { KeyBox, PanelActions, PanelClip } from "../keyframe.types";
 import { keepListed } from "../keyframe.view.store";
 import { keysAtTime, keysInBox, parseRef, refId, toggled } from "../logic/picking";
 import { startBoxSelect } from "./box.gesture";
@@ -30,7 +31,7 @@ export function usePanelKeys(root: RefObject<HTMLElement | null>, actions: Panel
     const drag = (event: PointerEvent, refs: readonly KeyRef[], onClick = false) => {
       const state = project.getState();
       const keys = refs.flatMap((ref) => {
-        const clip = state.clips[ref.clipId];
+        const clip = state.clips[ref.ownerId];
         const key = clip?.animation?.[ref.path]?.keys.find((k) => k.id === ref.keyId);
         return clip && key
           ? [
@@ -78,8 +79,8 @@ export function usePanelKeys(root: RefObject<HTMLElement | null>, actions: Panel
         const ref = parseRef(diamond.dataset.keyRef ?? "");
         if (ref) select(e, [ref]);
       } else if (summary) {
-        const [clipId, time] = (summary.dataset.keySummary ?? "").split("|");
-        const clip = clipId ? project.getState().clips[clipId] : undefined;
+        const [ownerId, time] = (summary.dataset.keySummary ?? "").split("|");
+        const clip = ownerId ? project.getState().clips[ownerId] : undefined;
         if (clip && time) select(e, keysAtTime(clip, Number(time)));
       } else if (e.target.closest("[data-key-plane]")) {
         const additive = e.ctrlKey || e.metaKey || e.shiftKey;

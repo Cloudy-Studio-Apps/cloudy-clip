@@ -14,7 +14,7 @@ interface KeyActionProps {
  * action is this too).
  */
 export function KeyAction({ clip, paths, disabled }: KeyActionProps) {
-  return <KeyControls clipId={clip.id} paths={paths} disabled={disabled} />;
+  return <KeyControls ownerId={clip.id} paths={paths} disabled={disabled} />;
 }
 
 /** The keyframe field action: shows for every field that can hold keys. */

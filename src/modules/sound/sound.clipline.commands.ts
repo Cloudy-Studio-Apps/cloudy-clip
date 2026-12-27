@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { CommandFailure, defineCommand } from "@/core";
 import { writeKeySpan } from "@/modules/keyframe";
-import { contentTime, projectRef, volumeDbSchema, KEY_PATHS } from "@/modules/project";
+import { projectRef, volumeDbSchema, KEY_PATHS } from "@/modules/project";
 import { audioTrack } from "./sound.guards";
 
 const at = z.number().int().min(0).describe("Timeline time in microseconds");
@@ -39,22 +39,11 @@ export const writeClipPass = defineCommand({
         `Every point must sit between from (${from}) and to (${to}), inside the clip (${clip.start} to ${end}), and from must not be after to.`,
       );
     }
-    const before = new Set((clip.animation?.[KEY_PATHS.volume]?.keys ?? []).map((k) => k.id));
-    await ctx.execute(writeKeySpan, {
-      clipId,
+    return ctx.execute(writeKeySpan, {
+      ownerId: clipId,
       path: KEY_PATHS.volume,
-      from,
-      to,
-      points: points.map((point) => ({ at: point.at, value: point.db })),
+      spans: [{ from, to, points: points.map(({ at, db }) => ({ at, value: db })) }],
     });
-    const after = ctx.require(projectRef).store.getState().clips[clipId]!;
-    const [low, high] = [contentTime(after, from), contentTime(after, to)];
-    const keys = after.animation?.[KEY_PATHS.volume]?.keys ?? [];
-    const inside = (t: number) => t >= low && t <= high;
-    return {
-      keyIds: keys.filter((k) => inside(k.t)).map((k) => k.id),
-      edgeKeyIds: keys.filter((k) => !inside(k.t) && !before.has(k.id)).map((k) => k.id),
-    };
   },
 });
 

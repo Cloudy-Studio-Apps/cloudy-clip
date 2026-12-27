@@ -22,9 +22,10 @@ export {
 } from "./animation.guards";
 /**
  * Building the track to write: a timeline time brought into the owner (`clampToOwner`), a field's
- * track still without keys (`emptyTrack`), and its track with a key at a time (`keyAt`).
+ * track still without keys (`emptyTrack`), and its track with a key at a time (`keyAt`). `trackAt`
+ * finds the track an owner has at a path, whatever text that path is.
  */
-export { clampToOwner, emptyTrack, keyAt } from "./logic/track";
+export { clampToOwner, emptyTrack, keyAt, trackAt } from "./logic/track";
 /** Changes the tracks some keys are on, all in one step: what a command over chosen keys runs. */
 export { editKeys } from "./animation.edit";
 export type {

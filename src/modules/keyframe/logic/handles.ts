@@ -1,4 +1,5 @@
 import { MICROS_PER_SECOND, clamp01, roundTo } from "@/core";
+import type { KeyRef } from "@/modules/animation";
 import { timeOfContent, bends, goesForward } from "@/modules/project";
 import type { Clip, KeyEase, Keyframe } from "@/modules/project";
 import type {
@@ -7,7 +8,6 @@ import type {
   EaseChange,
   HandleSpot,
   HandleState,
-  KeyRef,
   Point,
   SegmentPair,
   ShownCurve,
@@ -86,7 +86,7 @@ export function handleSpots(
   if (!curve.primary) return [];
   const { clip, track, scale } = curve;
   const keys = track.keys;
-  const ref = (key: Keyframe): KeyRef => ({ clipId: clip.id, path: curve.path, keyId: key.id });
+  const ref = (key: Keyframe): KeyRef => ({ ownerId: clip.id, path: curve.path, keyId: key.id });
   const px = (p: Point) => ({
     x: (timeOfContent(clip, p.t) / MICROS_PER_SECOND) * pxPerSecond - scrollLeft,
     y: scale.toY(p.v),
@@ -192,7 +192,7 @@ export function handleDrag(
 export function withEases(sources: readonly CurveSource[], eases: HandleState): CurveSource[] {
   return sources.map((source) => {
     const id = (key: Keyframe) =>
-      refId({ clipId: source.clip.id, path: source.path, keyId: key.id });
+      refId({ ownerId: source.clip.id, path: source.path, keyId: key.id });
     if (!source.track.keys.some((key) => eases.has(id(key)))) return source;
     const keys = source.track.keys.map((key) => {
       const ease = eases.get(id(key));
@@ -208,7 +208,7 @@ export function allSmooth(
   selection: readonly KeyRef[],
 ): boolean {
   const found = selection.flatMap((ref) => {
-    const key = clips[ref.clipId]?.animation?.[ref.path]?.keys.find((k) => k.id === ref.keyId);
+    const key = clips[ref.ownerId]?.animation?.[ref.path]?.keys.find((k) => k.id === ref.keyId);
     return key ? [key] : [];
   });
   return found.length > 0 && found.every((key) => key.smooth);
@@ -232,7 +232,7 @@ export function smoothChanges(
     return found;
   };
   for (const ref of selection) {
-    const track = clips[ref.clipId]?.animation?.[ref.path];
+    const track = clips[ref.ownerId]?.animation?.[ref.path];
     const i = track?.keys.findIndex((k) => k.id === ref.keyId) ?? -1;
     if (!track || i < 0 || track.blend !== "number") continue;
     edit(ref).smooth = on;
@@ -241,7 +241,7 @@ export function smoothChanges(
     const before = track.keys[i - 1];
     if (track.keys[i + 1] && !bends(key)) edit(ref).ease = LINEAR_BEZIER;
     if (before && !bends(before)) {
-      edit({ clipId: ref.clipId, path: ref.path, keyId: before.id }).ease = LINEAR_BEZIER;
+      edit({ ownerId: ref.ownerId, path: ref.path, keyId: before.id }).ease = LINEAR_BEZIER;
     }
   }
   return [...changes.values()];

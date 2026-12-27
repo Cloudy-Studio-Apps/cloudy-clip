@@ -1,4 +1,5 @@
 import { MICROS_PER_SECOND } from "@/core";
+import type { KeyRef } from "@/modules/animation";
 import {
   clipEnd,
   contentTime,
@@ -13,7 +14,6 @@ import type {
   CurveDragKey,
   CurveSource,
   KeyBox,
-  KeyRef,
   PanelClip,
   ShownCurve,
   ValueScale,
@@ -121,7 +121,7 @@ export function keyBoxes(
       const y = origin.top + p.y;
       return [
         {
-          ref: { clipId: curve.clip.id, path: curve.path, keyId: key.id },
+          ref: { ownerId: curve.clip.id, path: curve.path, keyId: key.id },
           box: {
             left: x - CURVE_KEY_RADIUS,
             top: y - CURVE_KEY_RADIUS,
@@ -137,7 +137,7 @@ export function keyBoxes(
 /**
  * The sources as a drag shows them, which is what `keyframe.move` writes on release: each dragged
  * key at its new time and value, a key it lands on (within `tolerance`) gone. `dragged` holds the
- * `clipId|path|keyId` of the keys that move.
+ * `ownerId|path|keyId` of the keys that move.
  */
 export function dragPreview(
   sources: readonly CurveSource[],
@@ -148,7 +148,7 @@ export function dragPreview(
 ): CurveSource[] {
   return sources.map((source) => {
     const id = (key: Keyframe) =>
-      refId({ clipId: source.clip.id, path: source.path, keyId: key.id });
+      refId({ ownerId: source.clip.id, path: source.path, keyId: key.id });
     if (!source.track.keys.some((key) => dragged.has(id(key)))) return source;
     const moves = new Map<string, number>();
     const next = new Map<string, number>();
@@ -190,11 +190,11 @@ export function dragKeys(curves: readonly ShownCurve[], list: readonly KeyRef[])
   const wanted = new Set(list.map(refId));
   return curves.flatMap((curve) =>
     curve.track.keys.flatMap((key) =>
-      wanted.has(refId({ clipId: curve.clip.id, path: curve.path, keyId: key.id })) &&
+      wanted.has(refId({ ownerId: curve.clip.id, path: curve.path, keyId: key.id })) &&
       typeof key.value === "number"
         ? [
             {
-              ref: { clipId: curve.clip.id, path: curve.path, keyId: key.id },
+              ref: { ownerId: curve.clip.id, path: curve.path, keyId: key.id },
               moved: {
                 time: timeOfContent(curve.clip, key.t),
                 clipStart: curve.clip.start,

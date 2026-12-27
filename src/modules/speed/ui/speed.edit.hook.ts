@@ -71,7 +71,7 @@ export function useSpeedEdit(clipId: ClipId) {
       /** On a ramped clip, the rate at the playhead as a key of its ramp. */
       async commitKey(rate: number) {
         const result = await bus.run(setKey, {
-          clipId,
+          ownerId: clipId,
           path: KEY_PATHS.speed,
           at: preview.playback.getTime(),
           value: rate,

@@ -122,7 +122,7 @@ export function PropertyRow({
             ref={value}
             className="truncate text-right font-mono text-xs font-bold text-foreground group-data-[key-state=animated]/cell:text-on group-data-[key-state=on-key]/cell:text-mark"
           />
-          <KeyControls clipId={clip.id} paths={paths} />
+          <KeyControls ownerId={clip.id} paths={paths} />
         </div>
         {!headersOnly && (
           <div className="relative min-w-0 flex-1 overflow-hidden">

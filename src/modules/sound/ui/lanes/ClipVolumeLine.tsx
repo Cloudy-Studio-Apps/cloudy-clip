@@ -28,7 +28,7 @@ export function ClipVolumeLine({ clip, selected }: { clip: Clip; selected: boole
   const picked = useStore(
     view,
     (s) =>
-      s.selection.find((ref) => ref.clipId === clip.id && ref.path === KEY_PATHS.volume)?.keyId,
+      s.selection.find((ref) => ref.ownerId === clip.id && ref.path === KEY_PATHS.volume)?.keyId,
   );
   // The track's own line in front (on the Sound page): this one shows faintly and takes no pointer.
   const sound = useModule(soundRef);
@@ -63,12 +63,12 @@ export function ClipVolumeLine({ clip, selected }: { clip: Clip; selected: boole
   const press = (key: LineKey, down: PointerEvent) => {
     sound.view.setState({ linePoint: null });
     view.setState({
-      selection: [{ clipId: clip.id, path: KEY_PATHS.volume, keyId: key.keyId }],
+      selection: [{ ownerId: clip.id, path: KEY_PATHS.volume, keyId: key.keyId }],
       focused: true,
     });
     timeline.selectClip(clip.id);
     if (!area.current) return;
-    const ref = { clipId: clip.id, path: KEY_PATHS.volume, keyId: key.keyId };
+    const ref = { ownerId: clip.id, path: KEY_PATHS.volume, keyId: key.keyId };
     startLineGesture({
       down,
       area: area.current,
@@ -94,7 +94,7 @@ export function ClipVolumeLine({ clip, selected }: { clip: Clip; selected: boole
     if (!area.current) return;
     const at =
       clip.start + pxToTime(clientX - area.current.getBoundingClientRect().left, pxPerSecond);
-    void bus.run(setKey, { clipId: clip.id, path: KEY_PATHS.volume, at }).then((result) => {
+    void bus.run(setKey, { ownerId: clip.id, path: KEY_PATHS.volume, at }).then((result) => {
       if (!result.ok) notify("error", result.error.message);
     });
   };

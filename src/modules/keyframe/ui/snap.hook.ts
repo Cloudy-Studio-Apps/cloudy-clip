@@ -1,8 +1,9 @@
 import { useCallback } from "react";
 import { useModule } from "@/core";
+import type { KeyRef } from "@/modules/animation";
 import { previewRef } from "@/modules/preview";
 import { formatOf, frameDuration, projectRef } from "@/modules/project";
-import type { KeyRef, KeySnap } from "../keyframe.types";
+import type { KeySnap } from "../keyframe.types";
 import { snapTargets } from "../logic/snap";
 
 /**
@@ -16,7 +17,7 @@ export function useKeySnap(): (dragged: readonly KeyRef[]) => (ctrl: boolean) =>
   return useCallback(
     (dragged) => {
       const state = project.getState();
-      const first = dragged[0] ? state.clips[dragged[0].clipId] : undefined;
+      const first = dragged[0] ? state.clips[dragged[0].ownerId] : undefined;
       const frame = first ? frameDuration(formatOf(state, first)) : 0;
       const targets = snapTargets(state.clips, dragged, playback.getTime());
       return (ctrl) => ({ targets: ctrl ? [] : targets, frame });

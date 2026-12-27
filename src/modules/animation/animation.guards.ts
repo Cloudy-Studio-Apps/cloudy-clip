@@ -14,9 +14,11 @@ import { trackAt } from "./logic/track";
 export function requireOwner(api: AnimationApi, state: ProjectState, id: string): KeyOwner {
   const owner = api.owner(state, id);
   if (!owner) {
-    throw new CommandFailure("animation.owner_not_found", `Nothing with id "${id}" can hold keys`, {
-      ownerId: id,
-    });
+    throw new CommandFailure(
+      "animation.owner_not_found",
+      `Nothing with id "${id}" can hold keys: give the id of a clip, or of anything else whose values can be keyed`,
+      { ownerId: id },
+    );
   }
   return owner;
 }
@@ -25,10 +27,11 @@ export function requireOwner(api: AnimationApi, state: ProjectState, id: string)
 export function requireField(api: AnimationApi, owner: KeyOwner, path: string): KeyField {
   const field = api.field(owner, path);
   if (!field) {
-    throw new CommandFailure("animation.not_keyable", `"${path}" can't be keyed on "${owner.id}"`, {
-      ownerId: owner.id,
-      path,
-    });
+    throw new CommandFailure(
+      "animation.not_keyable",
+      `"${path}" can't be keyed on "${owner.id}": keyframe_list_fields lists the paths that can`,
+      { ownerId: owner.id, path },
+    );
   }
   return field;
 }

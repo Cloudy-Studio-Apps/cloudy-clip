@@ -1,0 +1,73 @@
+import { z } from "zod";
+import { defineCommand } from "@/core";
+import { editKeys, invalidValue } from "@/modules/animation";
+import {
+  keyTolerance,
+  mirrorEase,
+  moveTrackKeys,
+  reshape,
+  segmentsOf,
+  type KeyEase,
+} from "@/modules/project";
+import { keyRef } from "./keyframe.guards";
+
+/** Stretches or flips keys around a time. */
+export const scaleKeys = defineCommand({
+  id: "keyframe.scale",
+  label: "Stretch keyframes",
+  description:
+    'Scales the distance of keys, each { ownerId, path, keyId } (owner: a clip id), from "pivot" (a timeline time, microseconds) by "factor" (not 0): 2 doubles the gaps, 0.5 halves them, -1 flips them around the pivot, reversing their curves. Times round to whole microseconds. Fails with animation.owner_not_found, animation.key_not_found, or animation.invalid_value when keys would land on the same time, changing nothing. Returns { scaled }.',
+  undoable: true,
+  input: z.object({
+    keys: z.array(keyRef).min(1),
+    pivot: z.number().int(),
+    factor: z
+      .number()
+      .finite()
+      .refine((n) => n !== 0, "factor can't be 0"),
+  }),
+  async run(ctx, { keys, pivot, factor }) {
+    await editKeys(ctx, keys, ({ owner, path, track, picked }) => {
+      const moves = new Map<string, number>();
+      for (const { id, t } of picked) {
+        const at = pivot + Math.round((owner.toTimeline(t) - pivot) * factor);
+        moves.set(id, owner.toKeyTime(at));
+      }
+      if (new Set(moves.values()).size < moves.size) {
+        throw invalidValue(path, "can't be scaled that far: keys would land on the same time", {
+          ownerId: owner.id,
+        });
+      }
+      const moved = moveTrackKeys(track, moves, keyTolerance(owner.frame));
+      if (factor > 0) return moved;
+      const before = track.keys.filter((k) => moves.has(k.id));
+      const order = moved.keys.filter((k) => moves.has(k.id));
+      // Picked keys side by side in the track: their segments flip with them. Otherwise a
+      // segment may reach a key that wasn't picked, so each key keeps its own ease, mirrored.
+      const at = before.map((k) => track.keys.indexOf(k));
+      const together = at.every((n, i) => i === 0 || n === at[i - 1]! + 1);
+      const eases = new Map<string, KeyEase | undefined>(
+        order.map((k, i) => {
+          if (!together) return [k.id, mirrorEase(k.ease)];
+          const old = before[before.length - 2 - i];
+          return [k.id, i === order.length - 1 ? undefined : mirrorEase(old?.ease)];
+        }),
+      );
+      const flippedKeys = moved.keys.map((k) => {
+        if (!eases.has(k.id)) return k;
+        const ease = eases.get(k.id);
+        return {
+          id: k.id,
+          t: k.t,
+          value: k.value,
+          ...(ease && { ease }),
+          ...(k.smooth && { smooth: k.smooth }),
+        };
+      });
+      // An unpicked key may sit between two flipped ones now.
+      const flipped = together ? segmentsOf({ ...track, keys: order }) : [];
+      return reshape({ ...moved, keys: flippedKeys }, flipped);
+    });
+    return { scaled: keys.length };
+  },
+});

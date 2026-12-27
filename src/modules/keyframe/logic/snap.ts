@@ -1,7 +1,7 @@
 import { MICROS_PER_SECOND, type Micros } from "@/core";
+import type { KeyRef } from "@/modules/animation";
 import { SNAP_PX } from "@/modules/timeline";
 import { timeOfContent, type Clip } from "@/modules/project";
-import type { KeyRef } from "../keyframe.types";
 import { refId } from "./picking";
 
 /**
@@ -46,14 +46,14 @@ export function snapTargets(
 ): Micros[] {
   const moving = new Set(dragged.map(refId));
   const targets = new Set<Micros>([playhead]);
-  for (const clipId of new Set(dragged.map((ref) => ref.clipId))) {
-    const clip = clips[clipId];
+  for (const ownerId of new Set(dragged.map((ref) => ref.ownerId))) {
+    const clip = clips[ownerId];
     if (!clip) continue;
     targets.add(clip.start);
     targets.add(clip.start + clip.duration);
     for (const [path, track] of Object.entries(clip.animation ?? {})) {
       for (const key of track.keys) {
-        if (!moving.has(refId({ clipId, path, keyId: key.id }))) {
+        if (!moving.has(refId({ ownerId, path, keyId: key.id }))) {
           targets.add(timeOfContent(clip, key.t));
         }
       }

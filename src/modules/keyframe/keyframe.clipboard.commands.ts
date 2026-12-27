@@ -7,10 +7,11 @@ import {
   emptyTrack,
   requireKey,
   requireOwner,
+  trackAt,
   type KeyEdit,
 } from "@/modules/animation";
 import { keyTolerance, projectRef, reshape, segmentsOf, type Keyframe } from "@/modules/project";
-import { keyRef, time } from "./keyframe.guards";
+import { keyRef, ownerId, time } from "./keyframe.guards";
 import { keyframeRef } from "./keyframe.ref";
 import type { CopiedKey } from "./keyframe.types";
 
@@ -19,7 +20,7 @@ export const copyKeys = defineCommand({
   id: "keyframe.copy",
   label: "Copy keyframes",
   description:
-    "Copies keys, each { clipId, path, keyId }, with their values and curves, to your own clipboard, which only you can paste from. Fails with animation.owner_not_found or animation.key_not_found. Returns { copied }.",
+    "Copies keys, each { ownerId, path, keyId } (owner: a clip id), with their values and curves, to your own clipboard, which only you can paste from (keyframe_paste). Fails with animation.owner_not_found or animation.key_not_found. Returns { copied }.",
   undoable: false,
   input: z.object({ keys: z.array(keyRef).min(1) }),
   run(ctx, input) {
@@ -27,7 +28,7 @@ export const copyKeys = defineCommand({
     const animation = ctx.require(animationRef);
     const found = input.keys.map((ref) => ({
       ref,
-      ...requireKey(requireOwner(animation, state, ref.clipId), ref),
+      ...requireKey(requireOwner(animation, state, ref.ownerId), ref),
     }));
     const first = Math.min(...found.map(({ key }) => key.t));
     const keys: CopiedKey[] = found.map(({ ref, key, track }) => {
@@ -46,14 +47,14 @@ export const copyKeys = defineCommand({
   },
 });
 
-/** Pastes the copied keys onto clips, on the fields they have in common. */
+/** Pastes the copied keys onto owners, on the fields they have in common. */
 export const pasteKeys = defineCommand({
   id: "keyframe.paste",
   label: "Paste keyframes",
   description:
-    'Pastes what you copied onto clips: the earliest copied key goes at "at" (a timeline time, microseconds; brought into the clip), the others keep their spacing on each clip\'s own time. Only fields the clip has are pasted; a key on the same frame is replaced. Fails with keyframe.clipboard_empty, or keyframe.no_target when no clip takes any key. Returns { pasted }, the number of keys written.',
+    'Pastes what you copied (keyframe_copy) onto "ownerIds" (clip ids), one or more: the earliest copied key goes at "at" (a timeline time, microseconds; brought into the clip), the others keep their spacing on each clip\'s own time. Only fields the clip can key are pasted; a key on the same frame is replaced. Fails with keyframe.clipboard_empty, animation.owner_not_found, animation.invalid_value (a field that can\'t hold a copied value), or keyframe.no_target when none of them takes any key, changing nothing. Returns { pasted }, the number of keys written.',
   undoable: true,
-  input: z.object({ at: time, clipIds: z.array(z.string()).min(1) }),
+  input: z.object({ at: time, ownerIds: z.array(ownerId).min(1) }),
   async run(ctx, input) {
     const copied = ctx.require(keyframeRef).clipboard.get(ctx.actor);
     if (!copied) {
@@ -63,11 +64,11 @@ export const pasteKeys = defineCommand({
     const animation = ctx.require(animationRef);
     const edits: KeyEdit[] = [];
     let pasted = 0;
-    for (const ownerId of new Set(input.clipIds)) {
-      const owner = requireOwner(animation, state, ownerId);
+    for (const id of new Set(input.ownerIds)) {
+      const owner = requireOwner(animation, state, id);
       const tolerance = keyTolerance(owner.frame);
       const base = owner.toKeyTime(clampToOwner(owner, input.at));
-      const edit: KeyEdit = { ownerId, tracks: {} };
+      const edit: KeyEdit = { ownerId: id, tracks: {} };
       const paths = new Set(copied.keys.map((k) => k.path));
       for (const path of paths) {
         const field = animation.field(owner, path);
@@ -76,11 +77,11 @@ export const pasteKeys = defineCommand({
         const added: Keyframe[] = own.map((k) => ({
           id: createId("key"),
           t: base + k.offset,
-          value: checkKeyValue(field, k.value, { ownerId }),
+          value: checkKeyValue(field, k.value, { ownerId: id }),
           ...(k.ease && { ease: k.ease }),
           ...(k.smooth && { smooth: k.smooth }),
         }));
-        const existing = owner.animation[path] ?? emptyTrack(field);
+        const existing = trackAt(owner, path) ?? emptyTrack(field);
         const kept = existing.keys.filter(
           (k) => !added.some((a) => Math.abs(a.t - k.t) <= tolerance),
         );
@@ -99,7 +100,7 @@ export const pasteKeys = defineCommand({
     if (edits.length === 0) {
       throw new CommandFailure(
         "keyframe.no_target",
-        "None of those clips has a field that was copied.",
+        "None of those owners can key a field that was copied: keyframe_list_fields lists what each can.",
       );
     }
     await animation.write(ctx, edits);

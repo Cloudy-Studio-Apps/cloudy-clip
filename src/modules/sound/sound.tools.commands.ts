@@ -139,7 +139,7 @@ export const matchLevel = defineCommand({
         const keys = state.clips[change.clipId]!.animation![KEY_PATHS.volume]!.keys;
         await ctx.execute(setKeyValues, {
           keys: keys.map((key) => ({
-            clipId: change.clipId,
+            ownerId: change.clipId,
             path: KEY_PATHS.volume,
             keyId: key.id,
             offset: change.deltaDb,

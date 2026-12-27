@@ -133,7 +133,7 @@ export function drawCurves(ctx: CanvasRenderingContext2D, scene: CurveScene): vo
       const p = keyPoint(curve, key, pxPerSecond, scrollLeft);
       if (!p || p.x < -r || p.x > width + r) continue;
       const picked = selection.has(
-        refId({ clipId: curve.clip.id, path: curve.path, keyId: key.id }),
+        refId({ ownerId: curve.clip.id, path: curve.path, keyId: key.id }),
       );
       ctx.beginPath();
       ctx.moveTo(p.x, p.y - r - 1);

@@ -87,7 +87,7 @@ describe("grade commands", () => {
   it("with at, a keyed value takes a key and the rest a static value, one undo step", async () => {
     const { nodeId } = await ok<{ nodeId: string }>(addCorrection, { target });
     const path = `grade.nodes.${nodeId}.values.saturation`;
-    await ok(setKey, { clipId, path, at: 0, value: 0.5 });
+    await ok(setKey, { ownerId: clipId, path, at: 0, value: 0.5 });
     const before = structuredClone(clip());
     await ok(setCorrection, {
       target,

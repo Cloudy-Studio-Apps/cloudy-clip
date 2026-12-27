@@ -3,8 +3,8 @@ import { useStore } from "zustand";
 import { useKernel, useModule, report } from "@/core";
 import { projectRef, timeOfContent } from "@/modules/project";
 import { timeToPx } from "@/modules/timeline";
-import { scaleKeys } from "../keyframe.ease.commands";
 import { keyframeRef } from "../keyframe.ref";
+import { scaleKeys } from "../keyframe.scale.command";
 import { refId } from "../logic/picking";
 import { selectionSpan } from "../logic/stretch";
 import { SCROLLED } from "./KeyBand";
@@ -45,7 +45,7 @@ export function StretchBracket({ pxPerSecond, root }: StretchBracketProps) {
     const grabbed = side === "start" ? span.start : span.end;
     const times = new Map(
       selection.flatMap((ref) => {
-        const clip = clips[ref.clipId];
+        const clip = clips[ref.ownerId];
         const key = clip?.animation?.[ref.path]?.keys.find((k) => k.id === ref.keyId);
         return clip && key ? [[refId(ref), timeOfContent(clip, key.t)] as const] : [];
       }),

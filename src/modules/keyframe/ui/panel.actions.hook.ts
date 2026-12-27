@@ -1,14 +1,16 @@
 import { useMemo, type RefObject } from "react";
 import { MICROS_PER_SECOND, notify, useKernel, useModule, report } from "@/core";
+import type { KeyRef } from "@/modules/animation";
 import { previewRef } from "@/modules/preview";
 import { clipEnd, projectRef } from "@/modules/project";
 import { clipsInScope, timelineRef, timeToPx, useTimelineScope } from "@/modules/timeline";
 import { copyKeys, pasteKeys } from "../keyframe.clipboard.commands";
-import { setEase, scaleKeys } from "../keyframe.ease.commands";
+import { setEase } from "../keyframe.ease.commands";
 import { removeKeys } from "../keyframe.edit.commands";
 import { PANEL_HEADER_WIDTH } from "../keyframe.layout";
 import { keyframeRef } from "../keyframe.ref";
-import type { KeyActions, KeyRef, PanelActions, PanelClip } from "../keyframe.types";
+import { scaleKeys } from "../keyframe.scale.command";
+import type { KeyActions, PanelActions, PanelClip } from "../keyframe.types";
 import { selectionSpan } from "../logic/stretch";
 
 /** Room left around the clips when Fit zooms to them, in px. */
@@ -68,15 +70,15 @@ export function usePanelActions(
         // Onto the selected clips this timeline may touch: on a sound-scope one, no picture.
         const state = project.getState();
         const selected = timeline.view.getState().selection.flatMap((id) => state.clips[id] ?? []);
-        const clipIds = clipsInScope(state, selected, scope).map((clip) => clip.id);
-        if (clipIds.length === 0) return notify("info", "Select a clip to paste the keys onto.");
-        void bus.run(pasteKeys, { at: playback.getTime(), clipIds }).then(report);
+        const ownerIds = clipsInScope(state, selected, scope).map((clip) => clip.id);
+        if (ownerIds.length === 0) return notify("info", "Select a clip to paste the keys onto.");
+        void bus.run(pasteKeys, { at: playback.getTime(), ownerIds }).then(report);
       },
       selectAll() {
         const all: KeyRef[] = rows.flatMap(({ clip, fields }) =>
           fields.flatMap(({ path }) =>
             (clip.animation?.[path]?.keys ?? []).map((key) => ({
-              clipId: clip.id,
+              ownerId: clip.id,
               path,
               keyId: key.id,
             })),

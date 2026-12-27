@@ -27,7 +27,7 @@ function onFrame(clip: Clip, key: Keyframe, time: Micros): boolean {
 
 /** What the controls act on: a clip and the paths of one row. */
 interface KeyControlsProps {
-  clipId: string;
+  ownerId: string;
   paths: readonly string[];
   disabled?: boolean;
 }
@@ -36,12 +36,12 @@ interface KeyControlsProps {
  * The diamond and the two arrows at the end of a row: add or remove keys at the playhead, jump
  * between keys. The inspector's rows and the keyframe panel's rows both draw it.
  */
-export function KeyControls({ clipId, paths, disabled = false }: KeyControlsProps) {
+export function KeyControls({ ownerId, paths, disabled = false }: KeyControlsProps) {
   const { bus } = useKernel();
   const { playback } = useModule(previewRef);
   const animation = useModule(animationRef);
   const project = useModule(projectRef).store;
-  const clip = useStore(project.api, (s) => s.clips[clipId]);
+  const clip = useStore(project.api, (s) => s.clips[ownerId]);
   const keyed = useMemo(() => {
     if (!clip) return [];
     const owner = animation.owner(project.getState(), clip.id);
@@ -84,13 +84,13 @@ export function KeyControls({ clipId, paths, disabled = false }: KeyControlsProp
     const here = keyed.flatMap((path) =>
       (clip.animation?.[path]?.keys ?? [])
         .filter((k) => onFrame(clip, k, time))
-        .map((k) => ({ clipId: clip.id, path, keyId: k.id })),
+        .map((k) => ({ ownerId: clip.id, path, keyId: k.id })),
     );
     if (here.length > 0) {
       await bus.run(removeKeys, { keys: here });
       return;
     }
-    await bus.run(setKeys, { clipId: clip.id, paths: keyed, at: time });
+    await bus.run(setKeys, { ownerId: clip.id, paths: keyed, at: time });
   };
   const jump = (dir: "prev" | "next") => {
     const time = playback.getTime();

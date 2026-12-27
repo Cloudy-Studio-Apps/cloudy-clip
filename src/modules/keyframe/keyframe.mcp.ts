@@ -1,23 +1,23 @@
 import { z } from "zod";
 import { commandTool, defineMcpTool, errorResult, textResult } from "@/core";
-import { animationRef, requireField, requireOwner } from "@/modules/animation";
+import { animationRef, requireField, requireOwner, trackAt } from "@/modules/animation";
 import { EASE_PRESETS, projectRef } from "@/modules/project";
 import { copyKeys, pasteKeys } from "./keyframe.clipboard.commands";
 import { clearKeys } from "./keyframe.commands";
-import { scaleKeys, setAfter, setEase } from "./keyframe.ease.commands";
+import { MAX_SAMPLES } from "./keyframe.constants";
+import { setEase, setLoop } from "./keyframe.ease.commands";
+import { scaleKeys } from "./keyframe.scale.command";
 import { moveKeys, removeKeys, setKey, setKeys, setKeyValues } from "./keyframe.edit.commands";
-import { time } from "./keyframe.guards";
+import { ownerId, time } from "./keyframe.guards";
 import { writeKeySpan } from "./keyframe.span.command";
-
-const MAX_SAMPLES = 1000;
 
 /** Reads a field's value at times along the timeline. */
 const sample = defineMcpTool({
   name: "keyframe_sample",
   readOnly: true,
-  description: `Returns the value of a clip's field from "from" to "to" (timeline times, microseconds) every "step" microseconds, as [{ time, value }], at most ${MAX_SAMPLES} samples. Works on fields with or without keys, so you can check a curve without rendering.`,
+  description: `Returns the value of a field ("path") of an owner (a clip id) from "from" to "to" (timeline times, microseconds) every "step" microseconds, as [{ time, value }], at most ${MAX_SAMPLES} samples. Works on fields with or without keys, so you can check a curve without rendering. Fails with animation.owner_not_found, animation.not_keyable or keyframe.too_many_samples.`,
   input: z.object({
-    clipId: z.string(),
+    ownerId,
     path: z.string(),
     from: time,
     to: time,
@@ -26,7 +26,7 @@ const sample = defineMcpTool({
   handler(input, ctx) {
     const animation = ctx.require(animationRef);
     const state = ctx.require(projectRef).store.getState();
-    const owner = requireOwner(animation, state, input.clipId);
+    const owner = requireOwner(animation, state, input.ownerId);
     const field = requireField(animation, owner, input.path);
     const count = input.to < input.from ? 0 : Math.floor((input.to - input.from) / input.step) + 1;
     if (count > MAX_SAMPLES) {
@@ -44,20 +44,20 @@ const sample = defineMcpTool({
   },
 });
 
-/** Lists every field of a clip that can hold keys, its own and those other modules add. */
+/** Lists every field of an owner that can hold keys, its own and those other modules add. */
 const listFields = defineMcpTool({
   name: "keyframe_list_fields",
   readOnly: true,
   description:
-    'Returns the fields of a clip that can hold keys, as [{ path, label, blend, min, max, values, loops, animated }]: the element\'s fields and those other modules add, like "sound.volumeDb", "sound.pan" and "speed.rate". Pass "path" to keyframe_set. "blend" is how values move between keys (number, color or step), "values" the allowed values of a step field, "loops": false where keyframe_set_after can\'t loop the track (missing means it can), "animated": true where it has keys (missing means none). Fields that come as a set, like each correction of a graded clip, are folded into one entry { prefix, label, fields (how many), animated (paths with keys) }: pass that prefix to list them. "prefix" keeps the paths that start with it (e.g. "transform.", "grade.nodes.<nodeId>."); "animated": true keeps only the fields with keys, none folded.',
+    'Returns the fields of an owner (a clip id) that can hold keys, as [{ path, label, section, blend, min, max, display, values, loops, animated }]: the element\'s fields and those other modules add, like "sound.volumeDb", "sound.pan" and "speed.rate". Pass "path" to keyframe_set. "section" is where the app shows the field. "blend" is what it takes and how it moves between keys: number, color ("#rrggbb"), step (one of "values", or true and false without them; it jumps) or mix (plain data, blended member by member). "display" { scale, unit, step } is how the app shows a number: stored × scale, with that unit; keys always take the stored number. "loops": false where keyframe_set_loop can only hold (missing means it can loop), "animated": true where it has keys (missing means none). Fields that come as a set, like each correction of a graded clip, are folded into one entry { prefix, label, fields (how many), animated (paths with keys) }: pass that prefix to list them. "prefix" keeps the paths that start with it (e.g. "transform.", "grade.nodes.<nodeId>."); "animated": true keeps only the fields with keys, none folded. Fails with animation.owner_not_found.',
   input: z.object({
-    clipId: z.string(),
+    ownerId,
     prefix: z.string().optional().describe('Only paths starting with this, e.g. "transform."'),
     animated: z.boolean().optional().describe("true: only the fields that have keys"),
   }),
   handler(input, ctx) {
     const state = ctx.require(projectRef).store.getState();
-    const owner = requireOwner(ctx.require(animationRef), state, input.clipId);
+    const owner = requireOwner(ctx.require(animationRef), state, input.ownerId);
     const prefix = input.prefix ?? "";
     const rows: object[] = [];
     const folds = new Map<
@@ -65,8 +65,8 @@ const listFields = defineMcpTool({
       { prefix: string; label: string; fields: number; animated?: string[] }
     >();
     for (const field of owner.fields) {
-      const { path, label, blend, min, max, values, loops, group } = field;
-      const animated = owner.animation[path] !== undefined;
+      const { path, label, section, blend, min, max, display, values, loops, group } = field;
+      const animated = trackAt(owner, path) !== undefined;
       if (!path.startsWith(prefix) || (input.animated && !animated)) continue;
       if (group && !input.animated && !prefix.startsWith(group.prefix)) {
         let fold = folds.get(group.prefix);
@@ -82,9 +82,11 @@ const listFields = defineMcpTool({
       rows.push({
         path,
         label,
+        section,
         blend,
         ...(min !== undefined && { min }),
         ...(max !== undefined && { max }),
+        ...(display && { display }),
         ...(values && { values }),
         ...(loops === false && { loops }),
         ...(animated && { animated }),
@@ -114,7 +116,7 @@ export const keyframeMcpTools = [
   commandTool(writeKeySpan, { name: "keyframe_write_span" }),
   commandTool(clearKeys, { name: "keyframe_clear" }),
   commandTool(setEase, { name: "keyframe_set_ease" }),
-  commandTool(setAfter, { name: "keyframe_set_after" }),
+  commandTool(setLoop, { name: "keyframe_set_loop" }),
   commandTool(scaleKeys, { name: "keyframe_scale" }),
   commandTool(copyKeys, { name: "keyframe_copy" }),
   commandTool(pasteKeys, { name: "keyframe_paste" }),

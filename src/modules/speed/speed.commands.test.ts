@@ -8,7 +8,7 @@ import { inspectorModule } from "@/modules/inspector";
 import { createFakeFontsModule } from "@/modules/fonts";
 import { addJunction, defineJunctionKind, junctionKinds, junctionModule } from "@/modules/junction";
 import { createFakeMediaModule } from "@/modules/media";
-import { clearKeys, keyframeModule, removeKeys, setAfter, setKey } from "@/modules/keyframe";
+import { clearKeys, keyframeModule, removeKeys, setKey, setLoop } from "@/modules/keyframe";
 import { previewModule } from "@/modules/preview";
 import {
   KEY_PATHS,
@@ -431,7 +431,7 @@ describe("speed.reset", () => {
 
 describe("speed ramps", () => {
   const key = (clipId: string, at: number, value: number) =>
-    kernel.bus.run(setKey, { clipId, path: KEY_PATHS.speed, at, value });
+    kernel.bus.run(setKey, { ownerId: clipId, path: KEY_PATHS.speed, at, value });
   const ramp = async () => {
     await run(key("A", 0, 1));
     await run(key("A", S, 4));
@@ -545,14 +545,14 @@ describe("speed ramps", () => {
 
   it("refuses a loop on speed.rate", async () => {
     await ramp();
-    const result = kernel.bus.run(setAfter, { clipId: "A", path: KEY_PATHS.speed, after: "loop" });
+    const result = kernel.bus.run(setLoop, { ownerId: "A", path: KEY_PATHS.speed, after: "loop" });
     expect(await failure(result)).toBe("keyframe.no_loop");
   });
 
   it("clears to one rate, keeping its part of the file, on partners too", async () => {
     await ramp();
     const span = sourceSpan(clipOf("A"));
-    await run(kernel.bus.run(clearKeys, { clipId: "A", paths: [KEY_PATHS.speed], at: 0 }));
+    await run(kernel.bus.run(clearKeys, { ownerId: "A", paths: [KEY_PATHS.speed], at: 0 }));
     expect(clipOf("A")).not.toHaveProperty("speed");
     expect(clipOf("A").duration).toBe(span);
     expect(clipOf("sA").animation).toBeUndefined();
@@ -565,7 +565,7 @@ describe("speed ramps", () => {
     expect(clipOf("A").duration).toBe(2 * S);
     const keyId = clipOf("A").animation![KEY_PATHS.speed]!.keys[0]!.id;
     await run(
-      kernel.bus.run(removeKeys, { keys: [{ clipId: "sA", path: KEY_PATHS.speed, keyId }] }),
+      kernel.bus.run(removeKeys, { keys: [{ ownerId: "sA", path: KEY_PATHS.speed, keyId }] }),
     );
     expect(clipOf("A")).toMatchObject({ duration: 2 * S, speed: { rate: 2 } });
     expect(clipOf("sA")).toMatchObject({ duration: 2 * S, speed: { rate: 2 } });

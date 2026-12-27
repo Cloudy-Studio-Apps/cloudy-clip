@@ -27,9 +27,9 @@ import type { PanelActions } from "../keyframe.types";
 /** The row Add key works on: the primary one when it is listed, else the first. */
 function targetRow(rows: readonly PanelClip[], primary: string | null) {
   const listed = rows.flatMap(({ clip, fields }) =>
-    fields.map((field) => ({ clipId: clip.id, path: field.path })),
+    fields.map((field) => ({ ownerId: clip.id, path: field.path })),
   );
-  return listed.find((row) => `${row.clipId}:${row.path}` === primary) ?? listed[0];
+  return listed.find((row) => `${row.ownerId}:${row.path}` === primary) ?? listed[0];
 }
 
 /** Under the divider: what the panel lists, adding a key, and giving the tracks back or taking them. */
@@ -83,7 +83,7 @@ export function PanelToolbar({
         onClick={() =>
           target &&
           void bus.run(setKeys, {
-            clipId: target.clipId,
+            ownerId: target.ownerId,
             paths: [target.path],
             at: playback.getTime(),
           })

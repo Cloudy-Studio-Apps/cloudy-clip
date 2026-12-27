@@ -1,12 +1,13 @@
 import { useEffect, type MutableRefObject, type RefObject } from "react";
 import { useKernel, useModule, report } from "@/core";
+import type { KeyRef } from "@/modules/animation";
 import { keyTolerance } from "@/modules/project";
 import { timelineRef } from "@/modules/timeline";
 import { moveKeys } from "../keyframe.edit.commands";
 import { setEase } from "../keyframe.ease.commands";
 import { CURVE_HANDLE_RADIUS, CURVE_KEY_RADIUS } from "../keyframe.layout";
 import { keyframeRef } from "../keyframe.ref";
-import type { GraphState, KeyRef, ShownCurve } from "../keyframe.types";
+import type { GraphState, ShownCurve } from "../keyframe.types";
 import { dragKeys, dragPreview, keyBoxes } from "../logic/graph";
 import { handleDrag, handleSpots, withEases } from "../logic/handles";
 import { keysInBox, parseRef, refId, toggled } from "../logic/picking";

@@ -59,12 +59,12 @@ export const attachPath = defineCommand({
       const frame = frameDuration(compositionOf(state, state.tracks[clip.trackId]!).format);
       const last = Math.max(clip.start, clipEnd(clip) - frame);
       await ctx.execute(setKey, {
-        clipId: clip.id,
+        ownerId: clip.id,
         path: KEY_PATHS.progress,
         at: clip.start,
         value: 0,
       });
-      await ctx.execute(setKey, { clipId: clip.id, path: KEY_PATHS.progress, at: last, value: 1 });
+      await ctx.execute(setKey, { ownerId: clip.id, path: KEY_PATHS.progress, at: last, value: 1 });
     }
     return { clipIds };
   },

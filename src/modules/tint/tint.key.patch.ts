@@ -31,7 +31,7 @@ export async function keyPatch<P extends { values?: Partial<CorrectionValues>; o
     const sub = path.slice(prefix.length);
     if (sub === "opacity" && opacity !== undefined) {
       if (opacity !== shownNode.opacity) {
-        await ctx.execute(setKey, { clipId, path, at, value: opacity });
+        await ctx.execute(setKey, { ownerId: clipId, path, at, value: opacity });
       }
       opacity = undefined;
     }
@@ -39,7 +39,8 @@ export async function keyPatch<P extends { values?: Partial<CorrectionValues>; o
     const field = sub.slice("values.".length);
     const value = leafAt(values, field);
     if (typeof value !== "number") continue;
-    if (value !== leafAt(shown, field)) await ctx.execute(setKey, { clipId, path, at, value });
+    if (value !== leafAt(shown, field))
+      await ctx.execute(setKey, { ownerId: clipId, path, at, value });
     values = withLeaf(values, field, leafAt(stored, field));
   }
   const next = { ...patch, values: values as P["values"] };

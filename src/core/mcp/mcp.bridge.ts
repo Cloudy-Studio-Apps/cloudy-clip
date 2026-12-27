@@ -1,5 +1,5 @@
 import { createLogger } from "../errors/logger";
-import { toAppError } from "../errors/result";
+import { CommandFailure, toAppError } from "../errors/result";
 import { errorResult } from "./mcp.tool";
 import type { CommandBus, ExecuteOptions } from "../command/command.types";
 import type {
@@ -93,7 +93,8 @@ export function createMcpBridge({
         require: modules.require,
       });
     } catch (error) {
-      log.error(`Tool "${call.name}" crashed`, error);
+      // A tool refuses with the same failures as a command: the agent gets those, not the log.
+      if (!(error instanceof CommandFailure)) log.error(`Tool "${call.name}" crashed`, error);
       return errorResult(toAppError(error));
     }
   }
