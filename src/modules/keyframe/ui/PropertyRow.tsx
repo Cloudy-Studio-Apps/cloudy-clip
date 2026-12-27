@@ -4,16 +4,11 @@ import { useStore } from "zustand";
 import { useModule } from "@/core";
 import type { KeyField } from "@/modules/animation";
 import { previewRef } from "@/modules/preview";
-import {
-  type Clip,
-  type KeyLoop,
-  type KeyTrack,
-  type KeyValue,
-  clipShownAt,
-} from "@/modules/project";
+import { type Clip, type KeyLoop, type KeyTrack, clipShownAt } from "@/modules/project";
 import { cn, ContextMenu, type MenuPoint } from "@/ui";
 import { PANEL_HEADER_WIDTH, ROW_HEIGHT } from "../keyframe.layout";
 import { keyframeRef } from "../keyframe.ref";
+import { formatValue } from "../logic/format";
 import type { PanelWindow } from "../keyframe.types";
 import { KeyBand } from "./KeyBand";
 import { parseRef, refId } from "../logic/picking";
@@ -26,13 +21,6 @@ const LOOP_LABELS: Record<KeyLoop, string> = {
   pingpong: "Plays back and forth",
   offset: "Loops and adds up",
 };
-
-/** A value as the row shows it: numbers to two decimals, colors as they are, nothing for a mix. */
-function formatValue(value: KeyValue): string {
-  if (typeof value === "number") return String(Math.round(value * 100) / 100);
-  if (typeof value === "boolean") return value ? "On" : "Off";
-  return typeof value === "string" ? value : "";
-}
 
 interface PropertyRowProps {
   clip: Clip;
@@ -81,7 +69,7 @@ export function PropertyRow({
     const update = () => {
       const el = value.current;
       if (!el) return;
-      el.textContent = formatValue(field.read(clipShownAt(clip, playback.getTime())));
+      el.textContent = formatValue(field.read(clipShownAt(clip, playback.getTime())), field);
     };
     update();
     return playback.onTime(update);
@@ -113,7 +101,9 @@ export function PropertyRow({
         >
           <i className={cn("h-0.5 w-2", shown ? "bg-on" : "bg-subtle-foreground")} />
           <span className="flex items-center gap-1 truncate">
-            <span className="truncate">{field.label}</span>
+            <span className="truncate" title={field.label}>
+              {field.label}
+            </span>
             {loop !== undefined && (
               <Repeat aria-label={LOOP_LABELS[loop]} className="size-3 shrink-0 text-on" />
             )}

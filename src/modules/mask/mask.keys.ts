@@ -7,6 +7,24 @@ import { POINT_COORDS, pointPath } from "./logic/keys";
 const MASK_FIELDS = ["opacity", "feather", "expansion", "x", "y", "rotation"] as const;
 const SHAPE_FIELDS = ["width", "height", "roundness", "points", "inner", "scale"] as const;
 const LABELS: Record<string, string> = { x: "X", y: "Y", inX: "In X", inY: "In Y" };
+/** A mask's own `x` and `y` are where it sits; a point's are just its coordinates. */
+const MASK_LABELS: Record<string, string> = { x: "Position X", y: "Position Y" };
+const PERCENT = { scale: 100, unit: "%" };
+const PIXELS = { unit: "px" };
+/** How each number shows, as in the mask's panel; `points` (a count) has no entry. */
+const DISPLAY: Record<string, { scale?: number; unit?: string }> = {
+  opacity: PERCENT,
+  roundness: PERCENT,
+  inner: PERCENT,
+  x: PIXELS,
+  y: PIXELS,
+  width: PIXELS,
+  height: PIXELS,
+  feather: PIXELS,
+  expansion: PIXELS,
+  rotation: { unit: "°" },
+  scale: { unit: "x" },
+};
 const label = (name: string) =>
   LABELS[name] ??
   (name.startsWith("out") ? `Out ${name.slice(3)}` : name[0]!.toUpperCase() + name.slice(1));
@@ -15,7 +33,7 @@ const label = (name: string) =>
  * Every keyable number of a picture clip's masks: `masks.<id>.opacity | feather | expansion | x | y |
  * rotation`, the shape's numbers (`masks.<id>.shape.width | height | roundness | points | inner |
  * scale`, by kind) and each path point's coordinates (`masks.<id>.shape.points.<pid>.x | y | inX |
- * inY | outX | outY`, labeled "Point <n> · X"), one group per mask. When the last key goes,
+ * inY | outX | outY`), one group per mask, labeled "<mask> · <field>" ("Mask 1 · Point 2 · X"). When the last key goes,
  * `mask.update` or `mask.setPoints` makes the value static.
  */
 export const maskKeys = defineKeyTarget({
@@ -28,17 +46,19 @@ export const maskKeys = defineKeyTarget({
       const field = (
         path: string,
         name: string,
-        range: string,
+        key: string,
         read: (m: ClipMask) => number | undefined,
         commitStatic: NumberFieldOptions["commitStatic"],
       ) =>
         keyField.number({
           path,
-          label: name,
+          label: `${mask.name} · ${name}`,
           section: mask.name,
           group,
           shared: true,
-          range: MASK_RANGES[range],
+          range: MASK_RANGES[key],
+          // A point's coordinates have no range of their own, and are pixels.
+          display: key === "" ? PIXELS : DISPLAY[key],
           read: (at) => {
             const found = at.masks?.[id];
             return (found && read(found)) ?? 0;
@@ -51,7 +71,7 @@ export const maskKeys = defineKeyTarget({
       ).map((name) =>
         field(
           `masks.${id}.${name}`,
-          label(name),
+          MASK_LABELS[name] ?? label(name),
           name,
           (m) => m[name],
           (run, ownerId, value) =>

@@ -81,7 +81,7 @@ bare?, component }`, for what isn't a property of an element, so any module can 
     value type (a `custom` field whose `propTypes` entry is missing) or element shows a `WarningRow` in place ("… isn't available." / "… can't be shown." with the
     reason) and is logged once per kernel (`useWarnOnce` → `ElementApi.warn`); layout issues from
     `resolveLayout` are logged the same way.
-  - `logic/display.ts` (`toDisplay`/`fromDisplay`: opacity 0–1 shown as %), `logic/conditions.ts`
+  - `logic/conditions.ts`
     (`isVisible`, `isEnabled`), `logic/paths.ts` (`pathPatch("outline.width", 4)` →
     `{ outline: { width: 4 } }`).
   - `logic/live.ts`: `createPropsLive({ preview, read, commit })`: `input(patch)` merges into the
@@ -125,7 +125,6 @@ inspector.types.ts  # Types: RecentColors, InspectorViewState, InspectorView, In
 inspector.view.store.ts  # Creates the panel's view state of one kernel.
 logic/
   conditions.ts  # isVisible: Whether a field shows, from its `visibleWhen`. Also isEnabled.
-  display.ts  # toDisplay: The value a control shows: the stored one times the display scale (opacity 0.6 → 60). Also fromDisplay.
   junction.ts  # The `junction.set` input for one junction: the patch as is, the duration in integer µs.
   layout.ts  # A subject's panel, each field with the control it uses by default.
   live.ts  # livePatchChanged: Whether applying `patch` would change any of the `resolved` values (groups field by field). Also createPropsLive.

@@ -1,6 +1,6 @@
 import { SliderField } from "@/ui";
 import type { FieldControlProps } from "../../inspector.types";
-import { fromDisplay, toDisplay } from "../../logic/display";
+import { fromDisplay, toDisplay } from "@/modules/element";
 import { pathPatch } from "../../logic/paths";
 import { shownRange } from "./controls.range";
 import { FieldRow } from "./FieldRow";

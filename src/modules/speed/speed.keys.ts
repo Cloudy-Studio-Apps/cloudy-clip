@@ -111,6 +111,7 @@ export function speedKeys(
     section: "Speed",
     shared: true,
     range: RATE,
+    display: { unit: "x" },
     loops: false,
     read: (clip) => speedOf(clip).rate,
     // The length needs the ramp that just went, so `afterWrite` settles it.

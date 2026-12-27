@@ -10,6 +10,7 @@ export interface KeyedSound {
   label: string;
   min: number;
   max: number;
+  display: { scale?: number; unit?: string };
 }
 
 /** Which end of a clip a fade sits on. */

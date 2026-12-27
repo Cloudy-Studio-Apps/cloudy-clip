@@ -41,6 +41,7 @@ export const tintKeys = defineKeyTarget({
         group,
         shared: true,
         range: { min: 0, max: 1 },
+        display: { scale: 100, unit: "%" },
         read: (at) => correctionIn(at, id)?.opacity ?? 1,
         commitStatic: (run, ownerId, value) =>
           run.execute(setCorrection, {

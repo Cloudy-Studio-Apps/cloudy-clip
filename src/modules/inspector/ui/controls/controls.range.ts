@@ -1,5 +1,4 @@
-import type { PropSpec } from "@/modules/element";
-import { toDisplay } from "../../logic/display";
+import { toDisplay, type PropSpec } from "@/modules/element";
 
 /** A number control's range, step and unit in shown values (the `ui` range first, then the spec's). */
 export function shownRange(spec: PropSpec) {

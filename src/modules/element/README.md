@@ -27,6 +27,10 @@ declaration, and one command changes any element's values.
   - `logic/schema.ts`: `patchSchema`: every field optional, groups partial, unknown keys refused,
     colors `#rrggbb` lowercased, `trim` strings trimmed before `min`; shared groups under their key.
   - `logic/gradient.ts`: the `gradient` kind of value (`prop.gradient()`): `gradientSchema` (2 to 8 stops, always written whole), `DEFAULT_GRADIENT`, `gradientLine` (clockwise from left to right, ends reaching the corners), `gradientPaint` (a canvas paint for a box centered on the origin), `gradientCss`. It can't be keyed.
+  - `logic/names.ts` (`fieldNames`, exported): every field's full name and section, following the panel's
+    layout ("Position X", "Outline color"; `Font` + `Size` only if two fields were both "Size"), kept in
+    `ResolvedElement.names`. Keyed fields (`element.keys.ts`) and so `keyframe_list_fields` use them.
+  - `logic/display.ts` (`toDisplay`/`fromDisplay`, exported: opacity 0–1 shown as %).
   - `logic/values.ts`: `mergeProps` (one level deep), `resolveProps`, `minimizeProps` (only what
     differs from the defaults; empty groups dropped), `getPath`.
   - `logic/groups.ts`: `narrowGroup`. An element's `"<key>.<field>"` property narrows a shared
@@ -125,6 +129,7 @@ logic/
   clip.ts  # The stored values of a shared group on a clip, as a plain record (empty when unset).
   commands.ts  # layoutCommands: The command ids placed in an element's panel (its layout and its groups' sections), once each. Also checkPanelCommand.
   define.ts  # defineElement: Declares an element. Also defineSharedGroup, definePropType.
+  display.ts  # toDisplay: The value a control shows: the stored one times the display scale (opacity 0.6 → 60). Also fromDisplay.
   fields.ts  # Every field of a tree by path, groups first then their fields.
   gradient.ts  # gradientSchema: A whole gradient: 2 to 8 stops. Also DEFAULT_GRADIENT, gradientLine, gradientPaint, gradientCss.
   groups.ts  # A shared group as an element uses it: without the `except` fields, with the element's `"<key>.<field>"` overrides applied.
@@ -132,6 +137,7 @@ logic/
   labels.ts  # A field name as a label: the last path segment, camelCase split, first letter upper case.
   layout.ts  # An element's panel: its layout (or a generated one) with every path checked and every control and label picked, then each supported shared group's se…
   measure.ts  # A `TextMeasure` over a 2D canvas context, so the engine and the canvas tools measure alike.
+  names.ts  # Each field's full name and section, by path, following the panel's layout: the row's label or the property group's before the field's own ("Position…
   paths.ts  # Every path in a patch: groups and their fields (`outline`, `outline.width`).
   props.ts  # prop: Builders of declared properties. Also defaultControl.
   schema.ts  # The schema of a patch of an element's values: every field optional, groups partial, unknown keys refused; supported shared groups parse under their k…

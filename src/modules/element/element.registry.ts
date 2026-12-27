@@ -11,6 +11,7 @@ import type {
 import { groupValue } from "./logic/clip";
 import { indexFields } from "./logic/fields";
 import { narrowGroup } from "./logic/groups";
+import { fieldNames } from "./logic/names";
 import { patchSchema } from "./logic/schema";
 import { mergeProps, resolveProps } from "./logic/values";
 
@@ -56,7 +57,8 @@ export function createElementApi(
       propType: (name) => points.find(propTypes, name),
       groups: groups.map((g) => ({ key: g.key, tree: g.properties })),
     });
-    return { definition, groups, fields, schema };
+    const names = fieldNames({ definition, groups, fields });
+    return { definition, groups, fields, names, schema };
   };
 
   const get = (kind: string) => {

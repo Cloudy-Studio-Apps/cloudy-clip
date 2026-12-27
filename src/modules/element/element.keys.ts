@@ -4,7 +4,6 @@ import { formatOfTrack, projectRef, type KeyValue } from "@/modules/project";
 import { setProps } from "./element.commands";
 import { elementRef } from "./element.ref";
 import { keyableFields } from "./logic/keyable";
-import { labelOf } from "./logic/labels";
 import { getPath } from "./logic/values";
 
 /** A patch with `value` at a dotted path: `("a.b", 1)` is `{ a: { b: 1 } }`. */
@@ -27,11 +26,9 @@ export function elementKeys(ctx: Pick<ModuleContext, "require">): KeyTarget {
       // comes from the live store.
       const format = formatOfTrack(ctx.require(projectRef).store.getState(), clip.trackId);
       return keyableFields(element, clip, track).map(({ path, spec, blend, shared }): KeyField => {
-        const group = element.groups.find((g) => path.startsWith(`${g.key}.`));
         const field = {
           path,
-          label: spec.label ?? labelOf(path),
-          section: group?.label ?? element.definition.name,
+          ...element.names.get(path)!,
           ...(shared && { shared: true as const }),
           read: (at) => getPath(api.resolve(at, format), path) as KeyValue,
           commitStatic: (run, ownerId, value) =>
@@ -41,7 +38,12 @@ export function elementKeys(ctx: Pick<ModuleContext, "require">): KeyTarget {
         if (blend === "step") {
           return keyField.step({ ...field, values: spec.values, labels: spec.labels });
         }
-        return keyField.number({ ...field, range: spec, wrap: spec.wrap });
+        const display = {
+          scale: spec.display?.scale,
+          unit: spec.display?.unit ?? spec.unit,
+          step: spec.ui?.step ?? spec.step,
+        };
+        return keyField.number({ ...field, range: spec, wrap: spec.wrap, display });
       });
     },
   });

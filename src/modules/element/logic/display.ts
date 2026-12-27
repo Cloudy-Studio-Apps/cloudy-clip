@@ -1,4 +1,4 @@
-import type { PropUi } from "@/modules/element";
+import type { PropUi } from "../element.types";
 
 /** The value a control shows: the stored one times the display scale (opacity 0.6 → 60). */
 export function toDisplay(value: number, display: PropUi["display"]): number {

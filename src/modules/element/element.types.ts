@@ -302,6 +302,8 @@ export interface ResolvedElement {
   groups: readonly SharedGroup[];
   /** Every field by path: `size`, `outline`, `outline.width`, `transform.x`. */
   fields: ReadonlyMap<string, PropSpec>;
+  /** Each field's full name and section, by path (see `fieldNames`). */
+  names: ReadonlyMap<string, { label: string; section: string }>;
   /** Schema of a patch of the element's values and its groups' values. */
   schema: z.ZodObject;
 }
