@@ -13,9 +13,10 @@ import type {
   PathId,
   ProjectState,
 } from "../project.types";
-import { animatedClip } from "./animate";
-import { clampToClip } from "./content";
+import { animatedClip, clipShownAt } from "./animate";
 import { pathPointAt } from "./path";
+import { KEY_PATHS, isUnder } from "./key.paths";
+import { setAnimation } from "./keys";
 
 /** A clip that follows no path: what the `follow` group holds by default. */
 export const NO_FOLLOW: ClipFollow = { pathId: "", progress: 0, orient: false };
@@ -63,9 +64,9 @@ export function followedClip(
 }
 
 const SHIFTED = {
-  "transform.x": "x",
-  "transform.y": "y",
-  "transform.rotation": "rotation",
+  [KEY_PATHS.x]: "x",
+  [KEY_PATHS.y]: "y",
+  [KEY_PATHS.rotation]: "rotation",
 } as const;
 
 /**
@@ -74,10 +75,10 @@ const SHIFTED = {
  * key of them, and its follow and Progress keys are dropped.
  */
 export function bakeFollow(clip: Clip, paths: ProjectState["paths"], at: Micros): Clip {
-  const shift = followShift(animatedClip(clip, clampToClip(clip, at)), paths);
+  const shift = followShift(clipShownAt(clip, at), paths);
   const animation: Record<string, KeyTrack> = {};
   for (const [path, track] of Object.entries(clip.animation ?? {})) {
-    if (path.startsWith("follow.")) continue;
+    if (isUnder(path, "follow")) continue;
     const field = SHIFTED[path as keyof typeof SHIFTED];
     animation[path] =
       shift && field
@@ -89,8 +90,7 @@ export function bakeFollow(clip: Clip, paths: ProjectState["paths"], at: Micros)
   }
   const baked: Clip = { ...clip };
   delete baked.follow;
-  if (Object.keys(animation).length > 0) baked.animation = animation;
-  else delete baked.animation;
+  setAnimation(baked, animation);
   if (shift) {
     const t = clipTransform(clip);
     baked.transform = {

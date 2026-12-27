@@ -41,3 +41,13 @@ export function rateAt(clip: Timed, time: Micros): number {
 export function clampToClip(clip: Pick<Clip, "start" | "duration">, time: Micros): Micros {
   return Math.max(clip.start, Math.min(time, clip.start + clip.duration - 1));
 }
+
+/** The clip's own time at a timeline time brought into the clip. */
+export function keyTimeAt(clip: Clip, at: Micros): Micros {
+  return contentTime(clip, clampToClip(clip, at));
+}
+
+/** How close two keys merge: half of a frame, whole microseconds. */
+export function keyTolerance(frame: Micros): Micros {
+  return Math.floor(frame / 2);
+}

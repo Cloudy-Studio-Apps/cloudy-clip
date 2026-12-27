@@ -1,6 +1,7 @@
 import { CommandFailure } from "@/core";
 import type { Clip, StoredGradeVersion } from "@/modules/project";
 import type { VersionAction } from "../tint.types";
+import { isUnder, setAnimation } from "@/modules/project";
 
 /** The name of a clip's active version when it has none stored. */
 export const DEFAULT_VERSION = "A";
@@ -19,9 +20,7 @@ const copy = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
 
 /** The clip's `grade.*` key tracks, as a copy. Undefined when it has none. */
 function gradeTracks(clip: Clip): StoredGradeVersion["animation"] {
-  const entries = Object.entries(clip.animation ?? {}).filter(([path]) =>
-    path.startsWith("grade."),
-  );
+  const entries = Object.entries(clip.animation ?? {}).filter(([path]) => isUnder(path, "grade"));
   return entries.length > 0 ? copy(Object.fromEntries(entries)) : undefined;
 }
 
@@ -36,12 +35,11 @@ function snapshot(clip: Clip): StoredGradeVersion {
 
 /** Puts `stored` in as the clip's active grade and `grade.*` tracks, replacing what was there. */
 function bringOut(clip: Clip, stored: StoredGradeVersion): void {
-  const kept = Object.entries(clip.animation ?? {}).filter(([path]) => !path.startsWith("grade."));
+  const kept = Object.entries(clip.animation ?? {}).filter(([path]) => !isUnder(path, "grade"));
   const animation = { ...Object.fromEntries(kept), ...stored.animation };
   if (stored.grade) clip.grade = stored.grade;
   else delete clip.grade;
-  if (Object.keys(animation).length > 0) clip.animation = animation;
-  else delete clip.animation;
+  setAnimation(clip, animation);
 }
 
 /**

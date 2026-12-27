@@ -4,7 +4,7 @@ import { notify, useKernel, useModule } from "@/core";
 import { setKey } from "@/modules/keyframe";
 import { previewRef } from "@/modules/preview";
 import {
-  RAMP_PATH,
+  KEY_PATHS,
   junctionsOfClip,
   partnersOf,
   projectRef,
@@ -72,7 +72,7 @@ export function useSpeedEdit(clipId: ClipId) {
       async commitKey(rate: number) {
         const result = await bus.run(setKey, {
           clipId,
-          path: RAMP_PATH,
+          path: KEY_PATHS.speed,
           at: preview.playback.getTime(),
           value: rate,
         });

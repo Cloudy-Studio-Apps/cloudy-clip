@@ -120,3 +120,17 @@ export function writeSpan(
   }
   return next;
 }
+
+/** Whether the way to the next key is anything but a straight line. */
+export function bends(key: Pick<Keyframe, "ease">): boolean {
+  return key.ease !== undefined && key.ease.kind !== "linear";
+}
+
+/** Stores the tracks, or removes the field when there are none. The one place that deletes `animation`. */
+export function setAnimation(
+  holder: { animation?: Record<string, KeyTrack> },
+  tracks: Record<string, KeyTrack> | undefined,
+): void {
+  if (tracks && Object.keys(tracks).length > 0) holder.animation = tracks;
+  else delete holder.animation;
+}

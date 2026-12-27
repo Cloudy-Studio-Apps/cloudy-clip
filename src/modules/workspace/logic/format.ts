@@ -8,6 +8,8 @@ import {
   type ClipGrade,
   type KeyTrack,
   type ProjectState,
+  isUnder,
+  setAnimation,
 } from "@/modules/project";
 import type { ProjectEnvelope } from "../workspace.types";
 
@@ -348,9 +350,9 @@ function withValidFollows(document: ProjectState): ProjectState {
     delete clip.follow;
     if (!clip.animation) continue;
     for (const key of Object.keys(clip.animation)) {
-      if (key.startsWith("follow.")) delete clip.animation[key];
+      if (isUnder(key, "follow")) delete clip.animation[key];
     }
-    if (Object.keys(clip.animation).length === 0) delete clip.animation;
+    setAnimation(clip, clip.animation);
   }
   return document;
 }
@@ -372,8 +374,7 @@ function withoutEmptyTracks(document: ProjectState): ProjectState {
     const kept = Object.entries(clip.animation).filter(
       ([, track]: [string, KeyTrack | undefined]) => (track?.keys?.length ?? 0) > 0,
     );
-    if (kept.length > 0) clip.animation = Object.fromEntries(kept);
-    else delete clip.animation;
+    setAnimation(clip, Object.fromEntries(kept));
   }
   return document;
 }

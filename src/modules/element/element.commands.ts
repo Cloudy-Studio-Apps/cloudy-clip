@@ -1,8 +1,6 @@
 import { z } from "zod";
 import { CommandFailure, defineCommand, type CommandContext } from "@/core";
 import {
-  clampToClip,
-  contentTime,
   formatOf,
   frameDuration,
   projectRef,
@@ -12,6 +10,10 @@ import {
   type KeyTrack,
   type KeyValue,
   type ProjectState,
+  isUnder,
+  keyTimeAt,
+  keyTolerance,
+  setAnimation,
 } from "@/modules/project";
 import { elementRef } from "./element.ref";
 import { checkGroupsApply, checkResetPaths, parsePatch } from "./element.guards";
@@ -74,8 +76,7 @@ function write(ctx: CommandContext, state: ProjectState, writes: readonly ClipWr
       const clip = draft.clips[id]!;
       clip.props = props;
       if ("animation" in write) {
-        if (write.animation) clip.animation = write.animation;
-        else delete clip.animation;
+        setAnimation(clip, write.animation);
       }
       for (const [key, value] of groups) {
         if (value === undefined) delete clip[key];
@@ -128,8 +129,8 @@ export const setProps = defineCommand({
         groups: applyGroupPatch(element, clip, rest, format),
       };
       if (keyed.size > 0) {
-        const t = contentTime(clip, clampToClip(clip, input.at!));
-        const tolerance = Math.floor(frameDuration(format) / 2);
+        const t = keyTimeAt(clip, input.at!);
+        const tolerance = keyTolerance(frameDuration(format));
         const animation = { ...clip.animation };
         for (const [path, value] of keyed) {
           animation[path] = writeKey(animation[path]!, t, value as KeyValue, tolerance);
@@ -162,7 +163,7 @@ export const resetProps = defineCommand({
       const reset = resetPaths(element, clip, input.paths, format);
       const { paths } = input;
       const animation = withoutTracks(clip.animation, (path, track) =>
-        paths ? paths.some((p) => path === p || path.startsWith(`${p}.`)) : track.shared !== true,
+        paths ? paths.some((p) => isUnder(path, p)) : track.shared !== true,
       );
       return {
         id: clip.id,

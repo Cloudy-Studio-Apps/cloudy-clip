@@ -3,13 +3,7 @@ import { useEffect, useMemo, useRef } from "react";
 import { useStore } from "zustand";
 import { useModule } from "@/core";
 import { previewRef } from "@/modules/preview";
-import {
-  animatedClip,
-  clampToClip,
-  type Clip,
-  type KeyTrack,
-  type KeyValue,
-} from "@/modules/project";
+import { type Clip, type KeyTrack, type KeyValue, clipShownAt } from "@/modules/project";
 import { cn, ContextMenu, type MenuPoint } from "@/ui";
 import { PANEL_HEADER_WIDTH, ROW_HEIGHT } from "../keyframe.layout";
 import { keyframeRef } from "../keyframe.ref";
@@ -72,8 +66,7 @@ export function PropertyRow({
     const update = () => {
       const el = value.current;
       if (!el) return;
-      const at = clampToClip(clip, playback.getTime());
-      el.textContent = formatValue(field.read(animatedClip(clip, at)));
+      el.textContent = formatValue(field.read(clipShownAt(clip, playback.getTime())));
     };
     update();
     return playback.onTime(update);

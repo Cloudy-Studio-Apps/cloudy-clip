@@ -1,11 +1,6 @@
 import type { Micros } from "@/core";
-import { dbToLinear, keyMoments, trackValue } from "@/modules/project";
+import { dbToLinear, keyMoments, trackValue, LEVEL_SAMPLING } from "@/modules/project";
 import type { LineAt, LinePoint } from "../preview.types";
-
-/** How often the lines are read between their keys, as the export samples them. */
-const STEP: Micros = 100_000;
-/** How long before a key the lines are read too, so a Hold step stays a step, as in the export. */
-const EDGE: Micros = 1_000;
 
 /**
  * A level at a playhead time: the volume lines (each read on its own composition's clock) added
@@ -30,13 +25,14 @@ export function lineSchedule(
   from: Micros,
   to: Micros,
 ): LinePoint[] {
+  const { step, edge } = LEVEL_SAMPLING;
   const times = new Set<Micros>([to]);
-  for (let at = (Math.floor(from / STEP) + 1) * STEP; at < to; at += STEP) times.add(at);
+  for (let at = (Math.floor(from / step) + 1) * step; at < to; at += step) times.add(at);
   for (const { line, shift } of lines) {
     for (const moment of keyMoments(line, from + shift, to + shift)) {
       const key = moment - shift;
       if (key > from) times.add(key);
-      if (key - EDGE > from) times.add(key - EDGE);
+      if (key - edge > from) times.add(key - edge);
     }
   }
   return [...times]

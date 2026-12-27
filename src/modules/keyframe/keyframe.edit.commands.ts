@@ -17,6 +17,8 @@ import {
   type KeyTrack,
   type KeyValue,
   type ProjectState,
+  keyTolerance,
+  keyTimeAt,
 } from "@/modules/project";
 import {
   checkKeyValue,
@@ -58,7 +60,7 @@ function keyedTrack(
 ) {
   const base = fieldTrack(clip, field);
   const t = contentTime(clip, at);
-  const tolerance = Math.floor(frameDuration(formatOf(state, clip)) / 2);
+  const tolerance = keyTolerance(frameDuration(formatOf(state, clip)));
   const track = writeKey(base, t, value, tolerance, ease);
   const key = track.keys.reduce((a, b) => (Math.abs(b.t - t) < Math.abs(a.t - t) ? b : a));
   return { track, key };
@@ -166,12 +168,12 @@ export const moveKeys = defineCommand({
       for (const [path, refs] of paths) {
         const first = requireKey(state, refs[0]!);
         const { clip } = first;
-        const tolerance = Math.floor(frameDuration(formatOf(state, clip)) / 2);
+        const tolerance = keyTolerance(frameDuration(formatOf(state, clip)));
         const moves = new Map<string, number>();
         const values = new Map<string, KeyValue>();
         for (const ref of refs) {
           const { key } = requireKey(state, ref);
-          const t = contentTime(clip, clampToClip(clip, timeOfContent(clip, key.t) + input.delta));
+          const t = keyTimeAt(clip, timeOfContent(clip, key.t) + input.delta);
           moves.set(key.id, t);
           if (ref.value !== undefined) {
             values.set(key.id, checkKeyValue(requireField(api, clip, path).field, ref.value));

@@ -13,6 +13,7 @@ import {
   type EasePresetId,
   type KeyEase,
   type KeyTrack,
+  keyTolerance,
 } from "@/modules/project";
 import { grouped, invalidValue, keyRef, requireClip, requireKey } from "./keyframe.guards";
 import { keyframeRef } from "./keyframe.ref";
@@ -139,7 +140,7 @@ export const scaleKeys = defineCommand({
       for (const [path, refs] of paths) {
         const { clip, track } = requireKey(state, refs[0]!);
         for (const ref of refs) requireKey(state, ref);
-        const tolerance = Math.floor(frameDuration(formatOf(state, clip)) / 2);
+        const tolerance = keyTolerance(frameDuration(formatOf(state, clip)));
         const ids = new Set(refs.map((r) => r.keyId));
         const picked = track.keys.filter((k) => ids.has(k.id));
         const moves = new Map<string, number>();

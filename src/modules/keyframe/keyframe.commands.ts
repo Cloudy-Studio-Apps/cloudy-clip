@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { defineCommand } from "@/core";
-import { clampToClip, contentTime, projectRef, trackValue, type KeyValue } from "@/modules/project";
+import { projectRef, trackValue, type KeyValue, keyTimeAt } from "@/modules/project";
 import { requireClip, requireField, time } from "./keyframe.guards";
 import { keyframeRef } from "./keyframe.ref";
 import { copyKeys, pasteKeys } from "./keyframe.clipboard.commands";
@@ -23,7 +23,7 @@ export const clearKeys = defineCommand({
     const state = ctx.require(projectRef).store.getState();
     const api = ctx.require(keyframeRef);
     const clip = requireClip(state, input.clipId);
-    const t = contentTime(clip, clampToClip(clip, input.at));
+    const t = keyTimeAt(clip, input.at);
     const edit: TrackEdit = { clipId: clip.id, tracks: {}, statics: {} };
     for (const path of input.paths) {
       const track = clip.animation?.[path];

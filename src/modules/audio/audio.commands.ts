@@ -13,6 +13,8 @@ import {
   type ClipId,
   type ClipSound,
   type ProjectState,
+  isUnder,
+  setAnimation,
 } from "@/modules/project";
 
 const patch = z.object({
@@ -65,11 +67,10 @@ function animatedPaths(clip: Clip, patch: Partial<ClipSound>): string[] {
 function dropKeys(clip: Clip, paths?: readonly string[]): void {
   if (!clip.animation) return;
   const kept = Object.entries(clip.animation).filter(([path]) =>
-    paths ? !paths.includes(path) : !path.startsWith("sound."),
+    paths ? !paths.includes(path) : !isUnder(path, "sound"),
   );
   if (kept.length === Object.keys(clip.animation).length) return;
-  if (kept.length > 0) clip.animation = Object.fromEntries(kept);
-  else delete clip.animation;
+  setAnimation(clip, Object.fromEntries(kept));
 }
 
 function write(target: { sound?: ClipSound }, sound: ClipSound): void {

@@ -2,7 +2,7 @@ import { useEffect, useMemo } from "react";
 import { useKernel, useModule } from "@/core";
 import { elementRef, resetProps, setProps } from "@/modules/element";
 import { previewRef } from "@/modules/preview";
-import { animatedClip, clampToClip, projectRef, type Clip, formatOf } from "@/modules/project";
+import { projectRef, type Clip, formatOf, clipShownAt } from "@/modules/project";
 import type { PropsLive } from "../inspector.types";
 import { createPropsLive } from "../logic/live";
 
@@ -25,7 +25,7 @@ export function usePropsLive(clip: Clip): PropsLive {
           const state = project.getState();
           const now = state.clips[id];
           if (!now) return null;
-          const shown = animatedClip(now, clampToClip(now, preview.playback.getTime()));
+          const shown = clipShownAt(now, preview.playback.getTime());
           return elements.resolve(shown, formatOf(state, now));
         },
         commit: (patch) =>

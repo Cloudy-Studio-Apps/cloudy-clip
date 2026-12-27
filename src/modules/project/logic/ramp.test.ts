@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import type { Clip, KeyTrack } from "../project.types";
 import { animatedClip } from "./animate";
 import { contentTime, rateAt, timeOfContent } from "./content";
-import { RAMP_PATH, rampContentAt, rampTimeAt } from "./ramp";
+import { rampContentAt, rampTimeAt } from "./ramp";
+import { KEY_PATHS } from "./key.paths";
 import { sameSpeed, sourceSpan, sourceTimeAt, speedOf } from "./speed";
 
 const S = 1_000_000;
@@ -26,7 +27,7 @@ const clip: Clip = {
   start: 10 * S,
   sourceIn: 5 * S,
   duration: 2 * S,
-  animation: { [RAMP_PATH]: ramp },
+  animation: { [KEY_PATHS.speed]: ramp },
 };
 
 describe("the ramp table", () => {
@@ -91,7 +92,7 @@ describe("a ramped clip", () => {
     expect(sameSpeed(clip, { ...clip })).toBe(true);
     expect(sameSpeed(clip, { ...clip, animation: undefined })).toBe(false);
     const other = { ...ramp, keys: [{ id: "a", t: 0, value: 2 }] };
-    expect(sameSpeed(clip, { ...clip, animation: { [RAMP_PATH]: other } })).toBe(false);
+    expect(sameSpeed(clip, { ...clip, animation: { [KEY_PATHS.speed]: other } })).toBe(false);
   });
 
   it("is the same speed as its partner with another origin", () => {
@@ -99,7 +100,7 @@ describe("a ramped clip", () => {
       ...ramp,
       keys: ramp.keys.map((key) => ({ ...key, t: key.t + S })),
     };
-    const partner = { ...clip, animationOrigin: S, animation: { [RAMP_PATH]: later } };
+    const partner = { ...clip, animationOrigin: S, animation: { [KEY_PATHS.speed]: later } };
     expect(sameSpeed(clip, partner)).toBe(true);
   });
 });

@@ -8,13 +8,11 @@ import {
   rampOf,
   type Clip,
   type KeyTrack,
+  bends,
 } from "@/modules/project";
 import { pxToTime, timeToPx } from "@/modules/timeline";
 import type { LineKey, LinePoint } from "../sound.line.types";
 import { faderDb, faderPosition, TAPER_DBS } from "./fader";
-
-/** The path of the value the clip's line shows. */
-export const VOLUME_PATH = "sound.volumeDb";
 
 /** How far apart, in px, the points of a curved stretch are. */
 const SAMPLE_PX = 8;
@@ -53,10 +51,8 @@ export function linePoints(
   const at = (x: number) => ({ x, db: levelAt(clip, track, x, pxPerSecond) });
   if (!track || keys.length === 0) return [at(0), at(width)];
   // A ramp bends time, so a segment between linear keys curves too.
-  const bends =
-    rampOf(clip) !== undefined ||
-    track.keys.some((k) => k.ease !== undefined && k.ease.kind !== "linear");
-  return lineXs(keys, 0, width, bends).map(at);
+  const curved = rampOf(clip) !== undefined || track.keys.some(bends);
+  return lineXs(keys, 0, width, curved).map(at);
 }
 
 /**

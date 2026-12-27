@@ -8,6 +8,8 @@ import {
   type ClipGrade,
   type GradeNodeId,
   type ProjectState,
+  isUnder,
+  setAnimation,
 } from "@/modules/project";
 import { keyProblem } from "./logic/keys";
 import type { GradeTarget } from "./tint.types";
@@ -100,7 +102,7 @@ export function writeGrade(
 /** Keys of a clip's `grade.*` tracks, for the clip a target names (none for a group or composition). */
 function trackPaths(state: ProjectState, target: GradeTarget): string[] {
   const clip = "clipId" in target ? state.clips[target.clipId] : undefined;
-  return Object.keys(clip?.animation ?? {}).filter((path) => path.startsWith("grade."));
+  return Object.keys(clip?.animation ?? {}).filter((path) => isUnder(path, "grade"));
 }
 
 /**
@@ -137,9 +139,9 @@ export function dropTracks(
   const clip = "clipId" in target ? draft.clips[target.clipId] : undefined;
   if (!clip?.animation) return;
   for (const path of Object.keys(clip.animation)) {
-    if (path.startsWith("grade.") && drop(path)) delete clip.animation[path];
+    if (isUnder(path, "grade") && drop(path)) delete clip.animation[path];
   }
-  if (Object.keys(clip.animation).length === 0) delete clip.animation;
+  setAnimation(clip, clip.animation);
 }
 
 /**

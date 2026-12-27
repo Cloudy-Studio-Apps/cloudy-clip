@@ -5,18 +5,18 @@ import { soundMember, useClipAtPlayhead } from "@/modules/inspector";
 import { setKey } from "@/modules/keyframe";
 import { previewRef } from "@/modules/preview";
 import {
-  animatedClip,
-  clampToClip,
   projectRef,
   soundOf,
   type Clip,
   type ClipSound,
+  KEY_PATHS,
+  clipShownAt,
 } from "@/modules/project";
 import { resetSound, setSound } from "../audio.commands";
 import type { SoundSection } from "../audio.types";
 
 /** The values of a sound that can hold keys, by the path of their track. */
-const KEYED = { volumeDb: "sound.volumeDb", pan: "sound.pan" } as const;
+const KEYED = { volumeDb: KEY_PATHS.volume, pan: KEY_PATHS.pan } as const;
 
 /** Stands in for the clip while there is none, so the hook order never changes. */
 const NO_CLIP: Clip = {
@@ -43,9 +43,7 @@ export function useSoundEdit(context: InspectorContext) {
   return useMemo(() => {
     const now = () => {
       const clip = id === undefined ? undefined : project.getState().clips[id];
-      return clip
-        ? soundOf(animatedClip(clip, clampToClip(clip, preview.playback.getTime())))
-        : undefined;
+      return clip ? soundOf(clipShownAt(clip, preview.playback.getTime())) : undefined;
     };
     return {
       sound,

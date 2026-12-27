@@ -1,4 +1,4 @@
-import { formatDb, soundOf, type Clip } from "@/modules/project";
+import { formatDb, soundOf, type Clip, KEY_PATHS } from "@/modules/project";
 
 /**
  * A clip's gain at its top right ("+2.0 dB") on the Sound timeline, in red pencil: shown while its
@@ -8,7 +8,7 @@ import { formatDb, soundOf, type Clip } from "@/modules/project";
  */
 export function GainBadge({ clip, selected }: { clip: Clip; selected: boolean }) {
   const gain = formatDb(soundOf(clip).volumeDb);
-  if (selected || gain === formatDb(0) || clip.animation?.["sound.volumeDb"] !== undefined) {
+  if (selected || gain === formatDb(0) || clip.animation?.[KEY_PATHS.volume] !== undefined) {
     return null;
   }
   return (

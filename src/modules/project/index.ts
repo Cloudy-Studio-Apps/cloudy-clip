@@ -223,9 +223,10 @@ export {
   nodeRefSchema,
 } from "./logic/grade.schema";
 
-/** A clip's sound: defaults, reading it, and the levels preview and export share. */
+/** A clip's sound: defaults, reading it, and the levels (and how often) preview and export share. */
 export {
   DEFAULT_SOUND,
+  LEVEL_SAMPLING,
   bandActive,
   dbToLinear,
   fadeLevel,
@@ -282,7 +283,7 @@ export { EASE_PRESETS, easeProgress, presetOf } from "./logic/ease";
  * clip with every keyed value written in, and points thinned to those off a straight line
  * (`simplify`: export envelopes, drawn strokes and fader passes).
  */
-export { animatedClip, keyMoments, simplify, trackValue } from "./logic/animate";
+export { animatedClip, clipShownAt, keyMoments, simplify, trackValue } from "./logic/animate";
 /** Motion paths: a place on a path by distance (`pathPointAt`) and its length. */
 export { pathLength, pathPointAt } from "./logic/path";
 /**
@@ -317,20 +318,37 @@ export {
 } from "./logic/follow";
 /**
  * Editing key tracks: writing, moving and removing keys, replacing a span with straight points
- * while the rest plays as before (`writeSpan`), and mirroring an ease.
+ * while the rest plays as before (`writeSpan`), mirroring an ease, telling whether one bends
+ * (`bends`) and storing a clip's tracks (`setAnimation`).
  */
 export {
   mirrorEase,
   moveTrackKeys,
   withoutKeys,
   withoutTracks,
+  bends,
+  setAnimation,
   writeKey,
   writeSpan,
 } from "./logic/keys";
-/** A clip's content time (where its keys sit) and timeline time, both ways, and its rate. */
-export { clampToClip, clipHasKeys, contentTime, rateAt, timeOfContent } from "./logic/content";
-/** A speed ramp: the track's path, and the time a clip's content takes through it. */
-export { RAMP_PATH, rampContentAt, rampOf, rampTimeAt } from "./logic/ramp";
+/**
+ * A clip's content time (where its keys sit) and timeline time, both ways, and its rate; the
+ * content time at a timeline time brought into the clip (`keyTimeAt`) and how close two keys
+ * merge (`keyTolerance`).
+ */
+export {
+  clampToClip,
+  clipHasKeys,
+  contentTime,
+  keyTimeAt,
+  keyTolerance,
+  rateAt,
+  timeOfContent,
+} from "./logic/content";
+/** The key paths code names itself, and whether a path is inside another. */
+export { KEY_PATHS, isUnder } from "./logic/key.paths";
+/** A speed ramp: its track, and the time a clip's content takes through it. */
+export { rampContentAt, rampOf, rampTimeAt } from "./logic/ramp";
 
 /** A whole document from a few parts, for tests. */
 export { seedProject } from "./project.testing";

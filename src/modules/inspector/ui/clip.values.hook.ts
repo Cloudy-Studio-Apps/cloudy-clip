@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useModule } from "@/core";
 import { deepEqual } from "@/modules/element";
 import { previewRef } from "@/modules/preview";
-import { animatedClip, clampToClip, type Clip } from "@/modules/project";
+import { type Clip, clipShownAt } from "@/modules/project";
 
 /** Longest wait between redraws of the shown values while the clock runs. */
 const PLAYING_INTERVAL_MS = 100;
@@ -16,7 +16,7 @@ export function useClipAtPlayhead(clip: Clip): Clip {
   const { playback } = useModule(previewRef);
   const animated = clip.animation !== undefined;
   const now = useMemo(
-    () => (animated ? animatedClip(clip, clampToClip(clip, playback.getTime())) : clip),
+    () => (animated ? clipShownAt(clip, playback.getTime()) : clip),
     [animated, clip, playback],
   );
   const [state, setState] = useState({ source: clip, value: now });
@@ -28,7 +28,7 @@ export function useClipAtPlayhead(clip: Clip): Clip {
       const stamp = performance.now();
       if (playback.isPlaying() && stamp - last < PLAYING_INTERVAL_MS) return;
       last = stamp;
-      const value = animatedClip(clip, clampToClip(clip, playback.getTime()));
+      const value = clipShownAt(clip, playback.getTime());
       setState((prev) =>
         prev.source === clip && deepEqual(prev.value, value) ? prev : { source: clip, value },
       );

@@ -1,7 +1,7 @@
 import { isPlainObject, type Micros } from "@/core";
 import type { Clip, KeyTrack, KeyValue, Keyframe } from "../project.types";
 import { easeProgress } from "./ease";
-import { contentTime } from "./content";
+import { contentTime, clampToClip } from "./content";
 
 /** Where a time falls once the track loops or ping-pongs after its last key. */
 function folded(track: KeyTrack, t: Micros): Micros {
@@ -98,6 +98,11 @@ export function animatedClip(clip: Clip, time: Micros): Clip {
     else props = withPath(props, path.split("."), value);
   }
   return { ...result, props } as unknown as Clip;
+}
+
+/** The clip as it is at a timeline time brought into the clip. */
+export function clipShownAt(clip: Clip, time: Micros): Clip {
+  return animatedClip(clip, clampToClip(clip, time));
 }
 
 /**

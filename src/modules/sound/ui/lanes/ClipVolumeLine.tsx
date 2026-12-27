@@ -2,17 +2,10 @@ import { useRef } from "react";
 import { useStore } from "zustand";
 import { notify, useKernel, useModule } from "@/core";
 import { KeyDiamond, keyframeRef, moveKeys, setKey, setKeyValues } from "@/modules/keyframe";
-import { formatDb, projectRef, type Clip } from "@/modules/project";
+import { formatDb, projectRef, type Clip, bends, KEY_PATHS } from "@/modules/project";
 import { pxToTime, timelineRef, timeToPx, useTimelineScope } from "@/modules/timeline";
 import { cn } from "@/ui";
-import {
-  levelTop,
-  linePoints,
-  lineKeys,
-  movedLine,
-  polylineOf,
-  VOLUME_PATH,
-} from "../../logic/clipline";
+import { levelTop, linePoints, lineKeys, movedLine, polylineOf } from "../../logic/clipline";
 import { soundRef } from "../../sound.ref";
 import type { LineKey, LinePoint } from "../../sound.line.types";
 import { startLineGesture } from "./clipline.gesture";
@@ -34,7 +27,8 @@ export function ClipVolumeLine({ clip, selected }: { clip: Clip; selected: boole
   const { view } = useModule(keyframeRef);
   const picked = useStore(
     view,
-    (s) => s.selection.find((ref) => ref.clipId === clip.id && ref.path === VOLUME_PATH)?.keyId,
+    (s) =>
+      s.selection.find((ref) => ref.clipId === clip.id && ref.path === KEY_PATHS.volume)?.keyId,
   );
   // The track's own line in front (on the Sound page): this one shows faintly and takes no pointer.
   const sound = useModule(soundRef);
@@ -46,14 +40,14 @@ export function ClipVolumeLine({ clip, selected }: { clip: Clip; selected: boole
   const diamonds = useRef(new Map<string, HTMLDivElement>());
   if (kind !== "audio") return null;
 
-  const track = clip.animation?.[VOLUME_PATH];
+  const track = clip.animation?.[KEY_PATHS.volume];
   const width = Math.max(1, timeToPx(clip.duration, pxPerSecond));
   const points = linePoints(clip, track, width, pxPerSecond);
   const keys = lineKeys(clip, track, pxPerSecond);
   const keyed = keys.length > 0;
   const ease = (keyId: string) => {
-    const e = track?.keys.find((k) => k.id === keyId)?.ease;
-    return e !== undefined && e.kind !== "linear";
+    const key = track?.keys.find((k) => k.id === keyId);
+    return key !== undefined && bends(key);
   };
 
   // A drag writes the line and the diamond with `style` and attributes only (rule 24).
@@ -69,12 +63,12 @@ export function ClipVolumeLine({ clip, selected }: { clip: Clip; selected: boole
   const press = (key: LineKey, down: PointerEvent) => {
     sound.view.setState({ linePoint: null });
     view.setState({
-      selection: [{ clipId: clip.id, path: VOLUME_PATH, keyId: key.keyId }],
+      selection: [{ clipId: clip.id, path: KEY_PATHS.volume, keyId: key.keyId }],
       focused: true,
     });
     timeline.selectClip(clip.id);
     if (!area.current) return;
-    const ref = { clipId: clip.id, path: VOLUME_PATH, keyId: key.keyId };
+    const ref = { clipId: clip.id, path: KEY_PATHS.volume, keyId: key.keyId };
     startLineGesture({
       down,
       area: area.current,
@@ -100,7 +94,7 @@ export function ClipVolumeLine({ clip, selected }: { clip: Clip; selected: boole
     if (!area.current) return;
     const at =
       clip.start + pxToTime(clientX - area.current.getBoundingClientRect().left, pxPerSecond);
-    void bus.run(setKey, { clipId: clip.id, path: VOLUME_PATH, at }).then((result) => {
+    void bus.run(setKey, { clipId: clip.id, path: KEY_PATHS.volume, at }).then((result) => {
       if (!result.ok) notify("error", result.error.message);
     });
   };

@@ -1,8 +1,6 @@
 import { z } from "zod";
 import { CommandFailure, createId, defineCommand } from "@/core";
 import {
-  clampToClip,
-  contentTime,
   formatOf,
   frameDuration,
   insertPoint,
@@ -11,6 +9,9 @@ import {
   type KeyTrack,
   type PathPoint,
   type PointId,
+  keyTimeAt,
+  keyTolerance,
+  setAnimation,
 } from "@/modules/project";
 import { requireMask, requirePictureClip } from "./mask.guards";
 import { MAX_POINTS, maskPoint } from "./mask.schema";
@@ -66,8 +67,8 @@ export const setPoints = defineCommand({
     );
     const prefix = `masks.${maskId}.shape.points.`;
     const animated = Object.keys(clip.animation ?? {}).some((p) => p.startsWith(prefix));
-    const tolerance = Math.floor(frameDuration(formatOf(state, clip)) / 2);
-    const t = at === undefined ? undefined : contentTime(clip, clampToClip(clip, at));
+    const tolerance = keyTolerance(frameDuration(formatOf(state, clip)));
+    const t = at === undefined ? undefined : keyTimeAt(clip, at);
     const animation: Record<string, KeyTrack> = { ...clip.animation };
     const exempt = new Set<string>();
 
@@ -133,8 +134,7 @@ export const setPoints = defineCommand({
     ctx.mutate(store, (draft) => {
       const target = draft.clips[clipId]!;
       target.masks![maskId]!.shape = { ...shape, points: next, pointOrder: order };
-      if (tracks) target.animation = tracks;
-      else delete target.animation;
+      setAnimation(target, tracks);
     });
     return { pointIds: order };
   },
@@ -182,8 +182,7 @@ export const convertMask = defineCommand({
         points: Object.fromEntries(ids.map((id, j) => [id, still![j]!])),
         pointOrder: ids,
       };
-      if (Object.keys(animation).length > 0) target.animation = animation;
-      else delete target.animation;
+      setAnimation(target, animation);
     });
     return { pointIds: ids };
   },

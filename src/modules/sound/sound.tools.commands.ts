@@ -2,7 +2,7 @@ import { z } from "zod";
 import { CommandFailure, defineCommand } from "@/core";
 import { setSound } from "@/modules/audio";
 import { setKeyValues } from "@/modules/keyframe";
-import { clipEnd, formatOf, projectRef, soundOf } from "@/modules/project";
+import { clipEnd, formatOf, projectRef, soundOf, KEY_PATHS } from "@/modules/project";
 import {
   deleteClips,
   editSoundOnly,
@@ -10,7 +10,7 @@ import {
   rippleDelete,
   splitAt,
 } from "@/modules/timeline";
-import { VOLUME_KEYS, levelPlan } from "./logic/level";
+import { levelPlan } from "./logic/level";
 import { SILENCE_DEFAULTS } from "./logic/silence";
 import { soundRef } from "./sound.ref";
 
@@ -136,11 +136,11 @@ export const matchLevel = defineCommand({
     }
     for (const change of plan.changes) {
       if (change.volumeDb === null) {
-        const keys = state.clips[change.clipId]!.animation![VOLUME_KEYS]!.keys;
+        const keys = state.clips[change.clipId]!.animation![KEY_PATHS.volume]!.keys;
         await ctx.execute(setKeyValues, {
           keys: keys.map((key) => ({
             clipId: change.clipId,
-            path: VOLUME_KEYS,
+            path: KEY_PATHS.volume,
             keyId: key.id,
             offset: change.deltaDb,
           })),

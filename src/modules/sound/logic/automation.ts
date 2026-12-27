@@ -9,6 +9,8 @@ import {
   type CompositionId,
   type KeyTrack,
   type ProjectState,
+  LEVEL_SAMPLING,
+  bends,
 } from "@/modules/project";
 import type { AutomationMode, LevelAt, LineTarget, PassSpan } from "../sound.line.types";
 
@@ -78,13 +80,10 @@ export function thinLevels(levels: readonly LevelAt[]): LevelAt[] {
   return simplify(sorted, THIN_DB).map(({ at, value }) => ({ at, db: value }));
 }
 
-/** How often an eased stretch of a line is read when a pass keeps its shape (µs). */
-const EASED_STEP: Micros = 100_000;
-
 /** Whether the line's stretch through `at` bends (its key before `at` has an ease other than linear). */
 function bendsAt(line: KeyTrack | undefined, at: Micros): boolean {
   const before = line?.keys.filter((key) => key.t <= at).at(-1);
-  return before?.ease !== undefined && before.ease.kind !== "linear";
+  return before !== undefined && bends(before);
 }
 
 /**
@@ -95,7 +94,7 @@ export function lineStretch(line: KeyTrack | undefined, from: Micros, to: Micros
   if (to < from) return [];
   const times = new Set<Micros>([from, to]);
   for (const key of line?.keys ?? []) if (key.t > from && key.t < to) times.add(key.t);
-  for (let at = from + EASED_STEP; at < to; at += EASED_STEP) {
+  for (let at = from + LEVEL_SAMPLING.step; at < to; at += LEVEL_SAMPLING.step) {
     if (bendsAt(line, at)) times.add(at);
   }
   return [...times].sort((a, b) => a - b).map((at) => ({ at, db: lineDb(line, at) }));

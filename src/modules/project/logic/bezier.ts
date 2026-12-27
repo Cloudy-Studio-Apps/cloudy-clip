@@ -61,15 +61,29 @@ export function movePart(
   });
 }
 
-/** The points with one added on segment `i` at `t`, splitting its curve so the shape stays the same. */
-export function insertPoint(points: readonly PathPoint[], i: number, t: number): PathPoint[] {
-  const [p0, p1, p2, p3] = controls(points, i);
+/** The curve `p0..p3` cut at `t` (de Casteljau): the two curves that draw the same line. */
+export function splitCubic(
+  p0: Vec,
+  p1: Vec,
+  p2: Vec,
+  p3: Vec,
+  t: number,
+): { left: BezierSegment; right: BezierSegment } {
   const a = lerp(p0, p1, t);
   const b = lerp(p1, p2, t);
   const c = lerp(p2, p3, t);
   const ab = lerp(a, b, t);
   const bc = lerp(b, c, t);
   const at = lerp(ab, bc, t);
+  return { left: [p0, a, ab, at], right: [at, bc, c, p3] };
+}
+
+/** The points with one added on segment `i` at `t`, splitting its curve so the shape stays the same. */
+export function insertPoint(points: readonly PathPoint[], i: number, t: number): PathPoint[] {
+  const [p0, p1, p2, p3] = controls(points, i);
+  const { left, right } = splitCubic(p0, p1, p2, p3, t);
+  const [, a, ab, at] = left;
+  const [, bc, c] = right;
   const next = (i + 1) % points.length;
   const out = points.map((p, j) => {
     if (j === i) return { ...p, outX: a.x - p0.x, outY: a.y - p0.y };

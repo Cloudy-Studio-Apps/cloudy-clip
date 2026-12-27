@@ -1,8 +1,11 @@
-import { VOLUME_DB_MAX, VOLUME_DB_MIN, soundOf, type ProjectState } from "@/modules/project";
+import {
+  VOLUME_DB_MAX,
+  VOLUME_DB_MIN,
+  soundOf,
+  type ProjectState,
+  KEY_PATHS,
+} from "@/modules/project";
 import type { ClipLoudness, LevelPlan } from "../sound.tools.types";
-
-/** The path of a clip's volume keys. */
-export const VOLUME_KEYS = "sound.volumeDb";
 
 /**
  * What Match level does to measured clips. The loudness is as heard through the clip's own volume,
@@ -28,7 +31,7 @@ export function levelPlan(
   const changes = loud.map(({ clipId, lufs: measuredLufs }) => {
     const lufs = round(measuredLufs);
     const deltaDb = round(exact! - measuredLufs);
-    const keys = state.clips[clipId]?.animation?.[VOLUME_KEYS];
+    const keys = state.clips[clipId]?.animation?.[KEY_PATHS.volume];
     if (keys?.keys.length) {
       const min = keys.min ?? VOLUME_DB_MIN;
       const max = keys.max ?? VOLUME_DB_MAX;

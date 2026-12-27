@@ -3,7 +3,7 @@ import type { StoreApi } from "zustand/vanilla";
 import { CommandFailure, type CommandContext, type ModuleContext } from "@/core";
 import type { KeyField, KeyTarget } from "@/modules/keyframe";
 import {
-  RAMP_PATH,
+  KEY_PATHS,
   canChangeSpeed,
   formatOf,
   projectRef,
@@ -106,7 +106,7 @@ export function speedKeys(
 ): KeyTarget {
   const store = () => ctx.require(projectRef).store;
   const rate: KeyField = {
-    path: RAMP_PATH,
+    path: KEY_PATHS.speed,
     label: "Speed",
     blend: "number",
     shared: true,

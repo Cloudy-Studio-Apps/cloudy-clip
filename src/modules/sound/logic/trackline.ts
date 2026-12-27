@@ -5,6 +5,7 @@ import type { LevelAt, LineKey, LinePoint, StrokePoint } from "../sound.line.typ
 import { clampDb, lineDb } from "./automation";
 import { lineXs } from "./clipline";
 import { faderDb } from "./fader";
+import { bends } from "@/modules/project";
 
 /** The keys of a track's volume line, in px from the timeline's start. */
 export function trackLineKeys(line: KeyTrack | undefined, pxPerSecond: number): LineKey[] {
@@ -27,8 +28,8 @@ export function trackLinePoints(
   pxPerSecond: number,
 ): LinePoint[] {
   const keys = trackLineKeys(line, pxPerSecond);
-  const bends = line?.keys.some((k) => k.ease !== undefined && k.ease.kind !== "linear") ?? false;
-  return lineXs(keys, from, to, bends).map((x) => ({
+  const curved = line?.keys.some(bends) ?? false;
+  return lineXs(keys, from, to, curved).map((x) => ({
     x,
     db: lineDb(line, pxToTime(x, pxPerSecond)),
   }));

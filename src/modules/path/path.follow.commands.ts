@@ -12,9 +12,8 @@ import {
   projectRef,
   type Clip,
   type ProjectState,
+  KEY_PATHS,
 } from "@/modules/project";
-
-const PROGRESS = "follow.progress";
 
 function requireClip(state: ProjectState, clipId: string): Clip {
   const clip = state.clips[clipId];
@@ -56,11 +55,16 @@ export const attachPath = defineCommand({
       }
     });
     for (const clip of clips) {
-      if (clip.animation?.[PROGRESS]) continue;
+      if (clip.animation?.[KEY_PATHS.progress]) continue;
       const frame = frameDuration(compositionOf(state, state.tracks[clip.trackId]!).format);
       const last = Math.max(clip.start, clipEnd(clip) - frame);
-      await ctx.execute(setKey, { clipId: clip.id, path: PROGRESS, at: clip.start, value: 0 });
-      await ctx.execute(setKey, { clipId: clip.id, path: PROGRESS, at: last, value: 1 });
+      await ctx.execute(setKey, {
+        clipId: clip.id,
+        path: KEY_PATHS.progress,
+        at: clip.start,
+        value: 0,
+      });
+      await ctx.execute(setKey, { clipId: clip.id, path: KEY_PATHS.progress, at: last, value: 1 });
     }
     return { clipIds };
   },

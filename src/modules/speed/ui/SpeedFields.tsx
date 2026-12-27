@@ -2,7 +2,7 @@ import { useClipAtPlayhead } from "@/modules/inspector";
 import { KeyAction } from "@/modules/keyframe";
 import {
   DEFAULT_SPEED,
-  RAMP_PATH,
+  KEY_PATHS,
   rampOf,
   sourceSpan,
   speedOf,
@@ -55,7 +55,7 @@ function Fields({ clip, edit, bare }: FieldsProps) {
             onCommit={setRate}
           />
         </div>
-        <KeyAction clip={clip} paths={[RAMP_PATH]} disabled={blocked || reversed} />
+        <KeyAction clip={clip} paths={[KEY_PATHS.speed]} disabled={blocked || reversed} />
       </div>
       <SegmentedControl
         label="Speed presets"

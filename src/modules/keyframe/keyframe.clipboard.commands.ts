@@ -1,12 +1,12 @@
 import { z } from "zod";
 import { CommandFailure, createId, defineCommand } from "@/core";
 import {
-  clampToClip,
-  contentTime,
   formatOf,
   frameDuration,
   projectRef,
   type Keyframe,
+  keyTolerance,
+  keyTimeAt,
 } from "@/modules/project";
 import { checkKeyValue, keyRef, requireClip, requireKey, time } from "./keyframe.guards";
 import { keyframeRef } from "./keyframe.ref";
@@ -57,8 +57,8 @@ export const pasteKeys = defineCommand({
     let pasted = 0;
     for (const clipId of new Set(input.clipIds)) {
       const clip = requireClip(state, clipId);
-      const tolerance = Math.floor(frameDuration(formatOf(state, clip)) / 2);
-      const base = contentTime(clip, clampToClip(clip, input.at));
+      const tolerance = keyTolerance(frameDuration(formatOf(state, clip)));
+      const base = keyTimeAt(clip, input.at);
       const edit: TrackEdit = { clipId, tracks: {} };
       const paths = new Set(copied.keys.map((k) => k.path));
       for (const path of paths) {

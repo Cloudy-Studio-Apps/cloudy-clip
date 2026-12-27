@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   DEFAULT_SOUND,
-  RAMP_PATH,
+  KEY_PATHS,
   dbToLinear,
   rampTimeAt,
   seedProject,
@@ -243,7 +243,7 @@ describe("mixdown", () => {
       sourceIn: 1_000_000,
       duration: rampTimeAt(ramp, 0, 4_000_000),
       speed: { rate: 2, pitchCorrection: true, reversed: false },
-      animation: { [RAMP_PATH]: ramp },
+      animation: { [KEY_PATHS.speed]: ramp },
     });
     const rampedProject = project([ramped]);
     const range = { start: 300_000, duration: 10_000_000 };
@@ -288,7 +288,7 @@ describe("mixdown", () => {
     };
     const long = clip("a", "a1", {
       duration: rampTimeAt(ramp, 0, 120_000_000),
-      animation: { [RAMP_PATH]: ramp },
+      animation: { [KEY_PATHS.speed]: ramp },
     });
     const range = { start: 0, duration: long.duration };
     const [segment] = mixdown(lengthened(project([long])), "c1", range, sounds);

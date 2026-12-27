@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { CommandFailure, defineCommand } from "@/core";
-import { clipTransform, projectRef, withoutTracks } from "@/modules/project";
+import { clipTransform, projectRef, withoutTracks, isUnder, setAnimation } from "@/modules/project";
 
 /**
  * Puts clips' pictures back to fitted and centered. Moving, scaling, stretching, rotating and the
@@ -24,9 +24,10 @@ export const resetTransform = defineCommand({
       for (const id of clipIds) {
         const clip = draft.clips[id]!;
         delete clip.transform;
-        const animation = withoutTracks(clip.animation, (path) => path.startsWith("transform."));
-        if (animation) clip.animation = animation;
-        else delete clip.animation;
+        setAnimation(
+          clip,
+          withoutTracks(clip.animation, (path) => isUnder(path, "transform")),
+        );
       }
     });
     const after = store.getState();

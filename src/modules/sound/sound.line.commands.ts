@@ -16,6 +16,7 @@ import {
   type CompositionId,
   type KeyTrack,
   type ProjectState,
+  keyTolerance,
 } from "@/modules/project";
 import { audioTrack } from "./sound.guards";
 import { targetComposition, writeComposition, writeTrack } from "./sound.mix.write";
@@ -52,7 +53,7 @@ function lineOwner(
     const composition = state.compositions[id]!;
     return {
       line: compositionMixOf(composition).master.volumeLine,
-      tolerance: Math.floor(frameDuration(composition.format) / 2),
+      tolerance: keyTolerance(frameDuration(composition.format)),
       write(draft, line) {
         const target = draft.compositions[id]!;
         const mix = compositionMixOf(target);
@@ -63,7 +64,7 @@ function lineOwner(
   const track = audioTrack(state, who);
   return {
     line: track.mix?.volumeLine,
-    tolerance: Math.floor(frameDuration(state.compositions[track.compositionId]!.format) / 2),
+    tolerance: keyTolerance(frameDuration(state.compositions[track.compositionId]!.format)),
     write(draft, line) {
       const mix = { ...trackMixOf(draft.tracks[who]!) };
       const next = keyed(line);

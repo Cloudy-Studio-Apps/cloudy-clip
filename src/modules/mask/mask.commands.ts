@@ -1,8 +1,6 @@
 import { z } from "zod";
 import { CommandFailure, defineCommand } from "@/core";
 import {
-  clampToClip,
-  contentTime,
   formatOf,
   frameDuration,
   normalizeRotation,
@@ -10,6 +8,9 @@ import {
   writeKey,
   type ClipMask,
   type KeyValue,
+  keyTimeAt,
+  keyTolerance,
+  setAnimation,
 } from "@/modules/project";
 import { buildMask } from "./mask.build";
 import { checkRange, requireMask, requirePictureClip } from "./mask.guards";
@@ -95,8 +96,8 @@ export const updateMask = defineCommand({
       );
     }
     const format = formatOf(state, clip);
-    const t = at === undefined ? 0 : contentTime(clip, clampToClip(clip, at));
-    const tolerance = Math.floor(frameDuration(format) / 2);
+    const t = at === undefined ? 0 : keyTimeAt(clip, at);
+    const tolerance = keyTolerance(frameDuration(format));
     ctx.mutate(store, (draft) => {
       const target = draft.clips[clipId]!;
       const next = target.masks![maskId]! as ClipMask & Record<string, unknown>;
@@ -148,7 +149,7 @@ export const removeMasks = defineCommand({
       for (const path of Object.keys(target.animation ?? {})) {
         if ([...gone].some((id) => path.startsWith(`masks.${id}.`))) delete target.animation![path];
       }
-      if (target.animation && Object.keys(target.animation).length === 0) delete target.animation;
+      setAnimation(target, target.animation);
     });
   },
 });

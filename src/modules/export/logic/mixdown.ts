@@ -30,6 +30,7 @@ import {
   type Track,
   type TrackId,
   type TrackMix,
+  KEY_PATHS,
 } from "@/modules/project";
 import { envelope } from "./envelope";
 import { withLine } from "./swell";
@@ -104,9 +105,9 @@ function keyedFields(
   swell: Swell | undefined,
   shift: Micros,
 ): Pick<SoundSegment, "gainEnvelope" | "panEnvelope"> {
-  const keyed = clip.animation?.["sound.volumeDb"];
+  const keyed = clip.animation?.[KEY_PATHS.volume];
   const volume = keyed?.keys.length ? keyed : undefined;
-  const pan = clip.animation?.["sound.pan"];
+  const pan = clip.animation?.[KEY_PATHS.pan];
   const read = (track: KeyTrack, time: Micros) =>
     Number(trackValue(track, contentTime(clip, time)));
   const breaks = (track: KeyTrack) =>

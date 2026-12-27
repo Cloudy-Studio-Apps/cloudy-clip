@@ -2,7 +2,6 @@ import { produce } from "immer";
 import { CommandFailure, type Micros } from "@/core";
 import { durationLimits } from "@/modules/junction";
 import {
-  RAMP_PATH,
   applyMoves,
   formatOf,
   junctionsOfClip,
@@ -17,6 +16,8 @@ import {
   type KeyTrack,
   type ProjectState,
   DEFAULT_SPEED,
+  KEY_PATHS,
+  setAnimation,
 } from "@/modules/project";
 import { fitJunctions, minClipDuration, neighbourBounds } from "@/modules/timeline";
 import type { JunctionKindOf } from "@/modules/timeline";
@@ -44,10 +45,9 @@ export function flattenRamp(clip: Clip, span: Micros): void {
 /** Puts a clip's ramp in place, or takes it away. */
 export function writeRamp(clip: Clip, track: KeyTrack | undefined): void {
   const animation = { ...clip.animation };
-  if (track) animation[RAMP_PATH] = track;
-  else delete animation[RAMP_PATH];
-  if (Object.keys(animation).length > 0) clip.animation = animation;
-  else delete clip.animation;
+  if (track) animation[KEY_PATHS.speed] = track;
+  else delete animation[KEY_PATHS.speed];
+  setAnimation(clip, animation);
 }
 
 /**

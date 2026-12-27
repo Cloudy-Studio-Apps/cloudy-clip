@@ -1,7 +1,7 @@
 import { useMemo, useRef } from "react";
 import { useStore } from "zustand";
 import { useKernel, useModule, report } from "@/core";
-import { projectRef, useOpenFormat } from "@/modules/project";
+import { projectRef, useOpenFormat, KEY_PATHS } from "@/modules/project";
 import { timelineRef } from "@/modules/timeline";
 import { setKeyValues } from "../keyframe.edit.commands";
 import { keyframeRef } from "../keyframe.ref";
@@ -32,7 +32,7 @@ export function MotionPath() {
     if (!open) return undefined;
     const animated = selection.flatMap((id) => {
       const clip = clips[id];
-      return clip?.animation?.["transform.x"] || clip?.animation?.["transform.y"] ? [clip] : [];
+      return clip?.animation?.[KEY_PATHS.x] || clip?.animation?.[KEY_PATHS.y] ? [clip] : [];
     });
     const [only] = animated;
     // A clip on a motion path shows that path (the path module's overlay), not its X/Y offsets.
@@ -60,13 +60,13 @@ export function MotionPath() {
       diamond,
       at: key.at,
       axes: {
-        x: key.ref.some((ref) => ref.path === "transform.x"),
-        y: key.ref.some((ref) => ref.path === "transform.y"),
+        x: key.ref.some((ref) => ref.path === KEY_PATHS.x),
+        y: key.ref.some((ref) => ref.path === KEY_PATHS.y),
       },
       onDrop(delta) {
         const keys = key.ref.map((ref) => ({
           ...ref,
-          offset: ref.path === "transform.x" ? delta.x : delta.y,
+          offset: ref.path === KEY_PATHS.x ? delta.x : delta.y,
         }));
         void bus.run(setKeyValues, { keys }).then((result) => {
           if (!result.ok) {

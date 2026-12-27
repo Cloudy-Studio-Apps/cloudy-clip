@@ -1,6 +1,6 @@
 import { microsToSeconds, secondsToMicros } from "@/core";
 import { InspectorSection, soundMember, type InspectorContext } from "@/modules/inspector";
-import { DEFAULT_SOUND, VOLUME_DB_MAX, VOLUME_DB_MIN, panSide } from "@/modules/project";
+import { DEFAULT_SOUND, VOLUME_DB_MAX, VOLUME_DB_MIN, panSide, KEY_PATHS } from "@/modules/project";
 import { Switch } from "@/ui";
 import { useSoundEdit } from "./sound.edit.hook";
 import { SoundRow } from "./SoundRow";
@@ -15,7 +15,7 @@ export function VolumeSection({ context }: { context: InspectorContext }) {
   return (
     <SoundRow
       label="Volume"
-      keys={{ clip, path: "sound.volumeDb", animated: animated("volumeDb") }}
+      keys={{ clip, path: KEY_PATHS.volume, animated: animated("volumeDb") }}
       value={sound.volumeDb}
       min={VOLUME_DB_MIN}
       max={VOLUME_DB_MAX}
@@ -37,7 +37,7 @@ export function PanSection({ context }: { context: InspectorContext }) {
   return (
     <SoundRow
       label="Pan"
-      keys={{ clip, path: "sound.pan", animated: animated("pan") }}
+      keys={{ clip, path: KEY_PATHS.pan, animated: animated("pan") }}
       value={Math.round(sound.pan * 100)}
       min={-100}
       max={100}

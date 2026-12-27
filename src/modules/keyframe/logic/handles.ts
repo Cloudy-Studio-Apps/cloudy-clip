@@ -1,5 +1,5 @@
 import { MICROS_PER_SECOND, clamp01, roundTo } from "@/core";
-import { timeOfContent } from "@/modules/project";
+import { timeOfContent, bends } from "@/modules/project";
 import type { Clip, KeyEase, Keyframe } from "@/modules/project";
 import type {
   Bezier,
@@ -226,7 +226,6 @@ export function smoothChanges(
     changes.set(id, found);
     return found;
   };
-  const isLinear = (key: Keyframe) => key.ease === undefined || key.ease.kind === "linear";
   for (const ref of selection) {
     const track = clips[ref.clipId]?.animation?.[ref.path];
     const i = track?.keys.findIndex((k) => k.id === ref.keyId) ?? -1;
@@ -235,8 +234,8 @@ export function smoothChanges(
     if (!on) continue;
     const key = track.keys[i]!;
     const before = track.keys[i - 1];
-    if (track.keys[i + 1] && isLinear(key)) edit(ref).ease = LINEAR_BEZIER;
-    if (before && isLinear(before)) {
+    if (track.keys[i + 1] && !bends(key)) edit(ref).ease = LINEAR_BEZIER;
+    if (before && !bends(before)) {
       edit({ clipId: ref.clipId, path: ref.path, keyId: before.id }).ease = LINEAR_BEZIER;
     }
   }

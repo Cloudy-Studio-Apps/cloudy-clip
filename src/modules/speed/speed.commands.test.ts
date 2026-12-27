@@ -17,7 +17,7 @@ import {
 } from "@/modules/keyframe";
 import { previewModule } from "@/modules/preview";
 import {
-  RAMP_PATH,
+  KEY_PATHS,
   createProjectModule,
   projectRef,
   seedProject,
@@ -436,7 +436,7 @@ describe("speed.reset", () => {
 
 describe("speed ramps", () => {
   const key = (clipId: string, at: number, value: number) =>
-    kernel.bus.run(setKey, { clipId, path: RAMP_PATH, at, value });
+    kernel.bus.run(setKey, { clipId, path: KEY_PATHS.speed, at, value });
   const ramp = async () => {
     await run(key("A", 0, 1));
     await run(key("A", S, 4));
@@ -454,7 +454,7 @@ describe("speed ramps", () => {
     expect(clipOf("sB").start).toBe(clipOf("B").start);
     kernel.history.undo();
     expect(clipOf("B").start).toBe(afterFirstKey);
-    expect(clipOf("A").animation?.[RAMP_PATH]?.keys).toHaveLength(1);
+    expect(clipOf("A").animation?.[KEY_PATHS.speed]?.keys).toHaveLength(1);
   });
 
   it("keeps the part of the file it plays", async () => {
@@ -472,14 +472,16 @@ describe("speed ramps", () => {
 
   it("gives linked clips the same track and length", async () => {
     await ramp();
-    expect(clipOf("sA").animation?.[RAMP_PATH]).toEqual(clipOf("A").animation?.[RAMP_PATH]);
+    expect(clipOf("sA").animation?.[KEY_PATHS.speed]).toEqual(
+      clipOf("A").animation?.[KEY_PATHS.speed],
+    );
     expect(clipOf("sA").duration).toBe(clipOf("A").duration);
   });
 
   it("takes an edit from the partner's row", async () => {
     await ramp();
     await run(key("sA", 0, 2));
-    expect(clipOf("A").animation?.[RAMP_PATH]?.keys[0]!.value).toBe(2);
+    expect(clipOf("A").animation?.[KEY_PATHS.speed]?.keys[0]!.value).toBe(2);
     expect(clipOf("A").duration).toBe(clipOf("sA").duration);
     expect(clipOf("B").start).toBe(clipOf("A").duration);
   });
@@ -491,8 +493,8 @@ describe("speed ramps", () => {
       s.clips.sA!.sourceIn = 3 * S;
     });
     await run(key("A", S, 2));
-    expect(clipOf("A").animation?.[RAMP_PATH]?.keys[0]!.t).toBe(4 * S);
-    expect(clipOf("sA").animation?.[RAMP_PATH]?.keys[0]!.t).toBe(S);
+    expect(clipOf("A").animation?.[KEY_PATHS.speed]?.keys[0]!.t).toBe(4 * S);
+    expect(clipOf("sA").animation?.[KEY_PATHS.speed]?.keys[0]!.t).toBe(S);
     expect(sourceTimeAt(clipOf("sA"), S)).toBe(sourceTimeAt(clipOf("A"), S));
   });
 
@@ -541,25 +543,25 @@ describe("speed ramps", () => {
   it("offers no speed.rate on a held frame", async () => {
     const { hold } = await run(kernel.bus.run(freezeFrame, { clipId: "A", at: S }));
     const fields = kernel.modules.require(keyframeRef).fieldsOf(clipOf(hold));
-    expect(fields.map((field) => field.path)).not.toContain(RAMP_PATH);
+    expect(fields.map((field) => field.path)).not.toContain(KEY_PATHS.speed);
     expect(
       kernel.modules
         .require(keyframeRef)
         .fieldsOf(clipOf("A"))
         .map((f) => f.path),
-    ).toContain(RAMP_PATH);
+    ).toContain(KEY_PATHS.speed);
   });
 
   it("refuses a loop on speed.rate", async () => {
     await ramp();
-    const result = kernel.bus.run(setAfter, { clipId: "A", path: RAMP_PATH, after: "loop" });
+    const result = kernel.bus.run(setAfter, { clipId: "A", path: KEY_PATHS.speed, after: "loop" });
     expect(await failure(result)).toBe("keyframe.no_loop");
   });
 
   it("clears to one rate, keeping its part of the file, on partners too", async () => {
     await ramp();
     const span = sourceSpan(clipOf("A"));
-    await run(kernel.bus.run(clearKeys, { clipId: "A", paths: [RAMP_PATH], at: 0 }));
+    await run(kernel.bus.run(clearKeys, { clipId: "A", paths: [KEY_PATHS.speed], at: 0 }));
     expect(clipOf("A")).not.toHaveProperty("speed");
     expect(clipOf("A").duration).toBe(span);
     expect(clipOf("sA").animation).toBeUndefined();
@@ -570,8 +572,10 @@ describe("speed ramps", () => {
   it("takes the last key's rate when the last key goes", async () => {
     await run(key("A", 0, 2));
     expect(clipOf("A").duration).toBe(2 * S);
-    const keyId = clipOf("A").animation![RAMP_PATH]!.keys[0]!.id;
-    await run(kernel.bus.run(removeKeys, { keys: [{ clipId: "sA", path: RAMP_PATH, keyId }] }));
+    const keyId = clipOf("A").animation![KEY_PATHS.speed]!.keys[0]!.id;
+    await run(
+      kernel.bus.run(removeKeys, { keys: [{ clipId: "sA", path: KEY_PATHS.speed, keyId }] }),
+    );
     expect(clipOf("A")).toMatchObject({ duration: 2 * S, speed: { rate: 2 } });
     expect(clipOf("sA")).toMatchObject({ duration: 2 * S, speed: { rate: 2 } });
     expect(clipOf("A").animation).toBeUndefined();

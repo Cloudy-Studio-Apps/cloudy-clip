@@ -13,6 +13,7 @@ import {
   type Clip,
   type ClipId,
   type ProjectState,
+  KEY_PATHS,
 } from "@/modules/project";
 import { createScanner } from "./sound.scan";
 import { beginLoudness, cancelLoudness, finishLoudness } from "./sound.service";
@@ -65,7 +66,7 @@ export function createLoudnessMeter(project: () => ProjectState, media: MediaApi
       }
       const from = clip.sourceIn;
       const to = from + sourceSpan(clip);
-      const keys = clip.animation?.["sound.volumeDb"];
+      const keys = clip.animation?.[KEY_PATHS.volume];
       const volume = keys?.keys.length ? keys : undefined;
       const origin = clip.animationOrigin ?? 0;
       const span = to - from;

@@ -1,7 +1,7 @@
 import { Volume2 } from "lucide-react";
 import type { StoreApi } from "zustand/vanilla";
 import type { ModuleContext } from "@/core";
-import { partnersOf, projectRef, type ClipId, type ProjectState } from "@/modules/project";
+import { partnersOf, projectRef, type ClipId, type ProjectState, isUnder } from "@/modules/project";
 import type { ClipActions, TimelineViewState } from "@/modules/timeline";
 import { resetSound } from "./audio.commands";
 
@@ -10,8 +10,7 @@ const hasSound = (state: ProjectState, id: ClipId) => {
   return (
     clip !== undefined &&
     [clip, ...partnersOf(state, id)].some(
-      (one) =>
-        one.sound || Object.keys(one.animation ?? {}).some((path) => path.startsWith("sound.")),
+      (one) => one.sound || Object.keys(one.animation ?? {}).some((path) => isUnder(path, "sound")),
     )
   );
 };

@@ -6,24 +6,22 @@ import {
   type Clip,
   type KeyTrack,
   type ProjectFormat,
+  KEY_PATHS,
 } from "@/modules/project";
 import type { FramePoint, KeyRef, MotionPathShape } from "../keyframe.types";
-
-const X = "transform.x";
-const Y = "transform.y";
 
 /** One axis at a time on the clip's content: its track, else its static value. */
 function axis(clip: Clip, path: string, track: KeyTrack | undefined, t: number): number {
   if (track) return Number(trackValue(track, t));
-  return clipTransform(clip)[path === X ? "x" : "y"];
+  return clipTransform(clip)[path === KEY_PATHS.x ? "x" : "y"];
 }
 
 /** Where the picture's center is in the frame, in output pixels, at a time on the content. */
 function positionAt(clip: Clip, format: ProjectFormat, t: number): FramePoint {
   const a = clip.animation;
   return {
-    x: format.width / 2 + axis(clip, X, a?.[X], t),
-    y: format.height / 2 + axis(clip, Y, a?.[Y], t),
+    x: format.width / 2 + axis(clip, KEY_PATHS.x, a?.[KEY_PATHS.x], t),
+    y: format.height / 2 + axis(clip, KEY_PATHS.y, a?.[KEY_PATHS.y], t),
   };
 }
 
@@ -33,7 +31,7 @@ function positionAt(clip: Clip, format: ProjectFormat, t: number): FramePoint {
  * Empty when neither axis has keys.
  */
 export function motionPath(clip: Clip, format: ProjectFormat, samples: number): MotionPathShape {
-  const tracks = [X, Y].flatMap((path) => {
+  const tracks = [KEY_PATHS.x, KEY_PATHS.y].flatMap((path) => {
     const track = clip.animation?.[path];
     return track ? [{ path, track }] : [];
   });

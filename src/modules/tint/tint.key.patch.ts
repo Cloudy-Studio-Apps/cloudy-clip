@@ -1,12 +1,6 @@
 import type { CommandContext, Micros } from "@/core";
 import { setKey } from "@/modules/keyframe";
-import {
-  animatedClip,
-  clampToClip,
-  correctionOf,
-  projectRef,
-  type CorrectionValues,
-} from "@/modules/project";
+import { correctionOf, projectRef, type CorrectionValues, clipShownAt } from "@/modules/project";
 import { leafAt, withLeaf } from "./logic/keyable";
 
 /**
@@ -25,7 +19,7 @@ export async function keyPatch<P extends { values?: Partial<CorrectionValues>; o
 ): Promise<P> {
   const clip = ctx.require(projectRef).store.getState().clips[clipId];
   const node = clip?.grade?.nodes[nodeId];
-  const shownNode = clip && animatedClip(clip, clampToClip(clip, at)).grade?.nodes[nodeId];
+  const shownNode = clip && clipShownAt(clip, at).grade?.nodes[nodeId];
   if (!clip?.animation || node?.kind !== "correct" || shownNode?.kind !== "correct") return patch;
   const stored = correctionOf(node);
   const shown = correctionOf(shownNode);

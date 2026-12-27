@@ -1,9 +1,7 @@
 import type { Micros } from "@/core";
 import type { Clip, KeyTrack, RampTable } from "../project.types";
 import { trackValue } from "./animate";
-
-/** The path of the track that turns a clip's speed into a ramp. */
-export const RAMP_PATH = "speed.rate";
+import { KEY_PATHS } from "./key.paths";
 
 /** Cells of content the table measures: one per 1/120 s. */
 const CELL: Micros = 1_000_000 / 120;
@@ -13,7 +11,7 @@ const tables = new WeakMap<KeyTrack, RampTable>();
 
 /** A clip's ramp, or undefined when one speed plays it. */
 export function rampOf(clip: Pick<Clip, "animation">): KeyTrack | undefined {
-  return clip.animation?.[RAMP_PATH];
+  return clip.animation?.[KEY_PATHS.speed];
 }
 
 /** The rate at a time on the clip's content. */

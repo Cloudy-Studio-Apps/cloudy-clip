@@ -1,5 +1,5 @@
 import type { CommandContext } from "@/core";
-import { projectRef, type Clip } from "@/modules/project";
+import { projectRef, type Clip, setAnimation } from "@/modules/project";
 import { requireField } from "./keyframe.guards";
 import { keyframeRef } from "./keyframe.ref";
 import type { KeyTarget, TrackEdit } from "./keyframe.types";
@@ -33,8 +33,7 @@ export async function writeTracks(ctx: CommandContext, edits: readonly TrackEdit
         if (track) animation[path] = track;
         else delete animation[path];
       }
-      if (Object.keys(animation).length > 0) clip.animation = animation;
-      else delete clip.animation;
+      setAnimation(clip, animation);
     }
   });
   for (const { edit, statics } of planned) {

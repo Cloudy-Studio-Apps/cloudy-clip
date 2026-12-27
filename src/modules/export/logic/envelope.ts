@@ -1,12 +1,7 @@
 import type { Micros } from "@/core";
-import { simplify } from "@/modules/project";
+import { simplify, LEVEL_SAMPLING } from "@/modules/project";
 import type { EnvelopePoint } from "../export.types";
 
-/** How often a value is sampled between its keys. */
-const STEP: Micros = 100_000;
-/** How long before a break the value is read too, so a jump stays one; FFmpeg's expressions keep
- * time to 10 µs, so it is longer than that. */
-const EDGE: Micros = 1_000;
 /** How far a point may sit off the straight line between its neighbours and still be dropped. */
 const TOLERANCE = 0.001;
 
@@ -25,11 +20,11 @@ export function envelope(
 ): EnvelopePoint[] {
   const span = Math.max(0, to - from);
   const times = new Set<Micros>();
-  for (let at = 0; at < span; at += STEP) times.add(at);
+  for (let at = 0; at < span; at += LEVEL_SAMPLING.step) times.add(at);
   times.add(span);
   for (const time of breaks) {
     const at = time - from;
-    if (at > 0 && at < span) times.add(Math.max(0, at - EDGE)).add(at);
+    if (at > 0 && at < span) times.add(Math.max(0, at - LEVEL_SAMPLING.edge)).add(at);
   }
   const samples = [...times].sort((a, b) => a - b).map((at) => ({ at, value: value(from + at) }));
   return simplify(samples, TOLERANCE);
