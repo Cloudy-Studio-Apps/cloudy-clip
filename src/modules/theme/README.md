@@ -59,3 +59,63 @@ contribute(
 `logic/` holds the pure parts (`read.ts`, `resolve.ts`, `css.ts`, `active.ts`, `families.ts`, `density.ts`, `tokens.ts`), `presets/` the built-in themes, `ui/` the Appearance section.
 
 **Not yet:** density in the interface. The values and the choice exist, but controls still use fixed sizes, and there is no Density setting. Then: UI scale, more built-in themes, font files from plugins.
+
+**Left out on purpose:** making themes inside the app, a theme per project, themes that change the video (preview, capture and export never depend on one), tools for agents (it is the user's own screen).
+
+## File tree
+
+<!-- file-tree:start (pnpm docs:tree) -->
+
+```text
+index.ts  # What this folder exports.
+theme.apply.ts  # shownAppearance: The appearance last shown, as the script in `index.html` left it. Also applyTheme.
+theme.commands.ts  # themeCommands: The commands of the theme module. Also setTheme.
+theme.module.ts  # Themes: the `themes` point, the user's choice, and keeping the page in that theme.
+theme.points.ts  # themes: Every theme (built-in and a plugin's). Also defineTheme.
+theme.ref.ts  # Handle of the theme module: pass it to `require` / `useModule`.
+theme.service.ts  # Keeps the page in the theme the choice asks for, as the user, the OS and the `themes` point change it.
+theme.store.ts  # Creates the theme choice of one kernel, read from `localStorage` and saved on each change.
+theme.types.ts  # Types: ThemeTokenName, ThemeTokens, ThemeAppearance, ThemeDensity, ThemeFonts, ThemeCorners, ThemePreview, ThemeDefinition, +8.
+theme.window.ts  # Sets the appearance of the OS title bar.
+logic/
+  active.ts  # The theme `choice` shows.
+  css.ts  # The CSS that applies `theme`, written as `html:root` so it wins over `tokens.css` whatever order the sheets load in.
+  density.ts  # Sizes per density, in px.
+  families.ts  # The themes as families, in order: a light and a dark theme with the same owner and `family` share one.
+  read.ts  # A theme from a module or a plugin, checked field by field, because its values are written into a style sheet.
+  resolve.ts  # resolveTheme: `theme` with its `extends` chain merged. Also BASE_THEME_ID.
+  tokens.ts  # THEME_TOKEN_NAMES: Every semantic token a theme can set: the CSS custom properties without `--`. Also isThemeToken.
+presets/
+  black.theme.ts  # True black for OLED screens: neutral grays, white buttons, a blue selection.
+  catppuccin-latte.theme.ts  # Catppuccin's light flavor: soft pastel grays with mauve and peach.
+  catppuccin-mocha.theme.ts  # Catppuccin's darkest flavor: deep blue-grays with mauve and peach pastels.
+  cloudy-dark.theme.ts  # Mesa de noche, the app's own look.
+  cloudy-light.theme.ts  # Daylight on white paper.
+  dracula.theme.ts  # Dracula: charcoal violet with its purple, pink and neon accents.
+  ember.theme.ts  # Near-black with orange embers and blue sparks.
+  gruvbox-dark.theme.ts  # Gruvbox, dark: warm retro browns with its orange, yellow and earthy accents.
+  high-contrast-dark.theme.ts  # White on black with bright borders and a yellow focus ring, for low vision and dim rooms.
+  high-contrast-light.theme.ts  # Black on white with full-strength borders and a strong focus ring, for low vision and bright rooms.
+  index.ts  # The themes the app comes with, in the chooser's order: Cloudy's own first, then the ones from Cloudy Canvas, pairs by family.
+  jetbrains-dark.theme.ts  # After JetBrains' New UI dark theme: neutral gray surfaces, its blue, Darcula-like code colors, JetBrains Mono and compact controls.
+  jetbrains-light.theme.ts  # After JetBrains' New UI light theme: cool grays, its blue, IntelliJ Light code colors, JetBrains Mono and compact controls.
+  lilac.theme.ts  # Cloudy Light tinted with the design's lilac: lilac surfaces and a lilac primary.
+  nord.theme.ts  # Arctic Ice Studio's Nord: polar-night grays with frost blues and aurora accents.
+  orange-light.theme.ts  # Warm cream surfaces with a tangerine primary and a teal accent.
+  paper.theme.ts  # Sepia paper and brown ink, easy on the eyes for long sessions and close to print.
+  rose-pine-dawn.theme.ts  # Rosé Pine's light variant: warm parchment with iris, rose and pine.
+  rose-pine.theme.ts  # Rosé Pine: muted violet night with iris, rose, foam and gold.
+  sand.theme.ts  # Cloudy Light warmed with the board's sand: sand-tinted surfaces and a sand primary.
+  solarized-dark.theme.ts  # Ethan Schoonover's Solarized, dark: base03 teal-black, its blue and its accents.
+  solarized-light.theme.ts  # Ethan Schoonover's Solarized, light: base3 cream, its blue and its accents.
+  studio.theme.ts  # Neutral grays with Cloudy's blue and red, from the Tint page's Studio prototype (`docs/prototype/designs/tint-d-studio.html`).
+  terminal.theme.ts  # A phosphor screen: green on black, amber highlights, monospace everywhere, square corners.
+ui/
+  AppearanceSection.tsx  # Settings › Appearance.
+  ThemeCard.tsx  # One family as a card, with a Light/Dark switch when it has both.
+  ThemeGrid.tsx  # The themes as cards: the app's first, then each plugin's under its name.
+  ThemePicture.tsx  # A small picture of a theme: a window with a panel, lines of text and a primary button.
+  index.ts  # What this folder exports.
+```
+
+<!-- file-tree:end -->

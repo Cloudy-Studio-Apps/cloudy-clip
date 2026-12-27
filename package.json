@@ -14,7 +14,8 @@
     "release:mac": "tauri build --target universal-apple-darwin --bundles app,dmg",
     "release:tag": "node scripts/release-tag.mjs",
     "typecheck": "tsc",
-    "lint": "eslint . && prettier --check .",
+    "lint": "eslint . && prettier --check . && node scripts/file-tree.mjs --check",
+    "docs:tree": "node scripts/file-tree.mjs",
     "format": "prettier --write .",
     "test": "vitest run",
     "test:watch": "vitest"

@@ -18,6 +18,8 @@ The model (SAM 2.1 small) runs in `src-tauri/src/automask`.
   - `automask.store.ts`: the three state factories. `automask.types.ts`: every type.
 - **Convert to path** (`automask.path.commands.ts`, `ui/ConvertHost.tsx` an `appOverlays` layer for `ui.converting`, `ui/ConvertDialog.tsx`): the row menu's and the section's Convert (disabled, with a tip, until the mask is `ready`: a changed or busy mask's last matte is out of date) open a dialog with Points (8 to 64) and Smoothness (0.5 to 4 output px), the outline at the playhead drawn over the fitted frame (no thumbnail), a key estimate and a warning when frames have more than one piece or holes. `automask.toPath` asks `service.outlines` (`automask_outlines`: the largest piece's edge in each frame of the matte last made, `lastMatte`, in 0..1 of the picture, from a 512 px read of the matte, so after refine) and then writes once: `logic/outline.ts` maps 0..1 into mask space (`(u - 0.5) * fitted.width`, with `fitted` = `clipPlacement` of the picture with the identity transform), `logic/resample.ts` makes N points by arc length lined up with the previous frame (the start searched in sixteenths of a point spacing, so the phase doesn't drift), `logic/fit.ts` gives Catmull-Rom handles, `logic/thin.ts` drops frames whose outline the keys around them reproduce within the smoothness (measured as the distance between the two shapes, so points sliding along an edge don't count). Keys sit at content times (`contentOfSource`), only for matte frames the clip plays. `service.outlines` keeps its last answer, so the dialog and the command read the matte once; the kept outlines are released (`service.forgetOutlines`) when the Convert dialog closes and right after `toPath` has read them; the native side traces off the async threads. The path mask replaces the auto one in place (same id, order and mode, invert, opacity, feather, expansion; name "Auto" becomes "Path"), one undo step.
 - **Not yet:** outlines of an auto mask on the canvas.
+- **Left out on purpose:** cleaning the old background's color from the edge, motion blur, auto masks in Tint or on text, stickers, solids, compositions and animated images, exporting the matte on its own, finding things without a click (text prompts, brush strokes).
+- **Known limits:** one matte resolution for preview and export, at most 1920 on the long side; CPU only on Linux (ONNX Runtime's WebGPU provider is untried); the problem-frame thresholds (`logic/problems.ts`) are fixed numbers. Why the model, sizes and split are what they are: `docs/checks/automask-sam2.md`.
 
 ## Commands and tools
 
@@ -33,3 +35,68 @@ Clicks and boxes come in as output px (from the frame's top-left) and are stored
 | `automask.cancel`     | `automask_cancel`      | `clipId`, `maskId`: stops the mask's job, running or waiting (not undoable); it starts again only once its clicks, range or options change                                                                                                                                  | `{ cancelled }`                                                                         |
 | (read)                | `automask_look`        | `clipId`, `maskId`, `at?` (your playhead), `view?` (`overlay`, `matte`, `cutout`, `outline`): the frame as the picking view shows it, and `{ time, coverage, box }` (box in output px)                                                                                      | an image and the numbers                                                                |
 | (read)                | `automask_status`      | none                                                                                                                                                                                                                                                                        | every auto mask: state, progress, error, range, problem spans in file and timeline time |
+
+## File tree
+
+<!-- file-tree:start (pnpm docs:tree) -->
+
+```text
+automask.commands.ts  # addAutoMask: Adds an auto mask: a click (or box) on one frame of a video or still clip. Also setAutoPrompt, setAutoOptions, trackAutoMask, cancelAutoMask.
+automask.follow.ts  # revisionOf: A file's revision once it's read (what names its results), else undefined: nothing is made yet. Also followAutomask.
+automask.frame.ts  # Where the mask of an auto mask shows on the frame at timeline time `at`: a clicked frame comes from `automask_frame` (its own clicks), a tracked one…
+automask.guards.ts  # requireTarget: The clip's picture, or `automask.clip_not_found`, `automask.not_media` and `automask.invalid`. Also requireAuto.
+automask.jobs.ts  # The auto mask queue of one kernel: one step at a time, never two of the same name (the native side refuses a second track of a running segment).
+automask.look.ts  # The frame at `at` (the caller's playhead by default) as the picking view shows it: the picture (`preview.captureAt`) with the auto mask's frame paint…
+automask.mcp.ts  # Agents click on objects and track them with the same commands as the user.
+automask.module.ts  # Auto masks: shapes that follow an object you click on.
+automask.path.commands.ts  # Turns a tracked auto mask into a path mask whose points follow the object, keyed over time.
+automask.prompt.ts  # frameAt: The file's time (on its frame grid) of timeline time `at`; `automask.invalid` outside the clip. Also buildPrompt.
+automask.ref.ts  # Handle of the automask module: pass it to `require` / `useModule`.
+automask.rows.ts  # trackAgain: Tracks a mask over its range (widened to the clicks, as `automask.track` does) and makes sure it runs: a failed or cancelled mask with the same input… Also createAutoRowAction.
+automask.schema.ts  # autoPoint: A click on the output frame, in output px from its top-left; `include: false` marks what to leave out. Also autoBox, autoRefine, autoQuality, micros.
+automask.service.ts  # Creates the service over the Tauri commands of `src-tauri/src/automask`.
+automask.sources.ts  # Where the preview's engines get an auto mask's matte: the one made for the mask as it is now (so an export draws its own snapshot's), else the last o…
+automask.steps.ts  # messageOf: A failure's message (the native side rejects with `{ code, message }`). Also promptOf, trackSegment, makeMatte, makeStill.
+automask.store.ts  # createAutomaskSettings: The user's choices, kept in `localStorage` under `automask.settings`. Also createAutomaskStatus, createAutomaskUi.
+automask.types.ts  # Types: AutoTarget, AutoShape, Segment, Want, MadeMatte, AutoTagInfo, Work, Waiter, +21.
+index.ts  # What this folder exports.
+logic/
+  fit.ts  # fitHandles: Path points on `points` (a closed ring) with handles from a closed Catmull-Rom spline turned into Béziers: each handle is a sixth of the way from the… Also pathData.
+  frames.ts  # snapToFrame: `t` moved to the nearest frame of a file at `fps`, the grid the tracker reads frames on. Also snapWithin.
+  hash.ts  # FNV-1a (64 bit) over the canonical JSON of `value`: 16 hex chars, the same on every run.
+  outline.ts  # Every outline that has an object as path frames with `n` points, in mask space: the picture's own 0..1 turned into output px from its center (`fitted…
+  picture.ts  # toSourcePoint: A point of the output (px from the top-left) as 0..1 of the clip's source picture, or null when the clip's transform can't be inverted (mask space is… Also fromSourcePoint.
+  problems.ts  # problemSpans: The stretches of a tracked mask that need a look: `lost` where the object score is 0 or less, `unsure` where the IoU is weak or the area jumps. Also WEAK_IOU, AREA_JUMP, frameOf, stepProblem.
+  resample.ts  # `n` points by arc length along a closed polygon.
+  segments.ts  # segmentsOf: Cuts the range at every clicked frame inside it. Also AUTOMASK_RECIPE, matteName, stillName, wanted, wantOf.
+  status.ts  # tagOf: How a mask's work state reads in a tag: "Not tracked", "40%", "Changed", "2 to check", "Tracked". Also changedSince, sameJob, drawChanged.
+  thin.ts  # The frames worth a key: the first and last, and each one needed so that interpolating between the kept neighbours stays within `tolerancePx` of every…
+  time.ts  # timelineTime: The timeline time the clip plays file time `source` at (not clamped to the clip). Also contentOfSource.
+ui/
+  AutoMarks.tsx  # The marks of the picked or selected clip's auto mask, over its lane: a diamond per clicked frame (amber when it changed since the last tracking), red…
+  AutoPicking.tsx  # The picking layer over the preview, mounted only while picking (`ui.picking`) or while a mask tracks.
+  AutoRowTag.tsx  # The state of an auto mask in its row of the Mask tab.
+  AutoSection.tsx  # The Mask tab's section for the selected auto mask: its status (with progress and Cancel while it works), problem spans, the clicked frames, Edit clic…
+  AutoSettings.tsx  # The Auto mask section of Settings: where it runs, the default quality, the models.
+  AutoTag.tsx  # A small outlined state word of an auto mask: the row's tag and the section's status.
+  AutoTool.tsx  # The Mask tab's Auto button: puts the preview in picking mode for the clip (on its selected auto mask, else a new one), or leaves it.
+  ClickList.tsx  # The frames you clicked on: time, clicks that add and take away, a box, whether it changed since the last tracking; the arrow goes there.
+  ConvertDialog.tsx  # Convert to path: Points and Smoothness, the outline at the playhead drawn over the picture's frame, how many keys that makes and what is left out.
+  ConvertHost.tsx  # Opens the Convert to path dialog for `ui.converting`, if the mask is still an auto mask whose tracking is done and current.
+  FollowChip.tsx  # The chip over the frame while a mask tracks: progress, the views, Follow and Cancel.
+  PickingBar.tsx  # The bar over the frame while picking: tools, views, problems, Track and Done.
+  PickingViews.tsx  # PickingViews: The picking views as one switch, shared by the picking bar and the Follow chip. Also BarSeparator.
+  ProblemLine.tsx  # The tracked mask's problem spans: how many, where, and ◀ ▶ to step the playhead through them.
+  RefineFields.tsx  # The three Refine sliders.
+  index.ts  # What this folder exports.
+  marks.lane.hook.ts  # Where a track's lane sits in the timeline's content (px from its top, and its height), found in the DOM from the overlay's root and measured again wh…
+  picking.actions.hook.ts  # What the picking bar and keys do, on the clip and mask being picked (`ui.picking`).
+  picking.follow.hook.ts  # While a mask tracks and Follow is on, the playhead goes where the tracking front is (the latest live frame); a move of the playhead by anything else…
+  picking.frame.hook.ts  # Paints the picking view of the frame under the playhead onto the layer's canvas, straight from the playhead, the live track frames and the status (no…
+  picking.gesture.ts  # One press on the frame: a click (kept with Alt), or past 12 px a box dragged from the press.
+  picking.keys.hook.ts  # The keys of picking: 1 to 4 pick the view, `[` and `]` jump to the previous and next problem frame, Escape leaves picking.
+  picking.paint.ts  # paintPicking: Draws the picking view of one frame onto `canvas` (sized to the output frame at some scale), over `base` when given (a capture) or over nothing (the… Also decodeMask.
+  picking.types.ts  # Types: PaintInput, PickingSubject, PickResult, PickingFrameArgs.
+```
+
+<!-- file-tree:end -->

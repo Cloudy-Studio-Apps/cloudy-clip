@@ -1,3 +1,5 @@
+/** Audio worklet that hands the microphone's samples to the page while recording. */
+
 import type { RecordCommand } from "./sound.record.types";
 
 /** The worklet scope has no DOM types; this is the little of it the processor uses. */

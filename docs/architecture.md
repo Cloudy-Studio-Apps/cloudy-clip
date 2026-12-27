@@ -118,7 +118,7 @@ All times are integer microseconds.
 
 ## Deferred
 
-Project save/load and autosave, export (engine and licensing), filmstrip thumbnails and waveforms, effects, text animations, mobile builds, the external plugin loader.
+Picture effects, text animations, mobile builds, the external plugin loader, and the platform layer (`docs/superpowers/specs/2026-10-27-modular-cross-platform-architecture-design.md`).
 
 ## How a collaborator works next to the user
 

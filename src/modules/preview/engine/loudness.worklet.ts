@@ -1,3 +1,5 @@
+/** Audio worklet that measures loudness while the sound plays. */
+
 import { createLoudnessMeter } from "../logic/loudness";
 import type { LoudnessCommand, LoudnessMessage } from "../preview.types";
 

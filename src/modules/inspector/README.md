@@ -110,3 +110,89 @@ No commands or MCP tools of its own: agents read the same data with `project_get
 change it with `element_set_props`.
 
 The Audio tab's sound controls come from the `audio` module through `inspectorSections`; this module keeps only the Sound section (track and mute).
+
+## File tree
+
+<!-- file-tree:start (pnpm docs:tree) -->
+
+```text
+index.ts  # What this folder exports.
+inspector.module.ts  # The right column: the project, or the selected clip's panel generated from its element (each value with its control, live while dragging, one command…
+inspector.points.ts  # propertyControls: Controls that edit a value or run a command in an element's panel, by id (`slider`, `color`, `font-picker`, …). Also sectionLayouts, inspectorTabs, inspectorSections, fieldActions.
+inspector.recents.store.ts  # RECENT_COLORS_KEY: Where the list is saved between sessions. Also createRecentColors.
+inspector.ref.ts  # Handle of the inspector module: pass it to `require` / `useModule`.
+inspector.types.ts  # Types: RecentColors, InspectorViewState, InspectorView, InspectorApi, InspectorTab, TabState, PanelEntry, ClipPanel, +15.
+inspector.view.store.ts  # Creates the panel's view state of one kernel.
+logic/
+  conditions.ts  # isVisible: Whether a field shows, from its `visibleWhen`. Also isEnabled.
+  display.ts  # toDisplay: The value a control shows: the stored one times the display scale (opacity 0.6 → 60). Also fromDisplay.
+  junction.ts  # The `junction.set` input for one junction: the patch as is, the duration in integer µs.
+  layout.ts  # A subject's panel, each field with the control it uses by default.
+  live.ts  # livePatchChanged: Whether applying `patch` would change any of the `resolved` values (groups field by field). Also createPropsLive.
+  paths.ts  # A patch that sets `value` at a dotted path: `("outline.width", 4)` → `{ outline: { width: 4 } }`.
+  recents.ts  # MAX_RECENT_COLORS: Colors kept in the picker's "Recent" row. Also pushRecent.
+  reset.ts  # itemPaths: The paths an item edits (every field of a row or sub-section). Also rowSpecs, sectionPaths, differs.
+  source.ts  # A kind's properties as something `resolveLayout` can draw (no shared groups).
+  tabs.ts  # tabStates: The strip for a clip whose sections land in `used`: in order, contextual tabs only when used. Also DEFAULT_TAB, sectionTab, pickTab.
+ui/
+  AgentsSection.tsx  # How an agent can edit this project alongside the user.
+  ClipSection.tsx  # One section of a clip's element.
+  ClipTab.tsx  # One tab of a clip by id, with its track and linked partner; nothing once the clip is gone.
+  ClipTabBody.tsx  # A clip's sections of one tab, drawn as the inspector draws them.
+  ClipTabSections.tsx  # The selected clip's sections of one tab, for a page without the inspector (the Sound page's Clip tab).
+  ClipView.tsx  # Details of one selected clip, with its linked partner when it has one.
+  CommandItem.tsx  # A command placed in the panel: its control, or a warning row saying why it can't be used.
+  FieldActions.tsx  # The end of a row: what modules contributed to `fieldActions`.
+  FieldItem.tsx  # One value of the clip or junction with its control, or a warning row when the control isn't registered.
+  FileSections.tsx  # FileSection: What the clip's file is. Also FileMetadataSection.
+  InspectorHeader.tsx  # What the inspector is showing: a badge, a name and a short description.
+  InspectorPanel.tsx  # The inspector: the project when nothing is selected, a selected junction, else the selected clip(s).
+  InspectorSection.tsx  # A folding section of the inspector; which ones are folded lives in the inspector's view store.
+  InspectorTabs.tsx  # The strip of icon tabs.
+  InspectorTip.tsx  # A friendly hint from the seal at the bottom of the project view.
+  JunctionBody.tsx  # A junction's bands: its duration and a way to remove it, then its kind's values.
+  JunctionView.tsx  # Details of one junction selected on the timeline.
+  JunctionsSection.tsx  # JunctionsSection: What sits on a clip's cuts: "In" on its start, "Out" on its end. Also clipJunctions.
+  MultiView.tsx  # Several clips selected: which ones.
+  PanelSection.tsx  # The built-in `section` layout: a band with its group's toggle on the left and a reset on the right.
+  ProjectView.tsx  # Shown when nothing is selected: the project's canvas and how agents can join.
+  PropertyPanel.tsx  # Every section of a property tree, without tabs.
+  PropertySection.tsx  # One section of a panel, drawn by its section layout, each item by its control.
+  ResetAction.tsx  # The built-in field action.
+  ResetButton.tsx  # The arrow at the end of a row or a section's band.
+  SoundSection.tsx  # SoundSection: Where a clip's sound is: its track, muting that track, and what it's linked to. Also soundMember.
+  SubSection.tsx  # A titled group inside a section; with a toggle, its fields are disabled while it is off.
+  TabBody.tsx  # The sections of the open tab, whichever module they came from.
+  TimingSection.tsx  # Where a clip sits: its track and time.
+  WarningRow.tsx  # Shown in place of a control or section that can't be drawn: what is missing and why.
+  clip.context.hook.ts  # A clip with its track and its linked partner, the way a panel sees it; undefined once it's gone.
+  clip.panel.hook.ts  # What a clip's panel shows: every section of the clip and its linked partner, from their elements and from `inspectorSections`, grouped by tab.
+  clip.values.hook.ts  # The clip with its animated values at the playhead, for showing in the panel.
+  index.ts  # What this folder exports.
+  junction.live.hook.ts  # Editing of a junction's values for the inspector's fields: input is held until the release, which runs one `junction.set` (one undo step).
+  panel.warn.hook.ts  # Logs a declaration problem once per kernel (after render, not during it).
+  props.live.hook.ts  # Live editing of a clip's values for the inspector's fields: drag steps redraw the preview only (no React state), the release runs one `element.setPro…
+  sections.ts  # The sections the inspector adds to a clip's panel, the same way a plugin would.
+  controls/
+    ButtonControl.tsx  # A button that runs its command on the clip.
+    ChoiceControl.tsx  # One of a few values as a segmented row (the `segmented` control), committed at once.
+    ChoicesControl.tsx  # One button per value of the command's enum field (e.g. presets); a click runs it with that value.
+    ColorControl.tsx  # A color (and its sibling opacity, when the spec names one): drags show live; a release, typed hex or swatch commits once and is remembered in the rec…
+    ControlIcon.tsx  # The icon a control names (`icon: "Italic"`), or nothing when the name is unknown.
+    FieldLabel.tsx  # The name column of a row: right-aligned, so names sit against their values.
+    FieldRow.tsx  # A field's name on the left and its control filling the rest of the row.
+    GradientControl.tsx  # A gradient: drags show live; a release commits once, and a changed stop's color is remembered in the recent colors.
+    IconToggleControl.tsx  # A square icon button that switches a value on and off (italic, uppercase).
+    NumberControl.tsx  # A number box; commits on Enter or blur.
+    SelectControl.tsx  # One of many values in a select, committed at once.
+    SliderControl.tsx  # A slider plus number box: the drag shows live in the preview, the release is one undo step.
+    TextControl.tsx  # One line of words; commits on Enter or blur.
+    TextareaControl.tsx  # Several lines of words: typing shows live, blur or Ctrl/Cmd+Enter commits once.
+    ToggleControl.tsx  # On or off, committed at once.
+    controls.icons.ts  # The icon with this name, or undefined.
+    controls.range.ts  # A number control's range, step and unit in shown values (the `ui` range first, then the spec's).
+    field.context.ts  # FieldInlineContext: True inside a labelled row: fields there share its label and draw only their control. Also useFieldInline.
+    index.ts  # The controls the inspector ships with, contributed to `propertyControls`.
+```
+
+<!-- file-tree:end -->

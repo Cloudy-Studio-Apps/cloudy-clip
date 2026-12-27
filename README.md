@@ -61,7 +61,17 @@ Then ask, for example: "import ~/Videos/clip.mp4, put it on the timeline and spl
 
 ## Architecture
 
-See [docs/architecture.md](docs/architecture.md). Each module documents its commands and tools in its own `README.md` under `src/modules/`.
+See [docs/architecture.md](docs/architecture.md). Each module documents its commands and tools in its own `README.md` under `src/modules/`, with a tree of what each file holds.
+
+## Not yet
+
+Left from the 0.1.0 checklist:
+
+- FFmpeg bundled, or a setup screen on first launch when it's missing
+- A clear message when `gst-libav` is missing on Linux
+- A one-click "fill frame", for 16:9 footage in 9:16
+- A list of the keyboard shortcuts inside the app
+- A log file testers can send, and a "report a problem" link
 
 ## Keyboard shortcuts
 

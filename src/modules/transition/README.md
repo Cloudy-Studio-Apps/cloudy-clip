@@ -69,6 +69,7 @@ name, overrides)` makes a variant of a preset.
 - **Silent:** transitions are picture only, like CapCut's. Sound on a cut would be its own junction
   kind.
 - **Not yet:** a transition's own sound (that would be its own junction kind; see Silent).
+- **Left out on purpose:** presets saved by the user (they need a home, app settings or project, and a design of their own), layer effects, optical-flow morphs, page peel and lit 3D flips, bundled overlay videos (light leaks are generated), velocity edits (those are speed ramps and markers).
 
 ## Presets
 
@@ -169,3 +170,71 @@ copies of it can show while zooming out or spinning; that is a known limit.
 | `transition_list_presets`               | Read-only: every preset's id, name, category, options JSON schema and defaults. Agents see all 33 tiles here, variants included.                                                                                                                                                                                                                                                                                                                                                                 |
 
 Changing a transition's duration or options uses `junction.set` (`junction_set`).
+
+## File tree
+
+<!-- file-tree:start (pnpm docs:tree) -->
+
+```text
+index.ts  # Transition module: the `transition` junction kind and its presets (looks), applied to the cut between two clips from the Transitions tab or by agents.
+transition.apply.command.ts  # Applies a transition preset to a cut between two adjacent clips of a video track: adds a transition (0.5 s overlap by default), or, when the cut alre…
+transition.commands.ts  # Every command the transition module registers.
+transition.kind.ts  # The `transition` junction kind: two clips of a video track overlap while a preset mixes their pictures.
+transition.layout.ts  # THUMB_WIDTH: Thumbnail canvas size in pixels (16:9). Also THUMB_HEIGHT, THUMB_LOOP_SECONDS, THUMB_HOLD, THUMB_STATIC_PROGRESS.
+transition.mcp.ts  # Agents apply transitions with the same command as the Transitions tab.
+transition.module.ts  # Transitions: the `transition` junction kind, the `transitionPresets` point, the `transition-options` value type, the `transition-preset` and `transit…
+transition.options.ts  # transitionOptionsType: The `transition-options` prop type: the options of the chosen preset (checked by the kind, which knows the preset). Also createTransitionApi.
+transition.points.ts  # transitionPresets: Every transition preset (built-in and a plugin's). Also defineTransitionPreset, variantOf.
+transition.ref.ts  # Handle of the transition module: pass it to `require` / `useModule`.
+transition.types.ts  # Types: TransitionPresetDefinition, TransitionProps, TransitionApi, OptionField, PresetGestureHandlers, SampleColors, Scratch.
+logic/
+  categories.ts  # orderCategories: Groups presets into sections: Basic, Motion, Camera, Light, Blur, Distort, Glitch, Overlay, then other categories by name. Also PresetSection.
+  color.ts  # `#rrggbb` (or `#rgb`) as `rgba(...)` with `alpha`; unparsable input becomes white.
+  direction.ts  # directionOffset: Where a picture sits after moving `amount` frames (1 is one whole frame) the way `direction` goes (`left`, `right`, `up`, `down`; anything else is `l… Also isVertical.
+  easing.ts  # easeInOutCubic: Cubic ease-in-out of `t` in 0..1. Also easeInOutQuint, clamp01, bump, eased.
+  gpu.ts  # drawGpu: Runs `passes` over `sources` at `ctx.canvas`'s size and draws the result over the whole canvas (identity transform). Also zoomBlurPass, spinBlurPass, directionalBlurPass, lumaKeyPass, ripplePass, mixPass.
+  grid.ts  # BlockGrid: A grid of square blocks covering a frame. Also blockGrid.
+  noise.ts  # seededRandom: A deterministic random generator in [0, 1) (mulberry32 over a string hash). Also blockMask.
+  options.ts  # optionsPatch: The `options` patch for a change to some of the preset's options: the stored options, then the changes input so far, then this patch. Also optionFields.
+  preview.ts  # What applying a transition to a cut would do, without doing it: the overlap it would have and whether the cut can take it, and how far each clip woul…
+presets/
+  blink.ts  # WebKitGTK spike not run; two lid rects with a gradient edge over a or b (ruling R1).
+  clock.ts  # WebKitGTK spike not run; b clipped to a pie path, a wider pie at half alpha for the soft edge (ruling R1).
+  crossDissolve.ts  # a, then b over it with an eased alpha.
+  dissolve.ts  # b is revealed through a seeded block mask whose threshold is the progress.
+  fade.ts  # a fades to a color by the middle, then the color fades to b.
+  glare.ts  # A cut at the middle under a radial flash and a diagonal streak, both added with `lighter`.
+  glitch.ts  # WebKitGTK spike not run; uses red/blue lighter channel split and seeded slice offsets without ctx.filter (ruling R1).
+  iris.ts  # WebKitGTK spike not run; b through a radial-gradient mask with destination-in (ruling R1).
+  leak.ts  # WebKitGTK spike not run; a cross dissolve under three drifting radial gradients added with lighter (ruling R1).
+  luma.ts  # WebKitGTK spike not run; a GPU pass reveals b through a's luma, a cross dissolve without a GPU (ruling R1).
+  pixelate.ts  # WebKitGTK spike not run; the cut picture drawn into a small scratch canvas and scaled back up unsmoothed (ruling R1).
+  presets.blur.ts  # drawBlurred: Draws `scene` over `ctx` blurred by `pass` (which reads source `-1`, the scene): the scene goes into a cleared scratch canvas, which the GPU blurs on… Also drawStacked.
+  presets.cache.ts  # ghostCanvas: A 2D canvas of this size owned by `owner`, resized only when the size changes; null if unavailable. Also blurCanvas, dissolveCanvas.
+  presets.camera.ts  # Draws `source` full-frame, scaled by `scale` and turned by `angle` radians about the center, then moved by (`dx`, `dy`).
+  presets.mask.ts  # maskableSurface: A 2D context to mask `b` with `destination-in`. Also revealThrough, drawDissolve, drawOnly.
+  presets.props.ts  # easeProp: The "Ease" option: one of the keyframe ease presets. Also intensityProp, softnessProp.
+  presets.ts  # The built-in transition presets, each routine followed by its variants, in the order the Transitions tab lists them.
+  push.ts  # WebKitGTK spike not run; a and b side by side in a scratch canvas, blurred along the move by a GPU pass (ruling R1).
+  ripple.ts  # WebKitGTK spike not run; both pictures rippled by GPU passes and cross dissolved in a third (ruling R1).
+  shake.ts  # WebKitGTK spike not run; the cut picture jolted in a scratch canvas, blurred along the jolt by a GPU pass (ruling R1).
+  slide.ts  # WebKitGTK spike not run; a drawn still, b drawn shifted over it with drawImage (ruling R1).
+  spin.ts  # WebKitGTK spike not run; the cut picture turned about the center in a scratch canvas, blurred round by a GPU pass (ruling R1).
+  split.ts  # WebKitGTK spike not run; b through a symmetric linear-gradient band with destination-in (ruling R1).
+  wipe.ts  # b over a through a moving linear-gradient mask.
+  woosh.ts  # WebKitGTK spike not run; blurs by shrinking and stretching through scratch canvases, without ctx.filter (ruling R1).
+  zoom.ts  # WebKitGTK spike not run; the cut picture scaled about the center in a scratch canvas, radially blurred by a GPU pass (ruling R1).
+ui/
+  PresetThumbnail.tsx  # The canvas a preset's thumbnail is drawn on (see `usePresetThumbnail`).
+  PresetTile.tsx  # One preset: its thumbnail (animated while hovered) and name.
+  TransitionOptionsControl.tsx  # The `transition-options` control: the chosen preset's own options, each drawn by the inspector control its spec names.
+  TransitionPresetControl.tsx  # The `transition-preset` control: a select of the registered presets, committed at once.
+  TransitionsPanel.tsx  # The Transitions tab: every preset by category.
+  controls.ts  # The inspector controls a transition's panel needs: the preset picker and the preset's options.
+  index.ts  # What this folder exports.
+  preset.gesture.ts  # Tracks a press on a preset tile: a click calls `onClick`; a drag shows a ghost labelled `label` under the pointer (plain DOM, no React renders), hand…
+  thumbnail.draw.ts  # sampleColors: Colors of the sample pictures. Also drawSample.
+  thumbnail.hook.ts  # Draws a preset's thumbnail into `canvasRef`: one static frame, and a looping animation while `start()` is active (until `stop()`).
+```
+
+<!-- file-tree:end -->

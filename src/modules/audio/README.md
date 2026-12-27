@@ -22,4 +22,39 @@ Keys: `sound.volumeDb` (-60 to 12) and `sound.pan` (-1 to 1) can be keyed on cli
 
 A clip at its defaults has no `sound` and adds no filter to an export. In the preview every sound element goes through Web Audio, defaults or not, so the track buses and meters hear it; a clip at its defaults leaves its chain flat. An element takes one `MediaElementSource`, ever, so once attached it stays attached and is driven at unity. A placed composition takes volume and fades on top of its clips; Pan, Pitch and Equalizer are per file and don't show for it.
 
-Pitch costs about 125 ms through the worklet on WebKitGTK, which pitched sound runs ahead of the clock to cover. Windows (WebView2) hasn't been checked. See `docs/superpowers/specs/2026-11-02-audio-preview-check.md`.
+Pitch costs about 125 ms through the worklet on WebKitGTK, which pitched sound runs ahead of the clock to cover. Windows (WebView2) hasn't been checked. See `docs/checks/audio-preview.md`.
+
+## File tree
+
+<!-- file-tree:start (pnpm docs:tree) -->
+
+```text
+audio.commands.ts  # setSound: Changes how clips sound. Also resetSound, audioCommands.
+audio.keys.ts  # Volume and pan of clips on audio tracks (not placed compositions), as keyable fields.
+audio.mcp.ts  # Agents change sound with the same commands as the user.
+audio.menu.ts  # Reset sound in a clip's menu, for clips whose sound was changed.
+audio.module.ts  # How a clip sounds: commands, tools and the inspector's Audio tab.
+audio.ref.ts  # Handle of the audio module: pass it to `require` / `useModule`.
+audio.types.ts  # Types: AudioApi, SoundSection, KeyedSound, FadeEdge, FadeGestureOptions, FadeBox, FadeBoxes.
+index.ts  # What this folder exports.
+logic/
+  eq.ts  # What the bands that are on do to a frequency together, in dB.
+  fade.ts  # FADE_CURVE: The edge of a fade-in as a unit square (x along the fade, y down from the top of the clip): the equal-power level the preview and the export use, `1… Also FADE_LINE, FADE_AREA, draggedFade, handleBoxes.
+ui/
+  AudioSections.tsx  # VolumeSection: Volume of the clip, in dB. Also PanSection, FadesSection, PitchSection.
+  EqBandRow.tsx  # One band: on or off, its shape (a click moves to the next), its frequency and gain.
+  EqEditor.tsx  # The equalizer's graph and a row per band, value in and callbacks out: the inspector's Equalizer section and the Sound page's EQ effect draw the same…
+  EqGraph.tsx  # The equalizer's curve with its six numbered points.
+  EqSection.tsx  # Six bands on a graph, with a row for each.
+  Fade.tsx  # One fade of a clip: its slope and the handle that drags it.
+  FadeHandles.tsx  # Over a clip of an audio track: the slope of each fade and a handle at the end of it to drag it.
+  GainBadge.tsx  # A clip's gain at its top right ("+2.0 dB") on the Sound timeline, in red pencil: shown while its volume reads other than 0.0 dB and has no keys (a ke…
+  SoundRow.tsx  # One value of a clip's sound: a slider with a reset arrow.
+  eq.gesture.ts  # Follows a point of the graph: every move as a band, the release as one.
+  fade.gesture.ts  # Drags a fade handle.
+  index.ts  # What this folder exports.
+  sections.ts  # The Audio tab, above the track and mute of the inspector's own Sound section.
+  sound.edit.hook.ts  # Changes to a clip's sound: drag steps reach the preview only, the release is one command.
+```
+
+<!-- file-tree:end -->

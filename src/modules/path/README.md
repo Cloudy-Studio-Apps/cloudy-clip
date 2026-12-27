@@ -20,6 +20,7 @@ Motion paths: a curve drawn on a composition's frame that picture clips travel a
 - **Data:** paths live in the document (`ProjectState.paths`, `project` declares and validates them, see its README), one record each, so each undoes on its own. Where a follower is placed is `project`'s `followedClip`.
 - **Invariants:** a path has two or more points and belongs to one composition; a clip follows only a path of its own composition (the document refuses anything else, so an undo that would leave a follower on a deleted path is refused). Leaving a path (detach, delete) never moves the clip at `at`: `bakeFollow` adds the path's shift there to the position and rotation and their keys. Every command is one undo step; `path.create` with `attach` runs `path.attach` inside it.
 - **Not yet:** a path that moves or animates; scrubbing Progress by dragging along the path; drawing the path into the picture.
+- **Left out on purpose:** motion tracking, speed per point (speed comes from Progress keys only), following several paths at once, paths shared between compositions.
 
 | Command       | MCP tool      | Notes                                                                                                                                                                                                                                                  |
 | ------------- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -29,3 +30,33 @@ Motion paths: a curve drawn on a composition's frame that picture clips travel a
 | `path.attach` | `path_attach` | Sets `follow`, zeroes the static X/Y (X/Y keys stay as offsets), keys Progress 0 at the clip's first frame and 1 at its last unless it has Progress keys already. `clip_not_found`, `not_picture`, `not_found`, `other_composition`. Returns `clipIds` |
 | `path.detach` | `path_detach` | Bakes at `at` (default your playhead); clips that follow nothing are skipped. `clip_not_found`                                                                                                                                                         |
 | (read)        | `path_list`   | `{ id, name, closed, points, followers }` of a composition (your open one by default)                                                                                                                                                                  |
+
+## File tree
+
+<!-- file-tree:start (pnpm docs:tree) -->
+
+```text
+index.ts  # What this folder exports.
+path.commands.ts  # requirePath: The path, or `path.not_found`. Also createPath, updatePath, removePaths.
+path.follow.commands.ts  # attachPath: Makes clips follow a path, with Progress keyed from its start to its end. Also detachPath.
+path.group.ts  # How a picture follows a motion path, stored at `clip.follow`; missing means it follows none.
+path.mcp.ts  # Agents draw, edit and follow paths with the same commands as the user.
+path.module.ts  # Motion paths: curves drawn on the frame that picture clips follow over time.
+path.ref.ts  # Handle of the path module: pass it to `require` / `useModule`.
+path.schema.ts  # A path's points, as commands take them: two or more, handles as offsets from the point.
+path.store.ts  # The path view state of one kernel: nothing selected, not drawing.
+path.types.ts  # Types: DrawMode, PathUiState, PathApi, PathEditOptions, FreehandOptions, PenOptions.
+ui/
+  PathBadge.tsx  # Over a clip that follows a path: the path's name at its top right.
+  PathDrawing.tsx  # Drawing a new path over the frame (`ui.drawing`).
+  PathOverlay.tsx  # The shown motion path over the frame (DOM only, never in a capture or export): its line, its points, and the selected point's handles.
+  PathPicker.tsx  # The `path-picker` command control (`path.attach`): which path the selected clips follow.
+  PathRow.tsx  # One path in the Library: click selects it, double-click renames it, the bin deletes it.
+  PathsSection.tsx  # The Library's motion paths of the open composition, with how many clips follow each.
+  draw.gesture.ts  # startFreehand: Draws one freehand stroke: the line follows the pointer in the DOM; release hands it over. Also startPenPoint.
+  index.ts  # What this folder exports.
+  path.edit.gesture.ts  # Drags a point or one of its handles: the overlay is redrawn in the DOM as it moves (Alt moves a handle alone, breaking it from the other), and releas…
+  path.paint.ts  # spot: A spot in the frame (output px from its center) as CSS `left`/`top` percentages. Also paintPath, framePoint.
+```
+
+<!-- file-tree:end -->

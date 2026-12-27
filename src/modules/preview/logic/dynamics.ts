@@ -6,7 +6,7 @@ import type { DynamicsCurve, DynamicsState } from "../preview.types";
 // `agate`), peak detection, channels linked by their average (`link=average`), `level_in` and
 // `level_sc` at 1. Each effect is a `DynamicsCurve` worked out once from its settings; the step is
 // pure and allocation-free, so it runs per sample in the dynamics worklet. Checked sample for
-// sample against ffmpeg n9.0.2: docs/superpowers/specs/2026-11-03-sound-dynamics-check.md.
+// sample against ffmpeg n9.0.2: docs/checks/sound-dynamics.md.
 // Type-only imports: this file is bundled into the worklet, which has no module of the app.
 
 /** FFmpeg's default knee for `agate` and `sidechaincompress`, linear (about 9 dB). */

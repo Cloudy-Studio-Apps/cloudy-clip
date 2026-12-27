@@ -16,7 +16,7 @@ run again when the model or the export changes.
 
 `S` is the working size: 512 (quality `faster`) or 1024 (`better`); `F = S/16`. All tensors f32
 unless noted. How the parts are used, and why they are split this way, is in
-`docs/superpowers/specs/2026-11-21-auto-mask-spike.md`. The script checks its own wrappers against
+`docs/checks/automask-sam2.md`. The script checks its own wrappers against
 SAM 2's PyTorch code before it exports (it stops if they differ).
 
 ## Reproduce

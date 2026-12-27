@@ -155,3 +155,86 @@ clips, playhead and the toolbar (split, delete, add track, zoom).
 The panel is an animator's exposure sheet: a peg bar in the toolbar's free space (`ui/PegBar.tsx`, decoration, hidden when that space is under 340px), and rows as a repeating background on each lane, so no page gains elements. The selected clip is a red pencil outline (`outline`, not a shadow), and a junction a long red X.
 
 Hovering the gap above, between or below the track headers offers a new track right there (`ui/TrackInsert.tsx`, `timeline.addTrack` with `index`): video among the video tracks, audio among the audio ones, both where they meet. `timeline.addTrack` keeps video above audio whatever the index. The gaps have no height, so lanes and hit tests don't move.
+
+## File tree
+
+<!-- file-tree:start (pnpm docs:tree) -->
+
+```text
+index.ts  # Timeline module: tracks and clips editing (commands + UI).
+junction.display.ts  # The chips of a track's junctions, worked out once per project change with one selector: the selector returns a string of what the chips show (stable…
+timeline.clip.commands.ts  # addClip: Places a media item on the timeline. Also unlinkClips.
+timeline.clipboard.commands.ts  # copyClips: Copies clips and their linked clips to your own clipboard. Also cutClips, pasteClips, duplicateClips.
+timeline.clipboard.menu.ts  # clipboardMenu: Clipboard entries of a clip's menu. Also pasteMenu, clipboardKeys, clipboardMenuItems.
+timeline.commands.ts  # Every command the timeline registers: tracks (`timeline.track.commands.ts`) and clips (add and unlink in `timeline.clip.commands.ts`, move/trim and s…
+timeline.element.command.ts  # Adds a clip of an element without a source file (text, a plugin's element).
+timeline.enable.command.ts  # Turns clips off and on: an off clip stays on the timeline but isn't seen or heard.
+timeline.guards.ts  # time: Input schema for a time on the timeline. Also requireClip, requireTrack, targetComposition, requireSameComposition, mediaDuration, overlapError, checkLayout.
+timeline.junctions.ts  # junctionKindOf: The kernel's junction kinds; a kind no loaded module registers is undefined (junction rule 7). Also moveClips, followMove, fitJunctions, rippleTrim, junctionsOverlapping, commitState.
+timeline.layout.ts  # HEADER_WIDTH: Width of the track header column, in px. Also SOUND_HEADER_WIDTH, RULER_HEIGHT, MARKS_HEIGHT, CONTEXT_HEIGHT, rowsAbove, SNAP_PX, CUT_SNAP_PX, TRIM_HANDLE_PX, +5.
+timeline.link.command.ts  # Links a picture and its sound again: the opposite of `timeline.unlinkClips`.
+timeline.mcp.ts  # Every timeline edit is available to agents, with the same rules as the UI.
+timeline.menu.ts  # The entries of a clip's menu that the timeline's own commands run.
+timeline.module.ts  # Tracks and clips editing: commands, tools and the timeline panel.
+timeline.move.commands.ts  # moveClip: Moves a clip in time and, optionally, to another track of the same kind. Also trimClip.
+timeline.points.ts  # timelineOverlays: Layers over the lanes (collaborators' playheads). Also timelineTabs, timelineMenuItems, timelineDropHandlers, clipActions, timelineTools, timelineSnapTargets, timelineDocks, timelineTrackControls.
+timeline.ref.ts  # Handle of the timeline module: pass it to `require` / `useModule`.
+timeline.ripple.command.ts  # Deletes clips and closes the time they freed on their tracks.
+timeline.sound.ts  # Runs an edit that, with `soundOnly`, leaves pictures alone.
+timeline.split.commands.ts  # splitClips: `state` with the clips split at a time: the right halves stay linked, junctions are kept. Also splitAt, deleteClips, withoutClips, removeClips.
+timeline.store.ts  # createTimelineView: Creates the timeline view state (zoom and selection) of one kernel. Also MIN_PX_PER_SECOND, MAX_PX_PER_SECOND.
+timeline.track.commands.ts  # addTrack: Adds an empty track at `index`; without one, video goes on top and audio at the bottom. Also removeTrack, setTrackMuted, setTrackHidden.
+timeline.types.ts  # Types: Scoped, TimelineViewState, TrackFocus, TimelineLane, CutPreview, TrimEdge, DropTarget, LaneBox, +27.
+logic/
+  cut.ts  # The cut (two clips touching, or overlapping by their junction) on a track within `tolerancePx` of a lane x coordinate (0 is time 0), or undefined.
+  drop.ts  # The lane under a screen point and the time there (never before 0), or null.
+  geometry.ts  # timeToPx: Converts a timeline time to a horizontal pixel offset at the given zoom. Also pxToTime, rulerStep.
+  joined.ts  # Whether `left` and `right` (same track, `left` first) may overlap by `overlap` after a move, the way `timeline.moveClip` decides: the current junctio…
+  links.ts  # selectionSubject: The one clip a selection is about: the only selected clip, or the first one when the selection is exactly one linked group (a video's picture and sou… Also linkPair, sameTiming.
+  menu.ts  # A clip's menu entries from any module, in the menu's order.
+  naming.ts  # The name of a new track of `kind` in a composition: `Video n` / `Audio n`, n being one more than the tracks of that kind.
+  paste.ts  # pastePlan: Where a paste lands: everything from one track stays together, on the track it came from when that is in `composition` and free, else on the first fr… Also clipboardEntry.
+  placement.ts  # minClipDuration: Smallest clip length allowed: one frame at the composition's frame rate. Also findOverlap, freeTrack, trackEnd, sortClipIds, neighbourBounds, clampTrim, snapTime, snapSpan, +2.
+  ripple.ts  # What moves when clips are ripple deleted: on each track that loses a clip, what follows moves back by the time the deleted clips freed (what another…
+  scope.ts  # inScope: Whether an entry shows in a scope. Also activeScope, kindInScope, clipInScope, trackInScope, clipsInScope, headerWidthFor.
+  split.ts  # What a split at the playhead cuts: the selected clips, or every clip under the playhead when nothing is selected.
+  trim.ts  # trimLimits: The limits a trim of `clip` is clamped to: source length, one frame, neighbours. Also MediaDurationOf, linkedTrimEdge.
+ui/
+  ClipBody.tsx  # The picture under a clip's name: a filmstrip, a waveform, or nothing (text).
+  CreateTiles.tsx  # The create tiles of one side panel: every element's `create` entries for `panel`.
+  CutPreviewMark.tsx  # Where a junction dragged over a cut will land: the chip at its real size and a tag with its name and length.
+  JunctionChip.tsx  # A long pencil X across a cut, as on film stock.
+  LoopBand.tsx  # The loop region on the ruler: a tinted band with a handle at each end.
+  MarksRow.tsx  # The marks row under the ruler, on a sound-scope timeline: the loop band sits here, and overlays put their flags here through `useFlagRow` (markers).
+  PegBar.tsx  # The peg bar that holds an animator's sheet: two slots and a round hole.
+  Playhead.tsx  # Playhead: The playhead line across the lanes (its head is drawn by the ruler; on the Sound page the marks row under the ruler draws a bare `PlayheadHead`, so t… Also PlayheadHead.
+  Ruler.tsx  # Time ruler.
+  TimelineClip.tsx  # One clip on a lane.
+  TimelineLanes.tsx  # The rows of the timeline panel: an insert point, then a header and a lane for each track.
+  TimelinePanel.tsx  # The timeline panel.
+  TimelineToolbar.tsx  # Edit actions and zoom, with the tools modules add at the start and at the end (`slot`).
+  ToolbarAction.tsx  # An action of the timeline's toolbar: the icon and its word on the editor (`ToolbarButton`), the icon alone with `label` as its tooltip on the sound s…
+  TrackButton.tsx  # A small icon button in a track header.
+  TrackControls.tsx  # The controls modules put on a track's header (`timelineTrackControls`) in this scope, by `order`.
+  TrackHeader.tsx  # Name and controls of a track.
+  TrackHeaderSheet.tsx  # A track header as an exposure sheet draws it (the sound scope): its code (`A1`) over two rows, the name in hand, then M and the controls modules add…
+  TrackInsert.tsx  # A gap in the track headers.
+  TrackLane.tsx  # A track's lane: holds its clips, accepts media drops, and seeks on empty clicks.
+  ZoomSlider.tsx  # Timeline zoom (Ctrl + wheel zooms too).
+  clip.gesture.ts  # startClipGesture: Runs a move or trim gesture on a clip element. Also gestureMode.
+  create.gesture.ts  # Tracks a press on a create tile: a click calls `onClick`, a drag shows a ghost labelled `label` under the pointer (plain DOM, no React renders) and c…
+  flag.row.hook.ts  # Where flags go in the panel this component sits in, in px from the top of the timeline's content: the ruler on the editor's timeline, the marks row u…
+  header.width.hook.ts  # Width of the track header column in px: where time 0 starts in the timeline's content.
+  index.ts  # What this folder exports.
+  junction.gesture.ts  # startJunctionDrag: Runs a duration drag on one edge of a chip. Also chipBox.
+  lane-boxes.ts  # Screen boxes of the timeline lanes currently rendered (each lane's left edge is time 0).
+  loop.gesture.ts  # Dragging one end of the loop: `place` shows the range through the DOM on every move (the end snapped to `candidates` within `threshold`, unless Ctrl…
+  panel.scroller.hook.ts  # What the timeline panel does with its scrolling element: finds the visible page (only a change of page renders), registers the element with the timel…
+  playhead.hook.ts  # Keeps an element at the playhead's x (plus `offset` px), imperatively, so playback causes no React renders.
+  scope.hook.ts  # TimelineScopeProvider: Provided by `TimelinePanel`: everything inside it reads the panel's scope with `useTimelineScope`. Also useTimelineScope.
+  scrub.hook.ts  # Starts a scrub drag: the playhead follows the pointer, snapping to clip edges, cuts and markers unless Ctrl (Cmd) is held, and each move plays a slic…
+  snap.hook.ts  # What drags snap to: clip edges, cuts and the playhead, plus every module's snap targets.
+  track.focus.hook.ts  # TrackFocusProvider: Provided by `TimelinePanel` when its page keeps a track in focus. Also useTrackFocus.
+```
+
+<!-- file-tree:end -->

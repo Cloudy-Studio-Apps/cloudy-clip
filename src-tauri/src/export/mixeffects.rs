@@ -1,6 +1,6 @@
 //! The effects of a track's or the master's chain as FFmpeg filters, with the parameters the
 //! preview's ports assume, so export matches them sample for sample (checked in
-//! docs/superpowers/specs/2026-11-03-sound-dynamics-check.md). Ducking needs a key, so
+//! docs/checks/sound-dynamics.md). Ducking needs a key, so
 //! `mixgraph` wires it; every other kind is one piece of a chain here.
 
 use serde::Deserialize;

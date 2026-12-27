@@ -3,7 +3,7 @@
 Keyframes that feel like a professional tool, on a base other modules and addons can build on. This
 replaces how keys are declared, read and written; how they are saved mostly grows.
 
-It follows `2026-11-02-keyframes-design.md`, which built what exists. Where the two disagree, this one
+It follows the first keyframes design, which built what exists (removed once built: read `src/modules/keyframe/README.md`, or git history). Where the two disagree, this one
 wins. The gaps come from `docs/motion-graphics.md`.
 
 ## Why

@@ -22,3 +22,68 @@ Built-in `history` module (`historyRef`, core): commands `history.undo`, `histor
 **Pages.** `appPages` (`{ id, label, icon, group?, order?, component?, keepsPlayback?, timelineScope? }`) are the pages of the app, each with a tab in the top bar: Media, Edit, Sound | Export. A module or plugin adds one with `contribute(appPages, …)`. `group` names an `appPageGroups` entry (`{ id, order? }`), and a divider separates groups: `PAGE_GROUP_CREATE` is the default and `PAGE_GROUP_DELIVER` holds Export. A page may contribute its own group; one nobody declared comes last. `groupPages` puts them in tab order. Orders leave gaps (10, 20, 30), so a page can go between two others. The built-in `pages` module holds which one shows (`pagesRef`, `store`), contributes the two groups and the Edit tab (`EDITOR_PAGE`, the one page with no `component`), and the `pages.show` command changes it. `followPageLeave(pages, pageId, onLeave)` calls `onLeave` each time that page stops being the active one (Sound and Tint use it to drop state that shows only there). The editor stays mounted under a page. Playback pauses when you leave the editor, and plain keys (Space, S, Delete) only work on the editor, unless the page sets `keepsPlayback`: then playback goes on and the keys work there. `timelineScope` (`TimelineScopeName`, `"all"`, `"sound"` or `"subtitle"`, default `"all"`) tells the timeline what a page's edits may reach: on `"sound"` they leave pictures alone. `timeline` reads it; core only carries it.
 
 `appMenuItems` holds the entries of the app's menu, behind the logo. An entry names its submenu (`menu`); one without sits in the menu itself, after the submenus and Go to, under a rule. A `keybinding` gives an entry its shortcut and, without `run`, what it does, so a menu entry and its key can't drift apart. The shell adds a Go to submenu from `appPages`.
+
+## File tree
+
+<!-- file-tree:start (pnpm docs:tree) -->
+
+```text
+index.ts  # Public API of the kernel.
+kernel.ts  # Creates a kernel and loads the built-in modules: `history` (undo/redo commands and tools) and `pages` (which page shows).
+kernel.types.ts  # Types: Kernel.
+command/
+  command.actor.ts  # The person at this app.
+  command.bus.ts  # Creates the command bus.
+  command.define.ts  # Declares a command.
+  command.types.ts  # Types: CommandOrigin, ActorId, CommandContext, CommandDefinition, ExecuteOptions, CommandExecutedEvent, CommandInputs, PanelCommandId, +3.
+errors/
+  ErrorBoundary.tsx  # Isolates a panel: if anything inside it throws while rendering, only that panel shows a fallback and the rest of the editor keeps working.
+  logger.ts  # Creates a scoped logger.
+  logger.types.ts  # Types: Logger.
+  result.ts  # ok: Builds a successful Result. Also err, CommandFailure, toAppError.
+  result.types.ts  # Types: AppError, Result.
+history/
+  history.commands.ts  # Built-in undo/redo commands, so agents and plugins can undo through the bus too.
+  history.module.ts  # createHistoryModule: The built-in `history` module: undo/redo commands and tools over the kernel's shared history. Also historyRef.
+  history.ts  # Creates the patch-based undo/redo log.
+  history.types.ts  # Types: HistoryEntry, LogEntry, UndoneEntry, HistorySnapshot, History.
+ids/
+  ids.ts  # Creates a short random id with a readable prefix, e.g.
+math/
+  math.ts  # roundTo: Rounded to `decimals` places. Also clamp, clamp01, lerp.
+mcp/
+  mcp.bridge.ts  # Creates the bridge between the webview tool registry and the native MCP server.
+  mcp.registry.ts  # Creates the registry of MCP tools.
+  mcp.tool.ts  # defineMcpTool: Declares an MCP tool. Also textResult, errorResult, commandTool, toInputJsonSchema.
+  mcp.transport.tauri.ts  # McpTransport over Tauri commands and events (see `src-tauri/src/mcp`).
+  mcp.types.ts  # Types: McpContent, McpToolResult, McpCaller, McpToolContext, McpToolDefinition, McpToolManifest, McpCall, McpCallVerdict, +5.
+module/
+  module.define.ts  # defineModuleRef: Creates the typed handle of a module. Also defineModule.
+  module.order.ts  # Orders modules so every module comes after its `requires` and `after` (Kahn's algorithm, keeping input order among ready modules).
+  module.registry.ts  # Creates the module registry of one kernel.
+  module.types.ts  # Types: Disposer, ModuleTier, ModuleStatus, ModuleRef, ModuleSetup, ModuleContext, ModuleDefinition, AnyModuleDefinition, +2.
+  points.ts  # definePoint: Defines an extension point. Also createPointRegistry.
+  points.types.ts  # Types: PointOptions, Point, PointReader, PointRegistry, PointEntry.
+notifications/
+  notifications.report.ts  # Tells the user when a command failed, as a toast (rule 32): `bus.run(...).then(report)`.
+  notifications.ts  # notificationsStore: Ephemeral store of on-screen notifications (toasts). Also dismiss, notify.
+  notifications.types.ts  # Types: NotificationLevel, Notification, NotificationsState.
+objects/
+  objects.ts  # Whether a value is a plain object (a group of values), not an array or null.
+react/
+  react.context.tsx  # KernelProvider: Makes the kernel available to React components. Also useKernel, useHistory, useModule, usePoint.
+shell/
+  shell.pages.ts  # EDITOR_PAGE: The editor's page. Also pagesRef, showPage, followPageLeave, pagesModule.
+  shell.points.ts  # layoutPanels: Panels of the editor layout. Also topBarItems, appOverlays, PAGE_GROUP_CREATE, PAGE_GROUP_DELIVER, appPages, appPageGroups, groupPages, appMenuItems, +2.
+  shell.types.ts  # Types: LayoutSlot, PanelIcon, LayoutPanel, TopBarItem, TimelineScopeName, AppPage, AppPageGroup, PagesState, +6.
+  shell.typing.ts  # Whether a key event comes from a field the user is typing in.
+store/
+  store.patchable.ts  # createPatchableStore: Creates a PatchableStore with the given initial state. Also asInternal.
+  store.saved.ts  # A store of the user's own choices, kept outside the project: read from `localStorage` under `key` (the defaults when it's missing or doesn't match `s…
+  store.types.ts  # Types: PatchableStore, FieldChange, FieldWrite, StorePolicy, StoreChange, PatchableStoreInternal.
+time/
+  time.ts  # formatTimecode: Formats a time as `HH:MM:SS.cc` (hours omitted when zero). Also MICROS_PER_SECOND, secondsToMicros, microsToSeconds.
+  time.types.ts  # Types: Micros.
+```
+
+<!-- file-tree:end -->

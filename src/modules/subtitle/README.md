@@ -140,6 +140,7 @@ Tabs **Style | Cue** (`view.tab`).
 
 ## Known limits
 
+- **Left out on purpose:** styling single words of a cue (karaoke), languages, automatic transcription, reading-speed warnings, `.vtt` and `.ass` export, subtitle streams inside the exported file, a special track kind (tracks stay `video` / `audio`).
 - The Cue tab's field actions (keys, ◆) act on the first selected cue.
 - The Cue tab has no Position section: x / y live in the editor's Transform.
 
@@ -149,3 +150,63 @@ Tabs **Style | Cue** (`view.tab`).
 - The clip menu (`subtitle.menu.ts`, scopes `all` and `subtitle`), on text clips, acting on the
   selected text clips alike: **Mark as subtitle** (unmarked), or **Subtitle style ▸** (the
   composition's styles, ✓ on the cue's) and **Remove from subtitles** (marked).
+
+## File tree
+
+<!-- file-tree:start (pnpm docs:tree) -->
+
+```text
+index.ts  # What this folder exports.
+subtitle.cue.commands.ts  # addCue: A new cue: a text clip with words, marked with a style. Also splitCue, mergeCues.
+subtitle.guards.ts  # requireTextClip: The text clip, or `subtitle.clip_not_found` / `subtitle.not_text`. Also requireCue, requireStyle, compositionOfClip, requireComposition.
+subtitle.import.command.ts  # Cues from `.srt` or `.vtt` text, as marked text clips on new top tracks.
+subtitle.keys.ts  # The timing keys of the Subtitles page, with one cue selected (the key host skips them while typing): `[` / `]` put its start / end at the playhead; A…
+subtitle.mark.commands.ts  # mark: Marks text clips as subtitle cues of a style, writing the style over their look. Also unmark, resetToStyle.
+subtitle.mcp.ts  # Agents make subtitle styles and cues, mark them, import and read `.srt` with the same commands as the user.
+subtitle.menu.ts  # A text clip's menu: Mark as subtitle (unmarked), or Subtitle style ▸ (the composition's styles) and Remove from subtitles (marked).
+subtitle.module.ts  # Subtitles: styles of a composition, text clips marked as cues of them, and the Subtitles page.
+subtitle.ref.ts  # subtitleRef: Handle of the subtitle module: pass it to `require` / `useModule`. Also SUBTITLE_PAGE.
+subtitle.schema.ts  # subtitlePresetId: A subtitle preset id. Also styleName.
+subtitle.service.ts  # pickSubtitleFile: Asks the person for an `.srt` or `.vtt` file: its path, or null when they cancel. Also readSubtitleFile, saveSrt.
+subtitle.store.ts  # Creates the Subtitles page's view state of one kernel: the start edge, the Style tab.
+subtitle.style.commands.ts  # addStyle: Adds a subtitle style to a composition: from a preset, another style or a cue's look. Also updateStyle, renameStyle, removeStyle, reorderStyles.
+subtitle.timing.ts  # The timeline command that sets one time of a cue (a trim of an edge, or a move), kept between its neighbours and at least `MIN_CUE` long; `clamped` s…
+subtitle.types.ts  # Types: SubtitleApi, SubtitleViewState, CueTimeField, SubtitlePresetId, SubtitlePreset, ParsedSubtitles.
+subtitle.write.ts  # normalizeStyleProps: Text props as a cue stores them (faces snapped, colors as the schema writes them); `subtitle.invalid_style`. Also makeStyle, missingDefault, storeStyles, restyle.
+logic/
+  context.ts  # pictureCuts: Where the picture cuts in a composition: both edges of every enabled clip on a video track that isn't a cue, in order, each once. Also pictureSpans, soundLine.
+  lanes.ts  # Greedy lanes for cues sorted by start: each takes the first lane whose last end is at or before its start.
+  overrides.ts  # styleLeaves: Every value of a style by path: props one group level deep, then `transform.x` / `transform.y`. Also ownPaths, restylePatch.
+  presets.ts  # PRESET_NAMES: The name a preset's style gets. Also subtitlePreset.
+  srt.ts  # toSrt: `.srt` text of a composition's marked, enabled cues on its own tracks: by start, then track order. Also parseSubtitles, cuesInOrder.
+  time.ts  # parseTime: A typed time: seconds (`4.2`, `4.2s`), `m:ss.cc` (`0:04.20`) or `h:mm:ss.cc`. Also MIN_CUE, clampCue.
+ui/
+  ContextBand.tsx  # The Subtitles page's timing context, sticky under the ruler of its timeline: a faded Picture row (the stretches between cuts) and Sound row (the mixe…
+  CueBadge.tsx  # Over a subtitle cue in the editor's timeline: "CC" in its style's color.
+  CueList.tsx  # Every cue of the open composition, by start, as rows of 64 px drawn only near the view.
+  CuePicker.tsx  # The layer over the frame that finds the cue under a click.
+  CueRow.tsx  # A row of the cue list: start, end and length (`TimeField`) with the track, the words in place, the style's dot and ◆ when the cue has values of its o…
+  CueTab.tsx  # The Cue tab: the selected cues' style, their look (from the first, edited together), Reset all to style, New style from this cue and Remove from subt…
+  NewStyleMenu.tsx  # New style: one of the four presets, or a copy of the style shown.
+  OwnValueAction.tsx  # The subtitle field action: a cue's own values, each with Reset to style.
+  SoundRow.tsx  # The composition's sound as a line the width of the view, sticking at its left edge (after the headers): redrawn on scroll, zoom, a project change, a…
+  StyleEditor.tsx  # A style's values in the text element's sections plus Position; edits reach its cues at once.
+  StyleList.tsx  # The composition's styles: color dot, name and cue count.
+  StyleTab.tsx  # The Style tab: the composition's styles, New style and Remove, then the selected style's values.
+  SubtitlePage.tsx  # The Subtitles page: the transport row; the cue list, the real frame and the side panel; under them the timeline on its subtitle scope (cue tracks onl…
+  SubtitleSide.tsx  # The Subtitles page's side panel: the Style and Cue tabs (`view.tab`).
+  SubtitleStage.tsx  # The real frame with every track, and no canvas tools (`PreviewStage bare`).
+  SubtitleTransport.tsx  # The Subtitles page's transport row: the time, To start and Play; Add cue, Import and Export .srt; the number of cues and Undo.
+  TimeField.tsx  # One time of a cue in the cue list: drag sideways to nudge it a frame every 4 px (shown live through the DOM, one trim or move on release), or click t…
+  cue.edit.hook.ts  # What the words of a cue-list row do: focusing selects the cue and seeks to it; Enter splits at the caret (with the typed words, one undo step; at the…
+  cues.live.hook.ts  # Live editing of the selected cues together: a drag shows on all of them, the release runs one `element.setProps` on all of them.
+  index.ts  # What this folder exports.
+  now.row.hook.ts  # Marks the row of the cue under the playhead with `data-now`, from the playback clock and straight on the DOM (no React render per frame).
+  style.live.hook.ts  # Live editing of a style's values: a drag shows on every cue that follows the style (its own values and keyed fields stay, as the command will leave t…
+  style.source.ts  # styleSource: A style's values: a cue's look, then Position (x / y from the frame's center). Also cueSource.
+  styles.hook.ts  # The open composition's id and its subtitle styles, in order (the first is the default).
+  subtitle.files.ts  # importFile: Asks for an `.srt` / `.vtt` file and reads it into the open composition, saying how it went. Also exportFile.
+  timeline.window.hook.ts  # The times worth drawing in the timeline panel `ref` sits in: the viewport-wide page in view and one each side, as the panel itself renders.
+```
+
+<!-- file-tree:end -->

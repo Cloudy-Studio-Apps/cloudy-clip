@@ -64,3 +64,64 @@ Anything merely on uses `on`, blue pencil.
 `IconButton`, `ToolbarButton`, `Button` and `LetterToggle` honour `aria-disabled="true"` for a control that is shown but doesn't work yet: no hover change, an arrow pointer, otherwise the normal look (unlike `disabled`, which dims). The caller supplies the tooltip and a click that does nothing.
 
 Fields (`SliderField`, `NumberField`, `SelectField`, `SegmentedControl`, `ColorField`, `HexInput`, `Switch`, `ToggleRow`) take `disabled`: dimmed, nothing can be changed, and a disabled `ColorField` opens no picker.
+
+## File tree
+
+<!-- file-tree:start (pnpm docs:tree) -->
+
+```text
+index.ts  # The Cloudy Clip UI kit: design-system components shared by the shell and modules (and, later, plugins).
+brand/
+  SealMark.tsx  # The foca watona, as an animator's rough: spotted, with dark deadpan open eyes.
+  SealSketch.tsx  # The foca watona drawing itself: blue roughs, then the pencil line, then its fills.
+  Wordmark.tsx  # The logo: the seal beside "cloudy clip".
+kit/
+  Button.tsx  # A text button, optionally with a leading icon.
+  ColorArea.tsx  # The square where saturation (left to right) and brightness (bottom to top) are picked.
+  ColorField.tsx  # A labelled row: a swatch that opens the picker, the hex text and the opacity %.
+  ColorPicker.tsx  # Color area, hue, optional opacity, hex, eyedropper (where supported), swatches and recents.
+  ColorSlider.tsx  # A horizontal track with a thumb, for hue or opacity.
+  ColorSwatches.tsx  # A row of small color squares.
+  ContextMenu.tsx  # A menu at the pointer, opened by a right click on its child.
+  Dialog.tsx  # A modal panel over a dim backdrop.
+  EmptyState.tsx  # Shown where there is nothing yet: the seal keeps you company.
+  FloatingPanel.tsx  # A panel above a box on screen.
+  FoldSection.tsx  # A pencilled title with a chevron that folds the fields under it.
+  GradientField.tsx  # A gradient: its type and angle, a bar of draggable stops (a click adds one) and the selected stop's color.
+  HexInput.tsx  # A hex text box: commits a valid color on Enter or blur, otherwise restores the last one.
+  IconButton.tsx  # A square button that shows only an icon.
+  InfoList.tsx  # Label/value pairs in two columns; values in mono so numbers line up.
+  Kbd.tsx  # A keyboard key in running text, e.g. <Kbd>S</Kbd>.
+  LetterToggle.tsx  # A small lettered switch, as under a mixer strip's fader or on a track header: M, S, R, Read.
+  MenuList.tsx  # The entries of a menu.
+  NumberField.tsx  # A compact number box that commits on Enter or blur and restores the value on bad input.
+  NumberScrub.tsx  # A short label that changes a number when dragged sideways (one step per pixel); a double click resets it when `resetTo` is given.
+  Popover.tsx  # A floating panel anchored to a trigger.
+  ProgressBar.tsx  # A thin bar for work that knows how far along it is.
+  SegmentedControl.tsx  # A row of mutually exclusive choices, e.g. the preview's aspect ratio.
+  SelectField.tsx  # A native select styled as the other fields.
+  SketchPage.tsx  # A page with nothing on it yet: the seal draws itself over a title and one line.
+  SliderField.tsx  # A labelled range with a number box.
+  Switch.tsx  # A small on/off switch.
+  ToggleRow.tsx  # A labelled switch that reveals its sub-fields when on.
+  Toolbar.tsx  # ToolbarButton: A compact toolbar action: an icon and a short label ("Split", "Delete"). Also ToolbarSeparator.
+  Tooltip.tsx  # A rich tooltip: the name, a sentence and the keys, in one floating layer on `document.body`.
+  Waveform.tsx  # A decorative waveform drawn with thin bars, for audio that has no picture.
+  kit.color.ts  # CHECKERBOARD: A checkerboard to show transparency under a color. Also COLOR_KEY_STEP, DEFAULT_SWATCHES.
+  kit.gradient.ts  # barBackground: The stops left to right, as a CSS gradient for a bar. Also stopAt.
+  kit.pointer.ts  # Reports the pointer's position inside an element while it is pressed and dragged (captured, so it keeps following outside), with `done: true` on rele…
+  kit.types.ts  # Types: SegmentedOption, Hsv, ColorChangeInfo, GradientValueStop, GradientValue, DragPosition, InfoRow, PointerDragHandlers, +5.
+lib/
+  cn.ts  # Joins class names, skipping falsy ones.
+  color.ts  # normalizeHex: `#abc`, `abc` or `#aabbcc` (any case) as lowercase `#aabbcc`; null when it isn't a hex color. Also hexToHsv, hsvToHex.
+  drag.ts  # DRAG_PX: How far the pointer goes before a press is a drag, in px. Also startDrag.
+  drag.types.ts  # Types: DragOptions.
+  image.ts  # Shrinks a picture to `width` pixels wide (the height keeps its shape) as a JPEG data URL.
+logic/
+  window.ts  # The rows `[start, end)` to render for a scroll offset: the viewport plus `overscan` rows each side.
+styles/
+  base.css  # Page defaults and scrollbars: a thin pencil stroke that firms up under the pointer.
+  tokens.css  # Cloudy Clip design tokens, and the default theme.
+```
+
+<!-- file-tree:end -->

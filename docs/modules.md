@@ -53,6 +53,12 @@ reference they point to. The module API itself is in [src/core/README.md](../src
 | `sound`       | feature | `project`, `timeline`, `preview`, `inspector`, `audio`, `keyframe`, `settings`, `media`, `workspace`, `export` | the Sound page and its mixer, meters and live loudness; the mix: track and master levels, groups, volume lines and automation, effects and presets, mix A and B; analysis, delivery and match target |
 | `export`      | feature | `project`, `media`, `preview`, `workspace`                                                                     | the Export page and queue, turning a composition into a file (stems and audio formats too), and the `loudnessMatchers` point                                                                         |
 | `subtitle`    | feature | `project`, `element`, `text`, `fonts`, `timeline`, `preview`, `media`, `transform`, `inspector`, `workspace`   | subtitle styles of a composition and marks on text clips (`subtitle.*` commands); values written into each cue                                                                                       |
+| `marker`      | feature | `project`, `timeline`, `preview`                                                                               | bookmarks on a composition's timeline: flags in the ruler, notes, colors, snapping                                                                                                                   |
+| `path`        | feature | `project`, `element`, `keyframe`, `preview`, `inspector`, `media`, `timeline`                                  | paths, the `follow` shared group, drawing and editing them on the canvas                                                                                                                             |
+| `mask`        | feature | `project`, `element`, `preview`, `keyframe`, `inspector`, `timeline`, `transform`, `path`                      | masks and track mattes, the Mask tab, the `maskTools` and `maskRowActions` points                                                                                                                    |
+| `automask`    | feature | `project`, `mask`, `media`, `settings`, `preview`, `transform`, `inspector`, `timeline`                        | auto masks: picking, tracking jobs, matte files, refining, converting to a path                                                                                                                      |
+| `storage`     | feature | `settings`                                                                                                     | the cache and render folders: the Storage section, sizes, clearing                                                                                                                                   |
+| `workspace`   | core    | `project`, `media`, `preview`, `composition`                                                                   | the open project: start screen, save, autosave, open, relinking                                                                                                                                      |
 
 The built-in `history` module (undo/redo) lives in `src/core/history`.
 
@@ -250,13 +256,18 @@ Every module's `README.md` follows this shape. Update it in the same change as t
 - **Contributes:** panel `x.panel` (slot); keybindings `x.y` (Key); overlay `x.overlay`
 - **Points it owns:** `xPoint` (who contributes to it)
 - **API** (`useModule(xRef)` / `ctx.require(xRef)`): `field`, `method()`
-- **Files:** the important ones and what they hold
-- **Not yet:** what is deliberately missing
+- **Files:** only what the file tree can't say in a line: how files work together
+- **Not yet:** what is missing and wanted
+- **Left out on purpose:** what was refused, and why
 
 | Command | MCP tool | Notes |
 | ------- | -------- | ----- |
 | `x.do`  | `x_do`   | …     |
 ```
+
+Under it, `pnpm docs:tree` writes a **File tree**: every code file of the module with one line on what
+it holds, taken from its header comment or its main export's TSDoc. Never edit it by hand: fix the
+comment and run the command again. `pnpm lint` fails when a tree is out of date.
 
 ## New module checklist
 
@@ -272,5 +283,5 @@ Every module's `README.md` follows this shape. Update it in the same change as t
 7. Pure logic goes in `logic/`. A new kind of clip is an element (see "Declaring an
    element"); its commands that act on clips take `clipIds` and augment `CommandInputs`.
 8. Add the module to `MODULES` in `src/app/bootstrap.ts`.
-9. Write the README in the template, and add the module to the tier table above.
+9. Write the README in the template, run `pnpm docs:tree`, and add the module to the tier table above.
 10. `pnpm typecheck`, `pnpm lint` and `pnpm test` pass.

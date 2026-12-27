@@ -1,14 +1,13 @@
-# Tint page: follow-ups for the owner
+# Tint page: what is still open
 
-The Tint page branch is finished and its tests pass (585 TypeScript, 64 Rust). This is what is
-left for you: checks only you can run, choices you may want to change, open gaps, and what v1
-leaves out on purpose. The design is in
-[the Tint page design](../specs/2026-11-03-tint-page-design.md).
+Checks only the owner can run, choices they may want to change, open gaps, and what v1 leaves out
+on purpose. Written on 2026-11-15: check a gap against the code before working on it, and delete
+its line once it is closed.
 
 ## 1. Checks only the owner can do
 
 1. **Windows check.** Follow the steps in
-   [the WebGL check](../specs/2026-11-03-tint-webgl-check.md). Only Linux was measured.
+   [the WebGL check](../../../docs/checks/tint-webgl.md). Only Linux was measured.
 2. **A hidden-window Linux run.** Everything so far ran with the window visible or in a headless
    browser. Run the grade, export and scopes once with the app window hidden or minimized.
 3. **Try the page in the desktop app with real footage.** Most gestures were checked in a headless
@@ -60,7 +59,7 @@ leaves out on purpose. The design is in
 
 ## 3. Known gaps, still open
 
-Checked against HEAD. The ones a user would notice first are marked **first**.
+The ones a user would notice first are marked **first**.
 
 ### Grading math
 
@@ -139,7 +138,7 @@ Checked against HEAD. The ones a user would notice first are marked **first**.
 
 ## 4. Not in v1, by design
 
-- **8-bit only** (the README TODO): 10-bit and 16-bit sources, at least on export, so heavy grades
+- **8-bit only** (see Bit depth in the README): 10-bit and 16-bit sources, at least on export, so heavy grades
   on camera log footage do not band.
 - No shapes or tracking (masks, power windows).
 - No Detail tab (sharpen, noise reduction).

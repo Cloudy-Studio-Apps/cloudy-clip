@@ -32,3 +32,44 @@ What a timeline is. A composition is a size, a frame rate, a background, a lengt
 | `composition.extendToFit`     | `composition_extend_to_fit`     | One-time fit                                                                                                            |
 | `composition.open`            | `composition_open`              | Not undoable. Sets the caller's own open composition, never the user's                                                  |
 | `composition.closeTab`        | —                               | Not undoable. The user's tabs                                                                                           |
+
+## File tree
+
+<!-- file-tree:start (pnpm docs:tree) -->
+
+```text
+composition.commands.ts  # Commands.
+composition.create.commands.ts  # createComposition: Creates a composition with one video and one audio track. Also createFromMedia.
+composition.drop.ts  # What a drop on a timeline does when no composition can take it: an item with a picture starts one, anything else asks through the dialog, and with co…
+composition.element.ts  # A composition placed on a timeline: a live mirror of it.
+composition.group.command.ts  # Puts clips into a new composition, and a placement of it where they were.
+composition.guards.ts  # formatInput: Input schema of a composition's output format. Also checkLength, checkFormat, compositionId, settings.
+composition.library.commands.ts  # duplicateComposition: Copies a composition. Also deleteComposition, openComposition, closeTab.
+composition.mcp.ts  # Agents create and set up compositions with the same commands as the user.
+composition.module.ts  # Compositions: their commands and tools, the dialog, the Library section and the tabs.
+composition.place.command.ts  # Places a composition as a clip: a picture and a linked sound clip, always both, because placements are live and sound added inside later must be hear…
+composition.presets.ts  # COMPOSITION_PRESETS: Formats offered in the dialog. Also FPS_OPTIONS.
+composition.ref.ts  # Handle of the composition module: pass it to `require` / `useModule`.
+composition.settings.commands.ts  # setSettings: Changes a composition's name, format, background or length. Also setMain, extendToFitOnce.
+composition.store.ts  # The composition UI of one kernel: which dialog is open, which tile is selected.
+composition.types.ts  # Types: CompositionPresetId, CompositionPreset, GroupSpan, GroupPlan, CompositionDialogState, CompositionUiState, DropDeps, CompositionApi.
+composition.unique.command.ts  # Gives one placement its own copy of the composition.
+index.ts  # Composition module: what a timeline is.
+logic/
+  clone.ts  # cloneComposition: Copies a composition with its tracks, clips, junctions, markers, motion paths and subtitle styles under new ids. Also copyName.
+  group.ts  # What grouping `clipIds` (and their linked clips) means: the span they cover, the top tracks the placement goes on, and the junctions that cross the e…
+  resize.ts  # scaleTransform: Keeps a picture in the same proportion of the frame when the frame changes size. Also scaleKeys.
+  timecode.ts  # formatLength: A length as `mm:ss:ff`, in frames of `fps`. Also parseLength.
+ui/
+  CompositionDialog.tsx  # Shows the dialog the module's UI state asks for.
+  CompositionSection.tsx  # The Library's compositions, above the files.
+  CompositionTabs.tsx  # The open compositions, above the timeline.
+  CompositionTile.tsx  # One composition in the Library.
+  EmptyStart.tsx  # What the timeline says with nothing open: the two ways to begin.
+  EndMarker.tsx  # Where the open composition ends: a line with a handle in the ruler, and everything past it dimmed.
+  WaitingDrop.tsx  # The chip while a dropped file is read.
+  end.gesture.ts  # Dragging the end marker: `place` moves it through the DOM on every move, and `commit` gets the one length on release, so it is one undo step.
+  index.ts  # What this folder exports.
+```
+
+<!-- file-tree:end -->

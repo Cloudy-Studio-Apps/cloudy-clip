@@ -4,7 +4,7 @@ import { deesserSettings, deesserStep, createDeesserState } from "./deesser";
 import { compressorCurve, createDynamicsState, dynamicsStep, gateCurve } from "./dynamics";
 import { createLimiter, limiterSettings, limiterStep } from "./limiter";
 
-// Parity with FFmpeg n9.0.2 (docs/superpowers/specs/2026-11-03-sound-dynamics-check.md): `acompressor`,
+// Parity with FFmpeg n9.0.2 (docs/checks/sound-dynamics.md): `acompressor`,
 // `agate`, `deesser` and `alimiter`. The bar: steady level within 0.5 dB, attack and release within 10 %.
 // The signals are FFmpeg's `aevalsrc` at 48 kHz; outputs were written with `-f f32le -ac 1`.
 

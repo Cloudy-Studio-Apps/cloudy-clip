@@ -47,3 +47,71 @@ Keys on a clip's values over time: add a key, move keys together, change their v
 | (read)                | `keyframe_sample`      | `{ time, value }[]` of a field from `from` to `to` by `step`, at most 1000. Works without keys                                                                                                                                                                                                                                                                                                                                                                                                         |
 | (read)                | `keyframe_list_fields` | Every field of a clip that can hold keys (`path`, `label`, `blend`, `min`, `max`, `values`, `loops`, `animated`), from `fieldsOf`: the element's and those of `audio`, `speed`, `tint` and `mask`. `loops` and `animated` only when not the default; `prefix` and `animated: true` filter; a field `group` is folded into one `{ prefix, label, fields, animated }` entry unless `prefix` reaches into it or `animated: true`                                                                          |
 | (read)                | `keyframe_list_eases`  | The ease presets, in order                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+
+## File tree
+
+<!-- file-tree:start (pnpm docs:tree) -->
+
+```text
+index.ts  # Keyframe module: keys on a clip's values over time, and the commands that edit them.
+keyframe.clipboard.commands.ts  # copyKeys: Copies keys to your own clipboard. Also pasteKeys.
+keyframe.commands.ts  # keyframeCommands: The keyframe module's commands. Also clearKeys.
+keyframe.ease.commands.ts  # setEase: Sets how keys ease to the next key, or whether their handles stay in line. Also setAfter, scaleKeys.
+keyframe.edit.commands.ts  # fieldTrack: The field's track on the clip, or an empty one shaped like the field when it has none. Also setKey, setKeys, removeKeys, moveKeys, setKeyValues.
+keyframe.fields.ts  # elementTarget: The element's own fields: every number, color, enum and boolean its kind declares. Also createKeyframeApi.
+keyframe.guards.ts  # time: A time in microseconds, from 0. Also keyRef, keyValue, requireKey, requireClip, requireField, invalidValue, checkKeyValue, grouped.
+keyframe.layout.ts  # PANEL_HEADER_WIDTH: Width of the timeline's header column while the panel is open, in px. Also ROW_HEIGHT, GROUP_HEIGHT, MIN_PANEL_HEIGHT, PRESET_STRIP_HEIGHT, PANEL_TOOLBAR_HEIGHT, SCROLL_VAR, CURVE_PADDING, CURVE_KEY_RADIUS, +2.
+keyframe.mcp.ts  # Agents key and edit keys with the same commands as the user.
+keyframe.module.ts  # Keys on a clip's values over time: commands and tools to add, move and remove them.
+keyframe.points.ts  # Everything whose values can be keyed (the element's fields, a module's own).
+keyframe.ref.ts  # Handle of the keyframe module: pass it to `require` / `useModule`.
+keyframe.span.command.ts  # Replaces a clip's keys between two times with straight points, leaving the rest as it plays.
+keyframe.types.ts  # Types: TrackEdit, Bezier, KeyState, KeyActions, PanelActions, KeyRef, KeyField, KeyTarget, +34.
+keyframe.view.commands.ts  # Switches the timeline between Normal, Keyframes and Curves.
+keyframe.view.store.ts  # createKeyframeView: The panel's state, per kernel and never in history. Also pruneSelection, keepListed.
+keyframe.write.ts  # Writes the edits in one `ctx.mutate`, then makes the static values and runs the `afterWrite` of the targets that changed, all inside the calling comm…
+logic/
+  graph.ts  # valueScale: How a track's values sit in a plane `height` px tall with `padding` above and below. Also withScales, keyPoint, keyBoxes, dragPreview, curveSources, dragKeys.
+  handles.ts  # handleSpots: The handles of the primary curve's selected keys, on the plane in px: one on the right of a key when its own segment is a bezier, one on the left whe… Also LINEAR_BEZIER, handlePoints, alignedEase, handleEases, handleDrag, withEases, allSmooth, smoothChanges.
+  motion.ts  # The path a clip's position follows through its span (`samples` points, frame center plus `transform.x` / `transform.y`), and a diamond at each distin…
+  moves.ts  # Limits a move of keys, in timeline time.
+  picking.ts  # keysInBox: The keys whose diamond's center lies in the box. Also keysAtTime, refId, parseRef, toggled.
+  range.ts  # keysInWindow: The keys of a track whose timeline time falls in `from..to`, with that time. Also pagesSpan, summaryTimes.
+  scope.ts  # The keys of the clips a timeline scope lists: on `"sound"`, never a picture's.
+  snap.ts  # snapMove: Where a move of keys by `delta` lands once it snaps: the delta that brings a moving key onto the closest target within `SNAP_PX`, else one that puts… Also snapTargets.
+  stretch.ts  # stretchFactor: The factor a stretch drag asks for: the grabbed end follows the pointer, the other end stays. Also selectionSpan.
+ui/
+  ClipBadge.tsx  # Over a selected clip that has keys: an arrow that opens (or closes) the panel, and in Normal a small diamond on the bottom edge for each time a key s…
+  ClipGroup.tsx  # A clip of the panel: a fold arrow, its name and a summary band, then a row per animated field.
+  CurveGraph.tsx  # The Curves view: one canvas with every shown curve.
+  EaseThumb.tsx  # The little drawing of an ease on the preset strip.
+  KeyAction.tsx  # KeyAction: The key controls of a row, for a module that draws its own rows (the inspector's field action is this too). Also keyAction.
+  KeyBand.tsx  # KeyBand: The keys of one field along the timeline's scale: only the ones in the page window are drawn. Also SCROLLED.
+  KeyControls.tsx  # The diamond and the two arrows at the end of a row: add or remove keys at the playhead, jump between keys.
+  KeyDiamond.tsx  # One key in a band: a rotated square at its time.
+  KeyPanel.tsx  # The dock under the tracks: every selected clip with its keys, on the timeline's own scale.
+  ModeSwitch.tsx  # Normal, Keyframes or Curves, at the left of the timeline's toolbar.
+  MotionPath.tsx  # The selected clip's position path over the preview frame, with a diamond at each key time that can be dragged.
+  PanelPlayhead.tsx  # The playhead across the panel's rows, moved from the clock and the scroll without renders.
+  PanelToolbar.tsx  # Under the divider: what the panel lists, adding a key, and giving the tracks back or taking them.
+  PresetStrip.tsx  # Under the panel in Keyframes and Curves: every preset as a thumbnail, applied to the selected keys with a click, and Custom, which marks a curve that…
+  PropertyRow.tsx  # One animated field of a clip: swatch, name, value at the playhead, previous key, diamond and next key on the left, and its keys along the timeline on…
+  StretchBracket.tsx  # A thin bracket around two or more selected keys, in the plane's coordinates (it follows the panel's scroll like the keys).
+  box.gesture.ts  # Draws a rubber band over the panel while the pointer drags, and hands the box over on release.
+  curve.draw.ts  # Paints the graph: a grid at each second, the center line, every curve in its color (the primary stronger, with its high and low at the left), then th…
+  curve.gesture.ts  # Drags the selected keys of the graph in time and value, each by its own scale.
+  curve.pointer.hook.ts  # The graph's presses: on a handle of a selected key, shape its ease; on a key, select it (Ctrl/Shift toggles) and drag the selection in time and value…
+  handle.gesture.ts  # Drags a curve handle.
+  index.ts  # What this folder exports.
+  key.gesture.ts  # Drags the selected keys: on move, the diamonds (found once, at the start) slide by the clamped delta straight in the DOM; on release one `onDrop` wit…
+  key.menu.hook.ts  # The context menus of the panel's keys and rows.
+  motion.gesture.ts  # Drags one diamond of the motion path: it follows the pointer straight in the DOM, along only the axes that have a key there, and on release one `onDr…
+  panel.actions.hook.ts  # usePanelActions: The panel's actions over the keys it lists. Also useKeyActions.
+  panel.keys.hook.ts  # usePanelKeys: The panel's pointer and keyboard: presses select keys and start drags and rubber bands, a press inside sets `focused` and one outside clears it, and,… Also usePanelSelection.
+  panel.rows.hook.ts  # The clips the panel lists: the selected ones, or every animated clip of the open composition with scope `all`.
+  panel.scroll.hook.ts  # usePanelScroll: Keeps the panel on the timeline's scroll: sets `--panel-scroll` (px) on the element, which the bands shift by, and forwards the wheel over the panel:… Also usePanelWindow.
+  snap.hook.ts  # What a drag of `dragged` keys snaps to, read when it starts: the playhead, the ends of the keys' clips and their other keys, and the frame of the fir…
+  stretch.gesture.ts  # Stretches the selection from the end opposite the grabbed one.
+```
+
+<!-- file-tree:end -->

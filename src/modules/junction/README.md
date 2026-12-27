@@ -102,3 +102,25 @@ written (`junction.overlap` names the clip in the way).
 Files: `junction.commands.ts`, `junction.guards.ts` (`requireJunction`, `requireCut`, props
 parsing, duration check, `junction.overlap` message), `junction.mcp.ts`. Kinds that don't overlap
 ignore `duration` (always 0, nothing moves).
+
+## File tree
+
+<!-- file-tree:start (pnpm docs:tree) -->
+
+```text
+index.ts  # Junction module: kinds of junction (what sits on the cut between two adjacent clips), declared once with `defineJunctionKind`, and the registry that…
+junction.commands.ts  # junctionCommands: The junction commands, registered by the junction module. Also addJunction, setJunction, removeJunction.
+junction.guards.ts  # requireJunction: The junction, or a `junction.not_found` failure. Also requireKind, requireCut, requireNoJunction, checkDuration, nextProps, overlapError.
+junction.mcp.ts  # Agents add, change and remove junctions with the same commands as the timeline.
+junction.module.ts  # Kinds of junction (what sits on the cut between two clips): the `junctionKinds` point and the registry that reads it.
+junction.points.ts  # Every kind of junction (transitions, a plugin's).
+junction.ref.ts  # Handle of the junction module: pass it to `require` / `useModule`.
+junction.registry.ts  # The junction registry of one kernel: kinds from the `junctionKinds` point with their patch schemas worked out once and kept until a point changes.
+junction.types.ts  # Types: OverlapRule, GpuInt, GpuUniform, GpuTexture, GpuPass, MixGpu, MixEnv, MixFn, +7.
+logic/
+  cut.ts  # cutNear: The cut between two clips that touch, or overlap by their junction, nearest to `time` within `tolerance`. Also cutAfter.
+  define.ts  # Declares a kind of junction; contribute it to `junctionKinds`.
+  limits.ts  # durationLimits: Limits for a kind between two clips; `{0,0,0}` when the kind doesn't overlap. max ≥ min or the cut can't take it. Also clampDuration.
+```
+
+<!-- file-tree:end -->

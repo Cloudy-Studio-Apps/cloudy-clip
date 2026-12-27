@@ -1,6 +1,6 @@
 //! The microphone, for recording on the Sound page. WebKitGTK denies `getUserMedia` unless the app
 //! answers the webview's permission request (it has no prompt of its own); WebView2 prompts
-//! unless answered. See `docs/superpowers/specs/2026-11-03-microphone-check.md`.
+//! unless answered. See `docs/checks/microphone.md`.
 
 use tauri::webview::{PermissionKind, PermissionResponse};
 use tauri::{Runtime, Webview};

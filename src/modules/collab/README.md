@@ -23,3 +23,40 @@ Connected agents as collaborators, shaped so people can join later (`Collaborato
   - An agent joins on `mcp://connected`. Clients on the stateless protocol send no such event, so they join on their first call.
   - The actor key comes from Rust (`src-tauri/src/mcp/actors.rs`), which keeps it stable across reconnects. A second agent with the same client name that has been silent for 300 s can be mistaken for a reconnect. The server stops at protocol `2025-11-25` (`SUPPORTED_VERSIONS` in `server.rs`): `2026-07-28` has no sessions and nothing else tells two instances of a client apart, so clients on it would all be one collaborator per name. A client that connected to an older build must reconnect.
   - A script is one collaborator per client name, however many sessions it opens: a request with no User-Agent, or an HTTP library's default one (`LIBRARY_AGENTS` in `server.rs`), is keyed by name alone. So Pause, Disconnect and undo hold across its runs. Two scripts of one name share a key, and so do two agents that send a library's User-Agent.
+
+## File tree
+
+<!-- file-tree:start (pnpm docs:tree) -->
+
+```text
+collab.commands.ts  # setAccess: Sets what a collaborator may do: edit the project, or only read it. Also setPaused, setBlocked, follow, collabCommands.
+collab.follow.ts  # While `followed` is set, the user's playhead and timeline go where that agent's playhead goes, in the composition the agent has open.
+collab.mcp.ts  # MCP tools.
+collab.module.ts  # Connected agents as collaborators: presence, access, and their place in the app.
+collab.notes.ts  # Creates the messages owed to agents.
+collab.observer.ts  # Keeps the collaborators up to date with agents' calls, and refuses what the user forbade.
+collab.presence.ts  # Tells an agent when the user undoes its step, and retires agents gone quiet.
+collab.ref.ts  # Handle of the collab module: pass it to `require` / `useModule`.
+collab.store.ts  # Creates the collaborators of one kernel, with the local user in them.
+collab.types.ts  # Types: CollaboratorKind, CollabAccess, CollabTarget, CollabActivity, Collaborator, PointerSpot, CollabState, CollabApi, +4.
+index.ts  # Collab module: connected agents as collaborators.
+logic/
+  activity.ts  # A sentence for a tool, from its name: `timeline_trim_clip` is "Trimming a clip" while it runs and "Trim clip" once done.
+  identify.ts  # How a client appears: a known one by its brand; a second of one name gets a number.
+  locate.ts  # The spot on screen for a target.
+  prune.ts  # Which agents have been quiet too long.
+  targets.ts  # changesTarget: What a command changed, as a place on screen. Also toolTarget.
+ui/
+  AgentControls.tsx  # What the user can do about one agent.
+  AgentPlayheads.tsx  # Where each agent is in time, and the clip it is working on.
+  AgentPointer.tsx  # Where each agent is working, across the whole app.
+  AgentStatusStrip.tsx  # Shown while an agent is working, with a way to stop it.
+  ClaudeMark.tsx  # Claude's mark, for an agent's avatar and pointer.
+  CollabAvatar.tsx  # A collaborator's face.
+  CollabAvatars.tsx  # Everyone in the project, like a shared doc.
+  CollabPanel.tsx  # Who is in this project and what the user can do about them.
+  collab.status.ts  # The line under a collaborator's name.
+  index.ts  # What this folder exports.
+```
+
+<!-- file-tree:end -->

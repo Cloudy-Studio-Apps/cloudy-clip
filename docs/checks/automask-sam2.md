@@ -1,8 +1,8 @@
 # Auto mask spike: SAM 2.1 from Rust with ort
 
 Date: 2026-11-21. Status: spike done, **gate: FAIL at the spec's fixed 1024 input, PASS at a 512
-input**. Throwaway code; this report is the only thing kept. Serves
-[the auto mask design](2026-11-21-auto-mask-design.md) (Stage 0).
+input**. Throwaway code; this report is the only thing kept. The module built on it is
+`src/modules/automask` with `src-tauri/src/automask`.
 
 ## Verdict
 
@@ -266,11 +266,3 @@ Tensor::from_array((shape, vec))?])`; `outputs[name].try_extract_tensor::<f32>()
   bank entries and the current frame; nothing grows with clip length.
 - **Not verified:** `mask_input` re-click path, fp16 or int8 models (int8 would need ONNX Runtime's
   Python tools, not installed), sizes between 512 and 1024, inputs that aren't square.
-
-## Artifacts (scratch, not in the repo)
-
-`/tmp/claude-1000/-home-mcris112-Storage-Projects-CloudyStudio-cloudy-clip/9957187b-0480-4cd3-8a3f-839d17ccdfae/scratchpad/automask-spike/`:
-`sam2.export.py` (clean copy), `onnx_fused/` (all eight exported models: tiny/small at 1024 and 512),
-`onnx/` (plain-attention 1024 exports), `spike/` (the Rust crate), `ref.py` (PyTorch reference),
-`cmp.py`, `overlay.sh`, `clips/`, `out/` (per-run logs, CSVs of per-frame scores and timings, masks,
-contact sheets).

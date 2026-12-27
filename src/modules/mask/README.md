@@ -22,6 +22,7 @@ Masks on picture clips and track mattes. A mask is a shape (rectangle, ellipse, 
   - `MaskPathPoints.tsx`: the selected path mask, edited as the motion path is: `startPathEdit` on its points mapped into the frame (drag a point or a handle, Alt breaks the pair, the overlay redrawn by `paintPath`), release sends one `mask.setPoints` with every point's id and `at`; double-click within 24 output px of the line sends `mask.setPoints` with the split points and `insertAt` (`nearestOnPath`, `insertPoint`), the new point selected; Delete or Backspace (capture phase, not in text fields) removes the selected point while four or more stay, and with three only shows "A mask needs at least three points."; a drag inside moves the mask's x/y (`mask.update`, drawn live).
   - `MaskDrawing.tsx`: while `ui.drawing` (the tab's Pen / Freehand; nothing else is mounted until then), over the frame with a small bar (Freehand / Pen, Done, Cancel), through `startFreehand` and `startPenPoint`. Freehand closes on release (the stroke fitted by `fitStroke` within 4 screen px); the pen closes on a click within 8 screen px of the first point, Enter, a double-click or Done. Three or more points send one `mask.add` with `points` mapped into mask space, then the new mask is selected; fewer send nothing. Escape or Cancel stops. Without the clip's picture on screen, drawing stops with a toast.
 - **Not yet:** a path point drag draws only the overlay, not the picture (`startPathEdit` has no move callback).
+- **Left out on purpose:** tracking a drawn mask to an object, feather per point, motion blur on a mask, a "show matte track" switch (the matte's clips stay selectable on the timeline), a `shape` element (a solid with a mask is a shape layer). Masks don't limit Tint corrections; `limit` in the grade leaves room for them.
 
 | Command          | MCP tool          | Notes                                                                                                                                                                                                                                                                                                                     |
 | ---------------- | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -33,3 +34,48 @@ Masks on picture clips and track mattes. A mask is a shape (rectangle, ellipse, 
 | `mask.convert`   | `mask_convert`    | `clipId`, `maskId`: a rectangle, ellipse, star or heart becomes a path (scale 1, rotation stays on the mask), shape keys become point keys. `invalid` (linear, mirror, a path, an auto mask, a star whose point count is keyed across a change). Returns `pointIds`                                                       |
 | `mask.setMatte`  | `mask_set_matte`  | `clipIds`, `trackId` or `null`, `by` (`alpha` default, `luma`), `invert`. `track_not_found`, `not_video`, `own_track`, `matte_chain`                                                                                                                                                                                      |
 | (read)           | `mask_list`       | `{ masks, matte }`: masks in order with their values at `at` (default your playhead), path points as `{ id, x, y, inX, inY, outX, outY }`                                                                                                                                                                                 |
+
+## File tree
+
+<!-- file-tree:start (pnpm docs:tree) -->
+
+```text
+index.ts  # What this folder exports.
+mask.build.ts  # A new mask for `clip` with the defaults of the design; throws `mask.invalid` for bad values.
+mask.commands.ts  # addMask: Adds a mask to picture clips: a preset shape or a path drawn from points. Also updateMask, removeMasks, reorderMask.
+mask.guards.ts  # requirePictureClip: The clip when it is a picture clip on a video track, or `mask.clip_not_found` / `mask.not_picture`. Also requireMask, checkRange.
+mask.keys.ts  # Every keyable number of a picture clip's masks: `masks.<id>.opacity | feather | expansion | x | y | rotation`, the shape's numbers (`masks.<id>.shape…
+mask.matte.commands.ts  # Makes a track's picture decide where clips show, or stops doing so.
+mask.mcp.ts  # Agents mask and matte with the same commands as the user.
+mask.module.ts  # Masks on picture clips and track mattes.
+mask.points.commands.ts  # setPoints: Replaces a path mask's points; on an animated path, changed points are keyed at `at`. Also convertMask.
+mask.points.ts  # maskTools: Buttons the Mask tab shows after Pen and Freehand. Also maskRowActions.
+mask.ref.ts  # Handle of the mask module: pass it to `require` / `useModule`.
+mask.schema.ts  # MAX_POINTS: The most points a path mask takes from input. Also maskPoint, maskMode, maskNumbers, shapeNumbers, maskPatch.
+mask.store.ts  # The mask view state of one kernel: nothing selected, not drawing.
+mask.types.ts  # Types: MaskTool, MaskRowAction, MaskPreset, MaskUiState, MaskPointInput, MaskNumbers, MaskFieldSpec, MaskRowSpec, +6.
+logic/
+  fields.ts  # The rows of a mask's fields by its shape kind, with ranges sized to the frame.
+  handles.ts  # presetHandles: The handles of a preset mask (none for a path or an auto mask), in mask space, from its values now. Also MOVE_HANDLE, dragPatch, withPatch.
+  keys.ts  # POINT_COORDS: The six numbers of a path point, in the order they are keyed. Also pointPath, pathKeyTimes, shapeKeyTimes, pointsAt, shapeAt, outlinePoints, dropFlat, keyInto.
+  mapping.ts  # frameMapping: A clip's `maskPlacement` with its center moved to the frame's center, so `toFrame` gives the frame px from the center the path gestures and the overl… Also turn, vecToFrame, vecToMask, toFrame, toMask, invertible, placeLocal, toLocal, +3.
+ui/
+  MaskBox.tsx  # The selected preset mask on the canvas: its outline (drag inside to move), its box with corners and sides, and its rotate, feather, roundness, inner…
+  MaskDrawing.tsx  # The drawing layer, mounted only while drawing: what it needs follows every frame.
+  MaskFieldRow.tsx  # One field row of the selected mask: sliders drawn live while dragging, one command on release.
+  MaskFields.tsx  # The fields of the selected mask by its kind, each row with its diamond.
+  MaskOverlay.tsx  # The selected clip's masks over the frame (DOM only, never in a capture or export), while the Mask tab is open or one of them is selected: every mask…
+  MaskPathPoints.tsx  # The selected path mask on the canvas, edited as the motion path is (`startPathEdit` on its points mapped into the frame): drag a point or a handle (A…
+  MaskPresets.tsx  # The preset buttons and the drawing tools: they add to every selected picture clip.
+  MaskRow.tsx  # One mask of the list: color, name (double-click renames), mode, invert, on, and a menu (its color among them).
+  MaskSection.tsx  # The Mask tab's first section: presets, the list of masks and the selected mask's fields.
+  MatteBadge.tsx  # A mark on a video track that other clips use as their matte; its tooltip names those clips.
+  MatteSection.tsx  # The Mask tab's track matte: which video track's picture decides where the clip shows.
+  index.ts  # The Mask tab's sections: presets, list and fields; then the track matte.
+  mask.box.gesture.ts  # Drags a handle of the selected mask (or the mask itself): the pointer is mapped into mask space, so the handle stays under it however the clip is sca…
+  mask.edit.hook.ts  # What the Mask tab does for one clip: commands with failures as toasts, and live drag values.
+  mask.paint.ts  # spot: A spot in the frame (output px from its center) as CSS `left`/`top` percentages. Also outlineData, boxData, paintMask, overlayOf.
+  mask.subject.hook.ts  # useMaskSubject: `useMaskClip`, and its layer when its picture is on screen at the playhead (the layer's transform includes a path's shift). Also useMaskClip.
+```
+
+<!-- file-tree:end -->

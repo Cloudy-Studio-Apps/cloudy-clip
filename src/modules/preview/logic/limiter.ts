@@ -6,7 +6,7 @@ import { PHASES, TAPS } from "./truepeak";
 // `asc` off, `level=disabled` (no make-up to the limit), `level_in`/`level_out` at 1 and `latency`
 // off: the output is the input `size / channels − 1` frames later, gain already down when a peak
 // arrives, and clipped at the limit. Checked against ffmpeg n9.0.2:
-// docs/superpowers/specs/2026-11-03-sound-dynamics-check.md. Type-only imports (worklet), but the
+// docs/checks/sound-dynamics.md. Type-only imports (worklet), but the
 // true-peak interpolator.
 //
 // `alimiter` limits sample peaks, and a signal limited so can go over its ceiling between samples.

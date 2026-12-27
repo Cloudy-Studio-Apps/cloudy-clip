@@ -9,7 +9,7 @@ const log = createLogger("preview.engine");
 
 /**
  * What the pitch worklet holds back, in seconds, measured on WebKitGTK (see
- * `docs/superpowers/specs/2026-11-02-audio-preview-check.md`). Pitched sound runs this far ahead
+ * `docs/checks/audio-preview.md`). Pitched sound runs this far ahead
  * of the clock to land on time.
  */
 export const PITCH_LEAD_SECONDS = 0.125;

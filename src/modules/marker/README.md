@@ -15,6 +15,7 @@ Bookmarks on a composition's timeline: small colored flags in the ruler, each wi
   - `ui/`: `MarkerFlags` (the overlay), `MarkerFlag` (one flag, its sticky head placed with `useFlagRow()`: click seeks, drag moves, double-click edits, right-click removes), `flag.gesture.ts`, `MarkerEditor` (note and color).
 - **Invariants:** a marker added at the playhead lands on the start of the frame the playhead shows. A marker may sit past the composition's end; it is kept and drawn. Markers stay put when clips ripple. Two markers may share a time; next/previous step past it.
 - **Not yet:** range markers, markers on clips or media, a marker list, exporting markers as chapters.
+- **Why a record:** markers live in `ProjectState.markers`, keyed by id, not in an array on the composition: history treats an array as one field, so an agent couldn't undo its marker after the user added another.
 
 | Command         | MCP tool        | Notes                                                                                            |
 | --------------- | --------------- | ------------------------------------------------------------------------------------------------ |
@@ -22,3 +23,29 @@ Bookmarks on a composition's timeline: small colored flags in the ruler, each wi
 | `marker.update` | `marker_update` | Time, note or color; at least one. `marker.not_found`, `marker.nothing`                          |
 | `marker.remove` | `marker_remove` | Many ids in one step; all or none. `marker.not_found`                                            |
 | —               | `marker_list`   | Markers of a composition (yours open by default), by time: `{ id, time, note, color }`           |
+
+## File tree
+
+<!-- file-tree:start (pnpm docs:tree) -->
+
+```text
+index.ts  # What this folder exports.
+marker.commands.ts  # addMarker: Adds a marker: by default at your playhead, on your open composition. Also updateMarker, removeMarker, markerCommands.
+marker.keys.ts  # M adds a marker at the playhead; Shift+M and Ctrl+Shift+M jump to the next and previous one.
+marker.mcp.ts  # Agents read and edit markers with the same commands as the user.
+marker.menu.ts  # "Add marker here" (where the timeline was right-clicked) and "Add marker at playhead" (M), in the timeline's menu and in a clip's, so markers can be…
+marker.module.ts  # Markers: bookmarks on a composition's timeline, for the user and agents alike.
+marker.ref.ts  # Handle of the marker module: pass it to `require` / `useModule`.
+marker.store.ts  # The marker view state of one kernel: blue first, no editor open.
+marker.types.ts  # Types: MarkerUiState, MarkerApi.
+logic/
+  markers.ts  # nextMarkerTime: The first marker time after `time`, or null. Also previousMarkerTime, floorToFrame.
+ui/
+  MarkerEditor.tsx  # A marker's note and color.
+  MarkerFlag.tsx  # One marker: a flag in the row the timeline gives flags (`useFlagRow`: the ruler, or the marks row on the Sound page) and a faint line down the lanes.
+  MarkerFlags.tsx  # The open composition's markers, as flags in the ruler.
+  flag.gesture.ts  # Dragging a marker's flag: `place` moves it through the DOM on every move (snapped to `candidates` within `threshold`, else to the frame), and `commit…
+  index.ts  # What this folder exports.
+```
+
+<!-- file-tree:end -->

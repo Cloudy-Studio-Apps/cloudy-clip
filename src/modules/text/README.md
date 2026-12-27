@@ -92,3 +92,47 @@ textLayout(…).box, draw: drawText }`. A clip's `props` hold only what differs 
 | `timeline.addElement` | `timeline_add_element` | (owned by `timeline`) `{ kind: "text", props?, start?, duration?, trackId? }`      |
 | `text.applyPreset`    | `text_apply_preset`    | `clipIds`, `preset`: `title`, `highlight`, `outline`, `pop`, `lower-third` (moves) |
 | `element.setProps`    | `element_set_props`    | (owned by `element`) words and style: `{ text }`, `{ size, outline: { … } }`, …    |
+
+## File tree
+
+<!-- file-tree:start (pnpm docs:tree) -->
+
+```text
+index.ts  # Text module: text clips drawn over the video, added from the Text tab or by agents.
+text.commands.ts  # Every command the text module registers.
+text.draw.ts  # Draws a text clip from its layout: background, then each line with shadow, outline and fill.
+text.element.ts  # textElement: Text over the video: words in a font, with fill, outline, background box and shadow. Also textProperties.
+text.guards.ts  # isTextClip: Whether a clip is a text clip. Also normalizeTextStyle.
+text.mcp.ts  # Text tools for agents, with the same rules as the Text tab.
+text.module.ts  # Text over the video: the text element (its values, panel and drawing), the Text tab (add or drag a text onto the timeline: its `create` tiles), `text…
+text.panel.ts  # The text clip's panel, in its Text tab: words and presets, font (with a Spacing sub-section), then fill, outline, background and shadow, each group's…
+text.preset.command.ts  # Applies a ready-made look to text clips (and places them in the frame, for the lower third).
+text.ref.ts  # Handle of the text module: pass it to `require` / `useModule`.
+text.schema.ts  # Names of the presets, for command inputs.
+text.types.ts  # Types: TextApi, TextPresetId, TextAlign, TextFill, TextOutline, TextBackground, TextShadow, TextStyle, +5.
+logic/
+  editing.ts  # editCommitAction: What ending an in-place edit does: nothing when the words did not change, a revert when they were emptied (a text clip never has blank words), else a… Also EDIT_HIDDEN_STYLE.
+  faces.ts  # Fails when the patch itself asks for a weight or italic that the style's family doesn't have.
+  fontpick.ts  # pickVariant: The face to use in `family` for what the text has now: the same face when it exists, else the closest. Also availableWeights, hasItalic.
+  layout.ts  # textLayout: Lays out a text: one entry per line (an empty line has width 0 but takes a full line), the box around them and each line's position from the box cent… Also DEFAULT_TEXT, clipText, defaultTextStyle, textStyleOf, mergeTextStyle, textFont, displayText, textPadding, +1.
+  presets.ts  # presetStyle: The style fields a preset sets, in output pixels for `format` (fractions of its short side). Also presetTransform.
+  snap.ts  # The style with its weight and italic moved to the closest face its font family has.
+ui/
+  FontList.tsx  # Search box and a scrolling list that renders only the rows in view (fixed row height).
+  FontPicker.tsx  # The family button (with a "Missing" note when its face could not load) and the searchable list it opens.
+  FontRow.tsx  # FontRow: One family: its name (in the app font until its face is loaded), its source, a missing note. Also FONT_ROW_HEIGHT.
+  TextEditOverlay.tsx  # In-place editing of a text clip's words on the preview.
+  TextEditor.tsx  # A transparent textarea laid over a text clip, with its font, size, color, alignment and spacing, scaled by the clip scale and the viewer zoom and rot…
+  TextPanel.tsx  # The Text tab: each tile adds a text with its look at the playhead on click, or where it is dropped on the timeline.
+  index.ts  # What this folder exports.
+  text.fonts.hook.ts  # useFamilies: Every family the picker offers; empty until the first read finishes (offline still resolves). Also useFontStatus.
+  controls/
+    FontItalicControl.tsx  # The `font-italic` control: an icon toggle, off and disabled when the family has no italic.
+    FontPickerControl.tsx  # The `font-picker` control: the family button and its searchable list; keeps the closest face.
+    FontWeightControl.tsx  # The `font-weight` control: only the weights the clip's family has (all while it is unknown).
+    PresetRowControl.tsx  # The `preset-row` command control: one button per look, running `text.applyPreset`.
+    controls.family.hook.ts  # The family of the clip's font in the offered list (undefined until the list loads, or when missing).
+    index.ts  # Controls the text panel needs beyond the built-in ones.
+```
+
+<!-- file-tree:end -->

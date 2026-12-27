@@ -21,7 +21,8 @@ pnpm tauri dev      # desktop app (Vite on :1420 + Rust; MCP on 127.0.0.1:7420)
 pnpm tauri build    # production bundle
 pnpm build          # typecheck + Vite build of the frontend only
 pnpm typecheck      # tsc
-pnpm lint           # ESLint (incl. the module-boundary rule) + Prettier check
+pnpm lint           # ESLint (incl. the module-boundary rule) + Prettier check + file trees up to date
+pnpm docs:tree      # rewrite the file tree in every README
 pnpm format         # Prettier write
 pnpm test           # Vitest, all tests (node environment, no DOM)
 pnpm vitest run src/modules/timeline/logic/placement.test.ts -t "snaps"   # one file / one test
@@ -36,7 +37,7 @@ These are the rules, and they are strict. How things work is described in the `R
 
 **Before you change code**
 
-1. Read the `README.md` of the folder you change and of the module it belongs to. When you change how something works (a command, a tool, an API, a point, a contribution), update that README in the same change, in the [README template](docs/modules.md#readme-template).
+1. Read the `README.md` of the folder you change and of the module it belongs to. When you change how something works (a command, a tool, an API, a point, a contribution), update that README in the same change, in the [README template](docs/modules.md#readme-template). Start from its **File tree**, which says what each file holds, and open only the files you need. The trees are generated from the code's comments: run `pnpm docs:tree` after adding, moving or removing a file or changing its first comment (`pnpm lint` fails on a stale one), and never edit them by hand.
 2. A change is done when `pnpm typecheck`, `pnpm lint` and `pnpm test` all pass. Rust changes also pass `cargo clippy --all-targets -- -D warnings` and `cargo test`.
 3. Tests are for core parts only, or where absolutely necessary. A test earns its place if it covers the kernel (`src/core`), the integrity of the document (clip placement, overlaps, links, junction validity, undoable timeline and junction commands), or a bug nothing else would catch. Anything else gets no test, and a test that doesn't qualify is deleted. Being testable is not a reason.
 
@@ -87,7 +88,7 @@ These are the rules, and they are strict. How things work is described in the `R
 28. File names are dotted, never hyphenated: `<area>.<role>.ts`, where area is the module or folder (`timeline.clip.commands.ts`, `mcp.bridge.ts`, `engine.slots.ts`). Hooks are `<name>.hook.ts`; components are `PascalCase.tsx`; one-word files in `logic/` (`placement.ts`, `picking.ts`) need no area. Tests are `<file>.test.ts`, next to the code. `vite-env.d.ts` is the only exception.
 29. Every `interface` and `type` goes in a `.types.ts` file (the module's `<name>.types.ts`, or `<area>.types.ts` for a folder), imported with `import type`. Exceptions: a component's own props (and state) type, and fixtures inside tests.
 30. Pure logic (geometry, hit tests, snapping, placement) lives in `logic/`, never inside components or gestures.
-31. Strict TypeScript, no `any` in public APIs. Every export of a module's `index.ts`, every command and every MCP tool has a TSDoc comment: they are the future plugin API.
+31. Strict TypeScript, no `any` in public APIs. Every export of a module's `index.ts`, every command and every MCP tool has a TSDoc comment: they are the future plugin API. Every file says what it holds in a header comment or in its main export's TSDoc: its first sentence is the file's line in the README's tree.
 32. Report failures to the user through command results or `notify(…)`, never only `console`. Use the module's logger (`ctx.log` / `createLogger`).
 
 **UI**
@@ -130,7 +131,9 @@ src/
     marker/     bookmarks on a composition's timeline: flags in the ruler, notes, colors, snapping, M keys (feature)
     collab/     agents as collaborators: presence, access, pointer, Follow (feature)
     tint/       the Tint page: grading as layers or nodes, scopes, looks (feature)
-    sound/      the Sound page, empty for now (feature)
+    sound/      the Sound page: mixer, effects, groups, volume lines, recording, loudness, delivery (feature)
+    mask/       masks on a clip and track mattes: shapes, paths, the Mask tab, editing on the canvas (feature)
+    path/       paths drawn on the canvas that clips follow (feature)
     subtitle/   subtitles: text clips marked as cues of a style, the Subtitles page, `.srt` in and out (feature)
     automask/   auto masks: click an object, SAM 2.1 tracks it on-device, refine, problem frames, convert to a path (feature)
     export/     the Export page and queue: frames from the preview engine, sound mixed by FFmpeg (feature)
@@ -145,6 +148,12 @@ src-tauri/      the Rust side: native media server + proxies (media/), export th
 | The kernel                                             | [src/core/](src/core/README.md)                                                   |
 | The UI kit and tokens                                  | [src/ui/](src/ui/README.md)                                                       |
 | Each module                                            | `src/modules/<name>/README.md`                                                    |
+| The shell                                              | [src/app/](src/app/README.md)                                                     |
+| The native side (Rust)                                 | [src-tauri/src/](src-tauri/src/README.md)                                         |
+| What was measured on real webviews and FFmpeg          | `docs/checks/`                                                                    |
+| Motion graphics: what we have and what is missing      | [docs/motion-graphics.md](docs/motion-graphics.md)                                |
 | The restructure plan (platform layer, next stages)     | `docs/superpowers/specs/2026-10-27-modular-cross-platform-architecture-design.md` |
+
+**Where docs live.** How a module works goes in its own README, nowhere else. `docs/` holds only what no single module owns: architecture, module anatomy, roadmaps, `checks/` (measurements the code relies on) and `prototype/` (the look). `docs/superpowers/` holds only specs and plans still being built: when one is done, move what is still true and not in the code (decisions, what was left out on purpose, open gaps) into the module's README and delete the spec and the plan in the same change. Git keeps the history.
 
 The Tauri identifier is `com.darkredgm.cloudy-clip`.

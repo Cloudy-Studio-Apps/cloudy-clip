@@ -99,3 +99,38 @@ declaration, and one command changes any element's values.
 | `element.setProps`   | `element_set_props`   | `clipIds` (one kind), `patch`. `element.clip_not_found`, `mixed_kinds`, `unknown_kind`, `invalid_props`, `read_only`                                                                                                                     |
 | `element.resetProps` | `element_reset_props` | `clipIds`, optional `paths` (fields, groups, or shared group keys); without paths every prop. `invalid_props`, `read_only`                                                                                                               |
 | —                    | `element_describe`    | every element, or one `kind`: name, tracks, source, supports, JSON schema of the patch, defaults for the format, `commands` (panel commands, `layoutCommands`); a shared group's schema once under `groups` unless an element narrows it |
+
+## File tree
+
+<!-- file-tree:start (pnpm docs:tree) -->
+
+```text
+element.commands.ts  # elementCommands: The generic commands on any element's values. Also setProps, resetProps.
+element.guards.ts  # parsePatch: A patch of an element's values parsed by its schema (`element.invalid_props` with the Zod message when it doesn't fit), refusing read-only fields (`e… Also checkGroupsApply, checkResetPaths.
+element.mcp.ts  # Agents change any element with the same commands as the inspector.
+element.module.ts  # Kinds of clip: the `elements`, `sharedGroups` and `propTypes` points, the registry that reads them, and the generic commands that change any element'…
+element.points.ts  # elements: Every kind of clip (text, media, a plugin's). Also sharedGroups, propTypes.
+element.ref.ts  # Handle of the element module: pass it to `require` / `useModule`.
+element.registry.ts  # The element registry of one kernel: elements from the points, with their shared groups and schemas worked out once and kept until a point changes.
+element.types.ts  # Types: PropKind, PropCondition, PropUi, PropSpec, PropertyTree, PropsOf, PropsPatch, CustomProps, +28.
+index.ts  # Element module: kinds of clip declared once (properties, layout, picture, timeline look, creation) and the generic commands that change their values.
+logic/
+  animated.ts  # A patch split by what is animated: the leaves whose path is a key track on the clip (`keyed`, by path) and everything else (`rest`).
+  apply.ts  # applyPropsPatch: The clip's stored props after `patch` (normalized, minimized). Also finishProps, applyGroupPatch, resetPaths.
+  clip.ts  # The stored values of a shared group on a clip, as a plain record (empty when unset).
+  commands.ts  # layoutCommands: The command ids placed in an element's panel (its layout and its groups' sections), once each. Also checkPanelCommand.
+  define.ts  # defineElement: Declares an element. Also defineSharedGroup, definePropType.
+  fields.ts  # Every field of a tree by path, groups first then their fields.
+  gradient.ts  # gradientSchema: A whole gradient: 2 to 8 stops. Also DEFAULT_GRADIENT, gradientLine, gradientPaint, gradientCss.
+  groups.ts  # A shared group as an element uses it: without the `except` fields, with the element's `"<key>.<field>"` overrides applied.
+  keyable.ts  # isKeyable: Whether a field can hold keys: a number, color, enum or boolean that is shown and editable. Also keyableFields.
+  labels.ts  # A field name as a label: the last path segment, camelCase split, first letter upper case.
+  layout.ts  # An element's panel: its layout (or a generated one) with every path checked and every control and label picked, then each supported shared group's se…
+  measure.ts  # A `TextMeasure` over a 2D canvas context, so the engine and the canvas tools measure alike.
+  paths.ts  # Every path in a patch: groups and their fields (`outline`, `outline.width`).
+  props.ts  # prop: Builders of declared properties. Also defaultControl.
+  schema.ts  # The schema of a patch of an element's values: every field optional, groups partial, unknown keys refused; supported shared groups parse under their k…
+  values.ts  # deepEqual: Structural equality of plain values (numbers, strings, arrays, objects). Also mergeProps, resolveProps, minimizeProps, getPath.
+```
+
+<!-- file-tree:end -->

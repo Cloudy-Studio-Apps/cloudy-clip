@@ -29,7 +29,7 @@ The sources were 48 kHz stereo sines (440, 660 and 880 Hz, 8 s files of which ea
 
 How the numbers read:
 
-- Every level step measured -6.00 LU (the integrated values differ by exactly 6.00 to the two decimals read), well inside the 0.5 LU that `docs/superpowers/specs/2026-11-02-sound-page-design.md` allows.
+- Every level step measured -6.00 LU (the integrated values differ by exactly 6.00 to the two decimals read), well inside the 0.5 LU the preview and the export may differ by.
 - A pan of -1 puts the sum of both sides on the left: `StereoPannerNode`'s law for stereo sound, so a centred source
   is 6 dB louder on that side (base -18.06 dB, panned -12.04 dB). The export matches the preview's law on purpose
   (`pan_gains`); it is not a bug.

@@ -5,7 +5,7 @@ import type { DeesserSettings, DeesserState } from "../preview.types";
 // each channel on its own. Its sense is the second difference of the signal, so it reacts to the
 // sharp highs of sibilance; above a one-pole low-pass the sound is divided by a ratio that rises
 // with the sense. Two filters take turns, one per sample. Checked against ffmpeg n9.0.2:
-// docs/superpowers/specs/2026-11-03-sound-dynamics-check.md. Type-only imports (worklet).
+// docs/checks/sound-dynamics.md. Type-only imports (worklet).
 
 /** FFmpeg's `m` (the most it takes away, 0 to 1): its default, 24 dB. */
 export const DEESSER_MAX = 0.5;

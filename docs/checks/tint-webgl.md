@@ -1,8 +1,7 @@
 # Tint: the WebGL2 check (stage 0)
 
 What the preview's GPU runner (`src/modules/preview/gpu/`) can count on, measured in the real app before
-the grade is built on it. Spec: [2026-11-03-tint-page-design.md](2026-11-03-tint-page-design.md)
-("Rendering", "Keeping it right").
+the grade is built on it. How the grade is drawn: `src/modules/tint/README.md`.
 
 ## Decisions
 

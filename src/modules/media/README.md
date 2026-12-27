@@ -65,3 +65,69 @@ Native side: `src-tauri/src/media/facts.rs` (`media_file_facts`: ffprobe on the 
 | `media.moveToBin` | `media_move_to_bin` | Files and bins, into a bin or to Master (`null`). `media.bin_cycle`                       |
 | `media.reveal`    | none                | Opens the Media page on the file. It moves the user's view, so no tool. `media.not_found` |
 | —                 | `media_list`        | Media with metadata and status                                                            |
+
+## File tree
+
+<!-- file-tree:start (pnpm docs:tree) -->
+
+```text
+index.ts  # What this folder exports.
+media.audio.ts  # Whether a file has sound.
+media.bin.commands.ts  # createBin: Makes a bin, in Master or inside another bin. Also renameBin, deleteBin, moveToBin, mediaBinCommands.
+media.commands.ts  # importMedia: Imports local files. Also removeMedia, relinkMedia, revealMedia, mediaCommands.
+media.denoise.ts  # Noise reduction's renderings of this kernel, one at a time, keyed by the file (`fileKey`, with its revision), the settings and the direction.
+media.derived.ts  # The derived files of this kernel: copies made from the files, reversed or without noise.
+media.drag.ts  # startMediaDrag: Starts tracking a possible drag of a library item. Also MEDIA_DRAG_MOVE, MEDIA_DRAG_END, MEDIA_DROP.
+media.element.ts  # A piece of an imported file on the timeline: a picture on a video track (video or image, fitted in the frame, placed with the transform tools) or sou…
+media.files.ts  # Keeps the native registry and the probes in step with the files the document names.
+media.info.commands.ts  # setInfo: Changes what's noted about a file: all clips of the file share it. Also renameMedia, mediaInfoCommands.
+media.jobs.ts  # Superseded: Thrown out of a queued job that wasn't wanted any more by its turn. Also createDerivedJobs, createSerialQueue.
+media.mcp.ts  # MCP tools.
+media.module.ts  # Importing files, reading their metadata, proxies, and the media library panel.
+media.peaks.ts  # PEAKS_PER_SECOND: Peaks per second of a file's sound. Also createPeaks.
+media.points.ts  # librarySections: Sections of the Library, above the files. Also libraryKinds.
+media.probe.ts  # Creates the probe queue of one kernel, reading from `mediaUrl` and writing into `state`.
+media.ref.ts  # mediaRef: Handle of the media module: pass it to `require` / `useModule`. Also MEDIA_PAGE.
+media.service.ts  # createMediaService: Creates the media server connection, writing proxy progress into `state`. Also registerFiles, statFile, scanPeaks, readFileFacts, listDisks, revealFile, VIDEO_EXTENSIONS, AUDIO_EXTENSIONS, +2.
+media.store.ts  # createMediaState: Creates the media metadata state of one kernel. Also isProxySettled.
+media.testing.ts  # For tests: a media module with the given probes and no native calls.
+media.types.ts  # Types: DenoiseSettings, DenoiseRequest, DenoiseJob, DenoiseFailure, DenoiseJobs, DerivedFile, DenoisedFiles, ProbeStatus, +29.
+media.view.store.ts  # What's open in the library.
+logic/
+  animation.ts  # frameIndexAt: The frame showing `elapsed` after a clip starts. Also frameIndexesAt.
+  library.ts  # What the library shows at a place, in order.
+ui/
+  BinNameField.tsx  # Names a bin in place.
+  BinPicker.tsx  # Which bin the Media tab shows: the same one as the Media page.
+  BinRow.tsx  # A bin in the tree: opens on a click, takes dropped files, and renames or deletes on a right click.
+  BinTile.tsx  # BinTile: A bin inside the open one: a double click opens it, and it takes dropped files. Also NewBinTile.
+  BinTree.tsx  # Master and the bins, each under its parent.
+  DiskList.tsx  # What's mounted.
+  FileFactsSection.tsx  # What a file is: name, length, codecs, proxy, and where it lives.
+  FileInfoPanel.tsx  # The Media page's right column under the viewer: the selected file, and walking the unsorted.
+  LibraryListRow.tsx  # A file as one line of the list view.
+  LibraryRows.tsx  # The items of the open place, as tiles or a list.
+  LibrarySidebar.tsx  # The Media page's left column: where files come from and where they're kept.
+  LibraryToolbar.tsx  # Where you are, search, how to look at it, and what to add.
+  MediaDrop.tsx  # DropHint: A quiet reminder at the bottom of the panel that files can be dropped anywhere. Also DropOverlay.
+  MediaEmpty.tsx  # Shown while the project has no media.
+  MediaHeader.tsx  # The panel's top: search, what to add, and which bin it shows.
+  MediaLibrary.tsx  # The Media tab: compositions and the open bin, dragged from here onto the timeline.
+  MediaPage.tsx  # Find it on disk, sort it into bins, check it before you edit.
+  MediaThumb.tsx  # The picture of a library item: poster or waveform, badges, and preparation progress.
+  MediaTile.tsx  # One item of the library.
+  MediaViewer.tsx  # Shows the selected item above its details.
+  MetadataField.tsx  # A label and a text that commits when you leave it.
+  MetadataSection.tsx  # What you note about a file, shared by all its clips.
+  SmartBinList.tsx  # SmartBinList: Lists across all bins: by kind of file, and any kind a module adds to the library. Also SMART_BINS.
+  TreeRow.tsx  # A line of the sidebar: icon, name, count.
+  bin.drop.hook.ts  # Makes an element take files dragged onto it into a bin.
+  file.facts.hook.ts  # What a file says about itself; empty until read, and when it can't be.
+  index.ts  # What this folder exports.
+  library.rows.hook.ts  # useLibraryRows: The rows of the open place, with the search applied. Also useLibrarySource, countAt, useUsedMedia.
+  media.locate.hook.ts  # Asks where a missing file went and points the media at it.
+  media.pick.hook.ts  # `pickMedia`, ready to call from a component.
+  media.pick.ts  # Opens the system file picker, at `defaultPath` if given, and imports into the open bin.
+```
+
+<!-- file-tree:end -->

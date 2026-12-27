@@ -58,3 +58,34 @@ pivot. Click empty space to deselect.
 | `transform.reset`                       | `transform_reset`                        |
 | `transform.flip`                        | `transform_flip`                         |
 | `element.setProps` with `{ transform }` | `element_set_props` (owned by `element`) |
+
+## File tree
+
+<!-- file-tree:start (pnpm docs:tree) -->
+
+```text
+index.ts  # Transform module: canvas tools to move, scale, stretch, rotate and pivot clips in the preview.
+transform.commands.ts  # transformCommands: Commands of the transform module. Also resetTransform, flipTransform.
+transform.composite.group.ts  # How a picture lands on what's under it: a blend mode and an opacity.
+transform.group.ts  # Where a picture sits in the frame, the After Effects way: its pivot sits at `x`, `y` from the frame's center (output px, y down); scale (1 = fitted),…
+transform.mcp.ts  # Agents reset and flip pictures with the same commands as the inspector.
+transform.menu.ts  # Flip and Reset transform in a clip's menu: for pictures, which are what the transform places.
+transform.module.ts  # Placing pictures in the frame: the `transform` shared group (edited with `element.setProps`), `transform.reset` (MCP `transform_reset`) and the canva…
+transform.ref.ts  # Handle of the transform module: pass it to `require` / `useModule`.
+transform.types.ts  # Types: TransformApi, FramePoint, ScreenRect, VisibleLayer, FlipAxis, TransformField, TransformGestureMode, TransformGestureOptions.
+logic/
+  commit.ts  # TRANSFORM_KEYS: Every field of a clip's transform, in the identity's order. Also transformPatch, unshift.
+  frame.ts  # screenToFrame: A screen point as a point in the frame, in output pixels. Also toFramePoint.
+  gestures.ts  # MIN_SCALE: Smallest and largest scale a corner drag can reach (the command accepts the same range). Also MAX_SCALE, ROTATION_STEP, moveTransform, MAX_STRETCH, MAX_PIVOT, scaleTransform, rotateTransform, stretchTransform, +1.
+  layers.ts  # Pictures on screen at `time` (media clips and elements that draw themselves), top-most first (the order to hit-test in).
+  picking.ts  # containsPoint: Whether a frame point falls inside a (possibly rotated) placed picture. Also topmostAt.
+ui/
+  SelectionBox.tsx  # The outline of the selected picture: drag inside to move, a corner to scale, a side to stretch (past the pivot flips), the handle on top to rotate (S…
+  TransformOverlay.tsx  # Canvas tools over the preview frame: click a picture to select its clip, then move, scale, stretch or rotate it, or move its pivot.
+  box.style.ts  # boxStyle: CSS that puts an element over a placed picture, in % of the frame (zoom-independent). Also applyBox, pivotStyle.
+  index.ts  # What this folder exports.
+  layers.hook.ts  # Pictures (video and text) on screen at the playhead, top-most first.
+  transform.gesture.ts  # Drags a clip's picture on the canvas.
+```
+
+<!-- file-tree:end -->

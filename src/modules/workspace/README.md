@@ -40,3 +40,40 @@ Which project is open and where it lives: the start screen, saving and autosave,
 | `workspace.showStart`      | —                           | The start screen                                                                    |
 | `workspace.askOpen`        | —                           | The file picker: a person's                                                         |
 | `workspace.askSaveAs`      | —                           | The file picker: a person's                                                         |
+
+## File tree
+
+<!-- file-tree:start (pnpm docs:tree) -->
+
+```text
+index.ts  # Workspace module: which project is open and where it lives.
+workspace.ask.ts  # The file pickers.
+workspace.autosave.ts  # Writes the document after changes settle, one write at a time.
+workspace.commands.ts  # newProject: Starts an empty project. Also openProject, setDescription, saveProject, saveProjectAs, renameProject, listRecent, showStart, askOpen, +2.
+workspace.mcp.ts  # MCP tools.
+workspace.module.ts  # The open project: the start screen, saving, opening, the recent list.
+workspace.points.ts  # relinkKinds: Kinds of file a project keeps by path, listed in the relink dialog. Also startScreenItems.
+workspace.recents.ts  # Creates the recent list of one kernel.
+workspace.ref.ts  # Handle of the workspace module: pass it to `require` / `useModule`.
+workspace.service.ts  # readProject: Text of a project file. Also writeProject, renameProject, uniquePath, existing, readRecents, writeRecents, appVersion, onWindowClose.
+workspace.session.ts  # The open project: where it lives, saving it, and what opening another takes.
+workspace.types.ts  # Types: SaveStatus, WorkspaceSession, StartView, WorkspaceUi, RelinkRowsProps, RelinkKind, StartScreenItem, RecentProject, +10.
+logic/
+  format.ts  # encodeProject: The text of a project file: version 7 when it uses subtitles, else 6 when a clip has masks or a matte, else 5 when it uses motion paths, else 4 when… Also decodeProject.
+  labels.ts  # ratioLabel: A size as a ratio: `9:16`. Also agoLabel.
+  names.ts  # PROJECT_EXTENSION: What project files end in (mirrors `EXTENSION` in Rust). Also DEFAULT_NAME, isBlank, isEmpty, projectName, siblingPath, withExtension, isValidName.
+ui/
+  AllProjects.tsx  # Every project opened here, with search.
+  DescriptionField.tsx  # What the project is about.
+  MediaRelinkRows.tsx  # The media an opened project couldn't find, each with Locate.
+  NewProjectColumn.tsx  # Starts a project from what it's for: each purpose is a recommended size.
+  ProjectTitle.tsx  # The project's name and whether it's saved, opening the file actions.
+  RecentColumn.tsx  # The latest projects, and the ways to the others.
+  RecentRow.tsx  # One project of the list: press to open.
+  RelinkHost.tsx  # The files an opened project couldn't find, of every kind in `relinkKinds`.
+  RelinkRow.tsx  # One missing file in the relink dialog: its name and a Locate… button.
+  StartScreen.tsx  # The start screen, over the whole window: new project on the left, recent ones on the right, or all of them.
+  index.ts  # What this folder exports.
+```
+
+<!-- file-tree:end -->

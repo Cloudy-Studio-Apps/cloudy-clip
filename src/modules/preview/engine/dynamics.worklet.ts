@@ -1,3 +1,5 @@
+/** Audio worklet that runs a chain's gates, compressors, de-essers, limiters and ducking. */
+
 import { createEffectRunner } from "../logic/effects";
 import type { DynamicsCommand } from "../preview.types";
 

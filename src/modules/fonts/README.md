@@ -38,3 +38,26 @@ installed on the computer, and Google Fonts (downloaded once and cached).
 | Command | MCP tool     | Notes                                               |
 | ------- | ------------ | --------------------------------------------------- |
 | —       | `fonts_list` | `query`, `source`, `limit` (50, max 200); read-only |
+
+## File tree
+
+<!-- file-tree:start (pnpm docs:tree) -->
+
+```text
+fonts.library.ts  # The fonts API over a service: merged family list and once-per-face loading with statuses.
+fonts.mcp.ts  # The MCP tools of the fonts module: `fonts_list`.
+fonts.module.ts  # Font families (bundled, installed, Google) and loading their faces for drawing.
+fonts.proptype.ts  # The `font` prop type: `{ family, source }` with a source from the property's `sources`.
+fonts.ref.ts  # Handle of the fonts module: pass it to `require` / `useModule`.
+fonts.service.ts  # Creates the native and network side of fonts: installed list, Google cache, face loading.
+fonts.store.ts  # Creates the font load statuses of one kernel.
+fonts.testing.ts  # For tests: a fonts module with no native calls or network.
+fonts.types.ts  # Types: FontWeight, FontSource, FontRef, FontVariant, FontRequest, FontFamily, FontFaceSource, FontStatus, +4.
+index.ts  # What this folder exports.
+logic/
+  catalog.ts  # GOOGLE_CATALOG_URL: Google's list of every family (unofficial, used by fonts.google.com; no API key). Also parseGoogleCatalog, googleFontCssUrl, parseFontFaceCss, GOOGLE_FALLBACK_FAMILIES, BUNDLED_FAMILIES.
+  css.ts  # bundledCssFamily: The CSS family name a font is registered under ("Inter" is "Inter Variable"; other sources keep their name). Also cssFontFamily.
+  variants.ts  # sortVariants: Faces sorted by style (upright first), then weight; duplicates dropped. Also nearestWeight, closestVariant, fontKey, mergeFamilies, searchFamilies.
+```
+
+<!-- file-tree:end -->

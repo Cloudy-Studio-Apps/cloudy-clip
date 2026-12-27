@@ -29,7 +29,7 @@ export function elementUrl(
 
 /**
  * A clip's sound with what its speed adds. WebKitGTK always keeps the pitch at any rate (see
- * `docs/superpowers/specs/2026-11-02-speed-preview-check.md`), so a clip without pitch correction
+ * `docs/checks/speed-preview.md`), so a clip without pitch correction
  * gets the shift a plain speed change would give, through the pitch worklet. The result is kept
  * per sound and rate, because the chain only updates when it's handed a new object.
  */
