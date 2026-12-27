@@ -1,3 +1,4 @@
+import { freeze } from "immer";
 import { describe, expect, it } from "vitest";
 import { IDENTITY_TRANSFORM, clipTransform } from "../project.geometry";
 import type { Clip, KeyEase, KeyTrack, KeyValue, Keyframe } from "../project.types";
@@ -130,6 +131,18 @@ describe("trackValue", () => {
     expect(at(36 * S, { wrap: 360 })).toBe(3600);
     expect(at(37 * S, {})).toBe(3600);
   });
+
+  it("reads two keys on one time", () => {
+    const t = track([
+      { value: 0 },
+      { t: S, value: 10 },
+      { t: S, value: 50 },
+      { t: 2 * S, value: 100 },
+    ]);
+    expect(trackValue(t, S)).toBe(50);
+    expect(trackValue(t, S - 1)).toBeCloseTo(10, 4);
+    expect(trackValue(t, 1.5 * S)).toBe(75);
+  });
 });
 
 describe("keyMoments", () => {
@@ -202,5 +215,28 @@ describe("animatedClip", () => {
     expect(now.props.outline).toEqual({ width: 9 });
     expect(clip.transform).toBeUndefined();
     expect(clip.props.outline).toEqual({ width: 1 });
+  });
+
+  it("a value's own track wins over the whole it sits in, and the stored key is untouched", () => {
+    const points = { p1: { x: 0, y: 0 }, p2: { x: 5, y: 5 } };
+    const clip: Clip = {
+      id: "c",
+      start: 0,
+      duration: S,
+      sourceIn: 0,
+      trackId: "t",
+      kind: "x",
+      props: {},
+      animation: {
+        // Listed first, so the order of the record can't be what decides.
+        "masks.m.shape.points.p1.x": track([{ value: 9 }], { shared: true }),
+        "masks.m.shape.points": track([{ value: points }], { shared: true, blend: "mix" }),
+      },
+    };
+    const now = animatedClip(freeze(clip, true), 0);
+    expect(now.masks).toEqual({
+      m: { shape: { points: { p1: { x: 9, y: 0 }, p2: { x: 5, y: 5 } } } },
+    });
+    expect(points).toEqual({ p1: { x: 0, y: 0 }, p2: { x: 5, y: 5 } });
   });
 });

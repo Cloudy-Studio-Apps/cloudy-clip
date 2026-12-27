@@ -1,9 +1,10 @@
-import { deepEqual, isPlainObject, type Micros } from "@/core";
+import { deepEqual, type Micros } from "@/core";
 import type { Clip, KeyLoop, KeyTrack, KeyValue, Keyframe } from "../project.types";
 import { BLENDS, inRange } from "./blend";
 import { contentTime, clampToClip } from "./content";
 import { kindOf } from "./ease";
 import { LOOPS } from "./loops";
+import { applyPlan, planOf } from "./plan";
 
 /** Where a time outside the keys falls once the track repeats on that side, and the laps it adds up. */
 function folded(track: KeyTrack, first: Keyframe, last: Keyframe, t: Micros) {
@@ -12,6 +13,18 @@ function folded(track: KeyTrack, first: Keyframe, last: Keyframe, t: Micros) {
   if (!loop || span <= 0) return { at: t, laps: 0 };
   const { into, laps } = LOOPS[loop].fold(t - first.t, span);
   return { at: first.t + into, laps: loop === "offset" ? laps : 0 };
+}
+
+/** The last key at or before `at`, which must be between the first key and the last. */
+function leftKeyAt(keys: readonly Keyframe[], at: Micros): number {
+  let low = 0;
+  let high = keys.length - 1;
+  while (high - low > 1) {
+    const middle = (low + high) >> 1;
+    if (keys[middle]!.t <= at) low = middle;
+    else high = middle;
+  }
+  return low;
 }
 
 /**
@@ -31,8 +44,7 @@ export function trackValue(track: KeyTrack, t: Micros): KeyValue {
   let value: KeyValue;
   if (end) value = end.value;
   else {
-    let i = keys.length - 2;
-    while (i > 0 && keys[i]!.t > at) i--;
+    const i = leftKeyAt(keys, at);
     const a = keys[i]!;
     const b = keys[i + 1]!;
     value = BLENDS[track.blend].between(track, a, b, (at - a.t) / (b.t - a.t));
@@ -53,41 +65,15 @@ export function isStill(track: KeyTrack, i: number): boolean {
   );
 }
 
-/** `root` with `value` at `path`, copying only what lies along it. */
-function withPath(
-  root: Record<string, unknown>,
-  path: string[],
-  value: unknown,
-): Record<string, unknown> {
-  const [head, ...rest] = path;
-  if (head === undefined) return root;
-  const child = root[head];
-  return {
-    ...root,
-    [head]: rest.length === 0 ? value : withPath(isPlainObject(child) ? child : {}, rest, value),
-  };
-}
-
 /**
  * The clip as it is at a timeline time: every keyed value written in place, shared ones under
- * their own key and the rest in `props`. The saved clip is untouched; one with nothing keyed comes
- * back as itself, and a track without keys is skipped. Shared values may come out partial
- * (`clipTransform` fills in the rest).
+ * their own key and the rest in `props`. A value with a track of its own wins over the whole it
+ * sits in. The saved clip is untouched; one with nothing keyed comes back as itself, and a track
+ * without keys is skipped. Shared values may come out partial (`clipTransform` fills in the rest).
  */
 export function animatedClip(clip: Clip, time: Micros): Clip {
-  const entries = Object.entries(clip.animation ?? {});
-  if (entries.length === 0) return clip;
-  const t = contentTime(clip, time);
-  let result: Record<string, unknown> = { ...clip };
-  let props: Record<string, unknown> = clip.props;
-  for (const [path, track] of entries) {
-    // A track with no keys has no value; it's skipped rather than breaking the frame.
-    if (track.keys.length === 0) continue;
-    const value = trackValue(track, t);
-    if (track.shared) result = withPath(result, path.split("."), value);
-    else props = withPath(props, path.split("."), value);
-  }
-  return { ...result, props } as unknown as Clip;
+  if (!clip.animation) return clip;
+  return applyPlan(clip, planOf(clip.animation), contentTime(clip, time));
 }
 
 /** The clip as it is at a timeline time brought into the clip. */

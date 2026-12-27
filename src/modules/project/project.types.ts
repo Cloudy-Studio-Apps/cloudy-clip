@@ -747,6 +747,18 @@ export interface RampTable {
   lastRate: number;
 }
 
+/** A step of a key path, such as `transform`: the track that ends there, if any, and the steps inside it. */
+export interface TrackNode {
+  track?: KeyTrack;
+  children: Map<string, TrackNode>;
+}
+
+/** A clip's tracks with keys as two trees by path: the shared ones, on the clip, and the rest, on `props`. */
+export interface TrackPlan {
+  shared: TrackNode;
+  props: TrackNode;
+}
+
 /** Pixel size of a picture. */
 export interface PictureSize {
   width: number;
