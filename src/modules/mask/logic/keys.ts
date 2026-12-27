@@ -27,6 +27,20 @@ export const shapePath = (maskId: MaskId) => `masks.${maskId}.shape.points`;
 export const pointPath = (maskId: MaskId, pointId: PointId, coord: string) =>
   `${shapePath(maskId)}.${pointId}.${coord}`;
 
+/**
+ * What the Path row's diamond keys: the whole shape, or each point's tracks on a mask keyed whole
+ * that way (an older project: every coordinate has one, and there is no shape track).
+ */
+export function diamondPaths(
+  animation: Clip["animation"],
+  maskId: MaskId,
+  pointOrder: readonly PointId[],
+): string[] {
+  const points = pointOrder.flatMap((pid) => POINT_COORDS.map((c) => pointPath(maskId, pid, c)));
+  const perPoint = !shapeTrackOf(animation, maskId) && points.every((path) => animation?.[path]);
+  return perPoint ? points : [shapePath(maskId)];
+}
+
 /** A track of whole shapes, one key per frame, linear between them unless a frame has an ease. */
 export function shapeTrack(frames: readonly ShapeFrame[]): KeyTrack {
   const keys = frames.map(({ t, points, ease }) => ({

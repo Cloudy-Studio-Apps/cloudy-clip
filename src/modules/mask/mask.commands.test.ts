@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { createKernel, defineModule, defineModuleRef, type Kernel } from "@/core";
 import { animationModule } from "@/modules/animation";
 import { defineElement, elementModule, elements, prop } from "@/modules/element";
-import { clearKeys, keyframeModule, removeKeys, setKey } from "@/modules/keyframe";
+import { clearKeys, keyframeModule, removeKeys, setKey, setKeys } from "@/modules/keyframe";
 import {
   animatedClip,
   createProjectModule,
@@ -19,8 +19,10 @@ import {
   type KeyValue,
   type PathPoint,
 } from "@/modules/project";
+import { diamondPaths } from "./logic/keys";
 import { addMask, removeMasks, reorderMask, updateMask } from "./mask.commands";
 import { setMatte } from "./mask.matte.commands";
+import { animatePoint } from "./mask.point.command";
 import { convertMask, setPoints } from "./mask.points.commands";
 import { maskModule } from "./mask.module";
 
@@ -443,6 +445,16 @@ describe("masks", () => {
         if (i > 0) expect(p.x).toBeCloseTo(was[i]!.x, 3);
       });
     }
+    // A point on its own keeps the same rhythm: its key goes inside its laps too.
+    await ok(kernel.bus.run(animatePoint, { clipId: "qs", maskId: "m", pointId: "p2" }));
+    const own = doc().clips.qs!;
+    const later = clip.start + 1.5 * S;
+    const moved = pointsAt(own, later).map((p, i) => ({ ...p, id: `p${i + 1}` }));
+    moved[1]!.x += 10;
+    await ok(kernel.bus.run(setPoints, { clipId: "qs", maskId: "m", points: moved, at: later }));
+    const track = doc().clips.qs!.animation![`${SHAPE}.p2.x`]!;
+    expect(track.keys.map(({ t }) => t)).toEqual([0, 0.5 * S, 0.75 * S, S]);
+    expect(pointsAt(doc().clips.qs!, later)[1]!.x).toBe(moved[1]!.x);
   });
 
   it.each([
@@ -530,6 +542,54 @@ describe("masks", () => {
       expect(result.error.message).toContain(named);
     }
     expect(doc()).toBe(before);
+  });
+
+  it("a point goes on its own without moving anything", async () => {
+    const input = { ownerId: "qs", path: SHAPE, before: "loop", after: "pingpong" } as const;
+    await ok(kernel.bus.execute("keyframe.setLoop", input));
+    const before = doc();
+    const clip = before.clips.qs!;
+    const { start } = clip;
+    const times = [0, 0.3, 0.75, 1, 1.4, 1.9].map((u) => start + u * S);
+    const animate = (clipId: string, pointId: string, at?: number) =>
+      kernel.bus.run(animatePoint, { clipId, maskId: "m", pointId, at });
+    const { paths } = await ok<{ paths: string[] }>(animate("qs", "p2"));
+    expect(paths).toEqual(COORDS.map((c) => `${SHAPE}.p2.${c}`));
+    for (const t of times) expect(pointsAt(doc().clips.qs!, t)).toEqual(pointsAt(clip, t));
+    expect(await code(animate("qs", "p2"))).toBe("mask.invalid");
+    expect(await code(animate("qs", "constructor"))).toBe("mask.invalid");
+
+    const own = doc();
+    await ok(kernel.bus.run(setKey, { ownerId: "qs", path: paths[0]!, at: start, value: 500 }));
+    const was = pointsAt(clip, start);
+    expect(pointsAt(doc().clips.qs!, start)).toEqual(
+      was.map((p, i) => (i === 1 ? { ...p, x: 500 } : p)),
+    );
+    kernel.history.undo();
+    expect(doc()).toEqual(own);
+    kernel.history.undo();
+    expect(doc()).toEqual(before);
+
+    // Without a shape track it starts from one key, at the time given.
+    expect(await code(animate("qp", "p1"))).toBe("mask.invalid");
+    const at = doc().clips.qp!.start + S / 2;
+    await ok(animate("qp", "p1", at));
+    expect(doc().clips.qp!.animation![`${SHAPE}.p1.x`]!.keys).toMatchObject([{ t: S / 2 }]);
+    expect(pointsAt(doc().clips.qp!, at)).toEqual(pointsAt(before.clips.qp!, at));
+
+    // On a new mask, the Path diamond still keys the shape, not every point.
+    const line = pointsAt(before.clips.qs!, before.clips.qs!.start);
+    const added = await ok<{ maskIds: Record<string, string> }>(
+      kernel.bus.run(addMask, { clipIds: ["a"], points: line }),
+    );
+    const maskId = added.maskIds.a!;
+    const shape = doc().clips.a!.masks![maskId]!.shape;
+    const order = shape.kind === "path" ? shape.pointOrder : [];
+    const input2 = { clipId: "a", maskId, pointId: order[0]!, at: 0 };
+    await ok(kernel.bus.run(animatePoint, input2));
+    const diamond = diamondPaths(doc().clips.a!.animation, maskId, order);
+    await ok(kernel.bus.run(setKeys, { ownerId: "a", paths: diamond, at: S }));
+    expect(Object.keys(doc().clips.a!.animation!)).toHaveLength(7);
   });
 
   it("converting an animated ellipse gives one track", async () => {

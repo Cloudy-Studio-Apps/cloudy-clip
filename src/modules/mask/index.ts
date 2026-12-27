@@ -18,8 +18,8 @@ export { maskRowActions, maskTools } from "./mask.points";
 export { addMask, removeMasks, reorderMask, updateMask } from "./mask.commands";
 /** Edit a path mask's points (keyed on an animated path), turn a preset mask into points. */
 export { convertMask, setPoints } from "./mask.points.commands";
-/** Keys on a path mask's points: the six coordinates of a point, a coordinate's key path, and writing a key into an animation. */
-export { keyInto, POINT_COORDS, pointPath } from "./logic/keys";
+/** A path mask's animation: the key path of its whole shape, and a track of shapes made from frames. */
+export { shapePath, shapeTrack } from "./logic/keys";
 /** Show clips only where another track's picture is, or stop. */
 export { setMatte } from "./mask.matte.commands";
 /**

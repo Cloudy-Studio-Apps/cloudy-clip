@@ -151,13 +151,7 @@ function MaskCanvas({ clip, layer, selectedId }: MaskCanvasProps) {
           ))}
       </svg>
       {selected?.shape.kind === "path" && (
-        <MaskPathPoints
-          clipId={clip.id}
-          mask={selected}
-          mapping={mapping}
-          format={format}
-          edit={edit}
-        />
+        <MaskPathPoints clip={clip} mask={selected} mapping={mapping} format={format} edit={edit} />
       )}
       {selected && selected.shape.kind !== "path" && selected.shape.kind !== "auto" && (
         <MaskBox mask={selected} mapping={mapping} format={format} edit={edit} />

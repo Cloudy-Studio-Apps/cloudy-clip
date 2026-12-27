@@ -1,13 +1,12 @@
 import { z } from "zod";
 import { CommandFailure, createId, defineCommand } from "@/core";
-import { keyInto, POINT_COORDS, pointPath } from "@/modules/mask";
+import { shapePath, shapeTrack } from "@/modules/mask";
 import {
   clipPlacement,
   formatOf,
   IDENTITY_TRANSFORM,
   projectRef,
   sourceSpan,
-  type KeyTrack,
   type PathPoint,
 } from "@/modules/project";
 import { requireAuto, requireTarget } from "./automask.guards";
@@ -67,25 +66,17 @@ export const toPath = defineCommand({
     }
     const first = frames[0]!.points;
     const ids = first.map(() => createId("point"));
-    const animation: Record<string, KeyTrack> = { ...clip.animation };
-    for (const frame of target.still ? [] : frames) {
-      ids.forEach((pid, j) => {
-        for (const c of POINT_COORDS) {
-          keyInto(animation, pointPath(maskId, pid, c), frame.at, frame.points[j]![c], 0);
-        }
-      });
-    }
-    const stored: Record<string, PathPoint> = Object.fromEntries(
-      ids.map((id, j) => [id, first[j]!]),
-    );
+    const byId = (drawn: PathPoint[]): Record<string, PathPoint> =>
+      Object.fromEntries(ids.map((id, j) => [id, drawn[j]!]));
+    const track = shapeTrack(frames.map((frame) => ({ t: frame.at, points: byId(frame.points) })));
     ctx.mutate(store, (draft) => {
       const clipDraft = draft.clips[clipId]!;
       clipDraft.masks![maskId] = {
         ...mask,
         name: mask.name.replace(/\bAuto\b/, "Path"),
-        shape: { kind: "path", scale: 1, points: stored, pointOrder: ids },
+        shape: { kind: "path", scale: 1, points: byId(first), pointOrder: ids },
       };
-      if (!target.still) clipDraft.animation = animation;
+      if (!target.still) clipDraft.animation = { ...clip.animation, [shapePath(maskId)]: track };
     });
     return { maskId };
   },

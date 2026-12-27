@@ -4,7 +4,7 @@ import { formatOf, projectRef, type Clip, type ClipMask } from "@/modules/projec
 import { useModule } from "@/core";
 import { useMemo } from "react";
 import { maskRows } from "../logic/fields";
-import { pointPath, POINT_COORDS } from "../logic/keys";
+import { diamondPaths } from "../logic/keys";
 import type { useMaskEdit } from "./mask.edit.hook";
 import { MaskFieldRow } from "./MaskFieldRow";
 
@@ -36,12 +36,7 @@ export function MaskFields({ clip, mask, edit }: MaskFieldsProps) {
               {shape.pointOrder.length} points
             </span>
           </FieldRow>
-          <KeyAction
-            clip={clip}
-            paths={shape.pointOrder.flatMap((pid) =>
-              POINT_COORDS.map((c) => pointPath(mask.id, pid, c)),
-            )}
-          />
+          <KeyAction clip={clip} paths={diamondPaths(clip.animation, mask.id, shape.pointOrder)} />
         </div>
       )}
     </div>

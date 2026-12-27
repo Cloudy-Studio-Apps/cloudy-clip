@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createKernel, defineModule, defineModuleRef, type Kernel } from "@/core";
 import { createFakeMediaModule } from "@/modules/media";
 import {
+  animatedClip,
   createProjectModule,
   IDENTITY_TRANSFORM,
   projectRef,
@@ -351,11 +352,21 @@ describe("automask commands", () => {
       expect(mask.shape.kind).toBe("path");
       if (mask.shape.kind !== "path") return;
       expect(mask.shape.pointOrder).toHaveLength(24);
-      const first = mask.shape.pointOrder[0]!;
-      // Content times: the clip plays from file 1 s, so file 1 s and 2 s are 0 and 1 s.
-      const x = clip.animation![`masks.${maskId}.shape.points.${first}.x`]!;
-      expect(x.keys.map((k) => k.t)).toEqual([0, S]);
-      expect(Number(x.keys[1]!.value) - Number(x.keys[0]!.value)).toBeCloseTo(100, 0);
+      // One track of whole shapes. Content times: the clip plays from file 1 s, so file 1 s and
+      // 2 s are 0 and 1 s, at 2 s and 3 s of the timeline.
+      expect(Object.keys(clip.animation!)).toEqual([`masks.${maskId}.shape.points`]);
+      expect(clip.animation![`masks.${maskId}.shape.points`]!.keys.map((k) => k.t)).toEqual([0, S]);
+      const drawn = (t: number) => {
+        const shape = animatedClip(clip, t).masks![maskId]!.shape;
+        return shape.kind === "path" ? shape.pointOrder.map((id) => shape.points[id]!) : [];
+      };
+      const [from, half, to] = [2 * S, 2.5 * S, 3 * S].map(drawn);
+      expect(to).toHaveLength(24);
+      from!.forEach((p, i) => {
+        expect(to![i]!.x - p.x).toBeCloseTo(100, 0);
+        expect(half![i]!.x - p.x).toBeCloseTo(50, 0);
+        expect(to![i]!.y).toBeCloseTo(p.y, 0);
+      });
       kernel.history.undo();
       expect(doc()).toEqual(before);
     });

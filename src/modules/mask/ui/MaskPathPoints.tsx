@@ -7,25 +7,26 @@ import {
   insertPoint,
   nearestOnPath,
   pathData,
+  type Clip,
   type ClipMask,
   type MaskMapping,
   type MaskShape,
   type PathPoint,
   type ProjectFormat,
 } from "@/modules/project";
-import { cn } from "@/ui";
 import { MOVE_HANDLE, withPatch } from "../logic/handles";
 import { pointsToFrame, pointsToMask } from "../logic/mapping";
 import { maskRef } from "../mask.ref";
 import { startMaskDrag } from "./mask.box.gesture";
 import type { useMaskEdit } from "./mask.edit.hook";
-import { overlayOf, spot } from "./mask.paint";
+import { overlayOf } from "./mask.paint";
+import { MaskPointMarks } from "./MaskPointMarks";
 
 /** How near the line a double-click adds a point, in output px. */
 const ADD_REACH = 24;
 
 interface MaskPathPointsProps {
-  clipId: string;
+  clip: Clip;
   /** The selected path mask at the playhead. */
   mask: ClipMask;
   mapping: MaskMapping;
@@ -37,10 +38,11 @@ interface MaskPathPointsProps {
  * The selected path mask on the canvas, edited as the motion path is (`startPathEdit` on its
  * points mapped into the frame): drag a point or a handle (Alt breaks the pair), double-click the
  * line to add a point, Delete removes the selected point while four or more stay (else a notice),
- * a drag inside moves the mask's x/y. Each release sends one command at the playhead.
+ * a right click on a point opens its menu (`MaskPointMarks`), a drag inside moves the mask's x/y. Each release sends one command at the playhead.
  */
-export function MaskPathPoints({ clipId, mask, mapping, format, edit }: MaskPathPointsProps) {
+export function MaskPathPoints({ clip, mask, mapping, format, edit }: MaskPathPointsProps) {
   const { ui } = useModule(maskRef);
+  const clipId = clip.id;
   const shape = mask.shape as Extract<MaskShape, { kind: "path" }>;
   const order = shape.pointOrder.filter((id) => shape.points[id]);
   const local = order.map((id) => shape.points[id]!);
@@ -194,30 +196,16 @@ export function MaskPathPoints({ clipId, mask, mapping, format, edit }: MaskPath
             />
           ))}
       </svg>
-      {points.map((p, i) => (
-        <i
-          key={order[i]}
-          data-point={i}
-          title="Drag to move this point"
-          className={cn(
-            "pointer-events-auto absolute -ml-1 -mt-1 block size-2 cursor-move border border-primary shadow-[0_0_0_1px_var(--background)]",
-            i === selected ? "bg-primary" : "bg-background",
-          )}
-          style={spot(p, format)}
-          onPointerDown={(e) => grab(e, i, "point")}
-        />
-      ))}
-      {shown &&
-        (["in", "out"] as const).map((side) => (
-          <i
-            key={side}
-            data-handle={`${selected}:${side}`}
-            title="Drag to bend the curve (Alt moves this handle alone)"
-            className="pointer-events-auto absolute -ml-1 -mt-1 block size-2 cursor-move rounded-full bg-primary shadow-[0_0_0_1px_var(--background)]"
-            style={spot({ x: shown.x + shown[`${side}X`], y: shown.y + shown[`${side}Y`] }, format)}
-            onPointerDown={(e) => grab(e, selected, side)}
-          />
-        ))}
+      <MaskPointMarks
+        clip={clip}
+        maskId={mask.id}
+        order={order}
+        points={points}
+        selected={selected}
+        format={format}
+        edit={edit}
+        onGrab={grab}
+      />
     </>
   );
 }

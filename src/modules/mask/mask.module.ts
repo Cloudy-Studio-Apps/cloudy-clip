@@ -8,6 +8,7 @@ import { addMask, removeMasks, reorderMask, updateMask } from "./mask.commands";
 import { setMatte } from "./mask.matte.commands";
 import { maskKeys } from "./mask.keys";
 import { maskMcpTools } from "./mask.mcp";
+import { animatePoint } from "./mask.point.command";
 import { convertMask, setPoints } from "./mask.points.commands";
 import { maskRef } from "./mask.ref";
 import { createMaskUi } from "./mask.store";
@@ -29,7 +30,16 @@ export const maskModule = defineModule({
     "transform",
     "path",
   ],
-  commands: [addMask, updateMask, removeMasks, reorderMask, setMatte, setPoints, convertMask],
+  commands: [
+    addMask,
+    updateMask,
+    removeMasks,
+    reorderMask,
+    setMatte,
+    setPoints,
+    animatePoint,
+    convertMask,
+  ],
   mcpTools: maskMcpTools,
   setup(ctx) {
     ctx.contribute(keyTargets, maskKeys);

@@ -34,7 +34,10 @@ export function ContextMenu({ items, children }: ContextMenuProps) {
       if (!panel.current?.contains(event.target as Node)) setOpen(null);
     };
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setOpen(null);
+      if (event.key !== "Escape") return;
+      // The menu's own Escape: it doesn't also reach what listens on `window`.
+      event.stopPropagation();
+      setOpen(null);
     };
     document.addEventListener("pointerdown", onDown, true);
     document.addEventListener("keydown", onKey);

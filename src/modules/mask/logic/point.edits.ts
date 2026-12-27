@@ -1,5 +1,5 @@
 /** What an edit of a path mask's points makes of its key tracks. */
-import { isPlainObject, type Micros } from "@/core";
+import { createId, isPlainObject, type Micros } from "@/core";
 import {
   insertPoint,
   keyNear,
@@ -11,6 +11,7 @@ import {
   writeKey,
   type Clip,
   type Keyframe,
+  type KeyLoop,
   type KeyTrack,
   type KeyValue,
   type MaskId,
@@ -21,6 +22,7 @@ import type { PointChange } from "../mask.types";
 import {
   onlyKey,
   pathKeyTimes,
+  POINT_COORDS,
   pointPath,
   pointsAt,
   shapeMoments,
@@ -128,8 +130,8 @@ export function withPointsOf(
 
 /**
  * The tracks with the changed coordinates keyed at content time `t`: each on its own track where it
- * has one, all others in one key of the whole shape (whose track is made if needed; past the ends of
- * one that repeats, at the time of its keys that shows at `t`).
+ * has one, all others in one key of the whole shape (whose track is made if needed). Past the ends
+ * of a track that repeats, the key goes to the time of its keys that shows at `t`.
  */
 export function withPointKeys(
   animation: Record<string, KeyTrack>,
@@ -142,8 +144,14 @@ export function withPointKeys(
   const next = { ...animation };
   const shared = changes.filter(({ pid, coord, value }) => {
     const path = pointPath(maskId, pid, coord);
-    if (animation[path]) next[path] = writeKey(animation[path], t, value, tolerance);
-    return !animation[path];
+    const own = animation[path];
+    if (own) {
+      // shortcut: an `offset` track adds up lap by lap, so its key goes at `t` and lengthens the
+      // laps; writing inside them needs the value less the laps' gain.
+      const adds = own.before === "offset" || own.after === "offset";
+      next[path] = writeKey(own, adds ? t : timeInKeys(own, t), value, tolerance);
+    }
+    return !own;
   });
   if (shared.length === 0) return next;
   const known = shapeTrackOf(animation, maskId);
@@ -157,5 +165,38 @@ export function withPointKeys(
   if (known && shared.every(({ pid, coord, value }) => shape[pid]![coord] === value)) return next;
   for (const { pid, coord, value } of shared) shape[pid]![coord] = value;
   next[shapePath(maskId)] = writeKey(track, at, shape as unknown as KeyValue, tolerance);
+  return next;
+}
+
+/**
+ * A `number` track for each of a point's six coordinates that has none, moving exactly as the
+ * point does on the shape track: a `mix` track moves every member by the same progress.
+ */
+export function withOwnPoint(
+  animation: Record<string, KeyTrack>,
+  maskId: MaskId,
+  pointId: PointId,
+  stored: PathPoint,
+  track: KeyTrack,
+): Record<string, KeyTrack> {
+  const next = { ...animation };
+  // `offset` adds up on numbers only: on the shape it plays as a loop.
+  const loop = (side: KeyLoop) => (side === "offset" ? "loop" : side);
+  const { before, after } = track;
+  for (const c of POINT_COORDS) {
+    const path = pointPath(maskId, pointId, c);
+    if (next[path]) continue;
+    const keys = track.keys.map((key) => {
+      const points = pointsAt(undefined, maskId, { [pointId]: stored }, key.t, key.value);
+      return { ...key, id: createId("key"), value: points[pointId]![c] };
+    });
+    next[path] = {
+      shared: true,
+      blend: "number",
+      keys,
+      ...(before && { before: loop(before) }),
+      ...(after && { after: loop(after) }),
+    };
+  }
   return next;
 }
