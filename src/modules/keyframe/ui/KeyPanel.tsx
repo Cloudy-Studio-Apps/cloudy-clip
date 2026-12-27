@@ -5,7 +5,7 @@ import { cn, ContextMenu, startDrag } from "@/ui";
 import { MIN_PANEL_HEIGHT, PANEL_HEADER_WIDTH } from "../keyframe.layout";
 import { keyframeRef } from "../keyframe.ref";
 import { refId } from "../logic/picking";
-import { ClipGroup } from "./ClipGroup";
+import { OwnerGroup } from "./OwnerGroup";
 import { CurveGraph } from "./CurveGraph";
 import { PanelPlayhead } from "./PanelPlayhead";
 import { PanelToolbar } from "./PanelToolbar";
@@ -20,7 +20,7 @@ import { usePanelScroll, usePanelWindow } from "./panel.scroll.hook";
 /** Room kept for the ruler and the timeline's toolbar when the divider is dragged up, in px. */
 const KEEP_ABOVE = 90;
 
-/** The dock under the tracks: every selected clip with its keys, on the timeline's own scale. Nothing in Normal. */
+/** The dock under the tracks: every listed owner of keys, with its keys, on the timeline's own scale. Nothing in Normal. */
 export function KeyPanel() {
   const mode = useStore(useModule(keyframeRef).view, (s) => s.mode);
   return mode === "normal" ? null : <OpenPanel />;
@@ -97,12 +97,12 @@ function OpenPanel() {
           <div className="relative flex min-h-full flex-col">
             {rows.length === 0 ? (
               <p className="px-3 py-2 text-sm text-subtle-foreground">
-                {scope === "all" ? "No clip has keys yet." : "Select a clip that has keys."}
+                {scope === "all" ? "Nothing has keys yet." : "Select a clip that has keys."}
               </p>
             ) : (
               rows.map((entry) => (
-                <ClipGroup
-                  key={entry.clip.id}
+                <OwnerGroup
+                  key={entry.owner.id}
                   entry={entry}
                   scale={scale}
                   selectedIds={selectedIds}

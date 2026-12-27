@@ -1,26 +1,14 @@
 import { MICROS_PER_SECOND } from "@/core";
-import type { KeyRef } from "@/modules/animation";
-import {
-  clipEnd,
-  contentTime,
-  keyTimeAt,
-  moveTrackKeys,
-  timeOfContent,
-  trackValue,
-} from "@/modules/project";
-import type { Clip, Keyframe, KeyTrack } from "@/modules/project";
+import { clampToOwner, type KeyOwner, type KeyRef } from "@/modules/animation";
+import { moveTrackKeys, trackValue } from "@/modules/project";
+import type { Keyframe, KeyTrack } from "@/modules/project";
 import { CURVE_KEY_RADIUS } from "../keyframe.layout";
-import type {
-  CurveDragKey,
-  CurveSource,
-  KeyBox,
-  PanelClip,
-  ShownCurve,
-  ValueScale,
-} from "../keyframe.types";
+import type { KeyBox, PanelOwner } from "../keyframe.types";
+import type { CurveDragKey, CurveSource, ShownCurve, ValueScale } from "../keyframe.graph.types";
 import { refId } from "./picking";
+import { ownerEnd, spanEnd } from "./range";
 
-/** How many places along a clip's span are sampled to find the range its curve covers. */
+/** How many places along an owner's span are sampled to find the range its curve covers. */
 const RANGE_SAMPLES = 64;
 
 /** The number a key holds, or undefined for a key that isn't one. */
@@ -30,11 +18,12 @@ function numeric(value: unknown): number | undefined {
 
 /**
  * How a track's values sit in a plane `height` px tall with `padding` above and below. The range
- * is sampled over the clip's span, so an overshoot fits, and widened when the curve is flat.
+ * is sampled over the owner's span (to its last key when it has no end), so an overshoot fits, and
+ * widened when the curve is flat.
  */
 export function valueScale(
   track: KeyTrack,
-  clip: Clip,
+  owner: KeyOwner,
   height: number,
   padding: number,
 ): ValueScale {
@@ -46,15 +35,15 @@ export function valueScale(
     low = Math.min(low, n);
     high = Math.max(high, n);
   };
-  const end = clipEnd(clip);
+  const end = spanEnd(owner);
   for (let i = 0; i <= RANGE_SAMPLES; i++) {
     take(
-      trackValue(track, contentTime(clip, clip.start + ((end - clip.start) * i) / RANGE_SAMPLES)),
+      trackValue(track, owner.toKeyTime(owner.start + ((end - owner.start) * i) / RANGE_SAMPLES)),
     );
   }
   for (const key of track.keys) {
-    const time = timeOfContent(clip, key.t);
-    if (time >= clip.start && time <= end) take(key.value);
+    const time = owner.toTimeline(key.t);
+    if (time >= owner.start && time <= end) take(key.value);
   }
   if (!Number.isFinite(low)) {
     low = 0;
@@ -82,7 +71,7 @@ export function withScales(
 ): ShownCurve[] {
   return sources.map((source) => ({
     ...source,
-    scale: frozen?.get(source.id) ?? valueScale(source.track, source.clip, height, padding),
+    scale: frozen?.get(source.id) ?? valueScale(source.track, source.owner, height, padding),
   }));
 }
 
@@ -95,7 +84,7 @@ export function keyPoint(
 ): { x: number; y: number } | undefined {
   const value = numeric(key.value);
   if (value === undefined) return undefined;
-  const time = timeOfContent(curve.clip, key.t);
+  const time = curve.owner.toTimeline(key.t);
   return {
     x: (time / MICROS_PER_SECOND) * pxPerSecond - scrollLeft,
     y: curve.scale.toY(value),
@@ -121,7 +110,7 @@ export function keyBoxes(
       const y = origin.top + p.y;
       return [
         {
-          ref: { ownerId: curve.clip.id, path: curve.path, keyId: key.id },
+          ref: { ownerId: curve.owner.id, path: curve.path, keyId: key.id },
           box: {
             left: x - CURVE_KEY_RADIUS,
             top: y - CURVE_KEY_RADIUS,
@@ -148,13 +137,14 @@ export function dragPreview(
 ): CurveSource[] {
   return sources.map((source) => {
     const id = (key: Keyframe) =>
-      refId({ ownerId: source.clip.id, path: source.path, keyId: key.id });
+      refId({ ownerId: source.owner.id, path: source.path, keyId: key.id });
     if (!source.track.keys.some((key) => dragged.has(id(key)))) return source;
     const moves = new Map<string, number>();
     const next = new Map<string, number>();
     for (const key of source.track.keys) {
       if (!dragged.has(id(key))) continue;
-      moves.set(key.id, keyTimeAt(source.clip, timeOfContent(source.clip, key.t) + delta));
+      const { owner } = source;
+      moves.set(key.id, owner.toKeyTime(clampToOwner(owner, owner.toTimeline(key.t) + delta)));
       const value = values.get(id(key));
       if (value !== undefined) next.set(key.id, value);
     }
@@ -167,20 +157,20 @@ export function dragPreview(
  * (or the first number row when there is no primary), without touching the view.
  */
 export function curveSources(
-  rows: readonly PanelClip[],
+  rows: readonly PanelOwner[],
   shown: readonly string[],
   primary: string | null,
 ): CurveSource[] {
-  const all = rows.flatMap(({ clip, fields }) =>
-    fields.map((field) => ({ clip, path: field.path, id: `${clip.id}:${field.path}` })),
+  const all = rows.flatMap(({ owner, fields }) =>
+    fields.map((field) => ({ owner, path: field.path, id: `${owner.id}:${field.path}` })),
   );
-  const numbers = all.filter(({ clip, path }) => clip.animation?.[path]?.blend === "number");
+  const numbers = all.filter(({ owner, path }) => owner.animation[path]?.blend === "number");
   const fallback = numbers.find((r) => r.id === primary) ?? numbers[0];
   const on = shown.length > 0 ? new Set(shown) : new Set(fallback ? [fallback.id] : []);
-  return all.flatMap(({ clip, path, id }, slot) => {
-    const track = clip.animation?.[path];
+  return all.flatMap(({ owner, path, id }, slot) => {
+    const track = owner.animation[path];
     return track && track.blend === "number" && on.has(id)
-      ? [{ id, clip, path, track, slot, primary: id === primary || (on.size === 1 && on.has(id)) }]
+      ? [{ id, owner, path, track, slot, primary: id === primary || (on.size === 1 && on.has(id)) }]
       : [];
   });
 }
@@ -190,15 +180,15 @@ export function dragKeys(curves: readonly ShownCurve[], list: readonly KeyRef[])
   const wanted = new Set(list.map(refId));
   return curves.flatMap((curve) =>
     curve.track.keys.flatMap((key) =>
-      wanted.has(refId({ ownerId: curve.clip.id, path: curve.path, keyId: key.id })) &&
+      wanted.has(refId({ ownerId: curve.owner.id, path: curve.path, keyId: key.id })) &&
       typeof key.value === "number"
         ? [
             {
-              ref: { ownerId: curve.clip.id, path: curve.path, keyId: key.id },
+              ref: { ownerId: curve.owner.id, path: curve.path, keyId: key.id },
               moved: {
-                time: timeOfContent(curve.clip, key.t),
-                clipStart: curve.clip.start,
-                clipEnd: clipEnd(curve.clip),
+                time: curve.owner.toTimeline(key.t),
+                start: curve.owner.start,
+                end: ownerEnd(curve.owner),
               },
               scale: curve.scale,
               value: key.value,

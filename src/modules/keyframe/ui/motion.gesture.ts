@@ -1,5 +1,5 @@
 import { startDrag } from "@/ui";
-import type { MotionDragOptions } from "../keyframe.types";
+import type { MotionDragOptions } from "../keyframe.graph.types";
 
 /**
  * Drags one diamond of the motion path: it follows the pointer straight in the DOM, along only

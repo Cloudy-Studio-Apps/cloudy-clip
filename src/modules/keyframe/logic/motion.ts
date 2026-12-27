@@ -9,7 +9,7 @@ import {
   type ProjectFormat,
   KEY_PATHS,
 } from "@/modules/project";
-import type { FramePoint, MotionPathShape } from "../keyframe.types";
+import type { FramePoint, MotionPathShape } from "../keyframe.graph.types";
 
 /** One axis at a time on the clip's content: its track, else its static value. */
 function axis(clip: Clip, path: string, track: KeyTrack | undefined, t: number): number {

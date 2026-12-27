@@ -1,4 +1,5 @@
 import { defineModule, keybindings, type ActorId, type TimelineScopeName } from "@/core";
+import { animationRef } from "@/modules/animation";
 import { previewOverlays } from "@/modules/preview";
 import { projectRef } from "@/modules/project";
 import { clipActions, timelineDocks, timelineRef, timelineTools } from "@/modules/timeline";
@@ -29,9 +30,18 @@ export const keyframeModule = defineModule({
       set: (actor, keys) => void copied.set(actor, keys),
     };
     const project = ctx.require(projectRef).store;
+    const animation = ctx.require(animationRef);
+    const ownerOf = (id: string) => animation.owner(project.getState(), id);
     ctx.onDispose(
       project.subscribe((state, previous) => {
-        if (state.clips !== previous.clips) pruneSelection(view, state.clips);
+        // Owners are clips, or sit on a track or a composition.
+        const changed =
+          state.clips !== previous.clips ||
+          state.tracks !== previous.tracks ||
+          state.compositions !== previous.compositions;
+        if (changed && view.getState().selection.length > 0) {
+          pruneSelection(view, (id) => animation.owner(state, id));
+        }
       }),
     );
     ctx.contribute(fieldActions, keyAction);
@@ -49,11 +59,11 @@ export const keyframeModule = defineModule({
     ctx.contribute(keybindings, {
       id: "keyframe.ease-selected",
       key: "f9",
-      // On the Sound page only the selected keys of sound clips: the selection is shared with Edit.
+      // On the Sound page only the selected keys of sound: the selection is shared with Edit.
       resolve: () => {
         const { mode, selection } = view.getState();
         const scope = ctx.require(timelineRef).activeScope();
-        const keys = keysInScope(project.getState(), selection, scope);
+        const keys = keysInScope(project.getState(), ownerOf, selection, scope);
         return mode === "normal" || keys.length === 0
           ? null
           : { command: setEase.id, input: { changes: keys.map((key) => ({ key, ease: "ease" })) } };

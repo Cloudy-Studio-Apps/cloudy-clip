@@ -1,15 +1,16 @@
 import { useEffect, type RefObject } from "react";
 import { useKernel, useModule, isTyping, report } from "@/core";
 import type { KeyRef } from "@/modules/animation";
-import { projectRef, clipEnd, timeOfContent } from "@/modules/project";
 import { timelineRef } from "@/modules/timeline";
 import { moveKeys } from "../keyframe.edit.commands";
 import { keyframeRef } from "../keyframe.ref";
-import type { KeyBox, PanelActions, PanelClip } from "../keyframe.types";
+import type { KeyBox, PanelActions, PanelOwner } from "../keyframe.types";
 import { keepListed } from "../keyframe.view.store";
-import { keysAtTime, keysInBox, parseRef, refId, toggled } from "../logic/picking";
+import { findKey, keysAtTime, keysInBox, parseRef, refId, toggled } from "../logic/picking";
+import { ownerEnd } from "../logic/range";
 import { startBoxSelect } from "./box.gesture";
 import { startKeyDrag } from "./key.gesture";
+import { useCurrentOwnerOf } from "./owner.hook";
 import { useKeySnap } from "./snap.hook";
 
 /**
@@ -20,7 +21,7 @@ import { useKeySnap } from "./snap.hook";
 export function usePanelKeys(root: RefObject<HTMLElement | null>, actions: PanelActions): void {
   const { bus } = useKernel();
   const { view } = useModule(keyframeRef);
-  const project = useModule(projectRef).store;
+  const ownerOf = useCurrentOwnerOf();
   const timeline = useModule(timelineRef);
   const snapFor = useKeySnap();
 
@@ -29,22 +30,12 @@ export function usePanelKeys(root: RefObject<HTMLElement | null>, actions: Panel
     if (!panel) return;
 
     const drag = (event: PointerEvent, refs: readonly KeyRef[], onClick = false) => {
-      const state = project.getState();
       const keys = refs.flatMap((ref) => {
-        const clip = state.clips[ref.ownerId];
-        const key = clip?.animation?.[ref.path]?.keys.find((k) => k.id === ref.keyId);
-        return clip && key
-          ? [
-              {
-                ref,
-                moved: {
-                  time: timeOfContent(clip, key.t),
-                  clipStart: clip.start,
-                  clipEnd: clipEnd(clip),
-                },
-              },
-            ]
-          : [];
+        const found = findKey(ownerOf, ref);
+        if (!found) return [];
+        const { owner, key } = found;
+        const moved = { time: owner.toTimeline(key.t), start: owner.start, end: ownerEnd(owner) };
+        return [{ ref, moved }];
       });
       startKeyDrag({
         event,
@@ -80,8 +71,8 @@ export function usePanelKeys(root: RefObject<HTMLElement | null>, actions: Panel
         if (ref) select(e, [ref]);
       } else if (summary) {
         const [ownerId, time] = (summary.dataset.keySummary ?? "").split("|");
-        const clip = ownerId ? project.getState().clips[ownerId] : undefined;
-        if (clip && time) select(e, keysAtTime(clip, Number(time)));
+        const owner = ownerId ? ownerOf(ownerId) : undefined;
+        if (owner && time) select(e, keysAtTime(owner, Number(time)));
       } else if (e.target.closest("[data-key-plane]")) {
         const additive = e.ctrlKey || e.metaKey || e.shiftKey;
         startBoxSelect({
@@ -140,17 +131,17 @@ export function usePanelKeys(root: RefObject<HTMLElement | null>, actions: Panel
       window.removeEventListener("pointerdown", onAnyDown, true);
       window.removeEventListener("keydown", onKey, true);
     };
-  }, [root, bus, view, project, timeline, actions, snapFor]);
+  }, [root, bus, view, ownerOf, timeline, actions, snapFor]);
 }
 
 /**
- * Keeps the key selection to the clips the panel lists, as the timeline selection, the scope or
+ * Keeps the key selection to the owners the panel lists, as the timeline selection, the scope or
  * the clips change, and lets go of the keys and the shortcuts when the panel goes.
  */
-export function usePanelSelection(rows: readonly PanelClip[]): void {
+export function usePanelSelection(rows: readonly PanelOwner[]): void {
   const { view } = useModule(keyframeRef);
   useEffect(() => {
-    keepListed(view, new Set(rows.map((row) => row.clip.id)));
+    keepListed(view, new Set(rows.map((row) => row.owner.id)));
   }, [rows, view]);
   useEffect(() => () => view.setState({ focused: false, selection: [] }), [view]);
 }

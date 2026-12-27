@@ -9,7 +9,7 @@ interface KeyDiamondProps {
   keyRef?: string;
   /** `ownerId|time` of a summary diamond, for the pointer tools. */
   summaryKey?: string;
-  /** In a clip's summary row: smaller and grey, for every key at a time. */
+  /** In an owner's summary row: smaller and grey, for every key at a time. */
   summary?: boolean;
   /** A key the selection holds: filled red. */
   selected?: boolean;
@@ -17,7 +17,7 @@ interface KeyDiamondProps {
   step?: boolean;
   /** A key with an ease other than linear (rounded corners). */
   eased?: boolean;
-  /** A key past the clip's ends. */
+  /** A key past its owner's ends. */
   outside?: boolean;
   title?: string;
 }

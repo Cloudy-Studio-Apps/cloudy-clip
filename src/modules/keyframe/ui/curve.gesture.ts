@@ -3,7 +3,7 @@ import { clampDelta } from "../logic/moves";
 import { refId } from "../logic/picking";
 import { snapMove } from "../logic/snap";
 import { startDrag } from "@/ui";
-import type { CurveDragOptions, CurveDragState } from "../keyframe.types";
+import type { CurveDragOptions, CurveDragState } from "../keyframe.graph.types";
 
 /**
  * Drags the selected keys of the graph in time and value, each by its own scale. Shift keeps the

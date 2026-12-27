@@ -2,9 +2,9 @@ import { Repeat } from "lucide-react";
 import { useEffect, useMemo, useRef } from "react";
 import { useStore } from "zustand";
 import { useModule } from "@/core";
-import type { KeyField } from "@/modules/animation";
+import { clampToOwner, type KeyField, type KeyOwner } from "@/modules/animation";
 import { previewRef } from "@/modules/preview";
-import { type Clip, type KeyLoop, type KeyTrack, clipShownAt } from "@/modules/project";
+import type { KeyLoop, KeyTrack } from "@/modules/project";
 import { cn, ContextMenu, type MenuPoint } from "@/ui";
 import { PANEL_HEADER_WIDTH, ROW_HEIGHT } from "../keyframe.layout";
 import { keyframeRef } from "../keyframe.ref";
@@ -23,7 +23,7 @@ const LOOP_LABELS: Record<KeyLoop, string> = {
 };
 
 interface PropertyRowProps {
-  clip: Clip;
+  owner: KeyOwner;
   field: KeyField;
   track: KeyTrack;
   scale: PanelWindow;
@@ -33,11 +33,11 @@ interface PropertyRowProps {
 }
 
 /**
- * One animated field of a clip: swatch, name, value at the playhead, previous key, diamond and
+ * One animated field of an owner: swatch, name, value at the playhead, previous key, diamond and
  * next key on the left, and its keys along the timeline on the right.
  */
 export function PropertyRow({
-  clip,
+  owner,
   field,
   track,
   scale,
@@ -46,7 +46,7 @@ export function PropertyRow({
 }: PropertyRowProps) {
   const { playback } = useModule(previewRef);
   const { view } = useModule(keyframeRef);
-  const id = `${clip.id}:${field.path}`;
+  const id = `${owner.id}:${field.path}`;
   const loop = track.after ?? track.before;
   const primary = useStore(view, (s) => s.primary === id);
   const shown = useStore(view, (s) => s.shown.includes(id));
@@ -58,7 +58,7 @@ export function PropertyRow({
   const items = ({ clientX, clientY }: MenuPoint) => {
     const hit = document.elementFromPoint(clientX, clientY)?.closest<HTMLElement>("[data-key-ref]");
     const ref = hit ? parseRef(hit.dataset.keyRef ?? "") : undefined;
-    if (!ref) return menus.row(clip, field);
+    if (!ref) return menus.row(owner, field);
     if (!view.getState().selection.some((s) => refId(s) === refId(ref))) {
       view.setState({ selection: [ref], focused: true });
     }
@@ -69,11 +69,12 @@ export function PropertyRow({
     const update = () => {
       const el = value.current;
       if (!el) return;
-      el.textContent = formatValue(field.read(clipShownAt(clip, playback.getTime())), field);
+      const time = clampToOwner(owner, playback.getTime());
+      el.textContent = formatValue(owner.read(field, time), field);
     };
     update();
     return playback.onTime(update);
-  }, [clip, field, playback]);
+  }, [owner, field, playback]);
 
   return (
     <ContextMenu items={items}>
@@ -112,12 +113,12 @@ export function PropertyRow({
             ref={value}
             className="truncate text-right font-mono text-xs font-bold text-foreground group-data-[key-state=animated]/cell:text-on group-data-[key-state=on-key]/cell:text-mark"
           />
-          <KeyControls ownerId={clip.id} paths={paths} />
+          <KeyControls ownerId={owner.id} paths={paths} />
         </div>
         {!headersOnly && (
           <div className="relative min-w-0 flex-1 overflow-hidden">
             <KeyBand
-              clip={clip}
+              owner={owner}
               path={field.path}
               track={track}
               scale={scale}

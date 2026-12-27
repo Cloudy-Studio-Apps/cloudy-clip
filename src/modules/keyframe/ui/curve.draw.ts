@@ -1,15 +1,16 @@
 import { MICROS_PER_SECOND } from "@/core";
-import { clipEnd, contentTime, trackValue } from "@/modules/project";
+import { trackValue } from "@/modules/project";
 import {
   CURVE_COLORS,
   CURVE_HANDLE_RADIUS,
   CURVE_KEY_RADIUS,
   CURVE_PADDING,
 } from "../keyframe.layout";
-import type { CurveScene, ShownCurve } from "../keyframe.types";
+import type { CurveScene, ShownCurve } from "../keyframe.graph.types";
 import { keyPoint } from "../logic/graph";
 import { handleSpots } from "../logic/handles";
 import { refId } from "../logic/picking";
+import { ownerEnd } from "../logic/range";
 
 /** A curve is sampled at most once per this many px of width. */
 const SAMPLE_PX = 2;
@@ -23,19 +24,19 @@ function label(value: number): string {
   return String(Math.round(value * 100) / 100);
 }
 
-/** Traces one curve over the part of its clip that is in view, one sample per few pixels. */
+/** Traces one curve over the part of its owner's span that is in view, one sample per few pixels. */
 function trace(ctx: CanvasRenderingContext2D, curve: ShownCurve, scene: CurveScene): void {
   const { pxPerSecond, scrollLeft, width } = scene;
-  const { clip, track, scale } = curve;
+  const { owner, track, scale } = curve;
   const pxOf = (time: number) => (time / MICROS_PER_SECOND) * pxPerSecond - scrollLeft;
-  const from = Math.max(0, pxOf(clip.start));
-  const to = Math.min(width, pxOf(clipEnd(clip)));
+  const from = Math.max(0, pxOf(owner.start));
+  const to = Math.min(width, pxOf(ownerEnd(owner)));
   if (to <= from) return;
   ctx.beginPath();
   let started = false;
   for (let x = from; ; x = Math.min(to, x + SAMPLE_PX)) {
     const time = ((x + scrollLeft) / pxPerSecond) * MICROS_PER_SECOND;
-    const value = trackValue(track, contentTime(clip, Math.round(time)));
+    const value = trackValue(track, owner.toKeyTime(Math.round(time)));
     if (typeof value === "number" && Number.isFinite(value)) {
       const y = scale.toY(value);
       if (started) ctx.lineTo(x, y);
@@ -133,7 +134,7 @@ export function drawCurves(ctx: CanvasRenderingContext2D, scene: CurveScene): vo
       const p = keyPoint(curve, key, pxPerSecond, scrollLeft);
       if (!p || p.x < -r || p.x > width + r) continue;
       const picked = selection.has(
-        refId({ ownerId: curve.clip.id, path: curve.path, keyId: key.id }),
+        refId({ ownerId: curve.owner.id, path: curve.path, keyId: key.id }),
       );
       ctx.beginPath();
       ctx.moveTo(p.x, p.y - r - 1);

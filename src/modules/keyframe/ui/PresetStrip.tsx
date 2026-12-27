@@ -2,27 +2,24 @@ import { useMemo } from "react";
 import { useStore } from "zustand";
 import { useKernel, useModule, report } from "@/core";
 import type { KeyRef } from "@/modules/animation";
-import {
-  EASE_PRESETS,
-  presetOf,
-  projectRef,
-  type Clip,
-  type EasePresetId,
-} from "@/modules/project";
+import { EASE_PRESETS, presetOf, type EasePresetId } from "@/modules/project";
 import { cn } from "@/ui";
 import { PRESET_STRIP_HEIGHT } from "../keyframe.layout";
 import { setEase } from "../keyframe.ease.commands";
 import { keyframeRef } from "../keyframe.ref";
+import type { OwnerOf } from "../keyframe.types";
+import { findKey } from "../logic/picking";
 import { EaseThumb } from "./EaseThumb";
+import { useOwnerOf } from "./owner.hook";
 
 /** The preset every selected key has, `"custom"` when they agree on none, null when they differ. */
 function sharedPreset(
-  clips: Readonly<Record<string, Clip>>,
+  ownerOf: OwnerOf,
   selection: readonly KeyRef[],
 ): EasePresetId | "custom" | null {
   const found = selection.flatMap((ref) => {
-    const key = clips[ref.ownerId]?.animation?.[ref.path]?.keys.find((k) => k.id === ref.keyId);
-    return key ? [presetOf(key.ease)] : [];
+    const hit = findKey(ownerOf, ref);
+    return hit ? [presetOf(hit.key.ease)] : [];
   });
   const first = found[0];
   return first !== undefined && found.every((p) => p === first) ? first : null;
@@ -35,9 +32,9 @@ function sharedPreset(
 export function PresetStrip() {
   const { bus } = useKernel();
   const { view } = useModule(keyframeRef);
-  const clips = useStore(useModule(projectRef).store.api, (s) => s.clips);
+  const ownerOf = useOwnerOf();
   const selection = useStore(view, (s) => s.selection);
-  const current = useMemo(() => sharedPreset(clips, selection), [clips, selection]);
+  const current = useMemo(() => sharedPreset(ownerOf, selection), [ownerOf, selection]);
   const none = selection.length === 0;
 
   return (

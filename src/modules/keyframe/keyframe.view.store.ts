@@ -1,7 +1,6 @@
-import type { KeyRef } from "@/modules/animation";
 import { createStore, type StoreApi } from "zustand/vanilla";
-import type { Clip } from "@/modules/project";
-import type { KeyframeViewState } from "./keyframe.types";
+import type { KeyframeViewState, OwnerOf } from "./keyframe.types";
+import { findKey } from "./logic/picking";
 
 /** The panel's state, per kernel and never in history. */
 export function createKeyframeView(): StoreApi<KeyframeViewState> {
@@ -20,22 +19,14 @@ export function createKeyframeView(): StoreApi<KeyframeViewState> {
   }));
 }
 
-/** Whether a key is still in the project. */
-function exists(clips: Readonly<Record<string, Clip>>, ref: KeyRef): boolean {
-  return clips[ref.ownerId]?.animation?.[ref.path]?.keys.some((k) => k.id === ref.keyId) ?? false;
-}
-
 /** Drops the selected keys that no longer exist (after an undo, or an agent's delete). */
-export function pruneSelection(
-  view: StoreApi<KeyframeViewState>,
-  clips: Readonly<Record<string, Clip>>,
-): void {
+export function pruneSelection(view: StoreApi<KeyframeViewState>, ownerOf: OwnerOf): void {
   const { selection } = view.getState();
-  const kept = selection.filter((ref) => exists(clips, ref));
+  const kept = selection.filter((ref) => findKey(ownerOf, ref));
   if (kept.length !== selection.length) view.setState({ selection: kept });
 }
 
-/** Drops the selected keys of clips the panel doesn't list. */
+/** Drops the selected keys of owners the panel doesn't list. */
 export function keepListed(view: StoreApi<KeyframeViewState>, listed: ReadonlySet<string>): void {
   const { selection } = view.getState();
   const kept = selection.filter((ref) => listed.has(ref.ownerId));

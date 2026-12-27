@@ -1,13 +1,13 @@
 import { useMemo, useRef, type RefObject } from "react";
 import { useStore } from "zustand";
 import { useKernel, useModule, report } from "@/core";
-import { projectRef, timeOfContent } from "@/modules/project";
 import { timeToPx } from "@/modules/timeline";
 import { keyframeRef } from "../keyframe.ref";
 import { scaleKeys } from "../keyframe.scale.command";
-import { refId } from "../logic/picking";
+import { findKey, refId } from "../logic/picking";
 import { selectionSpan } from "../logic/stretch";
 import { SCROLLED } from "./KeyBand";
+import { useOwnerOf } from "./owner.hook";
 import { startStretch } from "./stretch.gesture";
 
 interface StretchBracketProps {
@@ -25,12 +25,12 @@ interface StretchBracketProps {
 export function StretchBracket({ pxPerSecond, root }: StretchBracketProps) {
   const { bus } = useKernel();
   const { view } = useModule(keyframeRef);
-  const clips = useStore(useModule(projectRef).store.api, (s) => s.clips);
+  const ownerOf = useOwnerOf();
   const selection = useStore(view, (s) => s.selection);
   const box = useRef<HTMLDivElement>(null);
   const span = useMemo(
-    () => (selection.length >= 2 ? selectionSpan(clips, selection) : undefined),
-    [clips, selection],
+    () => (selection.length >= 2 ? selectionSpan(ownerOf, selection) : undefined),
+    [ownerOf, selection],
   );
   if (!span || span.end <= span.start) return null;
 
@@ -45,9 +45,8 @@ export function StretchBracket({ pxPerSecond, root }: StretchBracketProps) {
     const grabbed = side === "start" ? span.start : span.end;
     const times = new Map(
       selection.flatMap((ref) => {
-        const clip = clips[ref.ownerId];
-        const key = clip?.animation?.[ref.path]?.keys.find((k) => k.id === ref.keyId);
-        return clip && key ? [[refId(ref), timeOfContent(clip, key.t)] as const] : [];
+        const found = findKey(ownerOf, ref);
+        return found ? [[refId(ref), found.owner.toTimeline(found.key.t)] as const] : [];
       }),
     );
     const diamonds = [...panel.querySelectorAll<HTMLElement>("[data-key-ref]")].flatMap((el) => {

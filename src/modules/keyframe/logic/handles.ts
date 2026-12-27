@@ -1,7 +1,7 @@
 import { MICROS_PER_SECOND, clamp01, roundTo } from "@/core";
 import type { KeyRef } from "@/modules/animation";
-import { timeOfContent, bends, goesForward } from "@/modules/project";
-import type { Clip, KeyEase, Keyframe } from "@/modules/project";
+import { bends, goesForward } from "@/modules/project";
+import type { KeyEase, Keyframe } from "@/modules/project";
 import type {
   Bezier,
   CurveSource,
@@ -12,9 +12,10 @@ import type {
   SegmentPair,
   ShownCurve,
   ValueScale,
-} from "../keyframe.types";
+} from "../keyframe.graph.types";
+import type { OwnerOf } from "../keyframe.types";
 import { keyPoint } from "./graph";
-import { refId } from "./picking";
+import { findKey, refId } from "./picking";
 
 /** The bezier that moves exactly as a linear ease does: what Smooth handles turns a linear segment into. */
 export const LINEAR_BEZIER: Bezier = { kind: "bezier", x1: 1 / 3, y1: 1 / 3, x2: 2 / 3, y2: 2 / 3 };
@@ -84,15 +85,15 @@ export function handleSpots(
   scrollLeft: number,
 ): HandleSpot[] {
   if (!curve.primary) return [];
-  const { clip, track, scale } = curve;
+  const { owner, track, scale } = curve;
   const keys = track.keys;
-  const ref = (key: Keyframe): KeyRef => ({ ownerId: clip.id, path: curve.path, keyId: key.id });
+  const ref = (key: Keyframe): KeyRef => ({ ownerId: owner.id, path: curve.path, keyId: key.id });
   const px = (p: Point) => ({
-    x: (timeOfContent(clip, p.t) / MICROS_PER_SECOND) * pxPerSecond - scrollLeft,
+    x: (owner.toTimeline(p.t) / MICROS_PER_SECOND) * pxPerSecond - scrollLeft,
     y: scale.toY(p.v),
   });
   const shape = (left: Keyframe, right: Keyframe) => ({
-    dt: timeOfContent(clip, right.t) - timeOfContent(clip, left.t),
+    dt: owner.toTimeline(right.t) - owner.toTimeline(left.t),
     dv: (numberOf(right) ?? 0) - (numberOf(left) ?? 0),
     ease: left.ease ?? LINEAR_BEZIER,
   });
@@ -122,8 +123,8 @@ export function handleSpots(
         key: ref(key),
         side,
         owner: ref(left),
-        start: timeOfContent(clip, left.t),
-        end: timeOfContent(clip, right.t),
+        start: owner.toTimeline(left.t),
+        end: owner.toTimeline(right.t),
         from,
         dv: to - from,
         ease: left.ease,
@@ -192,7 +193,7 @@ export function handleDrag(
 export function withEases(sources: readonly CurveSource[], eases: HandleState): CurveSource[] {
   return sources.map((source) => {
     const id = (key: Keyframe) =>
-      refId({ ownerId: source.clip.id, path: source.path, keyId: key.id });
+      refId({ ownerId: source.owner.id, path: source.path, keyId: key.id });
     if (!source.track.keys.some((key) => eases.has(id(key)))) return source;
     const keys = source.track.keys.map((key) => {
       const ease = eases.get(id(key));
@@ -203,15 +204,9 @@ export function withEases(sources: readonly CurveSource[], eases: HandleState): 
 }
 
 /** Whether Smooth handles is on: every selected key (that exists) is smooth. */
-export function allSmooth(
-  clips: Readonly<Record<string, Clip>>,
-  selection: readonly KeyRef[],
-): boolean {
-  const found = selection.flatMap((ref) => {
-    const key = clips[ref.ownerId]?.animation?.[ref.path]?.keys.find((k) => k.id === ref.keyId);
-    return key ? [key] : [];
-  });
-  return found.length > 0 && found.every((key) => key.smooth);
+export function allSmooth(ownerOf: OwnerOf, selection: readonly KeyRef[]): boolean {
+  const found = selection.flatMap((ref) => findKey(ownerOf, ref) ?? []);
+  return found.length > 0 && found.every(({ key }) => key.smooth);
 }
 
 /**
@@ -220,7 +215,7 @@ export function allSmooth(
  * there is a handle to drag. Turning it off only clears `smooth`.
  */
 export function smoothChanges(
-  clips: Readonly<Record<string, Clip>>,
+  ownerOf: OwnerOf,
   selection: readonly KeyRef[],
   on: boolean,
 ): EaseChange[] {
@@ -232,12 +227,12 @@ export function smoothChanges(
     return found;
   };
   for (const ref of selection) {
-    const track = clips[ref.ownerId]?.animation?.[ref.path];
-    const i = track?.keys.findIndex((k) => k.id === ref.keyId) ?? -1;
-    if (!track || i < 0 || track.blend !== "number") continue;
+    const found = findKey(ownerOf, ref);
+    if (!found || found.track.blend !== "number") continue;
     edit(ref).smooth = on;
     if (!on) continue;
-    const key = track.keys[i]!;
+    const { track, key } = found;
+    const i = track.keys.indexOf(key);
     const before = track.keys[i - 1];
     if (track.keys[i + 1] && !bends(key)) edit(ref).ease = LINEAR_BEZIER;
     if (before && !bends(before)) {

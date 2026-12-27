@@ -42,8 +42,8 @@ export function useKeyMenus(): KeyMenus {
           })),
         },
       ],
-      row: (clip, field) => {
-        const current = clip.animation?.[field.path]?.after ?? "hold";
+      row: (owner, field) => {
+        const current = owner.animation[field.path]?.after ?? "hold";
         const items: MenuItem[] = [];
         // A field that can't loop (speed) has nothing to choose after its last key.
         if (field.loops !== false) {
@@ -54,7 +54,7 @@ export function useKeyMenus(): KeyMenus {
               icon: id === current ? Check : undefined,
               onSelect: () =>
                 void bus
-                  .run(setLoop, { ownerId: clip.id, path: field.path, after: id })
+                  .run(setLoop, { ownerId: owner.id, path: field.path, after: id })
                   .then(report),
             })),
           });
@@ -66,7 +66,7 @@ export function useKeyMenus(): KeyMenus {
           group: "remove",
           onSelect: () =>
             void bus
-              .run(clearKeys, { ownerId: clip.id, paths: [field.path], at: playback.getTime() })
+              .run(clearKeys, { ownerId: owner.id, paths: [field.path], at: playback.getTime() })
               .then(report),
         });
         return items;

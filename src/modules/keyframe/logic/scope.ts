@@ -1,15 +1,33 @@
 import type { TimelineScopeName } from "@/core";
-import type { KeyRef } from "@/modules/animation";
+import type { KeyOwner, KeyRef } from "@/modules/animation";
 import type { ProjectState } from "@/modules/project";
 import { clipsInScope } from "@/modules/timeline";
+import type { OwnerOf } from "../keyframe.types";
 
-/** The keys of the clips a timeline scope lists: on `"sound"`, never a picture's. */
+/**
+ * The owners a timeline scope lists: a clip where the timeline draws it, any other owner on
+ * `"all"`, and on `"sound"` when its keys are sound.
+ */
+export function ownersInScope(
+  state: ProjectState,
+  owners: readonly KeyOwner[],
+  scope: TimelineScopeName,
+): KeyOwner[] {
+  return owners.filter((owner) => {
+    const clip = state.clips[owner.id];
+    if (clip) return clipsInScope(state, [clip], scope).length > 0;
+    return scope === "all" || (scope === "sound" && owner.sound);
+  });
+}
+
+/** The keys of the owners a timeline scope lists: on `"sound"`, never a picture's. */
 export function keysInScope(
   state: ProjectState,
+  ownerOf: OwnerOf,
   keys: readonly KeyRef[],
   scope: TimelineScopeName,
 ): KeyRef[] {
-  const clips = keys.flatMap((key) => state.clips[key.ownerId] ?? []);
-  const listed = new Set(clipsInScope(state, clips, scope).map((clip) => clip.id));
+  const owners = keys.flatMap((key) => ownerOf(key.ownerId) ?? []);
+  const listed = new Set(ownersInScope(state, owners, scope).map((owner) => owner.id));
   return keys.filter((key) => listed.has(key.ownerId));
 }

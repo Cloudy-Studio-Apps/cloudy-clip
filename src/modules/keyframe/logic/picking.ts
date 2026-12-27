@@ -1,8 +1,7 @@
-import { timeOfContent, type Clip } from "@/modules/project";
 import type { ScreenBox } from "@/modules/timeline";
 import type { Micros } from "@/core";
-import type { KeyRef } from "@/modules/animation";
-import type { KeyBox } from "../keyframe.types";
+import { trackAt, type KeyOwner, type KeyRef } from "@/modules/animation";
+import type { FoundKey, KeyBox, OwnerOf } from "../keyframe.types";
 
 /** The keys whose diamond's center lies in the box. */
 export function keysInBox(boxes: readonly KeyBox[], box: ScreenBox): KeyRef[] {
@@ -13,13 +12,21 @@ export function keysInBox(boxes: readonly KeyBox[], box: ScreenBox): KeyRef[] {
   });
 }
 
-/** Every key of a clip at a timeline time: what its summary diamond stands for. */
-export function keysAtTime(clip: Clip, time: Micros): KeyRef[] {
-  return Object.entries(clip.animation ?? {}).flatMap(([path, track]) =>
+/** Every key of an owner at a timeline time: what its summary diamond stands for. */
+export function keysAtTime(owner: KeyOwner, time: Micros): KeyRef[] {
+  return Object.entries(owner.animation).flatMap(([path, track]) =>
     track.keys
-      .filter((key) => timeOfContent(clip, key.t) === time)
-      .map((key) => ({ ownerId: clip.id, path, keyId: key.id })),
+      .filter((key) => owner.toTimeline(key.t) === time)
+      .map((key) => ({ ownerId: owner.id, path, keyId: key.id })),
   );
+}
+
+/** The key a reference names, with its owner and track; undefined when any of them is gone. */
+export function findKey(ownerOf: OwnerOf, ref: KeyRef): FoundKey | undefined {
+  const owner = ownerOf(ref.ownerId);
+  const track = owner && trackAt(owner, ref.path);
+  const key = track?.keys.find((k) => k.id === ref.keyId);
+  return owner && track && key ? { owner, track, key } : undefined;
 }
 
 /** The identity of a key in `data-key-ref` and in sets. */

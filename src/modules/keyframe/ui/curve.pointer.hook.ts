@@ -7,7 +7,7 @@ import { moveKeys } from "../keyframe.edit.commands";
 import { setEase } from "../keyframe.ease.commands";
 import { CURVE_HANDLE_RADIUS, CURVE_KEY_RADIUS } from "../keyframe.layout";
 import { keyframeRef } from "../keyframe.ref";
-import type { GraphState, ShownCurve } from "../keyframe.types";
+import type { GraphState, ShownCurve } from "../keyframe.graph.types";
 import { dragKeys, dragPreview, keyBoxes } from "../logic/graph";
 import { handleDrag, handleSpots, withEases } from "../logic/handles";
 import { keysInBox, parseRef, refId, toggled } from "../logic/picking";

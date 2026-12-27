@@ -2,17 +2,18 @@ import { useMemo } from "react";
 import { useStore } from "zustand";
 import { useModule } from "@/core";
 import { animationRef } from "@/modules/animation";
-import { compositionClips, projectRef, useOpenComposition } from "@/modules/project";
-import { clipsInScope, timelineRef, useTimelineScope } from "@/modules/timeline";
+import { projectRef, useOpenComposition } from "@/modules/project";
+import { timelineRef, useTimelineScope } from "@/modules/timeline";
 import { keyframeRef } from "../keyframe.ref";
-import type { PanelClip } from "../keyframe.types";
+import type { PanelOwner } from "../keyframe.types";
+import { ownersInScope } from "../logic/scope";
 
 /**
- * The clips the panel lists: the selected ones, or every animated clip of the open composition
- * with scope `all`. Only clips with keys, each with the fields that have them. In a sound-scope
- * timeline only clips on audio tracks are listed, never a picture's.
+ * The owners the panel lists: the selected clips, or every animated owner of the open composition
+ * with scope `all`. Only owners with keys, each with the fields that have them. In a sound-scope
+ * timeline only owners of sound are listed, never a picture's.
  */
-export function usePanelRows(): PanelClip[] {
+export function usePanelRows(): PanelOwner[] {
   const animation = useModule(animationRef);
   const { view } = useModule(keyframeRef);
   const timeline = useModule(timelineRef);
@@ -23,17 +24,15 @@ export function usePanelRows(): PanelClip[] {
   const timelineScope = useTimelineScope();
 
   return useMemo(() => {
-    const clips =
+    const owners =
       scope === "all"
         ? open
-          ? compositionClips(state, open.id)
+          ? animation.animated(state, open.id)
           : []
-        : selection.flatMap((id) => state.clips[id] ?? []);
-    return clipsInScope(state, clips, timelineScope).flatMap((clip) => {
-      const fields = animation
-        .owner(state, clip.id)
-        ?.fields.filter((f) => clip.animation?.[f.path]);
-      return fields?.length ? [{ clip, fields }] : [];
+        : selection.flatMap((id) => animation.owner(state, id) ?? []);
+    return ownersInScope(state, owners, timelineScope).flatMap((owner) => {
+      const fields = owner.fields.filter((f) => owner.animation[f.path]);
+      return fields.length ? [{ owner, fields }] : [];
     });
   }, [animation, state, selection, scope, open, timelineScope]);
 }

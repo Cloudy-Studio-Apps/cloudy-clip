@@ -5,7 +5,8 @@ import { projectRef } from "@/modules/project";
 import { timelineRef } from "@/modules/timeline";
 import { CURVE_PADDING } from "../keyframe.layout";
 import { keyframeRef } from "../keyframe.ref";
-import type { GraphState, PanelClip, ShownCurve } from "../keyframe.types";
+import type { PanelOwner } from "../keyframe.types";
+import type { GraphState, ShownCurve } from "../keyframe.graph.types";
 import { curveSources, withScales } from "../logic/graph";
 import { refId } from "../logic/picking";
 import { drawCurves } from "./curve.draw";
@@ -13,7 +14,7 @@ import { useCurvePointer } from "./curve.pointer.hook";
 import { PanelPlayhead } from "./PanelPlayhead";
 
 interface CurveGraphProps {
-  rows: readonly PanelClip[];
+  rows: readonly PanelOwner[];
 }
 
 /**

@@ -13,7 +13,6 @@ import {
 import { useStore } from "zustand";
 import { useKernel, useModule, report } from "@/core";
 import { previewRef } from "@/modules/preview";
-import { projectRef } from "@/modules/project";
 import { timelineRef } from "@/modules/timeline";
 import { ToolbarButton } from "@/ui";
 import { PANEL_TOOLBAR_HEIGHT } from "../keyframe.layout";
@@ -21,13 +20,13 @@ import { keyframeRef } from "../keyframe.ref";
 import { setEase } from "../keyframe.ease.commands";
 import { setKeys } from "../keyframe.edit.commands";
 import { allSmooth, smoothChanges } from "../logic/handles";
-import type { PanelClip } from "../keyframe.types";
-import type { PanelActions } from "../keyframe.types";
+import type { PanelActions, PanelOwner } from "../keyframe.types";
+import { useCurrentOwnerOf } from "./owner.hook";
 
 /** The row Add key works on: the primary one when it is listed, else the first. */
-function targetRow(rows: readonly PanelClip[], primary: string | null) {
-  const listed = rows.flatMap(({ clip, fields }) =>
-    fields.map((field) => ({ ownerId: clip.id, path: field.path })),
+function targetRow(rows: readonly PanelOwner[], primary: string | null) {
+  const listed = rows.flatMap(({ owner, fields }) =>
+    fields.map((field) => ({ ownerId: owner.id, path: field.path })),
   );
   return listed.find((row) => `${row.ownerId}:${row.path}` === primary) ?? listed[0];
 }
@@ -37,7 +36,7 @@ export function PanelToolbar({
   rows,
   actions,
 }: {
-  rows: readonly PanelClip[];
+  rows: readonly PanelOwner[];
   actions: PanelActions;
 }) {
   const { bus } = useKernel();
@@ -50,12 +49,11 @@ export function PanelToolbar({
   const motionPath = useStore(view, (s) => s.motionPath);
   const selectedCount = useStore(view, (s) => s.selection.length);
   const target = targetRow(rows, primary);
-  const project = useModule(projectRef).store;
+  const ownerOf = useCurrentOwnerOf();
 
   const smooth = () => {
-    const { clips } = project.api.getState();
     const selection = view.getState().selection;
-    const changes = smoothChanges(clips, selection, !allSmooth(clips, selection));
+    const changes = smoothChanges(ownerOf, selection, !allSmooth(ownerOf, selection));
     if (changes.length > 0) void bus.run(setEase, { changes }).then(report);
   };
 

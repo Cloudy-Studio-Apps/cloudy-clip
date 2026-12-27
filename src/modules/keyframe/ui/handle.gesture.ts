@@ -1,5 +1,5 @@
 import { startDrag } from "@/ui";
-import type { HandleDragOptions, HandleState } from "../keyframe.types";
+import type { HandleDragOptions, HandleState } from "../keyframe.graph.types";
 
 /**
  * Drags a curve handle. The eases for the pointer's place come from `resolve` and go to

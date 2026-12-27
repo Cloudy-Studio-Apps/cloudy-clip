@@ -7,46 +7,45 @@ import { projectRef } from "@/modules/project";
 import { timeToPx } from "@/modules/timeline";
 import { GROUP_HEIGHT, PANEL_HEADER_WIDTH } from "../keyframe.layout";
 import { keyframeRef } from "../keyframe.ref";
-import type { PanelClip, PanelWindow } from "../keyframe.types";
+import type { PanelOwner, PanelWindow } from "../keyframe.types";
 import { keysAtTime, refId } from "../logic/picking";
-import { keysInWindow, summaryTimes } from "../logic/range";
+import { keysInWindow, ownerEnd, summaryTimes } from "../logic/range";
 import { KeyDiamond } from "./KeyDiamond";
 import { SCROLLED } from "./KeyBand";
 import { PropertyRow } from "./PropertyRow";
 
-interface ClipGroupProps {
-  entry: PanelClip;
+interface OwnerGroupProps {
+  entry: PanelOwner;
   scale: PanelWindow;
   selectedIds: ReadonlySet<string>;
   /** Curves: the rows keep their headers and the graph draws the keys. */
   headersOnly?: boolean;
 }
 
-/** A clip of the panel: a fold arrow, its name and a summary band, then a row per animated field. */
-export function ClipGroup({ entry, scale, selectedIds, headersOnly }: ClipGroupProps) {
-  const { clip, fields } = entry;
+/** An owner of keys in the panel: a fold arrow, its name and a summary band, then a row per animated field. */
+export function OwnerGroup({ entry, scale, selectedIds, headersOnly }: OwnerGroupProps) {
+  const { owner, fields } = entry;
   const { view } = useModule(keyframeRef);
   const elements = useModule(elementRef);
   const project = useModule(projectRef).store;
-  const folded = useStore(view, (s) => s.folded.includes(clip.id));
-  const name = useStore(
-    project.api,
-    (s) =>
-      elements
-        .get(clip.kind)
-        ?.definition.display(clip, { project: s, track: s.tracks[clip.trackId] }).label ??
-      clip.kind,
-  );
+  const folded = useStore(view, (s) => s.folded.includes(owner.id));
+  // A clip is named by its element; any other owner says its own name.
+  const name = useStore(project.api, (s) => {
+    const clip = s.clips[owner.id];
+    if (!clip) return owner.label ?? owner.kind;
+    const context = { project: s, track: s.tracks[clip.trackId] };
+    return elements.get(clip.kind)?.definition.display(clip, context).label ?? clip.kind;
+  });
   const { pxPerSecond, from, to } = scale;
   const times = useMemo(
     () =>
       summaryTimes(
         fields.flatMap(({ path }) => {
-          const track = clip.animation?.[path];
-          return track ? keysInWindow(track, clip, from, to) : [];
+          const track = owner.animation[path];
+          return track ? keysInWindow(track, owner, from, to) : [];
         }),
       ),
-    [fields, clip, from, to],
+    [fields, owner, from, to],
   );
   const Arrow = folded ? ChevronRight : ChevronDown;
 
@@ -57,9 +56,9 @@ export function ClipGroup({ entry, scale, selectedIds, headersOnly }: ClipGroupP
           type="button"
           onClick={() =>
             view.setState((s) => ({
-              folded: s.folded.includes(clip.id)
-                ? s.folded.filter((id) => id !== clip.id)
-                : [...s.folded, clip.id],
+              folded: s.folded.includes(owner.id)
+                ? s.folded.filter((id) => id !== owner.id)
+                : [...s.folded, owner.id],
             }))
           }
           className="flex shrink-0 cursor-pointer items-center gap-1 border-r-[1.5px] border-border-strong px-2 text-left font-hand text-sm font-bold text-muted-foreground hover:text-foreground"
@@ -71,21 +70,23 @@ export function ClipGroup({ entry, scale, selectedIds, headersOnly }: ClipGroupP
         {!headersOnly && (
           <div className="relative min-w-0 flex-1 overflow-hidden">
             <div data-key-plane className="absolute inset-0 will-change-transform" style={SCROLLED}>
-              <i
-                className="absolute inset-y-[5px] bg-primary-soft/40 shadow-[inset_0_0_0_1px_var(--border-strong)]"
-                style={{
-                  left: timeToPx(clip.start, pxPerSecond),
-                  width: timeToPx(clip.duration, pxPerSecond),
-                }}
-              />
+              {owner.kind === "clip" && (
+                <i
+                  className="absolute inset-y-[5px] bg-primary-soft/40 shadow-[inset_0_0_0_1px_var(--border-strong)]"
+                  style={{
+                    left: timeToPx(owner.start, pxPerSecond),
+                    width: timeToPx(ownerEnd(owner) - owner.start, pxPerSecond),
+                  }}
+                />
+              )}
               {times.map((time) => (
                 <KeyDiamond
                   key={time}
                   summary
-                  summaryKey={`${clip.id}|${time}`}
-                  selected={keysAtTime(clip, time).every((ref) => selectedIds.has(refId(ref)))}
+                  summaryKey={`${owner.id}|${time}`}
+                  selected={keysAtTime(owner, time).every((ref) => selectedIds.has(refId(ref)))}
                   x={timeToPx(time, pxPerSecond)}
-                  title="Every key of this clip at this time"
+                  title={`Every key of ${owner.label ?? "this clip"} at this time`}
                 />
               ))}
             </div>
@@ -94,11 +95,11 @@ export function ClipGroup({ entry, scale, selectedIds, headersOnly }: ClipGroupP
       </div>
       {!folded &&
         fields.map((field) => {
-          const track = clip.animation?.[field.path];
+          const track = owner.animation[field.path];
           return track ? (
             <PropertyRow
               key={field.path}
-              clip={clip}
+              owner={owner}
               field={field}
               track={track}
               scale={scale}

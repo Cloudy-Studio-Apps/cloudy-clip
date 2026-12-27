@@ -1,19 +1,15 @@
 import type { KeyRef } from "@/modules/animation";
-import { timeOfContent, type Clip } from "@/modules/project";
-import type { KeySpan } from "../keyframe.types";
+import type { KeySpan, OwnerOf } from "../keyframe.types";
+import { findKey } from "./picking";
 
 /** The earliest and latest time of the selected keys, in timeline time; undefined with none. */
-export function selectionSpan(
-  clips: Readonly<Record<string, Clip>>,
-  selection: readonly KeyRef[],
-): KeySpan | undefined {
+export function selectionSpan(ownerOf: OwnerOf, selection: readonly KeyRef[]): KeySpan | undefined {
   let start = Infinity;
   let end = -Infinity;
   for (const ref of selection) {
-    const clip = clips[ref.ownerId];
-    const key = clip?.animation?.[ref.path]?.keys.find((k) => k.id === ref.keyId);
-    if (!clip || !key) continue;
-    const time = timeOfContent(clip, key.t);
+    const found = findKey(ownerOf, ref);
+    if (!found) continue;
+    const time = found.owner.toTimeline(found.key.t);
     start = Math.min(start, time);
     end = Math.max(end, time);
   }

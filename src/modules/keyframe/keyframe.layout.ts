@@ -2,7 +2,7 @@
 export const PANEL_HEADER_WIDTH = 262;
 /** Height of a property row and its band, in px. */
 export const ROW_HEIGHT = 24;
-/** Height of a clip's summary row, in px. */
+/** Height of an owner's summary row, in px. */
 export const GROUP_HEIGHT = 22;
 /** Least the panel is dragged down to, in px. */
 export const MIN_PANEL_HEIGHT = 150;

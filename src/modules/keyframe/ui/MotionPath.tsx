@@ -7,7 +7,7 @@ import { setKeyValues } from "../keyframe.edit.commands";
 import { keyframeRef } from "../keyframe.ref";
 import { motionPath } from "../logic/motion";
 import { refId } from "../logic/picking";
-import type { FramePoint, MotionPathShape } from "../keyframe.types";
+import type { FramePoint, MotionPathShape } from "../keyframe.graph.types";
 import { startMotionDrag } from "./motion.gesture";
 
 /** Points the path is drawn with. */
