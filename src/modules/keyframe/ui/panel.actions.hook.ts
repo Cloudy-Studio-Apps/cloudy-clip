@@ -3,7 +3,7 @@ import { MICROS_PER_SECOND, notify, useKernel, useModule, report } from "@/core"
 import type { KeyRef } from "@/modules/animation";
 import { previewRef } from "@/modules/preview";
 import { projectRef } from "@/modules/project";
-import { clipsInScope, timelineRef, timeToPx, useTimelineScope } from "@/modules/timeline";
+import { timelineRef, timeToPx, useTimelineScope } from "@/modules/timeline";
 import { copyKeys, pasteKeys } from "../keyframe.clipboard.commands";
 import { setEase } from "../keyframe.ease.commands";
 import { removeKeys } from "../keyframe.edit.commands";
@@ -12,6 +12,7 @@ import { keyframeRef } from "../keyframe.ref";
 import { scaleKeys } from "../keyframe.scale.command";
 import type { KeyActions, PanelActions, PanelOwner } from "../keyframe.types";
 import { spanEnd } from "../logic/range";
+import { pasteTargets } from "../logic/scope";
 import { selectionSpan } from "../logic/stretch";
 import { useCurrentOwnerOf } from "./owner.hook";
 
@@ -64,17 +65,27 @@ export function usePanelActions(
   const project = useModule(projectRef).store;
   const scope = useTimelineScope();
   const keyActions = useKeyActions();
+  const ownerOf = useCurrentOwnerOf();
 
   return useMemo(() => {
     return {
       ...keyActions,
       paste() {
-        // Onto the selected clips this timeline may touch: on a sound-scope one, no picture.
+        // Onto what this timeline may touch: on a sound-scope one, no picture.
         const state = project.getState();
         const selected = timeline.view.getState().selection.flatMap((id) => state.clips[id] ?? []);
-        const ownerIds = clipsInScope(state, selected, scope).map((clip) => clip.id);
-        if (ownerIds.length === 0) return notify("info", "Select a clip to paste the keys onto.");
-        void bus.run(pasteKeys, { at: playback.getTime(), ownerIds }).then(report);
+        const { selection } = view.getState();
+        const ownerIds = pasteTargets(state, ownerOf, selected, selection, scope);
+        if (ownerIds.length === 0) {
+          return notify("info", "Select a clip or a volume line's key to paste onto.");
+        }
+        void bus.run(pasteKeys, { at: playback.getTime(), ownerIds }).then((result) => {
+          // The command's own text is for agents.
+          if (!result.ok && result.error.code === "keyframe.no_target") {
+            return notify("info", "Those keys don't fit what is selected.");
+          }
+          report(result);
+        });
       },
       selectAll() {
         const all: KeyRef[] = rows.flatMap(({ owner, fields }) =>
@@ -100,5 +111,5 @@ export function usePanelActions(
         timeline.setScrollLeft(Math.max(0, timeToPx(start, zoom) - FIT_MARGIN));
       },
     };
-  }, [bus, view, playback, timeline, project, scope, rows, root, keyActions]);
+  }, [bus, view, playback, timeline, project, scope, rows, root, keyActions, ownerOf]);
 }

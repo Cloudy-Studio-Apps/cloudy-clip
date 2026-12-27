@@ -1,6 +1,6 @@
 import type { TimelineScopeName } from "@/core";
 import type { KeyOwner, KeyRef } from "@/modules/animation";
-import type { ProjectState } from "@/modules/project";
+import type { Clip, ProjectState } from "@/modules/project";
 import { clipsInScope } from "@/modules/timeline";
 import type { OwnerOf } from "../keyframe.types";
 
@@ -30,4 +30,21 @@ export function keysInScope(
   const owners = keys.flatMap((key) => ownerOf(key.ownerId) ?? []);
   const listed = new Set(ownersInScope(state, owners, scope).map((owner) => owner.id));
   return keys.filter((key) => listed.has(key.ownerId));
+}
+
+/**
+ * What the panel pastes onto: of the selected clips those the scope lists, and beside them the
+ * owners that aren't clips whose keys are selected.
+ */
+export function pasteTargets(
+  state: ProjectState,
+  ownerOf: OwnerOf,
+  clips: readonly Clip[],
+  selection: readonly KeyRef[],
+  scope: TimelineScopeName,
+): string[] {
+  const others = keysInScope(state, ownerOf, selection, scope)
+    .map((key) => key.ownerId)
+    .filter((id) => !Object.hasOwn(state.clips, id));
+  return [...new Set([...clipsInScope(state, clips, scope).map((clip) => clip.id), ...others])];
 }

@@ -4,9 +4,13 @@ import { z } from "zod";
 import { createKernel, defineModule, defineModuleRef, LOCAL_ACTOR, type Kernel } from "@/core";
 import {
   animationModule,
+  animationRef,
+  defineKeyOwner,
   defineKeyTarget,
   keyField,
+  keyOwners,
   keyTargets,
+  type KeyOwner,
   type KeyRef,
 } from "@/modules/animation";
 import { audioModule, resetSound, setSound } from "@/modules/audio";
@@ -27,6 +31,8 @@ import {
   seedProject,
   soundOf,
   type Clip,
+  type KeyTrack,
+  type ProjectState,
   type KeyValue,
 } from "@/modules/project";
 import { copyKeys, pasteKeys } from "./keyframe.clipboard.commands";
@@ -37,6 +43,7 @@ import { keyframeModule } from "./keyframe.module";
 import { keyframeRef } from "./keyframe.ref";
 import { scaleKeys } from "./keyframe.scale.command";
 import { writeKeySpan } from "./keyframe.span.command";
+import { pasteTargets } from "./logic/scope";
 
 const S = 1_000_000;
 
@@ -101,6 +108,34 @@ const glow = defineKeyTarget({
   ],
 });
 
+/** An owner that isn't a clip, as a volume line is: one field, kept beside the document. */
+type Lined = ProjectState & { line?: Record<string, KeyTrack> };
+const lineOwner = (state: Lined, id: string): KeyOwner | undefined =>
+  id !== "line"
+    ? undefined
+    : {
+        id,
+        kind: "test.line",
+        sound: true,
+        animation: state.line ?? {},
+        start: 0,
+        end: Number.MAX_SAFE_INTEGER,
+        frame: 33_333,
+        toKeyTime: (time) => time,
+        toTimeline: (t) => t,
+        fields: [
+          keyField.number({
+            path: "line.level",
+            label: "Level",
+            section: "Line",
+            read: () => 0,
+            commitStatic: async () => {},
+          }),
+        ],
+        read: () => 0,
+        write: (draft, animation) => void ((draft as Lined).line = animation),
+      };
+
 const fixtures = defineModule({
   ref: defineModuleRef<Record<string, never>>("keyframe-test-fixtures"),
   name: "fixtures",
@@ -112,6 +147,15 @@ const fixtures = defineModule({
     contribute(elements, testElement, bareElement);
     contribute(sharedGroups, group);
     contribute(keyTargets, glow);
+    contribute(
+      keyOwners,
+      defineKeyOwner({
+        kind: "test.line",
+        ids: "line",
+        find: lineOwner,
+        animated: () => [],
+      }),
+    );
     return { api: {} };
   },
 });
@@ -405,6 +449,21 @@ describe("keyframe.copy and paste", () => {
     expect(await code(bus().run(pasteKeys, { at: 0, ownerIds: ["missing"] }))).toBe(
       "animation.owner_not_found",
     );
+  });
+
+  it("pastes a line's keys back on the same line, which the panel targets", async () => {
+    const at = { ownerId: "line", path: "line.level" };
+    const { key: keyId } = await run(bus().run(setKey, { ...at, at: S, value: -6 }));
+    const selection = [{ ...at, keyId }];
+    const ownerOf = (id: string) => kernel.modules.require(animationRef).owner(doc(), id);
+    const targets = pasteTargets(doc(), ownerOf, [], selection, "all");
+    expect(targets).toEqual(["line"]);
+    await run(bus().run(copyKeys, { keys: selection }));
+    await run(bus().run(pasteKeys, { at: 3 * S, ownerIds: targets }));
+    expect((doc() as Lined).line!["line.level"]!.keys.map((k) => [k.t, k.value])).toEqual([
+      [S, -6],
+      [3 * S, -6],
+    ]);
   });
 
   it("fails with no target when no copied field is on the clip", async () => {

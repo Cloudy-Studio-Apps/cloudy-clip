@@ -34,13 +34,9 @@ export const keyframeModule = defineModule({
     const animation = ctx.require(animationRef);
     const ownerOf = (id: string) => animation.owner(project.getState(), id);
     ctx.onDispose(
-      project.subscribe((state, previous) => {
-        // Owners are clips, or sit on a track or a composition.
-        const changed =
-          state.clips !== previous.clips ||
-          state.tracks !== previous.tracks ||
-          state.compositions !== previous.compositions;
-        if (changed && view.getState().selection.length > 0) {
+      project.subscribe((state) => {
+        // Any change: an addon's owner may be stored anywhere in the project.
+        if (view.getState().selection.length > 0) {
           pruneSelection(view, (id) => animation.owner(state, id));
         }
       }),

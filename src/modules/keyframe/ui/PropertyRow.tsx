@@ -4,7 +4,7 @@ import { useStore } from "zustand";
 import { useModule } from "@/core";
 import { clampToOwner, type KeyField, type KeyOwner } from "@/modules/animation";
 import { previewRef } from "@/modules/preview";
-import type { KeyLoop, KeyTrack } from "@/modules/project";
+import { trackValue, type KeyLoop, type KeyTrack } from "@/modules/project";
 import { cn, ContextMenu, type MenuPoint } from "@/ui";
 import { PANEL_HEADER_WIDTH, ROW_HEIGHT } from "../keyframe.layout";
 import { keyframeRef } from "../keyframe.ref";
@@ -69,12 +69,13 @@ export function PropertyRow({
     const update = () => {
       const el = value.current;
       if (!el) return;
-      const time = clampToOwner(owner, playback.getTime());
-      el.textContent = formatValue(owner.read(field, time), field);
+      // Off the row's own track: `owner.read` builds the whole animated clip, too slow per row.
+      const t = owner.toKeyTime(clampToOwner(owner, playback.getTime()));
+      el.textContent = formatValue(trackValue(track, t), field);
     };
     update();
     return playback.onTime(update);
-  }, [owner, field, playback]);
+  }, [owner, field, track, playback]);
 
   return (
     <ContextMenu items={items}>

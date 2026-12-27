@@ -372,7 +372,7 @@ export {
 /**
  * Editing key tracks: writing (`writeKey` cuts the curve it lands on, so the motion stays), adding a
  * key only where it changes nothing (`withKeyAt`), finding the key a write updates (`keyNear`), moving and removing keys, changing the value of keys that exist (`withValues`),
- * replacing a span with straight points while the rest plays as before (`writeSpan`), a number
+ * replacing a span with straight points while the rest plays as before, but for a repeat's laps (`writeSpan`), a number
  * track with its values and curves times a number (`scaleTrack`: flips, resizes), telling whether an ease bends (`bends`) and storing
  * a clip's tracks (`setAnimation`).
  */

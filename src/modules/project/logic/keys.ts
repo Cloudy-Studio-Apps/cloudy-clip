@@ -164,7 +164,8 @@ export function withoutTracks(
  * there (`fallback`, the static value, when it has no keys), the one after easing as `old` did
  * there, so the change is a step at the span's edges. No anchor where `old` already has a key, but
  * the one before runs straight into the span either way. With no points the span is cleared: a
- * straight line. Points on the same time: the later wins. Drawing strokes and fader passes write
+ * straight line. On a track that repeats the rest does change: the laps are made of the keys.
+ * Points on the same time: the later wins. Drawing strokes and fader passes write
  * this way, on a track's volume line and on a clip's keys alike.
  */
 export function writeSpan(
