@@ -25,7 +25,6 @@ export {
 } from "./logic/gradient";
 /** An element's panel with every path checked and every control and label picked. */
 export { resolveLayout } from "./logic/layout";
-/** Each field's full name and section, following the panel's layout. */
 /** A stored number as a control shows it (opacity 0.6 → 60), and back. */
 export { fromDisplay, toDisplay } from "./logic/display";
 /** Every field of a property tree by path (`outline`, `outline.width`), for `resolveLayout`. */

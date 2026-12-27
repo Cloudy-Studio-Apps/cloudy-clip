@@ -53,7 +53,7 @@ export const copyKeys = defineCommand({
 export const pasteKeys = defineCommand({
   id: "keyframe.paste",
   label: "Paste keyframes",
-  description: `Pastes what you copied (keyframe_copy) onto "ownerIds" (each ${OWNER_HELP}), one or more: the earliest copied key goes at "at" (a timeline time, microseconds; brought into the owner), the others keep their spacing on each owner's own time. Only fields the owner can key are pasted; a key on the same frame is replaced. Fails with keyframe.clipboard_empty, animation.owner_not_found, animation.invalid_value (a field that can't hold a copied value), or keyframe.no_target when none of them takes any key, changing nothing. Returns { pasted }, the number of keys written.`,
+  description: `Pastes what you copied (keyframe_copy) onto "ownerIds" (each ${OWNER_HELP}), one or more: the earliest copied key goes at "at" (a timeline time, microseconds; brought into the owner), the others keep their spacing on each owner's own time. Only fields the owner can key are pasted; a key on the same frame is replaced. Fails with keyframe.clipboard_empty, animation.owner_not_found, animation.invalid_value (a field that can't hold a copied value), or keyframe.no_target when none of them takes any key (keyframe_list_fields lists what each can), changing nothing. Returns { pasted }, the number of keys written.`,
   undoable: true,
   input: z.object({ at: time, ownerIds: z.array(ownerId).min(1) }),
   async run(ctx, input) {
@@ -101,7 +101,7 @@ export const pasteKeys = defineCommand({
     if (edits.length === 0) {
       throw new CommandFailure(
         "keyframe.no_target",
-        "None of those owners can key a field that was copied: keyframe_list_fields lists what each can.",
+        "The copied keys don't fit there: none of the targets has a value they animate.",
       );
     }
     await animation.write(ctx, edits);

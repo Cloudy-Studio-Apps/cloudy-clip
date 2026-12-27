@@ -107,7 +107,7 @@ export function PanelToolbar({
       </ToolbarButton>
       <ToolbarButton
         icon={<ClipboardPaste />}
-        title="Paste the copied keys onto the selected clips at the playhead"
+        title="Paste the copied keys at the playhead, onto the selected clips or volume lines"
         onClick={actions.paste}
       >
         Paste

@@ -33,9 +33,9 @@ the tracks themselves are `project`'s, so a project plays without it.
 - **Who writes keys without it:** commands that change static values and tracks together, which have to
   land in one `ctx.mutate`: `mask.update`, `mask.setPoints`, `mask.animatePoint`, `mask.convert` and
   `automask.toPath` (a mask's shape with its tracks), `transform.flip` (the sign of a value and of its
-  keys), a change of a composition's format (positions, in `composition`), unfollowing a path
-  (`project`'s `bakeFollow`), a speed ramp copied to linked clips (`speed`) and a change of grade
-  version (`tint`). They skip `write`'s checks and `afterWrite`.
+  keys), a change of a composition's format (positions, scale and masks, in `composition`), unfollowing a path
+  (`project`'s `bakeFollow`), a speed ramp copied to linked clips (`speed`), a change of grade
+  version (`tint`) and a switch between mix A and B (`sound`). They skip `write`'s checks and `afterWrite`.
 - **Left out on purpose:** an `animation.*` command, since what users and agents run is `keyframe`'s. New
   kinds of blend can't be contributed: playing a project would then need the addon.
 
@@ -121,8 +121,9 @@ A `KeyOwner` says where its tracks are (`animation`, `write`), which timeline ti
 `read(clip)` is only called for clips: any other owner answers in its own `read(field, time)`, and
 its fields' `commitStatic` may do nothing. Such a field still needs a `read(clip)`, which is never called.
 
-A non-clip owner's data may live anywhere in the project: `ProjectState` and `Clip` are closed types, so
-it takes a cast. Top-level data the app doesn't know survives save and reopen. Opening a file doesn't
+A non-clip owner's data belongs on a clip, a track or a composition: `ProjectState` and `Clip` are closed
+types, so it takes a cast. Top-level data the app doesn't know survives save and reopen, but undoing a
+step after someone else's later one doesn't bring it back (`projectPolicy.diff` doesn't see it). Opening a file doesn't
 check or repair tracks stored outside the places `workspace/logic/format.tracks.ts` lists (clips, grade
 versions, volume lines): the addon's `find` must cope with a broken one.
 

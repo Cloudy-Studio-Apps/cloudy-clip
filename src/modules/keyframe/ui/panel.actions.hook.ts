@@ -79,13 +79,8 @@ export function usePanelActions(
         if (ownerIds.length === 0) {
           return notify("info", "Select a clip or a volume line's key to paste onto.");
         }
-        void bus.run(pasteKeys, { at: playback.getTime(), ownerIds }).then((result) => {
-          // The command's own text is for agents.
-          if (!result.ok && result.error.code === "keyframe.no_target") {
-            return notify("info", "Those keys don't fit what is selected.");
-          }
-          report(result);
-        });
+        // The shell shows a failed command's message.
+        void bus.run(pasteKeys, { at: playback.getTime(), ownerIds });
       },
       selectAll() {
         const all: KeyRef[] = rows.flatMap(({ owner, fields }) =>
