@@ -34,6 +34,7 @@ export function PageTabs() {
               type="button"
               role="tab"
               aria-selected={id === active}
+              title={label}
               className={cn(
                 "inline-flex cursor-pointer items-center gap-[7px] rounded-t-sm pl-[13px] pr-4 font-hand text-md font-bold",
                 id === active
@@ -43,7 +44,8 @@ export function PageTabs() {
               onClick={() => void bus.run(showPage, { page: id })}
             >
               {Icon && <Icon aria-hidden className="size-4" />}
-              {label}
+              {/* A narrow window has no room for every name beside the bar's other items. */}
+              <span className={cn(Icon && id !== active && "max-[1280px]:sr-only")}>{label}</span>
             </button>
           </Fragment>
         )),

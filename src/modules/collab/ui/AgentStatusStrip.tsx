@@ -20,7 +20,10 @@ export function AgentStatusStrip() {
   return (
     <div className="ml-2 flex items-center gap-1.5 text-xs text-muted-foreground">
       {who.avatar === "claude" && <ClaudeMark className="size-4 rounded-full" />}
-      <span>{who.name} is editing</span>
+      <span className="whitespace-nowrap">
+        {who.name}
+        <span className="max-[1400px]:hidden"> is editing</span>
+      </span>
       <Button
         size="sm"
         title="Refuses its next calls. What it is doing now still finishes."

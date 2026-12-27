@@ -4,7 +4,8 @@
 //! one identity per agent, so the webview only ever sees the key this map hands out.
 //!
 //! The server doesn't offer the stateless protocol (`SUPPORTED_VERSIONS` in `server.rs`), but a
-//! client without a session id still gets a stable key: one per client name.
+//! client without a session id still gets a stable key: one per client name. Scripts count as such
+//! clients (`session_id` in `server.rs`), so all their runs are one agent.
 
 use std::collections::HashMap;
 use std::time::{Duration, Instant};

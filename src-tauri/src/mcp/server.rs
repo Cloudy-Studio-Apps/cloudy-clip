@@ -65,9 +65,43 @@ struct CloudyMcp {
     bridge: Arc<McpBridge>,
 }
 
-/// The session id of a request, when its protocol version has sessions.
+/// How the User-Agent of a generic HTTP library starts, in lowercase. Agents send their own.
+const LIBRARY_AGENTS: [&str; 13] = [
+    "python",
+    "aiohttp",
+    "curl",
+    "wget",
+    "node",
+    "undici",
+    "axios",
+    "got",
+    "deno",
+    "bun",
+    "go-http-client",
+    "reqwest",
+    "ruby",
+];
+
+/// Whether a request comes from a script: no User-Agent, or the default one of an HTTP library.
+fn is_script(parts: &Parts) -> bool {
+    let agent = parts
+        .headers
+        .get("user-agent")
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or_default()
+        .to_lowercase();
+    let product = agent.split(['/', ' ']).next().unwrap_or_default();
+    product.is_empty()
+        || LIBRARY_AGENTS
+            .iter()
+            .any(|library| product == *library || product.starts_with(&format!("{library}-")))
+}
+
+/// The session id that tells a client apart from others of its name. A script has none, even when
+/// it sends one: it opens a session per run, and each would show up as another collaborator.
 fn session_id(parts: Option<&Parts>) -> Option<&str> {
-    parts?.headers.get("mcp-session-id")?.to_str().ok()
+    let parts = parts.filter(|parts| !is_script(parts))?;
+    parts.headers.get("mcp-session-id")?.to_str().ok()
 }
 
 /// A client's name and version. Stateless requests get rmcp's own placeholder from `peer_info`,
@@ -200,5 +234,39 @@ pub async fn serve(bridge: Arc<McpBridge>) -> McpStatus {
         running: true,
         url: Some(format!("http://{address}/mcp")),
         error: None,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn session_of(agent: Option<&str>) -> Option<String> {
+        let mut request = axum::http::Request::builder().header("mcp-session-id", "s1");
+        if let Some(agent) = agent {
+            request = request.header("user-agent", agent);
+        }
+        let (parts, ()) = request.body(()).ok()?.into_parts();
+        session_id(Some(&parts)).map(str::to_owned)
+    }
+
+    #[test]
+    fn only_agents_are_told_apart_by_session() {
+        for agent in [
+            "claude-code/2.1.358 (sdk-cli)",
+            "codex_cli_rs/1.0",
+            "gotham/1",
+        ] {
+            assert_eq!(session_of(Some(agent)).as_deref(), Some("s1"), "{agent}");
+        }
+        for script in [
+            "Python-urllib/3.14",
+            "python-httpx/0.28",
+            "curl/8.1",
+            "node",
+        ] {
+            assert_eq!(session_of(Some(script)), None, "{script}");
+        }
+        assert_eq!(session_of(None), None);
     }
 }

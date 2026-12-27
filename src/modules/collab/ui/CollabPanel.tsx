@@ -13,7 +13,7 @@ interface CollabPanelProps {
 /** Who is in this project and what the user can do about them. */
 export function CollabPanel({ people, blocked }: CollabPanelProps) {
   return (
-    <div className="flex w-80 flex-col gap-1">
+    <div className="flex max-h-[70vh] w-80 flex-col gap-1 overflow-y-auto">
       <h2 className="px-1 pt-1 text-2xs font-semibold tracking-wide text-subtle-foreground uppercase">
         In this project
       </h2>

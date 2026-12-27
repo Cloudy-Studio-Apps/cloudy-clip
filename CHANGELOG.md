@@ -74,6 +74,12 @@ Leer en [español](CHANGELOG.es.md).
   dialog over an empty editor, with a quiet seal while it loads. Close it (or press Esc) to start in
   an empty editor.
 
+### Fixed
+
+- A script that drives the editor shows up as one collaborator, not one per run, so Pause, Disconnect
+  and undo hold between its runs. The top bar shows at most five agents and
+  fades out when there are more; click it for the full list. It no longer covers the page tabs.
+
 ## [0.1.0] - 2026-11-17
 
 ### Added

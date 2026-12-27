@@ -21,13 +21,18 @@ export function TopBar({ className }: { className?: string }) {
   return (
     <header
       className={cn(
-        "relative z-[35] grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-end gap-3 bg-surface-sunken px-3",
+        "relative z-[35] grid grid-cols-[minmax(0,1fr)_auto_minmax(max-content,1fr)] items-end gap-3 bg-surface-sunken px-3",
         className,
       )}
     >
       <div className="flex min-w-0 items-center gap-1 self-center">
-        <Brand />
-        <TopBarSlot items={items} slot="left" />
+        <div className="flex shrink-0">
+          <Brand />
+        </div>
+        {/* Gives way first: the project's name is cut before anything overlaps. */}
+        <div className="flex min-w-0 overflow-hidden [&>*]:min-w-0">
+          <TopBarSlot items={items} slot="left" />
+        </div>
       </div>
       <div className="flex items-end gap-2">
         <PageTabs />

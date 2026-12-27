@@ -87,6 +87,13 @@ Read in [English](CHANGELOG.md).
   abrir un archivo) en lugar de un diálogo sobre un editor vacío, con una foca tranquila mientras
   carga. Ciérrala (o pulsa Esc) para empezar en un editor vacío.
 
+### Corregido
+
+- Un script que controla el editor aparece como un solo colaborador, no uno por ejecución, así que
+  Pausar, Desconectar y deshacer se mantienen entre ejecuciones. La barra superior muestra como
+  máximo cinco agentes y se desvanece si hay más; haz clic para ver la lista completa. Ya no tapa
+  las pestañas de las páginas.
+
 ## [0.1.0] - 2026-11-17
 
 ### Añadido
