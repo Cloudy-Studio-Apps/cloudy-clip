@@ -36,6 +36,7 @@ function elastic(u: number): number {
 
 export const named: EaseKind<Extract<KeyEase, { kind: "named" }>> = {
   ...WHOLE,
+  uncuttable: true,
   schema: z.object({ kind: z.literal("named"), name: z.enum(["bounce", "elastic"]) }),
   params: {},
   progress: ({ name }, u) => (name === "bounce" ? bounce(u) : elastic(u)),

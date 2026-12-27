@@ -8,6 +8,7 @@ const params = { count: { label: "Steps", min: 1, max: 100, step: 1 } };
 
 export const steps: EaseKind<Extract<KeyEase, { kind: "steps" }>> = {
   ...WHOLE,
+  uncuttable: true,
   schema: z.object({
     kind: z.literal("steps"),
     count: z.number().int().min(params.count.min).max(params.count.max),

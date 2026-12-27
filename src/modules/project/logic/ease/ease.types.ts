@@ -22,6 +22,8 @@ export interface EaseKind<E extends KeyEase> {
    * track, undefined on any other.
    */
   split(ease: E, u: number, change: number | undefined): readonly [KeyEase, KeyEase];
+  /** It can't be cut: both halves take it whole, so a key added inside it changes the motion. */
+  uncuttable?: true;
   /** The same segment played backwards. */
   mirror(ease: E): E;
   /** The number at `u` between two values, when it isn't just the progress between them. */

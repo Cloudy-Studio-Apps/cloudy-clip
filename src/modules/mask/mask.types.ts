@@ -1,13 +1,17 @@
 import type { ComponentType } from "react";
 import type { StoreApi } from "zustand/vanilla";
+import type { Micros } from "@/core";
 import type { MenuItem } from "@/ui";
 import type {
   Clip,
   ClipId,
   ClipMask,
+  KeyEase,
+  KeyTrack,
   MaskId,
   MaskMapping,
   MaskMode,
+  PathPoint,
   PointId,
   ProjectFormat,
   Vec2,
@@ -144,6 +148,28 @@ export interface MaskDragOptions {
   onDrop(patch: MaskPatch): void;
   /** Escape or a cancelled pointer after a drag. */
   onCancel(): void;
+}
+
+/** A new value of one coordinate of a path mask's point, as `mask.setPoints` keys it. */
+export interface PointChange {
+  pid: PointId;
+  coord: keyof PathPoint;
+  value: number;
+}
+
+/** One key of a path mask's whole shape. */
+export interface ShapeFrame {
+  t: Micros;
+  points: Record<PointId, PathPoint>;
+  ease?: KeyEase;
+}
+
+/** When a whole shape made from other tracks is keyed (`shapeMoments`). */
+export interface ShapeMoments {
+  /** Each key's time and curve, with the tracks to read its shape from. */
+  moments: Array<Omit<ShapeFrame, "points"> & { tracks: Record<string, KeyTrack> }>;
+  /** What the track repeats before and after its keys. */
+  repeats: Pick<KeyTrack, "before" | "after">;
 }
 
 /** The mask module's API for one kernel. */

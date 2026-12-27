@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { createKernel, defineModule, defineModuleRef, type Kernel } from "@/core";
 import { animationModule } from "@/modules/animation";
 import { defineElement, elementModule, elements, prop } from "@/modules/element";
-import { keyframeModule, removeKeys } from "@/modules/keyframe";
+import { clearKeys, keyframeModule, removeKeys, setKey } from "@/modules/keyframe";
 import {
   animatedClip,
   createProjectModule,
@@ -13,8 +13,10 @@ import {
   projectRef,
   segmentAt,
   seedProject,
+  trackValue,
   type Clip,
   type KeyTrack,
+  type KeyValue,
   type PathPoint,
 } from "@/modules/project";
 import { addMask, removeMasks, reorderMask, updateMask } from "./mask.commands";
@@ -126,6 +128,43 @@ function keyedPathClip(id: string, n: number): Clip {
   };
 }
 
+const SHAPE = "masks.m.shape.points";
+const EASE = { kind: "bezier", x1: 0.34, y1: 1.56, x2: 0.64, y2: 1 } as const;
+
+/** The clip with one track of whole shapes in place of its per-point ones, but for the points in `own`. */
+function shapeClip(id: string, clip: Clip, own: string[] = []): Clip {
+  const shape = clip.masks!.m!.shape;
+  if (shape.kind !== "path") throw new Error("not a path");
+  const at = (pid: string, c: string, t: number) =>
+    trackValue(clip.animation![`${SHAPE}.${pid}.${c}`]!, t);
+  const kept = Object.entries(clip.animation!).filter(([path]) =>
+    own.some((pid) => path.startsWith(`${SHAPE}.${pid}.`)),
+  );
+  const times = [...new Set(Object.values(clip.animation!).flatMap((x) => x.keys.map((k) => k.t)))];
+  const value = (t: number): KeyValue =>
+    Object.fromEntries(
+      shape.pointOrder.map((pid) => [
+        pid,
+        Object.fromEntries(COORDS.map((c) => [c, own.includes(pid) ? 7 : at(pid, c, t)])),
+      ]),
+    );
+  const keys = times
+    .sort((a, b) => a - b)
+    .map((t) => ({ id: `s${t}`, t, value: value(t), ease: EASE }));
+  return {
+    ...clip,
+    id,
+    animation: { [SHAPE]: { shared: true, blend: "mix", keys }, ...Object.fromEntries(kept) },
+  };
+}
+
+/** The track eased, and played back and forth after its last key. */
+const bouncing = (track: KeyTrack): KeyTrack => ({
+  ...track,
+  after: "pingpong",
+  keys: track.keys.map((key) => ({ ...key, ease: EASE })),
+});
+
 /** The path points of mask "m" in order, at timeline time `t`. */
 function pointsAt(clip: Clip, t: number): PathPoint[] {
   const shape = animatedClip(clip, t).masks!.m!.shape;
@@ -189,7 +228,7 @@ beforeEach(async () => {
         blend: "number",
         keys: [{ id: "k1", t: 0, value: 25, ease: { kind: "linear" } }],
       },
-      "masks.m1.shape.width": track(100, 300),
+      "masks.m1.shape.width": bouncing(track(100, 300)),
     },
   };
   state.tracks.v1!.clipIds.push("t", "q");
@@ -201,6 +240,18 @@ beforeEach(async () => {
     value: 500,
   });
   state.clips.q = { ...keyedPathClip("q", 4), start: 6 * S };
+  state.tracks.v1!.clipIds.push("ts", "to", "qs", "qo");
+  state.clips.ts = { ...shapeClip("ts", state.clips.t), start: 10 * S };
+  state.clips.to = { ...shapeClip("to", state.clips.t, ["p2"]), start: 12 * S };
+  state.clips.qs = { ...shapeClip("qs", state.clips.q), start: 14 * S };
+  state.clips.qo = { ...shapeClip("qo", state.clips.q, ["p2"]), start: 16 * S };
+  state.tracks.v1!.clipIds.push("ql", "qp");
+  const tracks = Object.entries(state.clips.q.animation!);
+  const alike = tracks.map(([path, x]) => [path, bouncing(x)]);
+  const onlyP2 = tracks.filter(([path]) => path.includes(".p2."));
+  const { q } = state.clips;
+  state.clips.ql = { ...q, id: "ql", start: 18 * S, animation: Object.fromEntries(alike) };
+  state.clips.qp = { ...q, id: "qp", start: 20 * S, animation: Object.fromEntries(onlyP2) };
   state.tracks.v1!.clipIds.push("u");
   state.clips.u = {
     ...pictureClip("u", "v1"),
@@ -312,67 +363,182 @@ describe("masks", () => {
     expect(doc()).toBe(before);
   });
 
-  it("inserting a point on an animated path keeps every keyed shape", async () => {
-    const clip = doc().clips.t!;
-    const [p1, p2, p3] = pointsAt(clip, 4 * S);
-    const added = insertPoint([p1!, p2!, p3!], 0, 0.5);
-    const points = [
-      { ...added[0]!, id: "p1" },
-      added[1]!,
-      { ...added[2]!, id: "p2" },
-      { ...added[3]!, id: "p3" },
-    ];
-    await ok(
-      kernel.bus.run(setPoints, {
-        clipId: "t",
-        maskId: "m",
-        points,
-        insertAt: { after: "p1", t: 0.5 },
-      }),
+  const BETWEEN = [0.1, 0.3, 0.5, 0.7, 0.9].map((u) => u * S);
+
+  it.each([
+    ["per-point tracks", "t", 0, []],
+    ["per-point tracks that move alike", "ql", 1, [...BETWEEN, 1.5 * S]],
+    ["the closing segment of those", "ql", 3, [...BETWEEN, 1.5 * S]],
+    ["one shape track", "ts", 0, BETWEEN],
+    ["its closing segment", "ts", 2, BETWEEN],
+    ["a point on its own", "to", 0, []],
+    ["away from a point on its own", "qo", 3, BETWEEN],
+  ])("inserting a point keeps every shape of an animated path: %s", async (_, id, i, between) => {
+    const clip = doc().clips[id]!;
+    const line = pointsAt(clip, clip.start);
+    const ids: (string | undefined)[] = line.map((_, j) => `p${j + 1}`);
+    const insertAt = { after: ids[i]!, t: 0.5 };
+    ids.splice(i + 1, 0, undefined);
+    const points = insertPoint(line, i, 0.5).map((p, j) => ({ ...p, id: ids[j] }));
+    const { pointIds } = await ok<{ pointIds: string[] }>(
+      kernel.bus.run(setPoints, { clipId: id, maskId: "m", points, insertAt, at: clip.start }),
     );
-    const after = doc().clips.t!;
-    for (const time of [4 * S, 4 * S + 1, 5 * S]) {
-      const old = pointsAt(clip, time);
-      const now = pointsAt(after, time);
-      expect(now).toHaveLength(4);
-      for (let s = 0; s < 3; s++) {
+    const after = doc().clips[id]!;
+    const added = pointIds[i + 1]!;
+    expect(Object.keys(after.animation!).filter((path) => path.includes(added))).toEqual([]);
+    for (const time of [0, 1, S, ...between]) {
+      const old = pointsAt(clip, clip.start + time);
+      const now = pointsAt(after, clip.start + time);
+      expect(now).toHaveLength(line.length + 1);
+      for (let s = 0; s < line.length; s++) {
         for (let k = 0; k <= 32; k++) {
           const u = k / 32;
           const want = segmentAt(old, s, u);
           const got =
-            s > 0
-              ? segmentAt(now, s + 1, u)
+            s !== i
+              ? segmentAt(now, s > i ? s + 1 : s, u)
               : u <= 0.5
-                ? segmentAt(now, 0, u * 2)
-                : segmentAt(now, 1, u * 2 - 1);
+                ? segmentAt(now, i, u * 2)
+                : segmentAt(now, i + 1, u * 2 - 1);
           expect(got.x).toBeCloseTo(want.x, 6);
           expect(got.y).toBeCloseTo(want.y, 6);
         }
       }
     }
+    const old = clip.animation![SHAPE];
+    const bare = (track?: KeyTrack) => track?.keys.map((key) => ({ ...key, value: 0 }));
+    if (old) expect(bare(after.animation![SHAPE])).toEqual(bare(old));
   });
 
-  it("removing a point drops its keys", async () => {
-    const [p1, p2, p3] = pointsAt(doc().clips.q!, 6 * S);
-    const points = [
-      { ...p1!, id: "p1" },
-      { ...p2!, id: "p2" },
-      { ...p3!, id: "p3" },
-    ];
-    await ok(kernel.bus.run(setPoints, { clipId: "q", maskId: "m", points }));
-    const clip = doc().clips.q!;
-    const shape = clip.masks!.m!.shape;
+  it.each([undefined, 20.5 * S])(
+    "an insert keeps what else the call changed, at %s",
+    async (at) => {
+      const { shape } = doc().clips.qp!.masks!.m!;
+      if (shape.kind !== "path") throw new Error("not a path");
+      const line = at === undefined ? Object.values(shape.points) : pointsAt(doc().clips.qp!, at);
+      const ids = ["p1", "p2", undefined, "p3", "p4"];
+      const points = insertPoint(line, 1, 0.5).map((p, j) => ({ ...p, id: ids[j] }));
+      points[4]!.x = 1234;
+      const insertAt = { after: "p2", t: 0.5 };
+      await ok(kernel.bus.run(setPoints, { clipId: "qp", maskId: "m", points, insertAt, at }));
+      const drawn = [0, 0.5, 1, 1.5].map((t) => pointsAt(doc().clips.qp!, 20 * S + t * S)[4]!.x);
+      expect(drawn).toEqual([1234, 1234, 1234, 1234]);
+    },
+  );
+
+  it("moving a point past the end of a loop moves no other point", async () => {
+    const input = { ownerId: "qs", path: SHAPE, before: "loop", after: "pingpong" } as const;
+    await ok(kernel.bus.execute("keyframe.setLoop", input));
+    const clip = doc().clips.qs!;
+    const at = clip.start + 1.25 * S;
+    const points = pointsAt(clip, at).map((p, i) => ({ ...p, id: `p${i + 1}` }));
+    points[0]!.x += 10;
+    await ok(kernel.bus.run(setPoints, { clipId: "qs", maskId: "m", points, at }));
+    const after = doc().clips.qs!;
+    expect(after.animation![SHAPE]!.keys.map(({ t }) => t)).toEqual([0, 0.75 * S, S]);
+    expect(pointsAt(after, at)[0]!.x).toBe(points[0]!.x);
+    for (const u of [0, 0.4, 0.9, 1.1, 1.25, 1.6, 1.99]) {
+      const was = pointsAt(clip, clip.start + u * S);
+      pointsAt(after, clip.start + u * S).forEach((p, i) => {
+        if (i > 0) expect(p.x).toBeCloseTo(was[i]!.x, 3);
+      });
+    }
+  });
+
+  it.each([
+    ["per-point tracks", "q", 18],
+    ["one shape track", "qs", 1],
+    ["a point on its own", "qo", 7],
+  ])("removing a point drops its keys: %s", async (_, id, tracks) => {
+    const clip = doc().clips[id]!;
+    const times = [0, S / 4, S / 2, S].map((t) => clip.start + t);
+    const given = pointsAt(clip, clip.start).map((p, i) => ({ ...p, id: `p${i + 1}` }));
+    const edit = (points: object[]) =>
+      ok(kernel.bus.execute("mask.setPoints", { clipId: id, maskId: "m", points, at: clip.start }));
+    await edit(given.slice(0, 3));
+    const after = doc().clips[id]!;
+    const shape = after.masks!.m!.shape;
     expect(shape.kind === "path" && shape.pointOrder).toEqual(["p1", "p2", "p3"]);
-    expect(Object.keys(clip.animation!).filter((path) => path.includes(".p4."))).toEqual([]);
-    expect(Object.keys(clip.animation!)).toHaveLength(18);
+    expect(Object.keys(after.animation!)).toHaveLength(tracks);
+    expect(JSON.stringify(after.animation)).not.toContain("p4");
+    for (const t of times) expect(pointsAt(after, t)).toEqual(pointsAt(clip, t).slice(0, 3));
+    // A point added without `insertAt` has no keys: it stays where it was put.
+    const still = { x: 1, y: 2, inX: 3, inY: 4, outX: 5, outY: 6 };
+    await edit([...given.slice(0, 3), still]);
+    for (const t of times) {
+      expect(pointsAt(doc().clips[id]!, t)).toEqual([...pointsAt(after, t), still]);
+    }
+    expect(Object.keys(doc().clips[id]!.animation!)).toHaveLength(tracks);
   });
 
-  it("converting an animated ellipse keeps its shape at each key", async () => {
+  it("keying a changed point writes one key on one track", async () => {
+    const before = doc();
+    const at = before.clips.qs!.start + S / 2;
+    const points = pointsAt(before.clips.qs!, at).map((p, i) => ({ ...p, id: `p${i + 1}` }));
+    await ok(kernel.bus.run(setPoints, { clipId: "qs", maskId: "m", points, at }));
+    expect(doc()).toBe(before);
+    points[0]!.x += 10;
+    await ok(kernel.bus.run(setPoints, { clipId: "qs", maskId: "m", points, at }));
+    const after = doc().clips.qs!;
+    expect(Object.keys(after.animation!)).toEqual([SHAPE]);
+    expect(after.animation![SHAPE]!.keys.map(({ t }) => t)).toEqual([0, S / 2, S]);
+    expect(pointsAt(after, at).map((p, i) => ({ ...p, id: `p${i + 1}` }))).toEqual(points);
+    kernel.history.undo();
+    expect(doc()).toEqual(before);
+  });
+
+  it("a point on its own keeps its keys and wins over the shape", async () => {
+    const { start } = doc().clips.qo!;
+    const at = start + S / 2;
+    const points = pointsAt(doc().clips.qo!, at).map((p, i) => ({ ...p, id: `p${i + 1}` }));
+    points[0]!.x += 10;
+    points[1]!.x += 20;
+    await ok(kernel.bus.run(setPoints, { clipId: "qo", maskId: "m", points, at }));
+    const keyed = doc().clips.qo!;
+    const count = (path: string) => keyed.animation![path]!.keys.length;
+    expect([SHAPE, `${SHAPE}.p2.x`, `${SHAPE}.p2.y`].map(count)).toEqual([3, 3, 2]);
+    expect(Object.keys(keyed.animation!)).toHaveLength(7);
+    expect(pointsAt(keyed, at).map((p, i) => ({ ...p, id: `p${i + 1}` }))).toEqual(points);
+    // Without its own keys the point is back on the shape's.
+    await ok(kernel.bus.run(clearKeys, { ownerId: "qo", paths: [`${SHAPE}.p2.y`], at: start }));
+    expect(pointsAt(doc().clips.qo!, start)[1]!.y).toBe(7);
+    kernel.history.undo();
+    // Both gone at once, in any order: the point's own value stays.
+    const paths = Object.keys(keyed.animation!).reverse();
+    await ok(kernel.bus.run(clearKeys, { ownerId: "qo", paths, at: start }));
+    expect(doc().clips.qo!.animation).toBeUndefined();
+    expect(pointsAt(doc().clips.qo!, start)).toEqual(pointsAt(keyed, start));
+  });
+
+  it("refuses a shape with a point missing or added", async () => {
+    const before = doc();
+    const { p4, ...three } = before.clips.qs!.animation![SHAPE]!.keys[0]!.value as Record<
+      string,
+      KeyValue
+    >;
+    const set = (value: KeyValue) =>
+      kernel.bus.run(setKey, { ownerId: "qs", path: SHAPE, at: before.clips.qs!.start, value });
+    for (const [value, named] of [
+      [three, '"p4"'],
+      [{ ...three, p4: p4!, p9: p4! }, '"p9"'],
+      [{ ...three, p4: { x: 1, y: 2 } }, '"p4"'],
+    ] as const) {
+      const result = await set(value);
+      expect(result.ok).toBe(false);
+      if (result.ok) continue;
+      expect(result.error.code).toBe("animation.invalid_value");
+      expect(result.error.message).toContain(named);
+    }
+    expect(doc()).toBe(before);
+  });
+
+  it("converting an animated ellipse gives one track", async () => {
     const clip = doc().clips.k!;
     await ok(kernel.bus.run(convertMask, { clipId: "k", maskId: "m1" }));
     const after = doc().clips.k!;
-    expect(after.animation!["masks.m1.shape.width"]).toBeUndefined();
-    for (const time of [0, S]) {
+    expect(Object.keys(after.animation!)).toEqual(["masks.m1.feather", "masks.m1.shape.points"]);
+    expect(after.animation!["masks.m1.shape.points"]!.keys.map(({ t }) => t)).toEqual([0, S]);
+    for (const time of [0, 0.3 * S, 0.7 * S, S, 1.5 * S]) {
       const want = maskOutline(animatedClip(clip, time).masks!.m1!)!.flat();
       const got = maskOutline(animatedClip(after, time).masks!.m1!)!.flat();
       expect(got).toHaveLength(want.length);

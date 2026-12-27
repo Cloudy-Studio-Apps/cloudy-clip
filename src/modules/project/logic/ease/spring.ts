@@ -10,6 +10,7 @@ const params = {
 
 export const spring: EaseKind<Extract<KeyEase, { kind: "spring" }>> = {
   ...WHOLE,
+  uncuttable: true,
   schema: z.object({
     kind: z.literal("spring"),
     bounces: z.number().min(params.bounces.min).max(params.bounces.max),

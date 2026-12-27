@@ -1,3 +1,4 @@
+import { isPlainObject } from "@/core";
 import { clipPlacement } from "../project.geometry";
 import { IDENTITY_TRANSFORM } from "../project.geometry";
 import { MASK_RANGES } from "../project.types";
@@ -6,6 +7,8 @@ import type {
   Clip,
   ClipMask,
   ClipTransform,
+  KeyTrack,
+  KeyValue,
   MaskMapping,
   PathPoint,
   PictureSize,
@@ -185,6 +188,34 @@ function isLength(path: string): boolean {
   return rest.length === 4 && rest[1] === "points" && POINT_LENGTHS.has(rest[3]!);
 }
 
+const SHAPE_PATH = /^masks\.[^.]+\.shape\.points$/;
+
+/** Whether a track keys a path mask's whole shape (a star's number of points shares its path). */
+export function isShapeTrack(path: string, { blend }: Pick<KeyTrack, "blend">): boolean {
+  return blend === "mix" && SHAPE_PATH.test(path);
+}
+
+/** Every number of a path's points times `k`. What isn't one (a file edited by hand) stays. */
+function scaledPoints(value: unknown, k: number): unknown {
+  if (typeof value === "number") return value * k;
+  if (!isPlainObject(value)) return value;
+  return Object.fromEntries(
+    Object.entries(value).map(([name, member]) => [name, scaledPoints(member, k)]),
+  );
+}
+
+/** A mask's track with its lengths scaled; any other comes back as it is. */
+function scaledMaskTrack(path: string, track: KeyTrack, k: number): KeyTrack {
+  if (isShapeTrack(path, track)) {
+    const keys = track.keys.map((key) => ({
+      ...key,
+      value: scaledPoints(key.value, k) as KeyValue,
+    }));
+    return { ...track, keys };
+  }
+  return isLength(path) ? scaleTrack(track, k, MASK_RANGES[maskField(path)]) : track;
+}
+
 /** A scaled length held to its field's range (if it has one), so a resize can't make an invalid document. */
 function scaled(value: number, k: number, field: string): number {
   const range = MASK_RANGES[field];
@@ -205,19 +236,7 @@ export function scaleMasks(clip: Clip, k: number): Pick<Clip, "masks" | "animati
         if ("width" in shape) shape.width = scaled(shape.width, k, "width");
         if ("height" in shape) shape.height = scaled(shape.height, k, "height");
         if (shape.kind === "path") {
-          shape.points = Object.fromEntries(
-            Object.entries(shape.points).map(([pid, p]) => [
-              pid,
-              {
-                x: p.x * k,
-                y: p.y * k,
-                inX: p.inX * k,
-                inY: p.inY * k,
-                outX: p.outX * k,
-                outY: p.outY * k,
-              },
-            ]),
-          );
+          shape.points = scaledPoints(shape.points, k) as typeof shape.points;
         }
         return [
           id,
@@ -237,7 +256,7 @@ export function scaleMasks(clip: Clip, k: number): Pick<Clip, "masks" | "animati
     Object.fromEntries(
       Object.entries(clip.animation).map(([path, track]) => [
         path,
-        isLength(path) ? scaleTrack(track, k, MASK_RANGES[maskField(path)]) : track,
+        scaledMaskTrack(path, track, k),
       ]),
     );
   return { ...(masks && { masks }), ...(animation && { animation }) };

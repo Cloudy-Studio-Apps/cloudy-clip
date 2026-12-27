@@ -393,6 +393,11 @@ export interface KeyTrack {
   keys: Keyframe[];
 }
 
+/** What tracks that move alike share: all but their values (`sharedMotion`). */
+export type SharedMotion = Pick<KeyTrack, "before" | "after"> & {
+  keys: Pick<Keyframe, "t" | "ease">[];
+};
+
 /** What a way of blending can do. All of them are in `BLENDS`. */
 export interface BlendKind {
   /**

@@ -2,7 +2,7 @@ import { z } from "zod";
 import type { KeyEase } from "../../project.types";
 import type { EaseKind } from "./ease.types";
 
-/** For a curve that can't be cut or reversed: both halves take it whole, and so does its mirror. */
+/** For a curve that stays the same cut or reversed, or can't be: both halves take it whole, and so does its mirror. */
 export const WHOLE = {
   split: <E extends KeyEase>(ease: E): readonly [E, E] => [ease, ease],
   mirror: <E extends KeyEase>(ease: E): E => ease,

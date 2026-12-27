@@ -1,8 +1,19 @@
+import type { CommandContext } from "@/core";
 import { defineKeyTarget, keyField, type NumberFieldOptions } from "@/modules/animation";
-import { MASK_RANGES, orderedMasks, projectRef, type ClipMask } from "@/modules/project";
+import {
+  MASK_RANGES,
+  orderedMasks,
+  projectRef,
+  type ClipMask,
+  type KeyValue,
+  type MaskId,
+  type PathPoint,
+  type PointId,
+} from "@/modules/project";
 import { updateMask } from "./mask.commands";
 import { setPoints } from "./mask.points.commands";
-import { POINT_COORDS, pointPath } from "./logic/keys";
+import { POINT_COORDS, pointPath, shapePath } from "./logic/keys";
+import { shapeValue } from "./mask.schema";
 
 const MASK_FIELDS = ["opacity", "feather", "expansion", "x", "y", "rotation"] as const;
 const SHAPE_FIELDS = ["width", "height", "roundness", "points", "inner", "scale"] as const;
@@ -30,10 +41,34 @@ const label = (name: string) =>
   (name.startsWith("out") ? `Out ${name.slice(3)}` : name[0]!.toUpperCase() + name.slice(1));
 
 /**
- * Every keyable number of a picture clip's masks: `masks.<id>.opacity | feather | expansion | x | y |
+ * Stores the coordinates `valueOf` gives as a path's static points, for keys that went. Those keyed
+ * another way keep what they have: a point's own value under the shape's keys, and the other way round.
+ */
+async function settlePoints(
+  run: CommandContext,
+  clipId: string,
+  maskId: MaskId,
+  valueOf: (pid: PointId, coord: keyof PathPoint) => number | undefined,
+): Promise<void> {
+  const clip = run.require(projectRef).store.getState().clips[clipId];
+  const shape = clip?.masks?.[maskId]?.shape;
+  if (shape?.kind !== "path" || clip?.animation?.[shapePath(maskId)]) return;
+  const points = shape.pointOrder.map((pid) => {
+    const point = { id: pid, ...shape.points[pid]! };
+    for (const c of POINT_COORDS) {
+      if (!clip?.animation?.[pointPath(maskId, pid, c)]) point[c] = valueOf(pid, c) ?? point[c];
+    }
+    return point;
+  });
+  await run.execute(setPoints, { clipId, maskId, points });
+}
+
+/**
+ * Every keyable value of a picture clip's masks: `masks.<id>.opacity | feather | expansion | x | y |
  * rotation`, the shape's numbers (`masks.<id>.shape.width | height | roundness | points | inner |
- * scale`, by kind) and each path point's coordinates (`masks.<id>.shape.points.<pid>.x | y | inX |
- * inY | outX | outY`), one group per mask, labeled "<mask> · <field>" ("Mask 1 · Point 2 · X"; "Sky (2) · Feather" when two masks share a
+ * scale`, by kind), a path's whole shape (`masks.<id>.shape.points`, every point by id) and each of
+ * its points' coordinates on their own (`masks.<id>.shape.points.<pid>.x | y | inX | inY | outX |
+ * outY`, which win over the shape), one group per mask, labeled "<mask> · <field>" ("Mask 1 · Point 2 · X"; "Sky (2) · Feather" when two masks share a
  * name). When the last key goes,
  * `mask.update` or `mask.setPoints` makes the value static.
  */
@@ -114,20 +149,35 @@ export const maskKeys = defineKeyTarget({
                   `Point ${n + 1} · ${label(c)}`,
                   "",
                   (m) => (m.shape.kind === "path" ? m.shape.points[pid]?.[c] : undefined),
-                  (run, ownerId, value) => {
-                    const clip = run.require(projectRef).store.getState().clips[ownerId];
-                    const now = clip?.masks?.[id];
-                    if (now?.shape.kind !== "path" || !now.shape.points[pid])
-                      return Promise.resolve();
-                    const { points: stored, pointOrder } = now.shape;
-                    const list = pointOrder.map((p) => ({ id: p, ...stored[p]! }));
-                    list[pointOrder.indexOf(pid)]![c] = Number(value);
-                    return run.execute(setPoints, { clipId: ownerId, maskId: id, points: list });
-                  },
+                  (run, ownerId, value) =>
+                    settlePoints(run, ownerId, id, (p, k) =>
+                      p === pid && k === c ? Number(value) : undefined,
+                    ),
                 ),
               ),
             );
-      return [...own, ...shapeFields, ...points];
+      const whole =
+        shape.kind !== "path"
+          ? []
+          : [
+              keyField.mix({
+                path: shapePath(id),
+                label: `${title} · Shape`,
+                section: title,
+                group,
+                shared: true,
+                schema: shapeValue(shape.pointOrder),
+                read: (at) => {
+                  const now = at.masks?.[id]?.shape;
+                  return (now?.kind === "path" ? now.points : {}) as unknown as KeyValue;
+                },
+                commitStatic: (run, ownerId, value) => {
+                  const kept = value as Record<PointId, Partial<PathPoint> | undefined>;
+                  return settlePoints(run, ownerId, id, (pid, c) => kept[pid]?.[c]);
+                },
+              }),
+            ];
+      return [...own, ...shapeFields, ...whole, ...points];
     });
   },
 });

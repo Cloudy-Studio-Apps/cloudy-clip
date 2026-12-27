@@ -114,8 +114,11 @@ export async function writeKeys(
   }
   // What runs below may delete an owner, even one of these.
   const exists = ({ id }: KeyOwner) => api.owner(store.getState(), id) !== undefined;
+  const depth = (path: string) => path.split(".").length;
   for (const { owner, animation, statics } of plans) {
-    for (const [path, { field, value }] of statics) {
+    // A whole value first, then what is inside it, as playing applies them.
+    const ordered = [...statics].sort(([a], [b]) => depth(a) - depth(b));
+    for (const [path, { field, value }] of ordered) {
       if (!Object.hasOwn(animation, path) && exists(owner)) {
         await field.commitStatic(ctx, owner.id, value);
       }

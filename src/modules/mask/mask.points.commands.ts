@@ -1,12 +1,11 @@
 import { z } from "zod";
-import { CommandFailure, createId, defineCommand } from "@/core";
+import { CommandFailure, createId, deepEqual, defineCommand } from "@/core";
 import {
   formatOf,
   frameDuration,
-  insertPoint,
+  isUnder,
   projectRef,
   withoutTracks,
-  type KeyTrack,
   type PathPoint,
   type PointId,
   keyTimeAt,
@@ -16,24 +15,26 @@ import {
 import { requireMask, requirePictureClip } from "./mask.guards";
 import { MAX_POINTS, maskPoint } from "./mask.schema";
 import {
-  dropFlat,
-  keyInto,
-  outlinePoints,
-  pathKeyTimes,
   POINT_COORDS,
   pointPath,
   pointsAt,
   shapeAt,
   shapeKeyTimes,
+  shapeMoments,
+  shapePath,
+  shapeTrack,
 } from "./logic/keys";
+import { dropFlat, outlinePoints } from "./logic/outline";
+import { withInsertedPoint, withPointKeys, withPointsOf } from "./logic/point.edits";
+import type { PointChange } from "./mask.types";
 
 const invalid = (message: string) => new CommandFailure("mask.invalid", message);
 
-/** Replaces a path mask's points; on an animated path, changed points are keyed at `at`. */
+/** Replaces a path mask's points; on an animated path, what changed is keyed at `at`. */
 export const setPoints = defineCommand({
   id: "mask.setPoints",
   label: "Edit mask points",
-  description: `Sets the points of a path mask, in order (3 to ${MAX_POINTS} { id?, x, y, inX, inY, outX, outY }, relative to the mask's x/y as mask_list gives them, handles as offsets). Listed ids keep their point, a point without an id is new, unlisted points go with their keys. When the points have keys, "at" (timeline microseconds) keys the six coordinates of every changed point there; without it a changed keyed coordinate fails with mask.animated. "insertAt" { after, t } marks the one new point as inserted on the segment after point "after" at t (0-1): on an animated path it gets keys at every key time of the path, placed on that time's curve, and its neighbors' handles are keyed to keep each shape. Fails with mask.clip_not_found, mask.not_found, mask.invalid and mask.animated. Returns { pointIds }.`,
+  description: `Sets the points of a path mask, in order (3 to ${MAX_POINTS} { id?, x, y, inX, inY, outX, outY }, relative to the mask's x/y as mask_list gives them, handles as offsets). Listed ids keep their point, a point without an id is new, unlisted points go with their keys. The keys of a path are whole shapes, on masks.<maskId>.shape.points (a point may also have keys of its own, on masks.<maskId>.shape.points.<pointId>.x and the like, which win over the shape). When the path has keys, "at" (timeline microseconds) writes what changed there: on a coordinate's own keys where it has them, the rest as one key of the whole shape; without it a changed keyed coordinate fails with mask.animated. "insertAt" { after, t } marks the one new point as inserted on the segment after point "after" at t (0-1): on an animated path it goes into every keyed shape, on that shape's own curve, and its neighbors' handles are cut to match, so no keyed shape changes, and nothing between the keys either unless a neighbor has keys of its own with other times, curves or repeats. Past the ends of a track that repeats, the key goes to the moment of its lap that shows at "at". A key of the whole shape inside a Bounce, Elastic, spring or steps curve changes how every point moves around it, since those curves can't be cut. A new point without insertAt sits still where you put it. Fails with mask.clip_not_found, mask.not_found, mask.invalid and mask.animated. Returns { pointIds }.`,
   undoable: true,
   input: z.object({
     clipId: z.string(),
@@ -65,12 +66,13 @@ export const setPoints = defineCommand({
         { x, y, inX, inY, outX, outY },
       ]),
     );
-    const prefix = `masks.${maskId}.shape.points.`;
-    const animated = Object.keys(clip.animation ?? {}).some((p) => p.startsWith(prefix));
-    const tolerance = keyTolerance(frameDuration(formatOf(state, clip)));
+    const path = shapePath(maskId);
+    const whole = clip.animation?.[path] !== undefined;
+    const animated = Object.keys(clip.animation ?? {}).some((p) => isUnder(p, path));
     const t = at === undefined ? undefined : keyTimeAt(clip, at);
-    const animation: Record<string, KeyTrack> = { ...clip.animation };
-    const exempt = new Set<string>();
+    let animation = { ...clip.animation };
+    /** The new point and the handles facing it, which the insert places in every shape. */
+    const placed = new Set<string>();
 
     if (insertAt) {
       const fresh = order.filter((_, i) => points[i]!.id === undefined);
@@ -82,70 +84,51 @@ export const setPoints = defineCommand({
       const kept = order.filter((id) => id !== added);
       const i = kept.indexOf(insertAt.after);
       const nextId = kept[(i + 1) % kept.length]!;
-      if (animated) {
-        // The new point and its neighbors' facing handles are keyed here, at every key time.
-        const keys = [
-          ...POINT_COORDS.map((c) => [added, c, 1] as const),
-          [insertAt.after, "outX", 0] as const,
-          [insertAt.after, "outY", 0] as const,
-          [nextId, "inX", 2] as const,
-          [nextId, "inY", 2] as const,
-        ];
-        // Exact times: a tolerance would merge keys 1 µs apart (the edges keyframe.writeSpan leaves).
-        for (const time of pathKeyTimes(clip, maskId)) {
-          const split = insertPoint(pointsAt(clip, maskId, kept, time), i, insertAt.t);
-          for (const [pid, c, offset] of keys) {
-            const point = split[(i + offset) % split.length]!;
-            keyInto(animation, pointPath(maskId, pid, c), time, point[c], 0);
-          }
-        }
-        for (const [pid, c] of keys) exempt.add(`${pid}.${c}`);
-      }
+      const place = { i, u: insertAt.t, added };
+      animation = withInsertedPoint(animation, maskId, shape.points, next, kept, place);
+      for (const c of ["outX", "outY"]) placed.add(pointPath(maskId, insertAt.after, c));
+      for (const c of ["inX", "inY"]) placed.add(pointPath(maskId, nextId, c));
     }
+    animation = withPointsOf(animation, maskId, next);
 
-    if (animated) {
-      for (const pid of order) {
-        const stored = Object.hasOwn(shape.points, pid) ? shape.points[pid] : undefined;
-        const reference = t === undefined || !stored ? stored : pointsAt(clip, maskId, [pid], t)[0];
-        const changed = POINT_COORDS.filter(
-          (c) => !exempt.has(`${pid}.${c}`) && next[pid]![c] !== reference?.[c],
-        );
-        if (changed.length === 0) continue;
-        if (t === undefined) {
-          const keyed = changed.find((c) => animation[pointPath(maskId, pid, c)]);
-          if (keyed) {
-            throw new CommandFailure(
-              "mask.animated",
-              `"${pointPath(maskId, pid, keyed)}" is animated: pass "at" (a timeline time) to key it.`,
-            );
-          }
-          continue;
-        }
-        for (const c of POINT_COORDS) {
-          keyInto(animation, pointPath(maskId, pid, c), t, next[pid]![c], tolerance);
-        }
-      }
-    }
-
-    const gone = Object.keys(shape.points).filter((pid) => !Object.hasOwn(next, pid));
-    const tracks = withoutTracks(animation, (path) =>
-      gone.some((pid) => path.startsWith(`${prefix}${pid}.`)),
+    const now = t === undefined ? shape.points : pointsAt(clip.animation, maskId, shape.points, t);
+    const changes = Object.keys(now).flatMap((pid): PointChange[] =>
+      POINT_COORDS.flatMap((coord) => {
+        const value = next[pid]?.[coord];
+        if (value === undefined || value === now[pid]![coord]) return [];
+        return placed.has(pointPath(maskId, pid, coord)) ? [] : [{ pid, coord, value }];
+      }),
     );
+    if (changes.length === 0 && deepEqual(order, shape.pointOrder)) return { pointIds: order };
+    if (t !== undefined && animated) {
+      const tolerance = keyTolerance(frameDuration(formatOf(state, clip)));
+      animation = withPointKeys(animation, maskId, next, changes, t, tolerance);
+    }
+    const keyed = changes
+      .map(({ pid, coord }) => pointPath(maskId, pid, coord))
+      .find((p) => whole || clip.animation?.[p]);
+    if (t === undefined && keyed) {
+      throw new CommandFailure(
+        "mask.animated",
+        `"${keyed}" is animated: pass "at" (a timeline time) to key it.`,
+      );
+    }
+
     ctx.mutate(store, (draft) => {
       const target = draft.clips[clipId]!;
       target.masks![maskId]!.shape = { ...shape, points: next, pointOrder: order };
-      setAnimation(target, tracks);
+      setAnimation(target, animation);
     });
     return { pointIds: order };
   },
 });
 
-/** Turns a preset mask into a path of points with the same outline, keys included. */
+/** Turns a preset mask into a path of points with the same outline, its keys as one track of shapes. */
 export const convertMask = defineCommand({
   id: "mask.convert",
   label: "Convert mask to points",
   description:
-    "Turns a rectangle, ellipse, star or heart mask into a path with the same outline (points relative to the mask's x/y, scale 1; position and rotation stay on the mask). If its shape numbers had keys, the points get keys at the union of their times, each the outline at that time, and the shape keys go. Fails with mask.clip_not_found, mask.not_found and mask.invalid (linear, mirror, already a path, or a star whose point count changes over time). Returns { pointIds }.",
+    "Turns a rectangle, ellipse, star or heart mask into a path with the same outline (points relative to the mask's x/y, scale 1; position and rotation stay on the mask). If its shape numbers had keys, the path gets one track of whole shapes, on masks.<maskId>.shape.points, with a key at each of their times (the outline then), and their keys go. When those numbers share their times, curves and repeats, so does the new track, and an ellipse or heart moves as before; otherwise the track is linear between keys and holds past them. A rounded rectangle, or a star whose inner is keyed, is exact at the keys only. Fails with mask.clip_not_found, mask.not_found and mask.invalid (linear, mirror, already a path, or a star whose point count changes over time). Returns { pointIds }.",
   undoable: true,
   input: z.object({ clipId: z.string(), maskId: z.string() }),
   run(ctx, { clipId, maskId }) {
@@ -154,10 +137,12 @@ export const convertMask = defineCommand({
     const mask = requireMask(clip, maskId);
     if (mask.shape.kind === "path") throw invalid(`Mask "${maskId}" is already a path.`);
     if (mask.shape.kind === "auto") throw invalid("An auto mask can't become points.");
-    const times = shapeKeyTimes(clip, maskId);
-    const outlines = [mask.shape, ...times.map((t) => shapeAt(clip, mask, t))].map((s) =>
-      outlinePoints(mask, s),
-    );
+    const prefix = `masks.${maskId}.shape.`;
+    const paths = Object.keys(clip.animation ?? {}).filter((path) => path.startsWith(prefix));
+    const times = shapeKeyTimes(clip.animation, maskId);
+    const { moments, repeats } = shapeMoments(clip.animation ?? {}, paths, times);
+    const shapes = moments.map(({ tracks, t }) => shapeAt(tracks, mask, t));
+    const outlines = [mask.shape, ...shapes].map((s) => outlinePoints(mask, s));
     const first = outlines[0];
     if (!first) throw invalid(`A ${mask.shape.kind} mask can't become points.`);
     if (outlines.some((o) => o?.length !== first.length)) {
@@ -165,21 +150,18 @@ export const convertMask = defineCommand({
     }
     const [still, ...keyed] = dropFlat(outlines as PathPoint[][]);
     const ids = still!.map(() => createId("point"));
-    const prefix = `masks.${maskId}.shape.`;
     const animation = withoutTracks(clip.animation, (path) => path.startsWith(prefix)) ?? {};
-    times.forEach((time, k) =>
-      ids.forEach((pid, j) => {
-        for (const c of POINT_COORDS) {
-          keyInto(animation, pointPath(maskId, pid, c), time, keyed[k]![j]![c], 0);
-        }
-      }),
-    );
+    const byId = (points: PathPoint[]) => Object.fromEntries(ids.map((id, j) => [id, points[j]!]));
+    if (moments.length > 0) {
+      const frames = moments.map(({ t, ease }, k) => ({ t, ease, points: byId(keyed[k]!) }));
+      animation[shapePath(maskId)] = { ...shapeTrack(frames), ...repeats };
+    }
     ctx.mutate(store, (draft) => {
       const target = draft.clips[clipId]!;
       target.masks![maskId]!.shape = {
         kind: "path",
         scale: 1,
-        points: Object.fromEntries(ids.map((id, j) => [id, still![j]!])),
+        points: byId(still!),
         pointOrder: ids,
       };
       setAnimation(target, animation);

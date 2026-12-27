@@ -52,8 +52,18 @@ export {
   rippleMoves,
   staleJunctions,
 } from "./logic/junctions";
-/** Masks: where their space sits in the frame, their outlines and lines, their order and scaling. */
-export { maskLine, maskOutline, maskPlacement, orderedMasks, scaleMasks } from "./logic/mask";
+/**
+ * Masks: where their space sits in the frame, their outlines and lines, their order and scaling, and
+ * whether a track keys a path mask's whole shape (`isShapeTrack`).
+ */
+export {
+  isShapeTrack,
+  maskLine,
+  maskOutline,
+  maskPlacement,
+  orderedMasks,
+  scaleMasks,
+} from "./logic/mask";
 /** Track mattes: which video tracks are mattes (`matteTracks`) and the one a clip is cut by (`usableMatte`). */
 export { matteTracks, usableMatte } from "./logic/matte";
 /** Subtitle styles of a composition, in order (the first is its default). */
@@ -174,6 +184,7 @@ export type {
   EqBand,
   KeyEase,
   KeyLoop,
+  SharedMotion,
   KeyTrack,
   KeyValue,
   Keyframe,
@@ -297,7 +308,7 @@ export { MAX_PARTS } from "./logic/ease/ease.constants";
 /**
  * A key track's value at a time, the times its keys and jumps fall on in a stretch (loops
  * included), whether it stays the same from one key to the next (`isStill`), a clip with every
- * keyed value written in, and points thinned to those off a straight line (`simplify`: export
+ * keyed value written in, the time between the keys whose value shows at a time (`timeInKeys`), and points thinned to those off a straight line (`simplify`: export
  * envelopes, drawn strokes and fader passes).
  */
 export {
@@ -306,6 +317,7 @@ export {
   isStill,
   keyMoments,
   simplify,
+  timeInKeys,
   trackValue,
 } from "./logic/animate";
 /**
@@ -358,8 +370,8 @@ export {
   scalePath,
 } from "./logic/follow";
 /**
- * Editing key tracks: writing (`writeKey` cuts the curve it lands on, so the motion stays), moving
- * and removing keys, changing the value of keys that exist (`withValues`),
+ * Editing key tracks: writing (`writeKey` cuts the curve it lands on, so the motion stays), adding a
+ * key only where it changes nothing (`withKeyAt`), finding the key a write updates (`keyNear`), moving and removing keys, changing the value of keys that exist (`withValues`),
  * replacing a span with straight points while the rest plays as before (`writeSpan`), a number
  * track with its values and curves times a number (`scaleTrack`: flips, resizes), telling whether an ease bends (`bends`) and storing
  * a clip's tracks (`setAnimation`).
@@ -371,6 +383,8 @@ export {
   bends,
   scaleTrack,
   setAnimation,
+  keyNear,
+  withKeyAt,
   withValues,
   writeKey,
   writeSpan,
@@ -389,6 +403,8 @@ export {
   rateAt,
   timeOfContent,
 } from "./logic/content";
+/** What tracks that move alike share: key times, curves and repeats. */
+export { sharedMotion } from "./logic/motion";
 /** The key paths code names itself, and whether a path is inside another. */
 export { KEY_PATHS, isUnder } from "./logic/key.paths";
 /** A speed ramp: its track, and the time a clip's content takes through it. */

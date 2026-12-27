@@ -1,4 +1,4 @@
-import { deepEqual, type Micros } from "@/core";
+import { clamp, deepEqual, type Micros } from "@/core";
 import type { Clip, KeyLoop, KeyTrack, KeyValue, Keyframe } from "../project.types";
 import { BLENDS, inRange } from "./blend";
 import { contentTime, clampToClip } from "./content";
@@ -13,6 +13,18 @@ function folded(track: KeyTrack, first: Keyframe, last: Keyframe, t: Micros) {
   if (!loop || span <= 0) return { at: t, laps: 0 };
   const { into, laps } = LOOPS[loop].fold(t - first.t, span);
   return { at: first.t + into, laps: loop === "offset" ? laps : 0 };
+}
+
+/**
+ * The time between a track's keys whose value shows at `t`, so a key written there shows at `t` and
+ * leaves the laps as long as they are. `t` itself on a track that doesn't repeat.
+ */
+export function timeInKeys(track: KeyTrack, t: Micros): Micros {
+  const first = track.keys[0];
+  const last = track.keys[track.keys.length - 1];
+  // One key makes no laps yet.
+  if (!first || !last || first.t === last.t || !(track.before || track.after)) return t;
+  return clamp(folded(track, first, last, t).at, first.t, last.t);
 }
 
 /** The last key at or before `at`, which must be between the first key and the last. */

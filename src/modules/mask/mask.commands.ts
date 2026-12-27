@@ -3,6 +3,7 @@ import { CommandFailure, defineCommand } from "@/core";
 import {
   formatOf,
   frameDuration,
+  isUnder,
   normalizeRotation,
   projectRef,
   writeKey,
@@ -11,6 +12,7 @@ import {
   keyTimeAt,
   keyTolerance,
   setAnimation,
+  withoutTracks,
 } from "@/modules/project";
 import { buildMask } from "./mask.build";
 import { checkRange, requireMask, requirePictureClip } from "./mask.guards";
@@ -146,10 +148,8 @@ export const removeMasks = defineCommand({
         delete target.masks;
         delete target.maskOrder;
       }
-      for (const path of Object.keys(target.animation ?? {})) {
-        if ([...gone].some((id) => path.startsWith(`masks.${id}.`))) delete target.animation![path];
-      }
-      setAnimation(target, target.animation);
+      const under = (path: string) => [...gone].some((id) => isUnder(path, `masks.${id}`));
+      setAnimation(target, withoutTracks(clip.animation, under));
     });
   },
 });

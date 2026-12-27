@@ -64,6 +64,16 @@ function insertBeyond(track: KeyTrack, i: number, key: Keyframe): KeyTrack {
   return reshape({ ...track, keys }, [{ id: key.id, from: end.value, to: second.value }]);
 }
 
+/** The key `writeKey` updates at `t`: the nearest one within `tolerance`, the first of two as near. */
+export function keyNear(track: KeyTrack, t: Micros, tolerance: Micros): Keyframe | undefined {
+  let nearest: Keyframe | undefined;
+  for (const key of track.keys) {
+    const gap = Math.abs(key.t - t);
+    if (gap <= tolerance && (!nearest || gap < Math.abs(nearest.t - t))) nearest = key;
+  }
+  return nearest;
+}
+
 /**
  * Writes a value at a time. A key within `tolerance` is updated in place (it keeps its id, time
  * and ease, and takes `ease` when one is given); otherwise a key is added. Between two keys it cuts
@@ -79,11 +89,7 @@ export function writeKey(
   tolerance: Micros,
   ease?: KeyEase,
 ): KeyTrack {
-  let nearest: Keyframe | undefined;
-  for (const key of track.keys) {
-    const gap = Math.abs(key.t - t);
-    if (gap <= tolerance && (!nearest || gap < Math.abs(nearest.t - t))) nearest = key;
-  }
+  const nearest = keyNear(track, t, tolerance);
   if (nearest) {
     const { id } = nearest;
     const next = withValues(track, new Map([[id, value]]));
@@ -93,6 +99,19 @@ export function writeKey(
   const added = withEase({ id: createId("key"), t, value }, ease);
   const between = i > 0 && i < track.keys.length;
   return between ? insertBetween(track, i, added) : insertBeyond(track, i, added);
+}
+
+/**
+ * The track with a key at `t` that leaves the motion as it was, or the track as it is when no key
+ * can: past the ends of a track that repeats, or inside a curve that can't be cut.
+ */
+export function withKeyAt(track: KeyTrack, t: Micros): KeyTrack {
+  const i = track.keys.findIndex((key) => key.t >= t);
+  // A new end changes what both sides repeat.
+  if (track.keys[i]?.t === t || (i <= 0 && (track.before || track.after))) return track;
+  const ease = track.keys[i - 1]?.ease;
+  if (ease && kindOf(ease).uncuttable) return track;
+  return writeKey(track, t, trackValue(track, t), 0);
 }
 
 /**

@@ -52,7 +52,8 @@ left). Several edits of one owner apply in order. All of it is one undo step of 
    track's, a time that isn't finite, two keys with one id, a `value` curve off a number track. Keys out
    of order are sorted. Removing a track needs no field.
 2. The tracks that changed are stored in one `ctx.mutate`.
-3. `commitStatic` of each field that lost its track, with a number brought into its range as playing
+3. `commitStatic` of each field that lost its track (a whole value before what is inside it, as playing
+   applies them), with a number brought into its range as playing
    does (`inRange`, whole turns with `wrap`), so an old key past it can always be deleted. A track
    without a field leaves no static value.
 4. `afterWrite` of each owner, once, with the paths that changed. A clip runs its targets' `afterWrite`,

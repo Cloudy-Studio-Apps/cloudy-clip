@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { IDENTITY_TRANSFORM } from "../project.geometry";
 import { seedProject } from "../project.testing";
-import type { ClipMask } from "../project.types";
+import type { Clip, ClipMask, KeyTrack, KeyValue } from "../project.types";
 import { maskProblem } from "./fields.masks";
-import { maskOutline, maskPlacement } from "./mask";
+import { maskOutline, maskPlacement, scaleMasks } from "./mask";
 
 function mask(shape: ClipMask["shape"], over: Partial<ClipMask> = {}): ClipMask {
   return {
@@ -64,5 +64,20 @@ describe("masks", () => {
       [10, -5],
     ])
       expect(ends).toContainEqual(end);
+  });
+
+  it("scales every key of a shape, and leaves a star's points alone", () => {
+    const point = (x: number) => ({ x, y: 2, inX: 3, inY: 4, outX: 5, outY: 6 });
+    const path = "masks.m.shape.points";
+    const scaled = (blend: KeyTrack["blend"], values: KeyValue[]) => {
+      const keys = values.map((value, i) => ({ id: `k${i}`, t: i, value }));
+      const clip = { animation: { [path]: { shared: true, blend, keys } } } as unknown as Clip;
+      return scaleMasks(clip, 2).animation![path]!.keys.map((key) => key.value);
+    };
+    expect(scaled("mix", [{ a: point(1) }, { a: point(10) }])).toEqual([
+      { a: { x: 2, y: 4, inX: 6, inY: 8, outX: 10, outY: 12 } },
+      { a: { x: 20, y: 4, inX: 6, inY: 8, outX: 10, outY: 12 } },
+    ]);
+    expect(scaled("number", [5, 7])).toEqual([5, 7]);
   });
 });

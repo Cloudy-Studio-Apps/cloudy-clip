@@ -1,5 +1,7 @@
 import { z } from "zod";
-import { MARKER_COLORS } from "@/modules/project";
+import { isPlainObject } from "@/core";
+import { MARKER_COLORS, type KeyValue, type PointId } from "@/modules/project";
+import { POINT_COORDS } from "./logic/keys";
 
 const finite = z.number().finite();
 
@@ -15,6 +17,31 @@ export const maskPoint = z.object({
   outX: finite.optional(),
   outY: finite.optional(),
 });
+
+/** Why a value isn't a whole shape of the points in `order`, or undefined when it is. */
+function shapeProblem(order: readonly PointId[], value: unknown): string | undefined {
+  const point = `{ ${POINT_COORDS.join(", ")} }`;
+  if (!isPlainObject(value)) return `a shape is every point of the mask by its id, each ${point}`;
+  for (const id of order) {
+    if (!Object.hasOwn(value, id)) return `point "${id}" is missing`;
+    const given = value[id];
+    const whole =
+      isPlainObject(given) &&
+      Object.keys(given).length === POINT_COORDS.length &&
+      POINT_COORDS.every((c) => Number.isFinite(given[c]));
+    if (!whole) return `point "${id}" has to be ${point}, six numbers`;
+  }
+  if (Object.keys(value).length === order.length) return undefined;
+  const known = new Set(order);
+  return `the mask has no point "${Object.keys(value).find((id) => !known.has(id))}"`;
+}
+
+/** A path mask's whole shape, as a key holds it: exactly the points in `order`, by id. */
+export const shapeValue = (order: readonly PointId[]) =>
+  z.custom<KeyValue>().superRefine((value, ctx) => {
+    const message = shapeProblem(order, value);
+    if (message) ctx.addIssue({ code: "custom", message });
+  });
 
 /** How a mask combines with the ones before it. */
 export const maskMode = z.enum(["add", "subtract", "intersect", "difference"]);
