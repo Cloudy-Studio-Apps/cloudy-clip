@@ -7,6 +7,7 @@ import {
   type Kernel,
   type AnyModuleDefinition,
 } from "@/core";
+import { animationModule } from "@/modules/animation";
 import { automaskModule } from "@/modules/automask";
 import { audioModule } from "@/modules/audio";
 import { collabModule } from "@/modules/collab";
@@ -46,6 +47,7 @@ const MODULES: AnyModuleDefinition[] = [
   storageModule,
   themeModule,
   projectModule,
+  animationModule,
   elementModule,
   junctionModule,
   fontsModule,

@@ -302,6 +302,11 @@ export {
   trackValue,
 } from "./logic/animate";
 /**
+ * A number brought into a track's or a field's range as playing does: by whole turns of `wrap`, else
+ * stopping at `min` or `max`.
+ */
+export { inRange } from "./logic/blend";
+/**
  * Fitting curves to keys after an edit that isn't one of the above: `reshape` keeps the size of a
  * tall curve whose keys change by another amount now, given what each curve went between before
  * (`segmentsOf` for a track's own).

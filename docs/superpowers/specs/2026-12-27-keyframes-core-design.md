@@ -428,7 +428,7 @@ export interface AnimationApi {
 export interface KeyEdit {
   ownerId: string;
   tracks: Record<string, KeyTrack | undefined>;
-  /** Where a track went: the value its field keeps. */
+  /** Where a track went: the value its field keeps, a number brought into its range as playing does. None without a field. */
   statics?: Record<string, KeyValue>;
 }
 ```
@@ -579,7 +579,9 @@ export function editKeys(
   keys: readonly KeyRef[],
   change: (at: {
     owner: KeyOwner;
-    field: KeyField;
+    path: string;
+    /** Undefined when nothing declares the path any more: its keys can still go, move and ease. */
+    field: KeyField | undefined;
     track: KeyTrack;
     picked: readonly Keyframe[];
   }) => KeyTrack | undefined,

@@ -69,7 +69,10 @@ export const BLENDS: { [K in KeyTrack["blend"]]: BlendKind } = {
  * A number of the track brought into its range: by the fewest whole turns of `wrap` when it has
  * one, else stopping at `min` or `max`.
  */
-export function inRange({ min = -Infinity, max = Infinity, wrap }: KeyTrack, value: number) {
+export function inRange(
+  { min = -Infinity, max = Infinity, wrap }: Pick<KeyTrack, "min" | "max" | "wrap">,
+  value: number,
+): number {
   if (!wrap) return clamp(value, min, max);
   const past = value > max ? value - max : value < min ? value - min : 0;
   const turned = value - Math.sign(past) * Math.ceil(Math.abs(past) / wrap) * wrap;
