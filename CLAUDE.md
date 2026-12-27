@@ -2,7 +2,7 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-Cloudy Clip (by DarkRedgm, part of the Cloudy Studio family with Cloudy Canvas) is an open-source video editor with the depth of professional tools and the comfort of CapCut: professional underneath, easy on the surface. It focuses on short-form video but must handle long videos. It is built with Tauri 2, React 19, Vite, TypeScript (strict, `noUncheckedIndexedAccess`), Tailwind v4, Zustand, Immer and Zod. Targets: Linux and Windows now, macOS next, Android later (desktop and mobile through Tauri).
+Cloudy Clip (by DarkRedgm, part of the Cloudy Studio family with Cloudy Canvas) is an open-source video editor with the depth of professional tools and the comfort of CapCut: professional underneath, easy on the surface. It focuses on short-form video but must handle long videos. It is built with Tauri 2, React 19, Vite, TypeScript (strict, `noUncheckedIndexedAccess`), Tailwind v4, Zustand, Immer and Zod. Targets: Linux, Windows and macOS (built on a Mac or in CI, never cross-built), Android later (desktop and mobile through Tauri).
 
 Two product ideas drive the architecture:
 

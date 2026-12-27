@@ -29,10 +29,13 @@ cd src-tauri && cargo clippy --all-targets -- -D warnings && cargo test
 
 ## Release builds
 
-| Command              | Builds                                  | Output                             |
-| -------------------- | --------------------------------------- | ---------------------------------- |
-| `pnpm release:linux` | The `.deb`, `.rpm` and AppImage         | `src-tauri/target/release/bundle/` |
-| `pnpm release:arch`  | A pacman package with the desktop entry | `packaging/arch/`                  |
+| Command              | Builds                                          | Output                                                    |
+| -------------------- | ----------------------------------------------- | --------------------------------------------------------- |
+| `pnpm release:linux` | The `.deb`, `.rpm` and AppImage                 | `src-tauri/target/release/bundle/`                        |
+| `pnpm release:arch`  | A pacman package with the desktop entry         | `packaging/arch/`                                         |
+| `pnpm release:mac`   | A universal `.app` and `.dmg`, run **on macOS** | `src-tauri/target/universal-apple-darwin/release/bundle/` |
+
+The macOS app can't be cross-built from Linux or Windows: build it on a Mac (with the Xcode Command Line Tools and `rustup target add aarch64-apple-darwin x86_64-apple-darwin`), or let the release workflow build it on GitHub's macOS runner. It's signed ad hoc (`bundle.macOS.signingIdentity: "-"` in `tauri.conf.json`), which Apple Silicon needs to run it at all; it isn't notarized, so a copy opened from the `.dmg` makes Gatekeeper ask before its first launch (allow it in **System Settings › Privacy & Security › Open Anyway**, or run `xattr -dr com.apple.quarantine "/Applications/Cloudy Clip.app"`). Copies the Cloudy Launcher installs don't ask. Like on Linux, Cloudy Clip uses the system's `ffmpeg` and `ffprobe` (`brew install ffmpeg`).
 
 ### Publishing a release
 
@@ -42,7 +45,7 @@ Releases are built by GitHub Actions ([`.github/workflows/release.yml`](.github/
 pnpm release:tag 0.2.0   # writes the version, commits "Release v0.2.0", tags v0.2.0 and pushes
 ```
 
-The workflow builds the Windows installer, the `.deb`, the `.rpm`, the AppImage and the Arch package into a draft release, signs the installers and publishes it once every build passed. The Cloudy Launcher then offers the update. If a build fails, the draft stays unpublished: re-run the failed job and the release is published when it passes.
+The workflow builds the Windows installer, a universal macOS `.dmg` and app archive, the `.deb`, the `.rpm`, the AppImage and the Arch package into a draft release, signs the installers and publishes it once every build passed. The Cloudy Launcher then offers the update. If a build fails, the draft stays unpublished: re-run the failed job and the release is published when it passes.
 
 The installers are signed with the `TAURI_SIGNING_PRIVATE_KEY` and `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` organization secrets, the one key every Cloudy app uses: the launcher refuses an installer whose `.sig` doesn't match it. The workflow stops at its first step if they aren't available to the repository.
 

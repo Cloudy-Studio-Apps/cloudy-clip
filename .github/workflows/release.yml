@@ -1,7 +1,7 @@
 # Builds a release when a version tag is pushed (`pnpm release:tag 0.2.0` pushes `v0.2.0`).
 #
-# Everything lands in a DRAFT release: the Windows installer, the Ubuntu .deb, the .rpm, the
-# AppImage, the Arch package, the updater signatures (`.sig`, which the Cloudy Launcher checks
+# Everything lands in a DRAFT release: the Windows installer, the macOS disk image and app
+# archive, the Ubuntu .deb, the .rpm, the AppImage, the Arch package, the updater signatures (`.sig`, which the Cloudy Launcher checks
 # before installing) and `latest.json`. Its description is GitHub's notes generated from the commits
 # since the last release. Once every build passed, `publish` publishes it and the launcher offers
 # the update; a failed build leaves the draft unpublished (re-run the failed job: when it passes,
@@ -80,6 +80,13 @@ jobs:
           - name: Windows
             os: windows-latest
             args: --bundles nsis
+          # One universal app for Apple Silicon and Intel Macs. It's signed ad hoc
+          # (`bundle.macOS.signingIdentity`), not with an Apple certificate nor notarized, so
+          # Gatekeeper asks before its first launch when it's opened from the .dmg (see the README).
+          - name: macOS
+            os: macos-latest
+            rust-targets: aarch64-apple-darwin,x86_64-apple-darwin
+            args: --target universal-apple-darwin --bundles app,dmg
           # The oldest supported Ubuntu, so the AppImage runs on more distros.
           - name: Linux
             os: ubuntu-22.04
@@ -105,6 +112,8 @@ jobs:
           cache: pnpm
 
       - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.rust-targets }}
 
       - uses: swatinem/rust-cache@v2
         with:

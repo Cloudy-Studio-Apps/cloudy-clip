@@ -206,6 +206,6 @@ checks capture, not the handler.
 
 ## Not run
 
-Windows (WebView2, the owner's check above), macOS (will need `NSMicrophoneUsageDescription` in the
-bundle's `Info.plist`), click-to-sound latency on any platform, and an `AudioContext` asked for
+Windows (WebView2, the owner's check above), macOS (`NSMicrophoneUsageDescription` is in the bundle's
+`Info.plist`, from `src-tauri/Info.plist`; recording itself not tried on a Mac yet), click-to-sound latency on any platform, and an `AudioContext` asked for
 48000 Hz to match the device.

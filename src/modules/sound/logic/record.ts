@@ -5,7 +5,7 @@ import type { RecordPlatform } from "../sound.record.types";
 /**
  * Where recording has been checked to work (`docs/superpowers/specs/2026-11-03-microphone-check.md`).
  * Elsewhere the record and arm buttons are absent. Windows waits for the owner's WebView2 check;
- * macOS needs `NSMicrophoneUsageDescription` in the bundle first.
+ * macOS has `NSMicrophoneUsageDescription` (`src-tauri/Info.plist`) and waits for a check on a Mac.
  */
 export const RECORDING_CHECKED: Readonly<Record<RecordPlatform, boolean>> = {
   linux: true,
