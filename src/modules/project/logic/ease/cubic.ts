@@ -1,0 +1,83 @@
+import type { BezierSegment, KeyEase } from "../../project.types";
+import { splitCubic } from "../bezier";
+import { CUT_STEPS, FLAT_CHANGE, HANDLE_SLACK } from "./ease.constants";
+
+/** Why a pair of handles is refused, for the schemas. */
+export const BACKWARDS =
+  "Time can't go back: x1 >= 0, x2 <= 1 and x2 - x1 >= -sqrt(x1 * (1 - x2)) are needed";
+
+/** Whether time never goes back on a cubic with its handles at `x1` and `x2` of its own width. */
+export function goesForward(x1: number, x2: number): boolean {
+  const reach = Math.sqrt(Math.max(0, x1) * Math.max(0, 1 - x2));
+  return x1 >= -HANDLE_SLACK && x2 <= 1 + HANDLE_SLACK && x2 - x1 >= -reach - HANDLE_SLACK;
+}
+
+/** The cubic from 0 to `end` with control points `a` and `b`, at its parameter `s`. */
+export function cubicAt(a: number, b: number, end: number, s: number): number {
+  return 3 * (1 - s) * (1 - s) * s * a + 3 * (1 - s) * s * s * b + s * s * s * end;
+}
+
+/** The parameter where the cubic with handles at `x1` and `x2` is at `x`, by `steps` halvings. */
+export function solveCubic(x1: number, x2: number, x: number, steps: number): number {
+  let low = 0;
+  let high = 1;
+  for (let i = 0; i < steps; i++) {
+    const mid = (low + high) / 2;
+    if (cubicAt(x1, x2, 1, mid) < x) low = mid;
+    else high = mid;
+  }
+  return (low + high) / 2;
+}
+
+/** Where a segment's two handles sit, as fractions of its width. */
+export function handlesX([from, a, b, to]: BezierSegment): { x1: number; x2: number } {
+  const width = to.x - from.x;
+  return { x1: (a.x - from.x) / width, x2: (b.x - from.x) / width };
+}
+
+/**
+ * `handlesX` of a segment that came out of a cut. A cut very near an end is scaled up so much that
+ * rounding can break the rule of `goesForward`, and the project file would refuse the curve; the
+ * handles are then shortened by the same factor, just enough to meet it.
+ */
+export function cutHandlesX(segment: BezierSegment): { x1: number; x2: number } {
+  const { x1, x2 } = handlesX(segment);
+  const out = Math.max(0, x1);
+  const into = Math.max(0, 1 - x2);
+  // Over 1 is the rule broken, written so that it grows with both handles alike.
+  const over = out + into - Math.sqrt(out * into);
+  return over > 1 ? { x1: out / over, x2: 1 - into / over } : { x1: out, x2: Math.min(1, x2) };
+}
+
+/** The segment cut where its `x` is, exactly. */
+export function cutCubic(segment: BezierSegment, x: number) {
+  const [from, , , to] = segment;
+  const { x1, x2 } = handlesX(segment);
+  return splitCubic(...segment, solveCubic(x1, x2, (x - from.x) / (to.x - from.x), CUT_STEPS));
+}
+
+/** The segment as a `value` curve: only its width goes back to 0..1, its heights times `scale`. */
+export function valueEase(
+  segment: BezierSegment,
+  scale: number,
+): Extract<KeyEase, { kind: "value" }> {
+  const [from, a, b, to] = segment;
+  const { x1, x2 } = cutHandlesX(segment);
+  return { kind: "value", x1, v1: (a.y - from.y) * scale, x2, v2: (b.y - to.y) * scale };
+}
+
+/**
+ * The curve of a half that ends about where it starts, so its handles can't be scaled back to
+ * 0..1: a `value` when it is one segment of a number that changes by `change`, else linear. So a
+ * half with several segments that comes back to its start loses its motion: no kind can hold it.
+ * Undefined when the half does move.
+ */
+export function flatEase(
+  segments: readonly BezierSegment[],
+  change: number | undefined,
+): KeyEase | undefined {
+  const first = segments[0]!;
+  if (Math.abs(segments.at(-1)![3].y - first[0].y) >= FLAT_CHANGE) return undefined;
+  if (segments.length > 1 || change === undefined) return { kind: "linear" };
+  return valueEase(first, change);
+}

@@ -1,5 +1,7 @@
-import { clamp01 } from "@/core";
+import { clamp01, lerp } from "@/core";
 import type { EasePresetId, KeyEase } from "../project.types";
+import type { EaseKind } from "./ease/ease.types";
+import { EASE_KINDS } from "./ease/kinds";
 
 const bezier = (x1: number, y1: number, x2: number, y2: number): KeyEase => ({
   kind: "bezier",
@@ -23,46 +25,44 @@ export const EASE_PRESETS: readonly { id: EasePresetId; label: string; ease: Key
   { id: "hold", label: "Hold", ease: { kind: "hold" } },
 ];
 
-/** y of a cubic bezier from (0,0) to (1,1) at x, by bisection on its parameter. */
-function bezierY(x1: number, y1: number, x2: number, y2: number, x: number): number {
-  const at = (a: number, b: number, s: number) =>
-    3 * (1 - s) * (1 - s) * s * a + 3 * (1 - s) * s * s * b + s * s * s;
-  let low = 0;
-  let high = 1;
-  for (let i = 0; i < 24; i++) {
-    const mid = (low + high) / 2;
-    if (at(x1, x2, mid) < x) low = mid;
-    else high = mid;
-  }
-  return at(y1, y2, (low + high) / 2);
-}
-
-function bounce(u: number): number {
-  const n = 7.5625;
-  const d = 2.75;
-  if (u < 1 / d) return n * u * u;
-  if (u < 2 / d) return n * (u -= 1.5 / d) * u + 0.75;
-  if (u < 2.5 / d) return n * (u -= 2.25 / d) * u + 0.9375;
-  return n * (u -= 2.625 / d) * u + 0.984375;
-}
-
-function elastic(u: number): number {
-  if (u === 0 || u === 1) return u;
-  return 2 ** (-10 * u) * Math.sin(((u * 10 - 0.75) * (2 * Math.PI)) / 3) + 1;
+/** The table's entry for a curve, which takes that same curve. */
+function kindOf(ease: KeyEase): EaseKind<KeyEase> {
+  return EASE_KINDS[ease.kind] as EaseKind<KeyEase>;
 }
 
 /**
  * How far along the way between two keys the value is, for how far along the time is (`u`, 0 to
- * 1). A bezier's x is clamped to 0..1 and its y is free, so it can pass 1 or dip below 0. No ease
- * means linear.
+ * 1). It can pass 1 or dip below 0. No ease means linear, and so does a `value` curve, which only
+ * `easeValue` can read.
  */
 export function easeProgress(ease: KeyEase | undefined, u: number): number {
   const t = clamp01(u);
-  if (ease === undefined || ease.kind === "linear") return t;
-  if (ease.kind === "hold") return t < 1 ? 0 : 1;
-  if (ease.kind === "named") return ease.name === "bounce" ? bounce(t) : elastic(t);
-  if (t === 0 || t === 1) return t;
-  return bezierY(clamp01(ease.x1), ease.y1, clamp01(ease.x2), ease.y2, t);
+  return ease ? kindOf(ease).progress(ease, t) : t;
+}
+
+/** The number `u` of the way from `from` to `to`, for every kind, `value` included. */
+export function easeValue(ease: KeyEase | undefined, u: number, from: number, to: number): number {
+  const kind = ease && kindOf(ease);
+  if (kind?.valueAt) return kind.valueAt(ease!, clamp01(u), from, to);
+  return lerp(from, to, easeProgress(ease, u));
+}
+
+/**
+ * The curve of each half when a key is added at `u` (between 0 and 1, both excluded), so the value
+ * moves as before. `change` is the segment's on a number track. `named`, `spring` and `steps` can't
+ * be cut: both halves take them whole.
+ */
+export function splitEase(
+  ease: KeyEase | undefined,
+  u: number,
+  change?: number,
+): readonly [KeyEase | undefined, KeyEase | undefined] {
+  return ease ? kindOf(ease).split(ease, u, change) : [undefined, undefined];
+}
+
+/** The same segment played backwards. `named`, `spring` and `steps` stay as they are. */
+export function mirrorEase(ease: KeyEase | undefined): KeyEase | undefined {
+  return ease && kindOf(ease).mirror(ease);
 }
 
 /** The preset an ease is, comparing numbers exactly; anything else is `"custom"`. */

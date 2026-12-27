@@ -305,7 +305,25 @@ export type KeyEase =
   | { kind: "linear" }
   | { kind: "hold" }
   | { kind: "bezier"; x1: number; y1: number; x2: number; y2: number }
-  | { kind: "named"; name: "bounce" | "elastic" };
+  | { kind: "named"; name: "bounce" | "elastic" }
+  /** A bezier whose handles are in the value's own units, from their keys (numbers only). */
+  | { kind: "value"; x1: number; v1: number; x2: number; v2: number }
+  /** Springs past the target and settles on it exactly. */
+  | { kind: "spring"; bounces: number; decay: number }
+  /** Jumps in `count` equal steps. */
+  | { kind: "steps"; count: number }
+  /** Any shape: beziers end to end from (0,0) to (1,1). */
+  | { kind: "curve"; parts: EasePart[] };
+
+/** One bezier of a `curve`, in the unit square: two control points and its end. */
+export interface EasePart {
+  x1: number;
+  y1: number;
+  x2: number;
+  y2: number;
+  x: number;
+  y: number;
+}
 
 /** The ease presets, in the order the curve strip shows them. */
 export type EasePresetId =

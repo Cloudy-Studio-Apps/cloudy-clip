@@ -167,6 +167,7 @@ export type {
   MixSnapshot,
   TrackMix,
   ClipSpeed,
+  EasePart,
   EasePresetId,
   EqBand,
   KeyEase,
@@ -276,8 +277,11 @@ export {
 /** Noise reduction: which one a track's clips are heard through, and the files that need it. */
 export { denoiseNeeds, heardDenoise } from "./logic/denoise";
 
-/** Key curves: the ease presets and how far along an ease a segment is. */
-export { EASE_PRESETS, easeProgress, presetOf } from "./logic/ease";
+/**
+ * Key curves: the ease presets, how far along an ease a segment is, the same ease played backwards
+ * (`mirrorEase`) and the preset an ease is.
+ */
+export { EASE_PRESETS, easeProgress, mirrorEase, presetOf } from "./logic/ease";
 /**
  * A key track's value at a time, the times its keys fall on in a stretch (loops included), a
  * clip with every keyed value written in, and points thinned to those off a straight line
@@ -318,11 +322,10 @@ export {
 } from "./logic/follow";
 /**
  * Editing key tracks: writing, moving and removing keys, replacing a span with straight points
- * while the rest plays as before (`writeSpan`), mirroring an ease, telling whether one bends
- * (`bends`) and storing a clip's tracks (`setAnimation`).
+ * while the rest plays as before (`writeSpan`), telling whether an ease bends (`bends`) and storing
+ * a clip's tracks (`setAnimation`).
  */
 export {
-  mirrorEase,
   moveTrackKeys,
   withoutKeys,
   withoutTracks,

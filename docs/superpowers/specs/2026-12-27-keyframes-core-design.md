@@ -178,12 +178,12 @@ it.
 `easeProgress(ease, u)` stays the one function for progress, and asks `EASE_KINDS` (see Patterns). The new
 kinds:
 
-| Kind     | Progress at `u` (0 to 1)                                                   | Limits                                                                        |
-| -------- | -------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
-| `spring` | `1 - (1 - u) * exp(-decay * u) * cos(2π * bounces * u)`                    | `bounces` 0 to 10, `decay` 0 to 12                                            |
-| `steps`  | `floor(u * count) / count`, and 1 at `u = 1`                               | `count` 1 to 100, whole                                                       |
-| `curve`  | the part that holds `u`, solved as a bezier                                | 1 to 16 parts, each at least 0.001 wide; the last ends at (1, 1); `y` is free |
-| `value`  | not a progress. The value is a bezier through `a`, `a + v1`, `b + v2`, `b` | `x1`, `x2` as a bezier's; only on `number` tracks                             |
+| Kind     | Progress at `u` (0 to 1)                                                   | Limits                                                                           |
+| -------- | -------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| `spring` | `1 - (1 - u) * exp(-decay * u) * cos(2π * bounces * u)`                    | `bounces` 0 to 10, `decay` 0 to 12                                               |
+| `steps`  | `floor(u * count) / count`, and 1 at `u = 1`                               | `count` 1 to 100, whole                                                          |
+| `curve`  | the part that holds `u`, solved as a bezier                                | 1 to 16 parts, each at least 0.000001 wide; the last ends at (1, 1); `y` is free |
+| `value`  | not a progress. The value is a bezier through `a`, `a + v1`, `b + v2`, `b` | `x1`, `x2` as a bezier's; only on `number` tracks                                |
 
 `value` exists because progress times "no change" is always no change. It lets a value leave and come
 back between two equal keys. `easeProgress` gives linear progress for it, and `trackValue` handles it for
@@ -607,16 +607,16 @@ Colors, gradients and shapes use a change of 1, since they draw progress. Outsid
 
 No number with a meaning is written inside the code. Each has a name, a one-line reason, and one home:
 
-| Home                                   | Holds                                                                                                                                                          |
-| -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `EASE_KINDS[kind].params`              | Each curve's ranges: `bounces` 0 to 10, `decay` 0 to 12, `count` 1 to 100                                                                                      |
-| `project/logic/ease/ease.constants.ts` | `EASE_AMOUNT` 0.42 (the Ease preset is built from it), `LINEAR_HANDLES` 1/3 and 2/3, `EASE_DECIMALS` 4, `MIN_PART` 0.001, `MAX_PARTS` 16, `FLAT_CHANGE` 0.0001 |
-| `project/logic/key.paths.ts`           | `KEY_PATHS` (volume, pan, speed, position X and Y, progress), `isUnder(path, prefix)`                                                                          |
-| `project/logic/sound.ts`               | `LEVEL_SAMPLING`: `step` 100 ms, `edge` 1 ms                                                                                                                   |
-| `element/logic/gradient.ts`            | `GRADIENT_STOPS` 2 to 8, read by the schema and by `matchStops`                                                                                                |
-| `keyframe/keyframe.constants.ts`       | Behavior: `NUDGE` (1, and 10 with Shift), `MAX_SAMPLES`, `MIN_INFLUENCE` 0.001, zoom limits                                                                    |
-| `keyframe/keyframe.layout.ts`          | Pixels only, as today: sizes, pick distances, grid spacing                                                                                                     |
-| `@/ui` `lib/drag.ts`                   | `DRAG_PX` 3                                                                                                                                                    |
+| Home                                   | Holds                                                                                                                                                             |
+| -------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `EASE_KINDS[kind].params`              | Each curve's ranges: `bounces` 0 to 10, `decay` 0 to 12, `count` 1 to 100                                                                                         |
+| `project/logic/ease/ease.constants.ts` | `EASE_AMOUNT` 0.42 (the Ease preset is built from it), `LINEAR_HANDLES` 1/3 and 2/3, `EASE_DECIMALS` 4, `MIN_PART` 0.000001, `MAX_PARTS` 16, `FLAT_CHANGE` 0.0001 |
+| `project/logic/key.paths.ts`           | `KEY_PATHS` (volume, pan, speed, position X and Y, progress), `isUnder(path, prefix)`                                                                             |
+| `project/logic/sound.ts`               | `LEVEL_SAMPLING`: `step` 100 ms, `edge` 1 ms                                                                                                                      |
+| `element/logic/gradient.ts`            | `GRADIENT_STOPS` 2 to 8, read by the schema and by `matchStops`                                                                                                   |
+| `keyframe/keyframe.constants.ts`       | Behavior: `NUDGE` (1, and 10 with Shift), `MAX_SAMPLES`, `MIN_INFLUENCE` 0.001, zoom limits                                                                       |
+| `keyframe/keyframe.layout.ts`          | Pixels only, as today: sizes, pick distances, grid spacing                                                                                                        |
+| `@/ui` `lib/drag.ts`                   | `DRAG_PX` 3                                                                                                                                                       |
 
 `LEVEL_SAMPLING` fixes a trap: export (`envelope.ts`) and preview (`line.ts`) each have their own copy of
 these two numbers, and sound only matches while the copies do.

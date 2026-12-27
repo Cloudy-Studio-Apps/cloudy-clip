@@ -1,0 +1,56 @@
+import { z } from "zod";
+import type { BezierSegment, KeyEase } from "../../project.types";
+import {
+  BACKWARDS,
+  cubicAt,
+  cutCubic,
+  flatEase,
+  goesForward,
+  cutHandlesX,
+  solveCubic,
+} from "./cubic";
+import { READ_STEPS } from "./ease.constants";
+import type { EaseKind } from "./ease.types";
+
+function half(segment: BezierSegment, change: number | undefined): KeyEase {
+  const flat = flatEase([segment], change);
+  if (flat) return flat;
+  const [from, a, b, to] = segment;
+  const height = to.y - from.y;
+  const { x1, x2 } = cutHandlesX(segment);
+  return { kind: "bezier", x1, y1: (a.y - from.y) / height, x2, y2: (b.y - from.y) / height };
+}
+
+export const bezier: EaseKind<Extract<KeyEase, { kind: "bezier" }>> = {
+  schema: z
+    .object({
+      kind: z.literal("bezier"),
+      x1: z.number(),
+      y1: z.number(),
+      x2: z.number(),
+      y2: z.number(),
+    })
+    .refine(({ x1, x2 }) => goesForward(x1, x2), BACKWARDS),
+  params: {},
+  progress: ({ x1, y1, x2, y2 }, u) =>
+    u === 0 || u === 1 ? u : cubicAt(y1, y2, 1, solveCubic(x1, x2, u, READ_STEPS)),
+  split({ x1, y1, x2, y2 }, u, change) {
+    const { left, right } = cutCubic(
+      [
+        { x: 0, y: 0 },
+        { x: x1, y: y1 },
+        { x: x2, y: y2 },
+        { x: 1, y: 1 },
+      ],
+      u,
+    );
+    return [half(left, change), half(right, change)];
+  },
+  mirror: ({ x1, y1, x2, y2 }) => ({
+    kind: "bezier",
+    x1: 1 - x2,
+    y1: 1 - y2,
+    x2: 1 - x1,
+    y2: 1 - y1,
+  }),
+};

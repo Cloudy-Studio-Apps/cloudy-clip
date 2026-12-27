@@ -1,5 +1,44 @@
 import { describe, expect, it } from "vitest";
-import { EASE_PRESETS, easeProgress, presetOf } from "./ease";
+import type { KeyEase } from "../project.types";
+import { EASE_PRESETS, easeProgress, easeValue, mirrorEase, presetOf, splitEase } from "./ease";
+import { EASE_KINDS } from "./ease/kinds";
+import { keyEase } from "./keys.schema";
+
+const CURVES: Record<string, KeyEase> = {
+  linear: { kind: "linear" },
+  ease: { kind: "bezier", x1: 0.42, y1: 0, x2: 0.58, y2: 1 },
+  strong: { kind: "bezier", x1: 1, y1: 0, x2: 0, y2: 1 },
+  anticipate: { kind: "bezier", x1: 0.36, y1: 0, x2: 0.66, y2: -0.56 },
+  overshoot: { kind: "bezier", x1: 0.34, y1: 1.56, x2: 0.64, y2: 1 },
+  value: { kind: "value", x1: 0.3, v1: 80, x2: 0.7, v2: -40 },
+  curve: {
+    kind: "curve",
+    parts: [
+      { x1: 0.1, y1: 0, x2: 0.3, y2: 1.2, x: 0.4, y: 1.2 },
+      { x1: 0.6, y1: 1.2, x2: 0.8, y2: 1, x: 1, y: 1 },
+    ],
+  },
+};
+const UNCUTTABLE: KeyEase[] = [
+  { kind: "named", name: "bounce" },
+  { kind: "spring", bounces: 3, decay: 5 },
+  { kind: "steps", count: 6 },
+];
+
+/** Both halves of a curve cut at `cut` play what the whole one did, on a move from 0 to 100. */
+function expectSameMotion(ease: KeyEase, cut: number) {
+  const middle = easeValue(ease, cut, 0, 100);
+  const [left, right] = splitEase(ease, cut, 100);
+  for (let i = 0; i <= 50; i++) {
+    const u = i / 50;
+    const now =
+      u <= cut
+        ? easeValue(left, u / cut, 0, middle)
+        : easeValue(right, (u - cut) / (1 - cut), middle, 100);
+    expect(Math.abs(now - easeValue(ease, u, 0, 100))).toBeLessThan(0.01); // 0.0001 of the change
+  }
+  for (const half of [left, right]) if (half) expect(keyEase.safeParse(half).success).toBe(true);
+}
 
 describe("ease", () => {
   it("runs every preset from 0 to 1", () => {
@@ -22,5 +61,74 @@ describe("ease", () => {
   it("names every preset by itself, and a missing ease linear", () => {
     for (const { id, ease } of EASE_PRESETS) expect(presetOf(ease)).toBe(id);
     expect(presetOf(undefined)).toBe("linear");
+  });
+
+  it("runs every kind from 0 to 1", () => {
+    for (const ease of [...Object.values(CURVES), ...UNCUTTABLE, { kind: "hold" } as const]) {
+      expect(easeProgress(ease, 0)).toBeCloseTo(0);
+      expect(easeProgress(ease, 1)).toBeCloseTo(1);
+    }
+  });
+
+  it("refuses a curve that goes back in time, a part too thin and too many parts", () => {
+    const line = (from: number, x: number) => ({ x1: from, y1: from, x2: x, y2: x, x, y: x });
+    const evenly = (count: number) =>
+      Array.from({ length: count }, (_, i) => line(i / count, (i + 1) / count));
+    expect(keyEase.safeParse({ kind: "curve", parts: evenly(16) }).success).toBe(true);
+    const refused: KeyEase[] = [
+      { kind: "bezier", x1: 1.2, y1: 0, x2: -0.2, y2: 1 },
+      { kind: "bezier", x1: -0.1, y1: 0, x2: 0.5, y2: 1 },
+      { kind: "curve", parts: [line(0, 0.5), line(0.5, 0.5000005), line(0.5000005, 1)] },
+      { kind: "curve", parts: evenly(17) },
+      { kind: "steps", count: 0 },
+      { kind: "steps", count: 1.5 },
+      { kind: "steps", count: 101 },
+      { kind: "spring", bounces: 11, decay: 5 },
+    ];
+    for (const ease of refused) expect(keyEase.safeParse(ease).success).toBe(false);
+  });
+
+  it.each(Object.entries(CURVES))("cutting %s changes nothing", (_, ease) => {
+    for (const cut of [0.15, 0.5, 0.85]) expectSameMotion(ease, cut);
+  });
+
+  it("a strong curve cut again next to an end can still be saved", () => {
+    for (const half of splitEase(CURVES.strong, 0.5, 100)) {
+      for (const cut of [1e-8, 1 - 1e-8]) {
+        for (const again of splitEase(half, cut, 50)) {
+          expect(keyEase.safeParse(again).success).toBe(true);
+        }
+      }
+    }
+  });
+
+  it("a cut where half of the move comes back to its start keeps the motion", () => {
+    const ease = CURVES.anticipate!;
+    let low = 0.3;
+    let high = 1;
+    for (let i = 0; i < 50; i++) {
+      const mid = (low + high) / 2;
+      if (easeValue(ease, mid, 0, 100) < 0) low = mid;
+      else high = mid;
+    }
+    expect(splitEase(ease, low, 100)[0]?.kind).toBe("value");
+    expectSameMotion(ease, low);
+    expect(splitEase(ease, low)[0]?.kind).toBe("linear");
+  });
+
+  it("mirrors every curve", () => {
+    for (const ease of Object.values(CURVES)) {
+      for (let i = 0; i <= 50; i++) {
+        const u = i / 50;
+        const back = easeValue(mirrorEase(ease), u, 100, 0);
+        expect(back).toBeCloseTo(easeValue(ease, 1 - u, 0, 100), 2);
+      }
+    }
+  });
+
+  it("jumps on its own time", () => {
+    const ease = { kind: "steps", count: 3 } as const;
+    const levels = EASE_KINDS.steps.jumps!(ease).map((u) => easeProgress(ease, u));
+    expect(levels).toEqual([1 / 3, 2 / 3]);
   });
 });

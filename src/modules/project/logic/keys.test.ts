@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { KeyTrack } from "../project.types";
-import { mirrorEase, moveTrackKeys, withoutKeys, writeKey } from "./keys";
+import { moveTrackKeys, withoutKeys, writeKey } from "./keys";
 
 const S = 1_000_000;
 const base: KeyTrack = {
@@ -29,12 +29,4 @@ describe("keys", () => {
     expect(next.keys.map((k) => k.id)).toEqual(["a"]);
   });
   it("drops an empty track", () => expect(withoutKeys(base, new Set(["a", "b"]))).toBeUndefined());
-  it("mirrors a bezier", () =>
-    expect(mirrorEase({ kind: "bezier", x1: 0.1, y1: 0.2, x2: 0.3, y2: 0.4 })).toEqual({
-      kind: "bezier",
-      x1: 0.7,
-      y1: 0.6,
-      x2: 0.9,
-      y2: 0.8,
-    }));
 });

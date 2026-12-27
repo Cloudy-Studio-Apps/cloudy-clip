@@ -83,12 +83,6 @@ export function withoutTracks(
   return kept.length > 0 ? Object.fromEntries(kept) : undefined;
 }
 
-/** The same segment played backwards: a bezier is reflected, the other eases stay as they are. */
-export function mirrorEase(ease: KeyEase | undefined): KeyEase | undefined {
-  if (ease?.kind !== "bezier") return ease;
-  return { kind: "bezier", x1: 1 - ease.x2, y1: 1 - ease.y2, x2: 1 - ease.x1, y2: 1 - ease.y1 };
-}
-
 /**
  * `old` with its keys from `from` to `to` (both included, in the keys' own time) replaced by
  * `points`, each running straight to the next, while the track outside the span plays as before:
