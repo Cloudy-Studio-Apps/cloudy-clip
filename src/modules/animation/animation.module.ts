@@ -4,7 +4,7 @@ import { keyOwners } from "./animation.points";
 import { animationRef } from "./animation.ref";
 import { createAnimationApi } from "./animation.registry";
 
-/** Who holds keys, what can be keyed, and the one way to write keys. No UI and no commands. */
+/** Who holds keys, what can be keyed, and how keys are written. No UI and no commands. */
 export const animationModule = defineModule({
   ref: animationRef,
   name: "Animation",

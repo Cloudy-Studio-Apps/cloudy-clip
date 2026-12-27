@@ -1,6 +1,6 @@
 /**
  * Animation module: who holds keys (clips, and what other modules contribute), what can be keyed,
- * and the one way to write keys.
+ * and how keys are written.
  * @module animation
  */
 /** Points: what of a clip can be keyed (`keyTargets`) and what can hold keys (`keyOwners`). */

@@ -15,7 +15,8 @@ declaration, and one command changes any element's values.
 - **Points it owns** (`element.points.ts`): `elements` (keyed by `kind`), `sharedGroups` (by `id`,
   e.g. transform), `propTypes` (by `name`, e.g. font). Read by the registry (`ElementApi`).
 - **API:** `ElementApi` (`element.registry.ts`): `get(kind)` → `ResolvedElement` (definition,
-  supported groups narrowed by `except` and overrides, every field by path, the patch schema),
+  supported groups narrowed by `except` and overrides (`label`, `name`, `control`, `ui`, `display`,
+  `hidden`, `readOnly`, and `min`/`max` inside the group's range), every field by path, the patch schema),
   `list()`, `resolve(clip, format)` (stored props over the defaults, plus each group's values under
   its key), `warn(message)` (logs once per kernel). Worked out once, kept until a point changes.
 - **Files:**
@@ -124,7 +125,7 @@ element.module.ts  # Kinds of clip: the `elements`, `sharedGroups` and `propType
 element.points.ts  # elements: Every kind of clip (text, media, a plugin's). Also sharedGroups, propTypes.
 element.ref.ts  # Handle of the element module: pass it to `require` / `useModule`.
 element.registry.ts  # The element registry of one kernel: elements from the points, with their shared groups and schemas worked out once and kept until a point changes.
-element.types.ts  # Types: PropKind, PropCondition, PropUi, PropSpec, PropertyTree, PropsOf, PropsPatch, CustomProps, +28.
+element.types.ts  # Types: PropKind, PropCondition, PropUi, PropSpec, PropertyTree, PropsOf, PropsPatch, CustomProps, +29.
 index.ts  # Element module: kinds of clip declared once (properties, layout, picture, timeline look, creation) and the generic commands that change their values.
 logic/
   animated.ts  # A patch split by what is animated: the leaves whose path is a key track on the clip (`keyed`, by path) and everything else (`rest`).

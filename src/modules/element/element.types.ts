@@ -387,3 +387,6 @@ export interface TextMeasureContext {
   letterSpacing?: string;
   measureText(text: string): { width: number };
 }
+
+/** Where the panel draws a field: its section, and the labelled row it sits in. */
+export type Place = { section: string; row?: string };

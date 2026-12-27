@@ -1,6 +1,6 @@
 # animation
 
-Who holds keys, what can be keyed, and the one way to write keys. A key belongs to an owner (a clip, or
+Who holds keys, what can be keyed, and how keys are written. A key belongs to an owner (a clip, or
 anything another module says can hold keys) and is named by `{ ownerId, path, keyId }`. This module has
 no UI and no commands: other modules declare their values here and write through it. Reading a value and
 the tracks themselves are `project`'s, so a project plays without it.
@@ -30,6 +30,12 @@ the tracks themselves are `project`'s, so a project plays without it.
 - **Who declares owners:** this module (`clip`) and `sound` (`sound.track` and `sound.master`, the volume lines).
 - **Who declares targets:** `element` (its fields and its shared groups'), `audio`, `speed`, `tint` and
   `mask`. `keyframe`'s commands and `element.setProps` / `resetProps` write through `write`.
+- **Who writes keys without it:** commands that change static values and tracks together, which have to
+  land in one `ctx.mutate`: `mask.update`, `mask.setPoints`, `mask.animatePoint`, `mask.convert` and
+  `automask.toPath` (a mask's shape with its tracks), `transform.flip` (the sign of a value and of its
+  keys), a change of a composition's format (positions, in `composition`), unfollowing a path
+  (`project`'s `bakeFollow`), a speed ramp copied to linked clips (`speed`) and a change of grade
+  version (`tint`). They skip `write`'s checks and `afterWrite`.
 - **Left out on purpose:** an `animation.*` command, since what users and agents run is `keyframe`'s. New
   kinds of blend can't be contributed: playing a project would then need the addon.
 
@@ -113,7 +119,12 @@ ctx.contribute(
 A `KeyOwner` says where its tracks are (`animation`, `write`), which timeline times its keys may take
 (`start`, `end`), how those become key times (`toKeyTime`, `toTimeline`) and its `fields`. A field's
 `read(clip)` is only called for clips: any other owner answers in its own `read(field, time)`, and
-its fields' `commitStatic` may do nothing.
+its fields' `commitStatic` may do nothing. Such a field still needs a `read(clip)`, which is never called.
+
+A non-clip owner's data may live anywhere in the project: `ProjectState` and `Clip` are closed types, so
+it takes a cast. Top-level data the app doesn't know survives save and reopen. Opening a file doesn't
+check or repair tracks stored outside the places `workspace/logic/format.tracks.ts` lists (clips, grade
+versions, volume lines): the addon's `find` must cope with a broken one.
 
 ## File tree
 
@@ -123,13 +134,13 @@ its fields' `commitStatic` may do nothing.
 animation.clip.ts  # Clips as owners of keys: their fields come from `keyTargets`, their time is `contentTime`.
 animation.edit.ts  # Runs `change` once on every track the keys are on, then writes them all in one step.
 animation.guards.ts  # requireOwner: The owner, or `animation.owner_not_found`. Also requireField, requireKey, invalidValue, checkKeyValue.
-animation.module.ts  # Who holds keys, what can be keyed, and the one way to write keys.
+animation.module.ts  # Who holds keys, what can be keyed, and how keys are written.
 animation.points.ts  # keyTargets: What of a clip can be keyed (the element's fields, a module's own). Also keyOwners.
 animation.ref.ts  # Handle of the animation module: pass it to `require` / `useModule`.
 animation.registry.ts  # The owners of one kernel, found once per project state (a state never changes in place) and kept until a point changes, with a map of each one's fiel…
 animation.types.ts  # Types: KeyRef, KeyPlace, NumberKeyField, ColorKeyField, StepKeyField, MixKeyField, KeyField, NumberFieldOptions, +7.
 animation.write.ts  # Writes the edits in one `ctx.mutate`, then makes the static values and runs each owner's `afterWrite`, all inside the calling command (one undo step).
-index.ts  # Animation module: who holds keys (clips, and what other modules contribute), what can be keyed, and the one way to write keys.
+index.ts  # Animation module: who holds keys (clips, and what other modules contribute), what can be keyed, and how keys are written.
 logic/
   define.ts  # defineKeyTarget: Declares values of a clip that can be keyed; contribute it to `keyTargets`. Also defineKeyOwner.
   field.ts  # Makes a complete field from what is particular to it, one function per kind of value: `number` takes `range`, `wrap` and `display`, `step` takes `val…

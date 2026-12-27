@@ -3,6 +3,7 @@ import type { PropertyTree, PropSpec, SharedGroup } from "../element.types";
 /** What an element may change about a shared field. */
 const OVERRIDABLE = [
   "label",
+  "name",
   "control",
   "ui",
   "display",

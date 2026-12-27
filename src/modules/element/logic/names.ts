@@ -1,9 +1,6 @@
-import type { LayoutSource, ResolvedItem } from "../element.types";
+import type { LayoutSource, Place, ResolvedItem } from "../element.types";
 import { labelOf } from "./labels";
 import { resolveLayout } from "./layout";
-
-/** Where the panel draws a field: its section, and the labelled row it sits in. */
-type Place = { section: string; row?: string };
 
 /** `label` after `head`: "Stretch" + "Width" → "Stretch width"; "X" and "RGB" keep their case. */
 function join(head: string, label: string): string {

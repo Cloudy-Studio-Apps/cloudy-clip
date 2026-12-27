@@ -114,7 +114,9 @@ Leer en [español](CHANGELOG.es.md).
   frame.
 - A fader pass being recorded when you switch between mix A and B is dropped instead of being
   written into the other mix.
-- Adding a point to an animated mask with eased keys no longer bends the shape between the keys.
+- Adding a point to an animated mask with eased keys no longer bends the shape between the keys, as
+  long as the points around it move with the same timing, which is the usual case. If one of them has
+  its own keys at other times or with another curve, the shape can still change a little there.
 
 ## [0.1.0] - 2026-11-17
 

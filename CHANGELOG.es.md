@@ -134,7 +134,9 @@ value }] }`, y devuelve los ids de las claves que escribió.
   fotograma.
 - Una pasada de fader que se está grabando cuando cambias entre la mezcla A y B se descarta en lugar
   de escribirse en la otra mezcla.
-- Añadir un punto a una máscara animada con claves suavizadas ya no curva la forma entre las claves.
+- Añadir un punto a una máscara animada con claves suavizadas ya no curva la forma entre las claves,
+  siempre que los puntos de alrededor se muevan al mismo ritmo, que es lo habitual. Si alguno tiene
+  claves propias en otros momentos o con otra curva, la forma aún puede cambiar un poco ahí.
 
 ## [0.1.0] - 2026-11-17
 
