@@ -109,8 +109,7 @@ In `project/project.types.ts`. Everything is plain JSON.
 
 ```ts
 /** A value a key can hold: any plain data. */
-export type KeyValue =
-  number | string | boolean | readonly KeyValue[] | { readonly [key: string]: KeyValue };
+export type KeyValue = number | string | boolean | KeyValue[] | { [key: string]: KeyValue };
 
 export type KeyEase =
   | { kind: "linear" }

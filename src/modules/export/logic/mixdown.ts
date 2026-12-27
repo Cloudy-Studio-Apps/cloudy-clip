@@ -6,6 +6,7 @@ import {
   compositionMixOf,
   dbToLinear,
   heardDenoise,
+  isStill,
   keyMoments,
   pitchShift,
   rampOf,
@@ -143,15 +144,10 @@ function speedFields({ rate, pitchCorrection, reversed }: ClipSpeed): Partial<So
   };
 }
 
-/** Whether the rate stays the same between a ramp's key `i` and the next one. */
-function steady(ramp: KeyTrack, i: number): boolean {
-  const key = ramp.keys[i]!;
-  return key.ease?.kind === "hold" || key.value === ramp.keys[i + 1]!.value;
-}
-
 /**
  * Timeline stretches of `start..stop` cut at the ramp's keys, each with whether its rate is
- * steady: before the first key, after the last, on a Hold or between equal keys.
+ * steady: before the first key, after the last, or where the ramp is still between two keys
+ * (`isStill`).
  */
 function rampStretches(clip: Clip, ramp: KeyTrack, start: Micros, stop: Micros) {
   const times = ramp.keys.map((key) => timeOfContent(clip, key.t));
@@ -160,7 +156,7 @@ function rampStretches(clip: Clip, ramp: KeyTrack, start: Micros, stop: Micros) 
     const from = cuts[i]!;
     const middle = (from + end) / 2;
     const after = times.filter((t) => t <= middle).length;
-    const still = after === 0 || after === times.length || steady(ramp, after - 1);
+    const still = after === 0 || after === times.length || isStill(ramp, after - 1);
     return { from, end, still };
   });
 }

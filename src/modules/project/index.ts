@@ -171,6 +171,7 @@ export type {
   EasePresetId,
   EqBand,
   KeyEase,
+  KeyLoop,
   KeyTrack,
   KeyValue,
   Keyframe,
@@ -283,11 +284,19 @@ export { denoiseNeeds, heardDenoise } from "./logic/denoise";
  */
 export { EASE_PRESETS, easeProgress, mirrorEase, presetOf } from "./logic/ease";
 /**
- * A key track's value at a time, the times its keys fall on in a stretch (loops included), a
- * clip with every keyed value written in, and points thinned to those off a straight line
- * (`simplify`: export envelopes, drawn strokes and fader passes).
+ * A key track's value at a time, the times its keys and jumps fall on in a stretch (loops
+ * included), whether it stays the same from one key to the next (`isStill`), a clip with every
+ * keyed value written in, and points thinned to those off a straight line (`simplify`: export
+ * envelopes, drawn strokes and fader passes).
  */
-export { animatedClip, clipShownAt, keyMoments, simplify, trackValue } from "./logic/animate";
+export {
+  animatedClip,
+  clipShownAt,
+  isStill,
+  keyMoments,
+  simplify,
+  trackValue,
+} from "./logic/animate";
 /** Motion paths: a place on a path by distance (`pathPointAt`) and its length. */
 export { pathLength, pathPointAt } from "./logic/path";
 /**

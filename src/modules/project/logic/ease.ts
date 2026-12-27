@@ -26,7 +26,7 @@ export const EASE_PRESETS: readonly { id: EasePresetId; label: string; ease: Key
 ];
 
 /** The table's entry for a curve, which takes that same curve. */
-function kindOf(ease: KeyEase): EaseKind<KeyEase> {
+export function kindOf(ease: KeyEase): EaseKind<KeyEase> {
   return EASE_KINDS[ease.kind] as EaseKind<KeyEase>;
 }
 

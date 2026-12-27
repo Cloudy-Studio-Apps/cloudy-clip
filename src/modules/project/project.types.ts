@@ -297,8 +297,8 @@ export interface Gradient {
 /** What the content-time functions read of a clip. */
 export type Timed = Pick<Clip, "start" | "duration" | "speed" | "animation" | "animationOrigin">;
 
-/** A value a key can hold. */
-export type KeyValue = number | string | boolean;
+/** A value a key can hold: any plain data. */
+export type KeyValue = number | string | boolean | KeyValue[] | { [key: string]: KeyValue };
 
 /** What a key does on the way to the next one. */
 export type KeyEase =
@@ -356,19 +356,58 @@ export interface SpanPoint {
   value: KeyValue;
 }
 
+/**
+ * How a track repeats outside its keys: starting over, back and forth, or starting over from where
+ * the last lap ended (`offset`, for numbers; on anything else it plays as `loop`).
+ */
+export type KeyLoop = "loop" | "pingpong" | "offset";
+
 /** The keys of one animated value. */
 export interface KeyTrack {
-  /** How values blend: numbers and colors smoothly, everything else jumps. */
-  blend: "number" | "color" | "step";
+  /**
+   * How values blend: numbers and colors smoothly, `mix` lists and objects member by member, and
+   * `step` jumps.
+   */
+  blend: "number" | "color" | "step" | "mix";
   /** The value sits under its own key on the clip (`transform.x`), not in `props`. */
   shared?: true;
   /** Copied from the property, so a curve that overshoots stays in range. */
   min?: number;
   max?: number;
-  /** After the last key. Missing means hold the last value. */
-  after?: "loop" | "pingpong";
+  /** A mix whose progress stays between its two keys, for values an overshoot would break. */
+  bounded?: true;
+  /** A number that wraps instead of stopping at its range (360 for rotation). */
+  wrap?: number;
+  /** Before the first key. Missing means hold its value. */
+  before?: KeyLoop;
+  /** After the last key. Missing means hold its value. */
+  after?: KeyLoop;
   /** Sorted by `t`, at least one. */
   keys: Keyframe[];
+}
+
+/** What a way of blending can do. All of them are in `BLENDS`. */
+export interface BlendKind {
+  /**
+   * The value `u` of the way from key `a` to key `b`, along `a`'s ease. A number may be out of the
+   * track's range: the reader adds its laps first.
+   */
+  between(track: KeyTrack, a: Keyframe, b: Keyframe, u: number): KeyValue;
+}
+
+/** What a way of repeating can do. All of them are in `LOOPS`. */
+export interface LoopKind {
+  /** Where `into` (time since the first key, outside 0..span) falls, and how many laps away. */
+  fold(into: Micros, span: Micros): { into: Micros; laps: number };
+  /**
+   * When it repeats, and what one repeat holds: the times of the `keys` and of the `jumps` their
+   * curves make on the way, all counted from the first key.
+   */
+  repeat(
+    keys: readonly Micros[],
+    jumps: readonly Micros[],
+    span: Micros,
+  ): { period: Micros; offsets: readonly Micros[] };
 }
 
 /**

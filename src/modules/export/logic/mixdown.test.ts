@@ -6,6 +6,7 @@ import {
   rampTimeAt,
   seedProject,
   type Clip,
+  type KeyEase,
   type KeyTrack,
   type MediaAsset,
   type ProjectState,
@@ -297,6 +298,33 @@ describe("mixdown", () => {
     expect(steps.reduce((sum, s) => sum + s.duration, 0)).toBe(segment!.duration);
     expect(steps[0]).toMatchObject({ from: 0, duration: 30_000_000, speed: 1 });
     expect(steps.at(-1)!.speed).toBeCloseTo(2);
+  });
+
+  it("steps the tempo where a value curve moves between equal speed keys", () => {
+    const stepsWith = (ease: KeyEase) => {
+      const ramp: KeyTrack = {
+        blend: "number",
+        shared: true,
+        min: 0.1,
+        max: 10,
+        keys: [
+          { id: "r1", t: 0, value: 1, ease },
+          { id: "r2", t: 4_000_000, value: 1 },
+        ],
+      };
+      const ramped = clip("a", "a1", {
+        duration: rampTimeAt(ramp, 0, 4_000_000),
+        animation: { [KEY_PATHS.speed]: ramp },
+      });
+      const [segment] = mixdown(project([ramped]), "c1", everything, sounds);
+      const steps = segment!.tempoSteps!;
+      expect(steps.reduce((sum, s) => sum + s.duration, 0)).toBe(segment!.duration);
+      return steps;
+    };
+    const moving = stepsWith({ kind: "value", x1: 0.3, v1: 1, x2: 0.7, v2: 1 });
+    expect(moving.length).toBeGreaterThan(1);
+    expect(Math.max(...moving.map((s) => s.speed))).toBeGreaterThan(1.5);
+    expect(stepsWith({ kind: "linear" })).toHaveLength(1);
   });
 
   it("carries each segment's track index and the mix of every audio track and the master", () => {

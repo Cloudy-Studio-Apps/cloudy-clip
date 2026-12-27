@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { IDENTITY_TRANSFORM, clipTransform } from "../project.geometry";
-import type { Clip, KeyTrack, Keyframe } from "../project.types";
-import { animatedClip, trackValue } from "./animate";
+import type { Clip, KeyEase, KeyTrack, KeyValue, Keyframe } from "../project.types";
+import { animatedClip, isStill, keyMoments, trackValue } from "./animate";
 
 const S = 1_000_000;
 
@@ -77,6 +77,95 @@ describe("trackValue", () => {
     ];
     expect(trackValue(track(keys, { after: "loop" }), 1.5 * S)).toBeCloseTo(50);
     expect(trackValue(track(keys, { after: "pingpong" }), 1.25 * S)).toBeCloseTo(75);
+  });
+
+  it("mixes plain values by their shape, and holds when the shapes differ", () => {
+    const half = (from: KeyValue, to: KeyValue) =>
+      trackValue(track([{ value: from }, { t: S, value: to }], { blend: "mix" }), S / 2);
+    expect(
+      half({ a: 0, c: "#000000", list: [0, 10] }, { a: 10, c: "#ffffff", list: [10, 20] }),
+    ).toEqual({ a: 5, c: "#808080", list: [5, 15] });
+    expect(half([0, 0], [10, 10, 10])).toEqual([0, 0]);
+    expect(half({ a: 0 }, { b: 10 })).toEqual({ a: 0 });
+  });
+
+  it("keeps a bounded mix between its keys", () => {
+    const ease = { kind: "bezier", x1: 0.3, y1: 3, x2: 0.7, y2: 3 } as const;
+    const keys = [
+      { value: [0], ease },
+      { t: S, value: [10] },
+    ];
+    expect(trackValue(track(keys, { blend: "mix", bounded: true }), S / 2)).toEqual([10]);
+    expect(trackValue(track(keys, { blend: "mix" }), S / 2)).not.toEqual([10]);
+  });
+
+  it("adds up on both sides with offset", () => {
+    const t = track([{ value: 0 }, { t: S, value: 100 }], { before: "offset", after: "offset" });
+    expect(trackValue(t, 2.5 * S)).toBeCloseTo(250);
+    expect(trackValue(t, -0.5 * S)).toBeCloseTo(-50);
+    expect(trackValue(t, S)).toBe(100);
+  });
+
+  it("plays loop and ping-pong before the first key", () => {
+    const keys = [{ value: 0 }, { t: S, value: 100 }];
+    expect(trackValue(track(keys, { before: "loop" }), -0.25 * S)).toBeCloseTo(75);
+    expect(trackValue(track(keys, { before: "pingpong" }), -0.25 * S)).toBeCloseTo(25);
+  });
+
+  it("wraps past its range instead of stopping", () => {
+    // 100 more on every lap: 3700 at 37 s.
+    const at = (t: number, rest: Partial<KeyTrack>) =>
+      trackValue(
+        track([{ value: 0 }, { t: S, value: 100 }], {
+          min: -3600,
+          max: 3600,
+          before: "offset",
+          after: "offset",
+          ...rest,
+        }),
+        t,
+      );
+    expect(at(37 * S, { wrap: 360 })).toBeCloseTo(3340);
+    expect(at(-37 * S, { wrap: 360 })).toBeCloseTo(-3340);
+    expect(at(36 * S, { wrap: 360 })).toBe(3600);
+    expect(at(37 * S, {})).toBe(3600);
+  });
+});
+
+describe("keyMoments", () => {
+  it("lists the repeats on both sides and the jumps of steps", () => {
+    const keys = [
+      { value: 0, ease: { kind: "steps", count: 4 } as const },
+      { t: S, value: 100 },
+    ];
+    const once = keyMoments(track(keys), -5 * S, 5 * S);
+    expect(once).toEqual([0, 250_000, 500_000, 750_000, S]);
+    expect(once.map((t) => trackValue(track(keys), t))).toEqual([0, 25, 50, 75, 100]);
+
+    const both = track(keys, { before: "loop", after: "pingpong" });
+    expect(keyMoments(both, -S / 2, 0)).toEqual([-500_000, -250_000, 0]);
+    // Going back, a jump shows 1 µs after its mirrored time: until then the later value holds.
+    const back = keyMoments(both, S, 2 * S);
+    expect(back).toEqual([S, 1_250_001, 1_500_001, 1_750_001, 2 * S]);
+    expect(back.slice(1).map((t) => trackValue(both, t))).toEqual([50, 25, 0, 0]);
+    expect(back.slice(1, 4).map((t) => trackValue(both, t - 1))).toEqual([75, 50, 25]);
+  });
+});
+
+describe("isStill", () => {
+  it("is still on a hold or equal values, unless the curve moves between them", () => {
+    const still = (ease: KeyEase, to: number) =>
+      isStill(
+        track([
+          { value: 1, ease },
+          { t: S, value: to },
+        ]),
+        0,
+      );
+    expect(still({ kind: "hold" }, 2)).toBe(true);
+    expect(still({ kind: "linear" }, 1)).toBe(true);
+    expect(still({ kind: "linear" }, 2)).toBe(false);
+    expect(still({ kind: "value", x1: 0.3, v1: 1, x2: 0.7, v2: 1 }, 1)).toBe(false);
   });
 });
 
