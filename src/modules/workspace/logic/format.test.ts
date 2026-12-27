@@ -1,5 +1,18 @@
 import { describe, expect, it } from "vitest";
-import { createEmptyProject, type Clip, type ProjectState } from "@/modules/project";
+import { z } from "zod";
+import { createKernel, defineCommand } from "@/core";
+import {
+  createEmptyProject,
+  createProjectModule,
+  projectRef,
+  writeKey,
+  trackValue,
+  type Clip,
+  type KeyEase,
+  type KeyTrack,
+  type Keyframe,
+  type ProjectState,
+} from "@/modules/project";
 import { decodeProject, encodeProject } from "./format";
 
 const document: ProjectState = {
@@ -22,6 +35,24 @@ function codeOf(text: string): string | undefined {
     return (error as { code?: string }).code;
   }
   return undefined;
+}
+
+/** Whether the app takes the document, as opening a project hands it to the store. */
+async function accepted(opened: ProjectState): Promise<unknown> {
+  const open = defineCommand({
+    id: "test.open",
+    label: "Open",
+    description: "Replaces the document.",
+    undoable: false,
+    input: z.object({}),
+    run(ctx) {
+      ctx.replace(ctx.require(projectRef).store, opened);
+    },
+  });
+  const kernel = await createKernel();
+  await kernel.modules.load(createProjectModule());
+  kernel.bus.register(open);
+  return kernel.bus.run(open, {});
 }
 
 describe("project file", () => {
@@ -211,5 +242,188 @@ describe("project file", () => {
       new Date(0),
     );
     expect(decodeProject(text).clips.c!.matte).toBeUndefined();
+  });
+
+  const S = 1_000_000;
+  const strong: KeyEase = { kind: "bezier", x1: 1, y1: 0, x2: 0, y2: 1 };
+  const curves: KeyEase[] = [
+    strong,
+    { kind: "bezier", x1: 0.34, y1: 2.5, x2: 0.64, y2: 1 },
+    { kind: "value", x1: 0.3, v1: 80, x2: 0.7, v2: -80 },
+    {
+      kind: "curve",
+      parts: [
+        { x1: 0.2, y1: 0, x2: 0.5, y2: 1.5, x: 0.5, y: 1.2 },
+        { x1: 0.5, y1: 0.8, x2: 0.8, y2: 1, x: 1, y: 1 },
+      ],
+    },
+  ];
+  const numbers = (keys: Partial<Keyframe>[] = [{}], rest: object = {}): KeyTrack => ({
+    blend: "number",
+    keys: keys.map((key, i) => ({ id: `k${i}`, t: i * S, value: i * 100, ...key })),
+    ...rest,
+  });
+  const keyed = (animation: Record<string, KeyTrack>) =>
+    masked((clip) => (clip.animation = animation));
+  const versionOf = (project: ProjectState) =>
+    (JSON.parse(encodeProject(project, "1.0.0", new Date(0))) as { version: number }).version;
+  const reopened = (project: ProjectState) =>
+    decodeProject(encodeProject(project, "1.0.0", new Date(0)));
+  /** `followed` with a volume line on the track and the master, in mix A and mix B. */
+  const lined = (line: (where: string) => KeyTrack): ProjectState => {
+    const mix = (where: string) => ({ volumeDb: 0, pan: 0, volumeLine: line(where) });
+    return {
+      ...followed,
+      tracks: { t: { ...followed.tracks.t!, mix: mix("track") } },
+      compositions: {
+        c: {
+          id: "c",
+          name: "Main",
+          format: { width: 10, height: 10, fps: 30 },
+          background: "#000000",
+          duration: 1,
+          extendToFit: true,
+          trackOrder: ["t"],
+          mix: {
+            master: { volumeDb: 0, volumeLine: line("master") },
+            activeMix: "a",
+            otherMix: {
+              tracks: { t: mix("otherTrack") },
+              master: { volumeDb: 0, volumeLine: line("otherMaster") },
+            },
+          },
+        },
+      },
+    };
+  };
+
+  it("saves version 8 only when keys use something new, and reads it back unchanged", () => {
+    const eased = (ease: KeyEase) => numbers([{ ease }, {}]);
+    const triggers: KeyTrack[] = [
+      { blend: "mix", keys: [{ id: "k", t: 0, value: { a: [1, "#000000", true] } }] },
+      numbers([{}], { before: "loop" }),
+      numbers([{}], { after: "offset" }),
+      numbers([{}], { wrap: 360 }),
+      numbers([{}], { bounded: true }),
+      eased(curves[2]!),
+      eased({ kind: "spring", bounces: 2, decay: 5 }),
+      eased({ kind: "steps", count: 4 }),
+      eased(curves[3]!),
+      eased({ kind: "bezier", x1: 1.2, y1: 0, x2: 0.9, y2: 1 }),
+      eased({ kind: "bezier", x1: 0.1, y1: 0, x2: -0.1, y2: 1 }),
+    ];
+    for (const track of triggers) {
+      const project = keyed({ x: track });
+      expect(versionOf(project), JSON.stringify(track)).toBe(8);
+      expect(reopened(project)).toEqual(project);
+    }
+    const lines = lined((where) =>
+      numbers([{}], where === "otherMaster" ? { after: "offset" } : {}),
+    );
+    expect(versionOf(lines)).toBe(8);
+    expect(reopened(lines)).toEqual(lines);
+    const plain = keyed({ x: numbers([{ ease: strong }, {}], { after: "loop" }) });
+    expect(versionOf(plain)).toBe(3);
+  });
+
+  it("keeps every track after keys are added all along strong curves", () => {
+    const animation = Object.fromEntries(
+      curves.map((ease, n) => {
+        let track = numbers([{ ease }, { t: S }]);
+        for (let i = 1; i <= 30; i++) {
+          const t = Math.round((i * S) / 31);
+          track = writeKey(track, t, trackValue(track, t), 0);
+        }
+        expect(track.keys).toHaveLength(32);
+        return [`x${n}`, track];
+      }),
+    );
+    const project = keyed(animation);
+    expect(reopened(project)).toEqual(JSON.parse(JSON.stringify(project)));
+  });
+
+  it("keeps keys that share a time", () => {
+    const project = keyed({ x: numbers([{}, { t: S }, { t: S }]) });
+    expect(reopened(project)).toEqual(project);
+  });
+
+  it("sorts keys that are out of order instead of dropping their track", () => {
+    const project = keyed({ x: numbers([{ t: 2 * S }, { t: S }, { t: 0 }, { t: S }]) });
+    const ids = reopened(project).clips.c!.animation!.x!.keys.map((key) => key.id);
+    expect(ids).toEqual(["k2", "k1", "k3", "k0"]);
+  });
+
+  it("opens keys without a usable id, and gives them one", () => {
+    const track = numbers([{ id: undefined }, { id: "" }, { id: 7 as never }, {}]);
+    const keys = reopened(keyed({ x: track })).clips.c!.animation!.x!.keys;
+    expect(keys.map((key) => key.value)).toEqual([0, 100, 200, 300]);
+    expect(keys.every((key) => typeof key.id === "string" && key.id !== "")).toBe(true);
+    expect(new Set(keys.map((key) => key.id)).size).toBe(4);
+    expect(keys[3]!.id).toBe("k3");
+  });
+
+  it("drops a broken track, on a clip, a grade version and a volume line, and opens the rest", async () => {
+    const good = numbers([{}, {}]);
+    const broken = [
+      numbers([{ t: undefined }]),
+      numbers([{ value: "1" }]),
+      numbers([{ value: null as never }]),
+      numbers([{ ease: { kind: "steps", count: 0 } }, {}]),
+      numbers([{ ease: curves[2]!, value: "#000000" }], { blend: "color" }),
+      numbers([{ value: { a: [null as never] } }], { blend: "mix" }),
+      numbers([{}], { blend: "nope" }),
+      numbers([{}], { after: "nope" }),
+      numbers([]),
+      numbers([{ value: JSON.parse("[".repeat(2000) + "]".repeat(2000)) as never }], {
+        blend: "mix",
+      }),
+    ];
+    const tracks = Object.fromEntries(broken.map((track, i) => [`x${i}`, track]));
+    const project = masked((clip) => {
+      clip.animation = { ...tracks, good };
+      clip.gradeVersions = {
+        B: { animation: { bad: broken[0]!, good } },
+        C: { animation: tracks },
+        D: { animation: [1, 2] as never },
+        E: { animation: "abc" as never },
+        F: null as never,
+      };
+    });
+    const whole = reopened({
+      ...project,
+      compositions: lined(() => good).compositions,
+      compositionOrder: ["c"],
+      mainCompositionId: "c",
+    });
+    expect(await accepted(whole)).toEqual({ ok: true });
+    const opened = whole.clips.c!;
+    expect(opened.animation).toEqual({ good });
+    expect(opened.gradeVersions).toEqual({
+      B: { animation: { good } },
+      C: {},
+      D: {},
+      E: {},
+    });
+    const none = masked((clip) => (clip.gradeVersions = { B: null as never }));
+    expect(reopened(none).clips.c!.gradeVersions).toBeUndefined();
+
+    const notNumbers = numbers([{ value: "#000000" }], { blend: "color" });
+    for (const line of [broken[1]!, notNumbers]) {
+      const lines = reopened(lined(() => line));
+      expect(lines.tracks.t!.mix).toBeUndefined();
+      expect(lines.compositions.c!.mix).toEqual({
+        master: { volumeDb: 0 },
+        activeMix: "a",
+        otherMix: { tracks: {}, master: { volumeDb: 0 } },
+      });
+    }
+  });
+
+  it("existing versions stay as they were", () => {
+    const cue = masked((clip) => (clip.subtitle = { styleId: "s" }));
+    const withMask = masked((clip) => (clip.masks = { m: mask }));
+    const graded = masked((clip) => (clip.gradeVersion = "B"));
+    const projects = [cue, withMask, followed, graded, keyed({ x: numbers() }), document];
+    expect(projects.map(versionOf)).toEqual([7, 6, 5, 4, 3, 2]);
   });
 });

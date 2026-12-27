@@ -1,8 +1,9 @@
+import { isDraft } from "immer";
 import { isPlainObject, type Micros } from "@/core";
 import type { Clip, KeyTrack, TrackNode, TrackPlan } from "../project.types";
 import { trackValue } from "./animate";
 
-/** One plan per `animation` object, which is never changed in place. */
+/** One plan per `animation` object, which is never changed in place (drafts are not kept). */
 const plans = new WeakMap<Record<string, KeyTrack>, TrackPlan>();
 
 const emptyNode = (): TrackNode => ({ children: new Map() });
@@ -22,7 +23,8 @@ export function planOf(animation: Record<string, KeyTrack>): TrackPlan {
     }
     node.track = track;
   }
-  plans.set(animation, plan);
+  // A draft changes in place and is revoked after `produce`, so no plan that holds one is kept.
+  if (!isDraft(animation) && !Object.values(animation).some(isDraft)) plans.set(animation, plan);
   return plan;
 }
 

@@ -127,7 +127,7 @@ logic/
   handles.ts  # Where a segment's two handles sit, `change` being how much its value changes (1 for a value that isn't a number).
   junctions.ts  # junctionsOfClip: Junctions that have this clip on either side. Also junctionBetween, orderedJunctions, allowedOverlap, rippleMoves, applyMoves, findLayoutConflict, staleJunctions.
   key.paths.ts  # KEY_PATHS: The key paths code names itself. Also isUnder.
-  keys.schema.ts  # What a key does on the way to the next one.
+  keys.schema.ts  # keyEase: What a key does on the way to the next one. Also keyTrackSchema.
   keys.ts  # moveTrackKeys: Sets the new time of each key in `moves` (by id), and its new value when `values` has one. Also withValues, writeKey, withoutKeys, withoutTracks, writeSpan, scaleTrack, bends, setAnimation.
   links.ts  # partnersOf: The other clips linked to a clip (same `linkId`). Also withPartners.
   loops.ts  # Every way a track repeats outside its keys, on either side.

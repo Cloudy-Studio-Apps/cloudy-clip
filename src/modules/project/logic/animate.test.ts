@@ -1,4 +1,4 @@
-import { freeze } from "immer";
+import { freeze, produce } from "immer";
 import { describe, expect, it } from "vitest";
 import { IDENTITY_TRANSFORM, clipTransform } from "../project.geometry";
 import type { Clip, KeyEase, KeyTrack, KeyValue, Keyframe } from "../project.types";
@@ -238,5 +238,29 @@ describe("animatedClip", () => {
       m: { shape: { points: { p1: { x: 9, y: 0 }, p2: { x: 5, y: 5 } } } },
     });
     expect(points).toEqual({ p1: { x: 0, y: 0 }, p2: { x: 5, y: 5 } });
+  });
+
+  it("reads a draft's tracks as they are now, not as first read", () => {
+    const clip: Clip = {
+      id: "c",
+      start: 0,
+      duration: S,
+      sourceIn: 0,
+      trackId: "t",
+      kind: "x",
+      props: {},
+      animation: { size: track([{ value: 1 }]) },
+    };
+    produce(clip, (draft) => {
+      expect(animatedClip(draft, 0).props.size).toBe(1);
+      draft.animation!.size = track([{ value: 2 }]);
+      expect(animatedClip(draft, 0).props.size).toBe(2);
+    });
+    // A plain record holding draft tracks must not be kept either.
+    const next = produce(clip, (draft) => {
+      draft.animation = { ...draft.animation, other: track([{ value: 3 }]) };
+      expect(animatedClip(draft, 0).props.size).toBe(1);
+    });
+    expect(animatedClip(next, 0).props).toEqual({ size: 1, other: 3 });
   });
 });

@@ -248,8 +248,11 @@ export {
 } from "./logic/effect.schema";
 /** The schema of a `#rrggbb` colour: case-insensitive, stored lowercase. */
 export { hexColor } from "./logic/color.schema";
-/** The schema of a key's ease, shared by every command that sets one. */
-export { keyEase } from "./logic/keys.schema";
+/**
+ * The schemas of a key's ease, shared by every command that sets one, and of a whole track, which
+ * says whether it can play (`keyTrackSchema`, what opening a file checks).
+ */
+export { keyEase, keyTrackSchema } from "./logic/keys.schema";
 /** The schemas of sound values, shared by every command that sets them. */
 export {
   TRIM_DB_MAX,
@@ -269,6 +272,7 @@ export {
   DEFAULT_TRACK_MIX,
   compositionMixOf,
   minimizeCompositionMix,
+  minimizeMaster,
   minimizeTrackMix,
   soundInPlacement,
   trackBus,
