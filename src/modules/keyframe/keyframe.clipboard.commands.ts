@@ -20,7 +20,7 @@ export const copyKeys = defineCommand({
   id: "keyframe.copy",
   label: "Copy keyframes",
   description:
-    "Copies keys, each { ownerId, path, keyId } (owner: a clip id), with their values and curves, to your own clipboard, which only you can paste from (keyframe_paste). Fails with animation.owner_not_found or animation.key_not_found. Returns { copied }.",
+    "Copies keys, each { ownerId, path, keyId } (owner: a clip id), with their values and curves, to your own clipboard, which only you can paste from (keyframe_paste). Keys of one field at the same time count once, the last one named. Fails with animation.owner_not_found or animation.key_not_found. Returns { copied }.",
   undoable: false,
   input: z.object({ keys: z.array(keyRef).min(1) }),
   run(ctx, input) {
@@ -31,17 +31,20 @@ export const copyKeys = defineCommand({
       ...requireKey(requireOwner(animation, state, ref.ownerId), ref),
     }));
     const first = Math.min(...found.map(({ key }) => key.t));
-    const keys: CopiedKey[] = found.map(({ ref, key, track }) => {
+    // Keyed by field and time: a key named twice, or on both halves of a split clip, is one (the last).
+    const copied = new Map<string, CopiedKey>();
+    for (const { ref, key, track } of found) {
       const next = track.keys[track.keys.indexOf(key) + 1];
-      return {
+      copied.set(`${ref.path} ${key.t - first}`, {
         path: ref.path,
         offset: key.t - first,
         value: key.value,
         ...(next && { next: next.value }),
         ...(key.ease && { ease: key.ease }),
         ...(key.smooth && { smooth: key.smooth }),
-      };
-    });
+      });
+    }
+    const keys = [...copied.values()];
     ctx.require(keyframeRef).clipboard.set(ctx.actor, { keys });
     return { copied: keys.length };
   },

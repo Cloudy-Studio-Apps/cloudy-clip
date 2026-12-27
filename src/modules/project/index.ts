@@ -289,6 +289,8 @@ export { denoiseNeeds, heardDenoise } from "./logic/denoise";
 export { EASE_PRESETS, easeProgress, mirrorEase, presetOf } from "./logic/ease";
 /** Every kind of curve: its schema, its numbers with their ranges (`params`) and how it plays. */
 export { EASE_KINDS } from "./logic/ease/kinds";
+/** The most parts a `curve` ease may have. */
+export { MAX_PARTS } from "./logic/ease/ease.constants";
 /**
  * A key track's value at a time, the times its keys and jumps fall on in a stretch (loops
  * included), whether it stays the same from one key to the next (`isStill`), a clip with every

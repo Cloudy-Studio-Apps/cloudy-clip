@@ -98,7 +98,7 @@ export const moveKeys = defineCommand({
   id: "keyframe.move",
   label: "Move keyframes",
   description:
-    'Moves keys, each { ownerId, path, keyId } (owner: a clip id) with an optional new "value", by "delta" microseconds of timeline time, all together. A key moved past the edge of the clip stops at the edge (brought into the clip, as keyframe_set does). A moved key replaces an unmoved one it lands on. Fails with animation.owner_not_found, animation.key_not_found, animation.not_keyable (a value for a field that can\'t be keyed any more) or animation.invalid_value, changing nothing. Returns { moved }.',
+    'Moves keys, each { ownerId, path, keyId } (owner: a clip id) with an optional new "value", by "delta" microseconds of timeline time, all together. A key moved past the edge of the clip stops at the edge (brought into the clip, as keyframe_set does), so two keys pushed past it can end up on the same time. A moved key replaces an unmoved one it lands on. Fails with animation.owner_not_found, animation.key_not_found, animation.not_keyable (a value for a field that can\'t be keyed any more) or animation.invalid_value, changing nothing. Returns { moved }.',
   undoable: true,
   input: z.object({
     keys: z.array(keyRef.extend({ value: keyValue.optional() })).min(1),

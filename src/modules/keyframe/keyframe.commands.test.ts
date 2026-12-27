@@ -400,6 +400,10 @@ describe("keyframe.copy and paste", () => {
     await run(bus().run(pasteKeys, { at: 5 * S, ownerIds: ["plain"] }));
     expect(trackOf("plain", "transform.x").keys).toHaveLength(1);
     expect(trackOf("plain", "transform.x").keys[0]!.t).toBe(3 * S);
+    // A key named twice (or the same key of both halves of a split clip) is one key.
+    expect(await run(bus().run(copyKeys, { keys: [xKey, xKey] }))).toEqual({ copied: 1 });
+    await run(bus().run(pasteKeys, { at: 6 * S, ownerIds: ["plain"] }));
+    expect(trackOf("plain", "transform.x").keys.map((k) => k.t)).toEqual([3 * S, 4 * S]);
     expect(await code(bus().run(pasteKeys, { at: 0, ownerIds: ["missing"] }))).toBe(
       "animation.owner_not_found",
     );
