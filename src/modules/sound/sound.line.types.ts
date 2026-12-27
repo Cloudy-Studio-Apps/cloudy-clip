@@ -1,11 +1,14 @@
 import type { StoreApi } from "zustand/vanilla";
 import type { CommandBus, Micros, PagesState } from "@/core";
+import type { KeyRef } from "@/modules/animation";
 import type {
   BusId,
   Clip,
   CompositionId,
+  CompositionMix,
   KeyTrack,
   ProjectApi,
+  ProjectFormat,
   ProjectState,
   TrackId,
 } from "@/modules/project";
@@ -55,7 +58,8 @@ export interface FadeDrag {
 export interface LevelAt {
   /** Timeline time. */
   at: Micros;
-  db: number;
+  /** The level in dB. */
+  value: number;
 }
 
 /** One stretch of a fader pass: its points replace the line from `from` to `to`. */
@@ -75,7 +79,7 @@ export interface AutomationState {
  * the open composition (`"master"`). In Touch, holding the
  * fader writes; in Latch, writing goes on after the release until playback stops. The fader is an
  * offset on the line: a pass writes the line raised or lowered by how far the fader moved. Each
- * pass is sent as one `sound.writePasses` when it ends (stop, a change of mode, leaving the page
+ * pass is sent as one `keyframe.writeSpan` when it ends (stop, a change of mode, leaving the page
  * or the composition, the project being left).
  */
 export interface AutomationWriter {
@@ -117,7 +121,9 @@ export interface AutomationDeps {
 export interface AutomationPass {
   mode: AutomationMode;
   /** The composition open when the pass began: the master's it writes. */
-  compositionId: CompositionId | null;
+  compositionId: CompositionId;
+  /** The mix in use when the pass began: switching to the other one drops the pass. */
+  mix: CompositionMix["activeMix"];
   /** The fader volume when the pass began: the offset the line sits under. */
   offset: number;
   /** The fader level held now. */
@@ -160,13 +166,21 @@ export type MixTarget = TrackId | BusId | "master";
 /** What has a volume line: an audio track, or the master of a composition. */
 export type LineTarget = TrackId | "master";
 
-/** A volume line found for a command (`lineOwner`): the line, how close two keys merge, and how to write it. */
-export interface LineOwner {
-  line: KeyTrack | undefined;
-  /** Half a frame of its composition, in µs. */
-  tolerance: Micros;
-  /** Stores `line` on the owner in `draft`, or removes it when it has no keys. */
-  write(draft: ProjectState, line: KeyTrack | undefined): void;
+/** Whose keys a volume line is, and on which path: what the keyframe commands take. */
+export type LineRef = Pick<KeyRef, "ownerId" | "path">;
+
+/** What is particular to one kind of volume line (`lineOwner`). */
+export interface LineKind {
+  kind: string;
+  /** What its owners' ids are, in words. */
+  ids: string;
+  path: string;
+  /** What has the line, by id: its name and its composition's format. Undefined when it isn't one. */
+  find(state: ProjectState, id: string): { label: string; format: ProjectFormat } | undefined;
+  /** The line of an id `find` knows. */
+  line(state: ProjectState, id: string): KeyTrack | undefined;
+  /** Stores the line in a draft; undefined removes it. */
+  store(draft: ProjectState, id: string, line: KeyTrack | undefined): void;
 }
 
 /** A point of a clip's volume line: `x` in px from the clip's left edge, `db` the level. */
@@ -175,9 +189,11 @@ export interface LinePoint {
   db: number;
 }
 
-/** A key of the clip's volume line, drawn at `x`. */
+/** A key of a volume line, drawn at `x`. */
 export interface LineKey extends LinePoint {
   keyId: string;
+  /** The way to the next key isn't a straight line. */
+  eased: boolean;
 }
 
 /** Dragging a point of a clip's volume line. */
@@ -199,8 +215,8 @@ export interface LineDrag {
 export interface StrokeTarget {
   bus: CommandBus;
   state: ProjectState;
-  /** A track, or "master" (always in front). */
-  target: LineTarget;
+  /** The line of the lane: a track's, or the master's (always in front). */
+  line: LineRef;
   /** The track's line is in front: the stroke writes it; otherwise the clip under its start. */
   inFront: boolean;
   /** The track line's box on screen; its left edge is the timeline's start. */

@@ -1,5 +1,5 @@
 /**
- * Keyframe module: keys on a clip's values over time, and the commands that edit them.
+ * Keyframe module: keys on the values of a clip, or of any other owner of keys, and the commands that edit them.
  * @module keyframe
  */
 /** Adds, removes, moves and changes keys; clears whole tracks. */
@@ -8,7 +8,7 @@ export { clearKeys } from "./keyframe.commands";
 export { setEase, setLoop } from "./keyframe.ease.commands";
 /** Stretches keys around a time, or flips them. */
 export { scaleKeys } from "./keyframe.scale.command";
-/** Copy keys to your own clipboard and paste them onto their owners (clips). */
+/** Copy keys to your own clipboard and paste them onto other owners. */
 export { copyKeys, pasteKeys } from "./keyframe.clipboard.commands";
 export { moveKeys, removeKeys, setKey, setKeys, setKeyValues } from "./keyframe.edit.commands";
 /**
@@ -18,7 +18,7 @@ export { moveKeys, removeKeys, setKey, setKeys, setKeyValues } from "./keyframe.
 export { writeKeySpan } from "./keyframe.span.command";
 /** The diamond and arrows at the end of a row: key a clip's paths at the playhead, jump between keys. */
 export { KeyAction } from "./ui";
-/** One key as a rotated square at `x` (and `y`, off a band): the diamond a clip's volume line draws its points with. */
+/** One key as a rotated square at `x` (and `y`, off a band): the diamond the volume lines draw their points with. */
 export { KeyDiamond } from "./ui";
 export type {
   CopiedKey,

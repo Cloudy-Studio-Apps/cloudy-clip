@@ -1,7 +1,7 @@
 import { Film } from "lucide-react";
 import { beforeEach, describe, expect, it } from "vitest";
 import { z } from "zod";
-import { createKernel, defineModule, defineModuleRef, type Kernel } from "@/core";
+import { createKernel, defineModule, defineModuleRef, LOCAL_ACTOR, type Kernel } from "@/core";
 import {
   animationModule,
   defineKeyTarget,
@@ -278,6 +278,10 @@ describe("keyframe.remove", () => {
     const ref = { ownerId: "a", path: "transform.x", keyId: "k1" };
     api().view.setState({ selection: [ref] });
     await run(bus().run(removeKeys, { keys: [ref] }));
+    expect(api().view.getState().selection).toEqual([]);
+    // Still there, but in a composition that isn't open any more.
+    api().view.setState({ selection: [{ ...ref, keyId: "k2" }] });
+    kernel.modules.require(projectRef).view.setOpen(LOCAL_ACTOR, null);
     expect(api().view.getState().selection).toEqual([]);
   });
 

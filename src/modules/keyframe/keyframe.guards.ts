@@ -4,8 +4,12 @@ import { EASE_KINDS, MAX_PARTS, type KeyEase, type KeyValue } from "@/modules/pr
 /** A time in microseconds, from 0. */
 export const time = z.number().int().min(0).describe("Microseconds");
 
+/** What can be an owner, in words, for the descriptions. `sound`'s paths are text: it needs this module. */
+export const OWNER_HELP =
+  "a clip id, an audio track id (mix.volumeDb) or a composition id (master.volumeDb)";
+
 /** Whose keys a command is about. */
-export const ownerId = z.string().describe("What holds the keys: a clip id");
+export const ownerId = z.string().describe(`What holds the keys: ${OWNER_HELP}`);
 
 /** One key, as the commands name it. */
 export const keyRef = z.object({

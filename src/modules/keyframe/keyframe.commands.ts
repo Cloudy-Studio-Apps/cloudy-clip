@@ -9,7 +9,7 @@ import {
   type KeyEdit,
 } from "@/modules/animation";
 import { projectRef, trackValue } from "@/modules/project";
-import { ownerId, time } from "./keyframe.guards";
+import { OWNER_HELP, ownerId, time } from "./keyframe.guards";
 import { copyKeys, pasteKeys } from "./keyframe.clipboard.commands";
 import { setEase, setLoop } from "./keyframe.ease.commands";
 import { scaleKeys } from "./keyframe.scale.command";
@@ -21,8 +21,7 @@ import { toggleMode } from "./keyframe.view.commands";
 export const clearKeys = defineCommand({
   id: "keyframe.clear",
   label: "Clear keyframes",
-  description:
-    'Removes every key of the given fields of an owner (a clip id; "paths", e.g. ["transform.x"]). The value each had at "at" (a timeline time, microseconds) becomes its static value. Fields without keys are skipped. Fails with animation.owner_not_found, or animation.not_keyable for keys on a field that can\'t be keyed any more (keyframe_remove takes those), changing nothing. Returns { cleared }, the paths.',
+  description: `Removes every key of the given fields of an owner (${OWNER_HELP}; "paths", e.g. ["transform.x"]). The value each had at "at" (a timeline time, microseconds) becomes its static value (a volume line without keys is gone: the fader alone counts). Fields without keys are skipped. Fails with animation.owner_not_found, or animation.not_keyable for keys on a field that can't be keyed any more (keyframe_remove takes those), changing nothing. Returns { cleared }, the paths.`,
   undoable: true,
   input: z.object({ ownerId, paths: z.array(z.string()).min(1), at: time }),
   async run(ctx, input) {

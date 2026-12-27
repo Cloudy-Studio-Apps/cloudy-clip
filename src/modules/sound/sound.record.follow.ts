@@ -1,9 +1,8 @@
 import type { StoreApi } from "zustand/vanilla";
 import { followPageLeave, LOCAL_ACTOR, type PagesState } from "@/core";
 import type { PlaybackClock } from "@/modules/preview";
-import { frameDuration, type ProjectApi } from "@/modules/project";
+import { followCompositionSwitch, frameDuration, type ProjectApi } from "@/modules/project";
 import type { WorkspaceApi } from "@/modules/workspace";
-import { followCompositionSwitch } from "./sound.leave";
 import type { Recorder } from "./sound.record.types";
 import { SOUND_PAGE } from "./sound.ref";
 

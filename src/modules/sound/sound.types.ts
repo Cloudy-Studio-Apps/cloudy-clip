@@ -46,8 +46,6 @@ export interface SoundViewState {
   lineView: Record<TrackId, boolean>;
   /** The pointer tool of the Sound page's lanes. */
   tool: SoundTool;
-  /** The selected point of a track's volume line, or the master's (`"master"`): Delete removes it. */
-  linePoint: { trackId: LineTarget; keyId: string } | null;
   /** The Strip silence dialog: the clips it is about and the cuts it shows on the lanes; null when closed. */
   silence: SilenceDialog | null;
   /** The Match level dialog: the clips it is about; null when closed. */

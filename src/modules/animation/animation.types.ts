@@ -107,6 +107,8 @@ export interface KeyTarget {
 export interface KeyOwnerKind {
   /** `"clip"`, `"sound.track"`, an addon's. */
   kind: string;
+  /** What its owners' ids are, in words, for agents: "a clip id". */
+  ids: string;
   /** The owner with this id, with or without keys, or undefined when it isn't one of this kind. */
   find(state: ProjectState, id: string): KeyOwner | undefined;
   /** Every owner of a composition with at least one key. */
@@ -158,6 +160,8 @@ export interface KeyEdit {
 export interface AnimationApi {
   /** The owner with this id, or undefined. The same object for the same state. */
   owner(state: ProjectState, id: string): KeyOwner | undefined;
+  /** What an `ownerId` can be, in words: the `ids` of every kind. */
+  ownerIds(): string;
   /** Every owner with keys in a composition: its clips, track by track, then the other kinds. */
   animated(state: ProjectState, compositionId: CompositionId): readonly KeyOwner[];
   /** One field of an owner, or undefined when it can't be keyed. */

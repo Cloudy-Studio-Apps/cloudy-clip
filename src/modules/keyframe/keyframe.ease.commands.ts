@@ -8,7 +8,7 @@ import {
   type EasePresetId,
   type KeyTrack,
 } from "@/modules/project";
-import { EASE_HELP, keyRef, ownerId } from "./keyframe.guards";
+import { OWNER_HELP, EASE_HELP, keyRef, ownerId } from "./keyframe.guards";
 import { refId } from "./logic/picking";
 
 const presetIds = EASE_PRESETS.map((p) => p.id) as [EasePresetId, ...EasePresetId[]];
@@ -17,7 +17,7 @@ const presetIds = EASE_PRESETS.map((p) => p.id) as [EasePresetId, ...EasePresetI
 export const setEase = defineCommand({
   id: "keyframe.setEase",
   label: "Change keyframe curve",
-  description: `Sets the curve of keys, each change { key: { ownerId, path, keyId }, ease?, smooth? } (owner: a clip id). "ease" is how the value moves from that key to the next: a preset name (see keyframe_list_eases) or one of ${EASE_HELP}. "smooth" keeps the handles on both sides of the key in line. Fails with animation.owner_not_found, animation.key_not_found or animation.invalid_value (neither ease nor smooth, or a "value" curve on a field that isn't a number), changing nothing. Returns { changed }.`,
+  description: `Sets the curve of keys, each change { key: { ownerId, path, keyId }, ease?, smooth? } (owner: ${OWNER_HELP}). "ease" is how the value moves from that key to the next: a preset name (see keyframe_list_eases) or one of ${EASE_HELP}. "smooth" keeps the handles on both sides of the key in line. Fails with animation.owner_not_found, animation.key_not_found or animation.invalid_value (neither ease nor smooth, or a "value" curve on a field that isn't a number), changing nothing. Returns { changed }.`,
   undoable: true,
   input: z.object({
     changes: z
@@ -67,8 +67,7 @@ const loop = z.enum(["hold", "loop", "pingpong", "offset"]);
 export const setLoop = defineCommand({
   id: "keyframe.setLoop",
   label: "Set what happens outside the keyframes",
-  description:
-    'Sets what a field ("path") of an owner (a clip id) does "before" its first key and "after" its last one, each "hold" (keeps that key\'s value), "loop" (starts over), "pingpong" (plays back and forth) or "offset" (starts over from where the last lap ended, so it adds up; numbers only). Give one or both: a side left out stays as it is. Fails with animation.owner_not_found, animation.key_not_found when the field has no keys, keyframe.no_loop on a field that can\'t loop (speed; "hold" always works), or animation.invalid_value with neither side, or with "offset" on a field that isn\'t a number, changing nothing. Returns { before, after } as they are now.',
+  description: `Sets what a field ("path") of an owner (${OWNER_HELP}) does "before" its first key and "after" its last one, each "hold" (keeps that key's value), "loop" (starts over), "pingpong" (plays back and forth) or "offset" (starts over from where the last lap ended, so it adds up; numbers only). Give one or both: a side left out stays as it is. Fails with animation.owner_not_found, animation.key_not_found when the field has no keys, keyframe.no_loop on a field that can't loop (speed, a volume line; "hold" always works), or animation.invalid_value with neither side, or with "offset" on a field that isn't a number, changing nothing. Returns { before, after } as they are now.`,
   undoable: true,
   input: z.object({
     ownerId,

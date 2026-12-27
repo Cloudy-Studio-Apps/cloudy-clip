@@ -1,5 +1,7 @@
 import { createStore } from "zustand/vanilla";
 import { followPageLeave, LOCAL_ACTOR, notify, type Micros } from "@/core";
+import { writeKeySpan } from "@/modules/keyframe";
+import { compositionMixOf, followCompositionSwitch, type ProjectState } from "@/modules/project";
 import {
   automationKey,
   clampDb,
@@ -8,8 +10,7 @@ import {
   passSpans,
   returnToLine,
 } from "./logic/automation";
-import { writePasses } from "./sound.line.commands";
-import { followCompositionSwitch } from "./sound.leave";
+import { lineRef } from "./sound.lines";
 import { SOUND_PAGE } from "./sound.ref";
 import type {
   AutomationDeps,
@@ -32,7 +33,7 @@ const JUMP: Micros = 500_000;
  * another lap of the same pass, never a send, so a looped Latch writes the same change each lap
  * rather than adding it up. Touch's release returns to the line (its own levels, its curve kept up
  * to the next key) and writes nothing until the next press, which starts another lap of the same
- * pass. The whole pass is one `sound.writePasses` (a span per stretch it wrote, what it skipped
+ * pass. The whole pass is one `keyframe.writeSpan` (a span per stretch it wrote, what it skipped
  * left alone), sent once when it ends (playback stopping, for Touch too); a pass in which the
  * fader never left its place sends nothing. A change to the track's line from anywhere else while
  * a pass runs (an undo, `sound.switchMix`, an agent's edit) ends the pass and sends nothing: what
@@ -50,16 +51,24 @@ export function createAutomation(deps: AutomationDeps): AutomationWriter {
   /** The target's line and fader now; the master's of `compositionId`, default the open one. */
   const faderOf = (target: LineTarget, compositionId = project.view.openFor(LOCAL_ACTOR)) =>
     lineFader(project.store.getState(), target, compositionId);
+  /** The mix a composition plays, A or B; undefined when it's gone. */
+  const mixInUse = (state: ProjectState, compositionId: string) => {
+    const composition = state.compositions[compositionId];
+    return composition && compositionMixOf(composition).activeMix;
+  };
   const publish = () => state.setState({ writing: [...passes.keys()] });
 
   /** Starts a pass with the target's line as it is now; false when the target is gone. */
   const begin = (trackId: LineTarget, mode: AutomationMode, level: number) => {
     const compositionId = project.view.openFor(LOCAL_ACTOR);
+    if (compositionId === null) return false;
     const fader = faderOf(trackId, compositionId);
-    if (!fader) return false;
+    const mix = mixInUse(project.store.getState(), compositionId);
+    if (!fader || !mix) return false;
     passes.set(trackId, {
       mode,
       compositionId,
+      mix,
       offset: fader.volumeDb,
       level,
       held: true,
@@ -86,11 +95,8 @@ export function createAutomation(deps: AutomationDeps): AutomationWriter {
     publish();
     const spans = passSpans(pass.laps).filter((span) => span.to > span.from);
     if (pass.changed && spans.length > 0 && faderOf(trackId, pass.compositionId)) {
-      const where =
-        trackId === "master" && pass.compositionId !== null
-          ? { compositionId: pass.compositionId }
-          : {};
-      const result = await bus.run(writePasses, { target: trackId, ...where, spans });
+      const line = lineRef(trackId, pass.compositionId);
+      const result = await bus.run(writeKeySpan, { ...line, spans });
       if (!result.ok) notify("error", `The fader pass wasn't written: ${result.error.message}`);
     }
     // A new pass keeps playing its own level.
@@ -110,7 +116,7 @@ export function createAutomation(deps: AutomationDeps): AutomationWriter {
       const last = lap?.[lap.length - 1];
       if (!lap || !last) {
         // The first frame of a lap: the line's own level, so the line before it stays.
-        const start = { at: time, db: lineDb(pass.snapshot, time) };
+        const start = { at: time, value: lineDb(pass.snapshot, time) };
         if (lap) lap.push(start);
         else pass.laps.push([start]);
         continue;
@@ -122,7 +128,10 @@ export function createAutomation(deps: AutomationDeps): AutomationWriter {
         pass.laps.push(lap);
       }
       if (pass.level !== pass.offset) pass.changed = true;
-      lap.push({ at: time, db: clampDb(lineDb(pass.snapshot, time) + pass.level - pass.offset) });
+      lap.push({
+        at: time,
+        value: clampDb(lineDb(pass.snapshot, time) + pass.level - pass.offset),
+      });
     }
   };
 
@@ -134,10 +143,14 @@ export function createAutomation(deps: AutomationDeps): AutomationWriter {
     followPageLeave(pages, SOUND_PAGE, () => void finish()),
     followCompositionSwitch(project, () => void finish()),
     workspace.beforeLeave({ finish, blocking: () => null }),
-    // The line changed under a pass, not by it (a pass is gone before it sends): drop the pass.
+    // The line or the mix changed under a pass, not by it (a pass is gone before it sends): drop
+    // the pass. The mix by itself too, since A and B may hold the very same line.
     project.store.subscribe((now) => {
       for (const [trackId, pass] of passes) {
-        if (lineFader(now, trackId, pass.compositionId)?.line !== pass.snapshot) drop(trackId);
+        const same =
+          lineFader(now, trackId, pass.compositionId)?.line === pass.snapshot &&
+          mixInUse(now, pass.compositionId) === pass.mix;
+        if (!same) drop(trackId);
       }
     }),
     // A mode changed under a pass ends it.

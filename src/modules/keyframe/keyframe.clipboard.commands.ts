@@ -11,7 +11,7 @@ import {
   type KeyEdit,
 } from "@/modules/animation";
 import { keyTolerance, projectRef, reshape, segmentsOf, type Keyframe } from "@/modules/project";
-import { keyRef, ownerId, time } from "./keyframe.guards";
+import { OWNER_HELP, keyRef, ownerId, time } from "./keyframe.guards";
 import { keyframeRef } from "./keyframe.ref";
 import type { CopiedKey } from "./keyframe.types";
 
@@ -19,8 +19,7 @@ import type { CopiedKey } from "./keyframe.types";
 export const copyKeys = defineCommand({
   id: "keyframe.copy",
   label: "Copy keyframes",
-  description:
-    "Copies keys, each { ownerId, path, keyId } (owner: a clip id), with their values and curves, to your own clipboard, which only you can paste from (keyframe_paste). Keys of one field at the same time count once, the last one named. Fails with animation.owner_not_found or animation.key_not_found. Returns { copied }.",
+  description: `Copies keys, each { ownerId, path, keyId } (owner: ${OWNER_HELP}), with their values and curves, to your own clipboard, which only you can paste from (keyframe_paste). Keys of one field at the same time count once, the last one named. Fails with animation.owner_not_found or animation.key_not_found. Returns { copied }.`,
   undoable: false,
   input: z.object({ keys: z.array(keyRef).min(1) }),
   run(ctx, input) {
@@ -54,8 +53,7 @@ export const copyKeys = defineCommand({
 export const pasteKeys = defineCommand({
   id: "keyframe.paste",
   label: "Paste keyframes",
-  description:
-    'Pastes what you copied (keyframe_copy) onto "ownerIds" (clip ids), one or more: the earliest copied key goes at "at" (a timeline time, microseconds; brought into the clip), the others keep their spacing on each clip\'s own time. Only fields the clip can key are pasted; a key on the same frame is replaced. Fails with keyframe.clipboard_empty, animation.owner_not_found, animation.invalid_value (a field that can\'t hold a copied value), or keyframe.no_target when none of them takes any key, changing nothing. Returns { pasted }, the number of keys written.',
+  description: `Pastes what you copied (keyframe_copy) onto "ownerIds" (each ${OWNER_HELP}), one or more: the earliest copied key goes at "at" (a timeline time, microseconds; brought into the owner), the others keep their spacing on each owner's own time. Only fields the owner can key are pasted; a key on the same frame is replaced. Fails with keyframe.clipboard_empty, animation.owner_not_found, animation.invalid_value (a field that can't hold a copied value), or keyframe.no_target when none of them takes any key, changing nothing. Returns { pasted }, the number of keys written.`,
   undoable: true,
   input: z.object({ at: time, ownerIds: z.array(ownerId).min(1) }),
   async run(ctx, input) {

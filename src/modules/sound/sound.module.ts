@@ -1,5 +1,6 @@
 import { AudioLines } from "lucide-react";
 import { LOCAL_ACTOR, appPages, defineModule, followPageLeave, pagesRef } from "@/core";
+import { keyOwners } from "@/modules/animation";
 import { loudnessMatchers } from "@/modules/export";
 import { mediaRef } from "@/modules/media";
 import { projectRef } from "@/modules/project";
@@ -14,7 +15,6 @@ import { previewRef } from "@/modules/preview";
 import { workspaceRef } from "@/modules/workspace";
 import { soundMcpTools } from "./sound.mcp";
 import { createAutomation } from "./sound.automation";
-import { soundClipLineCommands } from "./sound.clipline.commands";
 import { createAnalysisStore } from "./sound.analysis.store";
 import { createAnalyzer } from "./sound.analysis";
 import { createMatcher } from "./sound.match";
@@ -26,7 +26,7 @@ import { soundDeliveryCommands } from "./sound.delivery.commands";
 import { soundDenoiseCommands } from "./sound.denoise.commands";
 import { followCompositionsGone } from "./sound.analysis.follow";
 import { followDenoiseNeeds } from "./sound.denoise.follow";
-import { soundLineCommands } from "./sound.line.commands";
+import { masterLines, trackLines } from "./sound.lines";
 import { soundBusCommands } from "./sound.bus.commands";
 import { soundMixCommands } from "./sound.mix.commands";
 import { clearListening, soundMonitorCommands } from "./sound.monitor.commands";
@@ -62,6 +62,7 @@ export const soundModule = defineModule({
   tier: "feature",
   requires: [
     "project",
+    "animation",
     "timeline",
     "preview",
     "inspector",
@@ -75,8 +76,6 @@ export const soundModule = defineModule({
   commands: [
     ...soundMixCommands,
     ...soundBusCommands,
-    ...soundLineCommands,
-    ...soundClipLineCommands,
     ...soundEffectCommands,
     ...soundDeliveryCommands,
     ...soundDenoiseCommands,
@@ -111,6 +110,7 @@ export const soundModule = defineModule({
     onDispose(followRecordingEnds(recorder, pages, playback, project, workspace));
     const automation = createAutomation({ bus, preview, project, workspace, pages, view });
     onDispose(automation.dispose);
+    contribute(keyOwners, trackLines, masterLines);
     contribute(appPages, {
       id: SOUND_PAGE,
       label: "Sound",

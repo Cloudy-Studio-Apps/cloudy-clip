@@ -1,9 +1,9 @@
 import { LOCAL_ACTOR } from "@/core";
-import type { CompositionId, ProjectApi } from "@/modules/project";
+import type { CompositionId, ProjectApi } from "./project.types";
 
 /**
  * Calls `onSwitch` with the newly open composition (or null) each time the user opens another one.
- * Returns what stops following. Leaving the Sound page is core's `followPageLeave`.
+ * Returns what stops following. Leaving a page is core's `followPageLeave`.
  */
 export function followCompositionSwitch(
   project: ProjectApi,

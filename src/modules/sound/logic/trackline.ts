@@ -12,7 +12,7 @@ export function trackLineKeys(line: KeyTrack | undefined, pxPerSecond: number): 
   if (!line) return [];
   return line.keys.flatMap((key) =>
     typeof key.value === "number"
-      ? [{ keyId: key.id, x: timeToPx(key.t, pxPerSecond), db: key.value }]
+      ? [{ keyId: key.id, x: timeToPx(key.t, pxPerSecond), db: key.value, eased: bends(key) }]
       : [],
   );
 }
@@ -53,7 +53,7 @@ export function strokeLevels(
     const position = 1 - (clientY - box.top) / Math.max(1, box.height);
     return {
       at: Math.min(high, Math.max(low, at)),
-      db: clampDb(faderDb(Math.min(1, Math.max(0, position)))),
+      value: clampDb(faderDb(Math.min(1, Math.max(0, position)))),
     };
   });
 }

@@ -75,9 +75,9 @@ export function clampDb(db: number): number {
  */
 export function thinLevels(levels: readonly LevelAt[]): LevelAt[] {
   const byTime = new Map<Micros, number>();
-  for (const { at, db } of levels) byTime.set(at, db);
+  for (const { at, value } of levels) byTime.set(at, value);
   const sorted = [...byTime].sort((a, b) => a[0] - b[0]).map(([at, value]) => ({ at, value }));
-  return simplify(sorted, THIN_DB).map(({ at, value }) => ({ at, db: value }));
+  return simplify(sorted, THIN_DB);
 }
 
 /** Whether the line's stretch through `at` bends (its key before `at` has an ease other than linear). */
@@ -97,7 +97,7 @@ export function lineStretch(line: KeyTrack | undefined, from: Micros, to: Micros
   for (let at = from + LEVEL_SAMPLING.step; at < to; at += LEVEL_SAMPLING.step) {
     if (bendsAt(line, at)) times.add(at);
   }
-  return [...times].sort((a, b) => a - b).map((at) => ({ at, db: lineDb(line, at) }));
+  return [...times].sort((a, b) => a - b).map((at) => ({ at, value: lineDb(line, at) }));
 }
 
 /**
@@ -106,12 +106,12 @@ export function lineStretch(line: KeyTrack | undefined, from: Micros, to: Micros
  */
 export function returnToLine(line: KeyTrack | undefined, at: Micros): LevelAt[] {
   const next = line?.keys.find((key) => key.t > at);
-  if (!next || !bendsAt(line, at) || next.t - 1 <= at) return [{ at, db: lineDb(line, at) }];
+  if (!next || !bendsAt(line, at) || next.t - 1 <= at) return [{ at, value: lineDb(line, at) }];
   return lineStretch(line, at, next.t - 1);
 }
 
 /**
- * The stretches a whole pass wrote, ready for `sound.writePasses`: its laps in the order written, a
+ * The stretches a whole pass wrote, ready for `keyframe.writeSpan`: its laps in the order written, a
  * later lap replacing an earlier one where their spans overlap, joined into disjoint spans in time
  * order, each thinned (`thinLevels`). What lies between laps that don't touch (a seek ahead) is in
  * no span, so the line there stays as it is. Empty when nothing was written.
@@ -124,7 +124,7 @@ export function passSpans(laps: readonly LevelAt[][]): PassSpan[] {
     const last = lap[lap.length - 1];
     if (!first || !last) continue;
     for (const at of written.keys()) if (at >= first.at && at <= last.at) written.delete(at);
-    for (const { at, db } of lap) written.set(at, db);
+    for (const { at, value } of lap) written.set(at, value);
     spans.push([first.at, last.at]);
   }
   spans.sort((a, b) => a[0] - b[0]);
@@ -138,7 +138,7 @@ export function passSpans(laps: readonly LevelAt[][]): PassSpan[] {
     from,
     to,
     points: thinLevels(
-      [...written].filter(([at]) => at >= from && at <= to).map(([at, db]) => ({ at, db })),
+      [...written].filter(([at]) => at >= from && at <= to).map(([at, value]) => ({ at, value })),
     ),
   }));
 }

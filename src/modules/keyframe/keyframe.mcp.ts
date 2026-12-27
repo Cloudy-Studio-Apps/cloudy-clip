@@ -8,14 +8,14 @@ import { MAX_SAMPLES } from "./keyframe.constants";
 import { setEase, setLoop } from "./keyframe.ease.commands";
 import { scaleKeys } from "./keyframe.scale.command";
 import { moveKeys, removeKeys, setKey, setKeys, setKeyValues } from "./keyframe.edit.commands";
-import { ownerId, time } from "./keyframe.guards";
+import { OWNER_HELP, ownerId, time } from "./keyframe.guards";
 import { writeKeySpan } from "./keyframe.span.command";
 
 /** Reads a field's value at times along the timeline. */
 const sample = defineMcpTool({
   name: "keyframe_sample",
   readOnly: true,
-  description: `Returns the value of a field ("path") of an owner (a clip id) from "from" to "to" (timeline times, microseconds) every "step" microseconds, as [{ time, value }], at most ${MAX_SAMPLES} samples. Works on fields with or without keys, so you can check a curve without rendering. Fails with animation.owner_not_found, animation.not_keyable or keyframe.too_many_samples.`,
+  description: `Returns the value of a field ("path") of an owner (${OWNER_HELP}) from "from" to "to" (timeline times, microseconds) every "step" microseconds, as [{ time, value }], at most ${MAX_SAMPLES} samples. Works on fields with or without keys, so you can check a curve without rendering. Fails with animation.owner_not_found, animation.not_keyable or keyframe.too_many_samples.`,
   input: z.object({
     ownerId,
     path: z.string(),
@@ -48,8 +48,7 @@ const sample = defineMcpTool({
 const listFields = defineMcpTool({
   name: "keyframe_list_fields",
   readOnly: true,
-  description:
-    'Returns the fields of an owner (a clip id) that can hold keys, as [{ path, label, section, blend, min, max, display, values, loops, animated }]: the element\'s fields and those other modules add, like "sound.volumeDb", "sound.pan" and "speed.rate". Pass "path" to keyframe_set. "section" is where the app shows the field. "blend" is what it takes and how it moves between keys: number, color ("#rrggbb"), step (one of "values", or true and false without them; it jumps) or mix (plain data, blended member by member). "display" { scale, unit, step } is how the app shows a number: stored × scale, with that unit; keys always take the stored number. "loops": false where keyframe_set_loop can only hold (missing means it can loop), "animated": true where it has keys (missing means none). Fields that come as a set, like each correction of a graded clip, are folded into one entry { prefix, label, fields (how many), animated (paths with keys) }: pass that prefix to list them. "prefix" keeps the paths that start with it (e.g. "transform.", "grade.nodes.<nodeId>."); "animated": true keeps only the fields with keys, none folded. Fails with animation.owner_not_found.',
+  description: `Returns the fields of an owner (${OWNER_HELP}) that can hold keys, as [{ path, label, section, blend, min, max, display, values, loops, animated }]: a clip's element fields and those other modules add, like "sound.volumeDb", "sound.pan" and "speed.rate". Pass "path" to keyframe_set. "section" is where the app shows the field. "blend" is what it takes and how it moves between keys: number, color ("#rrggbb"), step (one of "values", or true and false without them; it jumps) or mix (plain data, blended member by member). "display" { scale, unit, step } is how the app shows a number: stored × scale, with that unit; keys always take the stored number. "loops": false where keyframe_set_loop can only hold (missing means it can loop), "animated": true where it has keys (missing means none). Fields that come as a set, like each correction of a graded clip, are folded into one entry { prefix, label, fields (how many), animated (paths with keys) }: pass that prefix to list them. "prefix" keeps the paths that start with it (e.g. "transform.", "grade.nodes.<nodeId>."); "animated": true keeps only the fields with keys, none folded. Fails with animation.owner_not_found.`,
   input: z.object({
     ownerId,
     prefix: z.string().optional().describe('Only paths starting with this, e.g. "transform."'),

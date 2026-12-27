@@ -135,13 +135,13 @@ export function usePanelKeys(root: RefObject<HTMLElement | null>, actions: Panel
 }
 
 /**
- * Keeps the key selection to the owners the panel lists, as the timeline selection, the scope or
- * the clips change, and lets go of the keys and the shortcuts when the panel goes.
+ * Keeps the key selection to the owners the panel lists each time that list changes, and lets go of
+ * the keys and the shortcuts when the panel goes. While the list stays, so does a point selected on
+ * a volume line's lane, listed or not: Delete after dragging it must not reach the clips.
  */
 export function usePanelSelection(rows: readonly PanelOwner[]): void {
   const { view } = useModule(keyframeRef);
-  useEffect(() => {
-    keepListed(view, new Set(rows.map((row) => row.owner.id)));
-  }, [rows, view]);
+  const listed = rows.map((row) => row.owner.id).join("|");
+  useEffect(() => keepListed(view, new Set(listed.split("|"))), [listed, view]);
   useEffect(() => () => view.setState({ focused: false, selection: [] }), [view]);
 }

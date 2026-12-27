@@ -15,6 +15,7 @@ the tracks themselves are `project`'s, so a project plays without it.
     document, so an `ownerId` needs no kind next to it.
 - **API** (`useModule(animationRef)` / `ctx.require(animationRef)`), all for one `ProjectState` of the store:
   - `owner(state, id)`: the `KeyOwner`, or undefined. Found once per state, the same object each time.
+  - `ownerIds()`: what an `ownerId` can be, in words (every kind's `ids`).
   - `animated(state, compositionId)`: every owner with keys, clips first (by track order, then along the
     track), then the other kinds in the order they were contributed.
   - `field(owner, path)`: a `KeyField`, or undefined when it can't be keyed.
@@ -26,6 +27,7 @@ the tracks themselves are `project`'s, so a project plays without it.
   `trackAt(owner, path)` finds a track by a path from outside, where `owner.animation[path]` would also
   find what every object has (`constructor`); `emptyTrack`, `clampToOwner`, `checkKeyValue`,
   `requireOwner`, `requireField`, `requireKey` and `invalidValue`.
+- **Who declares owners:** this module (`clip`) and `sound` (`sound.track` and `sound.master`, the volume lines).
 - **Who declares targets:** `element` (its fields and its shared groups'), `audio`, `speed`, `tint` and
   `mask`. `keyframe`'s commands and `element.setProps` / `resetProps` write through `write`.
 - **Left out on purpose:** an `animation.*` command, since what users and agents run is `keyframe`'s. New
@@ -60,7 +62,7 @@ An owner deleted by step 3 or 4 is skipped from there on.
 
 | Error                       | When                                                                                         |
 | --------------------------- | -------------------------------------------------------------------------------------------- |
-| `animation.owner_not_found` | nothing with that id can hold keys                                                           |
+| `animation.owner_not_found` | nothing with that id can hold keys (the message lists what can: every kind's `ids`)          |
 | `animation.not_keyable`     | the owner has no field at that path, and had no track or gets a new value                    |
 | `animation.key_not_found`   | the owner has no such key                                                                    |
 | `animation.invalid_value`   | the field can't hold the value, or the track is broken (details: `ownerId`, `path`, `keyId`) |
@@ -100,6 +102,7 @@ ctx.contribute(
   keyOwners,
   defineKeyOwner({
     kind: "acme.light",
+    ids: "a light id", // for agents, when an id is no owner's
     find: (state, id) => lightOwner(state, id), // a KeyOwner, with or without keys
     animated: (state, compositionId) => lightsWithKeys(state, compositionId),
   }),

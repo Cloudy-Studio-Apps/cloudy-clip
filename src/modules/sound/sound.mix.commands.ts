@@ -31,7 +31,7 @@ export const setTrackMix = defineCommand({
   id: "sound.setTrackMix",
   label: "Change track mix",
   description:
-    "Changes how an audio track sounds in the mix: volumeDb (-60 to 12) and pan (-1 left to 1 right). Only the values you pass change. Fails with sound.not_audio on a video track and sound.track_not_found.",
+    'Changes how an audio track sounds in the mix: volumeDb (-60 to 12) and pan (-1 left to 1 right). Only the values you pass change. A volume that changes over time is keys on the track, which this one adds to: keyframe_set with the track\'s id and the path "mix.volumeDb", at timeline times. Fails with sound.not_audio on a video track and sound.track_not_found.',
   undoable: true,
   input: z.object({
     trackId: z.string(),
@@ -73,7 +73,7 @@ export const setMaster = defineCommand({
   id: "sound.setMaster",
   label: "Change master",
   description:
-    "Changes the master of your open composition, or of compositionId: volumeDb (-60 to 12), trimDb (the input trim, -24 to 24, on the sum before the fader, after stems are taken; what match target sets), pan (-1 left to 1 right, a balance of the stereo mix) and muted (silences the whole mix; stems are taken before the master and still sound). Only the values you pass change; its effects and volume line stay. Fails with composition.not_found.",
+    'Changes the master of your open composition, or of compositionId: volumeDb (-60 to 12), trimDb (the input trim, -24 to 24, on the sum before the fader, after stems are taken; what match target sets), pan (-1 left to 1 right, a balance of the stereo mix) and muted (silences the whole mix; stems are taken before the master and still sound). Only the values you pass change; its effects and volume line stay. A volume that changes over time is keys on the composition, which this one adds to: keyframe_set with the composition\'s id and the path "master.volumeDb". Fails with composition.not_found.',
   undoable: true,
   input: z.object({
     compositionId: z.string().optional(),

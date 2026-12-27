@@ -69,6 +69,7 @@ export function clipOwners(points: PointReader): KeyOwnerKind {
   };
   return defineKeyOwner({
     kind: "clip",
+    ids: "a clip id",
     find: (state, id) => ownerOf(state, state.clips[id]),
     animated: (state, compositionId) =>
       compositionClips(state, compositionId).flatMap((clip) =>

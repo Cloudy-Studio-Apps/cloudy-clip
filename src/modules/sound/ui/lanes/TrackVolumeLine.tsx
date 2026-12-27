@@ -41,6 +41,7 @@ export function TrackVolumeLine() {
           <TrackLineLane
             key={track.id}
             target={track.id}
+            compositionId={track.compositionId}
             line={track.mix?.volumeLine}
             inFront={inFront}
             drawing={drawing}

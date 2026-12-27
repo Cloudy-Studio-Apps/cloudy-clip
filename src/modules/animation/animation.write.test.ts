@@ -122,6 +122,7 @@ function lineOf(state: ProjectState, id: string): KeyOwner | undefined {
 
 const line = defineKeyOwner({
   kind: "test.line",
+  ids: "a line id",
   find: lineOf,
   animated: (state) =>
     Object.keys(state.tracks).flatMap((id) => {

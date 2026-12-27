@@ -28,6 +28,8 @@ export { BLEND_MODES, MARKER_COLORS, MARKER_HEX } from "./project.types";
 export { contains } from "./logic/compositions";
 /** The composition open in the editor, and its format, for React. */
 export { useOpenComposition, useOpenFormat } from "./project.view.hook";
+/** Calls back each time the user opens another composition, for code outside React. */
+export { followCompositionSwitch } from "./project.view.follow";
 /** Where a clip's picture sits in the frame: the one place that computes it. */
 export {
   IDENTITY_COMPOSITE,

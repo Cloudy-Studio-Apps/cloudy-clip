@@ -9,14 +9,13 @@ import {
   trackAt,
 } from "@/modules/animation";
 import { projectRef, writeSpan, type Keyframe } from "@/modules/project";
-import { keyValue, ownerId, time } from "./keyframe.guards";
+import { OWNER_HELP, keyValue, ownerId, time } from "./keyframe.guards";
 
 /** Replaces an owner's keys inside spans of time with straight points, leaving the rest as it plays. */
 export const writeKeySpan = defineCommand({
   id: "keyframe.writeSpan",
   label: "Write keyframes",
-  description:
-    'Replaces the keys of a field ("path", e.g. "sound.volumeDb") of an owner (a clip id) inside one or more "spans", in one step: a drawn stroke, or a pass that wrote in several places. Each span goes from "from" to "to" (timeline microseconds, both included, from the clip\'s start to its very end) and holds "points" ({at, value}, each inside that span). The value runs straight from each point to the next, and the field outside the spans plays as before: a key 1 microsecond (of the clip\'s content) before "from" and one after "to" holds the value it had there (its static value when it had no keys), none where a key already sits, so the change is a step at the span\'s edges. A span with no points is cleared. Spans apply in order, so where two meet the later one wins. Keys sit on the clip\'s content, so they follow its speed and splits. Fails with animation.owner_not_found, animation.not_keyable, animation.invalid_value and keyframe.invalid_span (a point outside its span, a span outside the clip or from after to), changing nothing. Returns { keyIds, edgeKeyIds }: the ids of the keys now inside the spans, and of the ones this write added just outside them to hold the old value, so keyframe_remove can take out everything it wrote.',
+  description: `Replaces the keys of a field ("path", e.g. "sound.volumeDb") of an owner (${OWNER_HELP}) inside one or more "spans", in one step: a drawn stroke, or a pass that wrote in several places. Each span goes from "from" to "to" (timeline microseconds, both included, from the owner's start to its very end; a volume line runs from 0 with no end) and holds "points" ({at, value}, each inside that span). The value runs straight from each point to the next, and the field outside the spans plays as before: a key 1 microsecond (of a clip's content) before "from" and one after "to" holds the value it had there (its static value when it had no keys), none where a key already sits, so the change is a step at the span's edges. A span with no points is cleared. Spans apply in order, so where two meet the later one wins. A clip's keys sit on its content, so they follow its speed and splits. Fails with animation.owner_not_found, animation.not_keyable, animation.invalid_value and keyframe.invalid_span (a point outside its span, a span outside the owner or from after to), changing nothing. Returns { keyIds, edgeKeyIds }: the ids of the keys now inside the spans, and of the ones this write added just outside them to hold the old value, so keyframe_remove can take out everything it wrote.`,
   undoable: true,
   input: z.object({
     ownerId,

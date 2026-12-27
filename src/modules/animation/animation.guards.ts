@@ -16,7 +16,7 @@ export function requireOwner(api: AnimationApi, state: ProjectState, id: string)
   if (!owner) {
     throw new CommandFailure(
       "animation.owner_not_found",
-      `Nothing with id "${id}" can hold keys: give the id of a clip, or of anything else whose values can be keyed`,
+      `Nothing with id "${id}" can hold keys: give ${api.ownerIds()}`,
       { ownerId: id },
     );
   }

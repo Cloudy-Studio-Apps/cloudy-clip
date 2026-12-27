@@ -1,22 +1,22 @@
 import { useLayoutEffect, useRef } from "react";
 import { useStore } from "zustand";
 import { notify, useKernel, useModule } from "@/core";
-import { KeyDiamond, keyframeRef } from "@/modules/keyframe";
-import { formatDb, VOLUME_DB_MAX, VOLUME_DB_MIN, type KeyTrack } from "@/modules/project";
+import { KeyDiamond, keyframeRef, setKey } from "@/modules/keyframe";
+import { formatDb, type CompositionId, type KeyTrack } from "@/modules/project";
 import { pxToTime, TIMELINE_CONTENT } from "@/modules/timeline";
 import { cn } from "@/ui";
-import { lineDb } from "../../logic/automation";
 import { levelTop, movedLine, polylineOf } from "../../logic/clipline";
 import { trackLineKeys, trackLinePoints } from "../../logic/trackline";
-import { moveLineKeys, setLineKey } from "../../sound.line.commands";
-import { soundRef } from "../../sound.ref";
+import { lineRef } from "../../sound.lines";
 import type { LineKey, LinePoint, LineTarget } from "../../sound.line.types";
-import { startLineGesture } from "./clipline.gesture";
+import { sendPoint, startLineGesture } from "./clipline.gesture";
 import { TrackLineStroke } from "./TrackLineStroke";
 
 interface TrackLineLaneProps {
-  /** A track id, or "master" (the open composition's, in its `data-master-lane`). */
+  /** A track id, or "master" (of `compositionId`, in its `data-master-lane`). */
   target: LineTarget;
+  /** The composition the lanes are of: the open one. */
+  compositionId: CompositionId;
   /** The line being shown; none yet when it has no keys. */
   line: KeyTrack | undefined;
   /** The line is in front of the clips' lines: its points drag, a double-click adds one. */
@@ -34,23 +34,26 @@ interface TrackLineLaneProps {
 
 /**
  * One track's (or the master's) volume line over its lane, in the same box and taper as a clip's line: keyed points
- * as diamonds, flat at 0 dB with no keys (shown only in front). In front, a diamond drags (one
- * `sound.moveLineKeys` on release; Escape puts it back) and a double-click on the line adds a
- * point at its level there (`sound.setLineKey`), and a press selects the point (`view.linePoint`;
- * Delete is `ClipLineKeys`'s). With Draw volume, `TrackLineStroke` takes strokes. The lane's place
- * is measured from the timeline's lane.
+ * as diamonds, flat at 0 dB with no keys (shown only in front). Its points are keys of the track or
+ * the composition (`lineRef`), so everything goes through `keyframe`'s commands and selection, as a
+ * clip's line does. In front, a diamond drags (one command on release, `sendPoint`; Escape puts it
+ * back), a press selects it (Delete is `ClipLineKeys`'s) and a double-click on the line adds a
+ * point at its level there. With Draw volume, `TrackLineStroke` takes strokes. The lane's place is
+ * measured from the timeline's lane.
  */
 export function TrackLineLane(props: TrackLineLaneProps) {
-  const { target, line, inFront, drawing, headerWidth, pxPerSecond, from, to } = props;
+  const { target, compositionId, line, inFront, drawing, headerWidth, pxPerSecond, from, to } =
+    props;
   const { bus } = useKernel();
   const wrapper = useRef<HTMLDivElement>(null);
   const box = useRef<HTMLDivElement>(null);
   const lines = useRef<(SVGPolylineElement | null)[]>([]);
   const diamonds = useRef(new Map<string, HTMLDivElement>());
-  const sound = useModule(soundRef);
-  const keyframes = useModule(keyframeRef).view;
-  const picked = useStore(sound.view, (s) =>
-    s.linePoint?.trackId === target ? s.linePoint.keyId : null,
+  const { view } = useModule(keyframeRef);
+  const { ownerId, path } = lineRef(target, compositionId);
+  const picked = useStore(
+    view,
+    (s) => s.selection.find((ref) => ref.ownerId === ownerId && ref.path === path)?.keyId,
   );
 
   useLayoutEffect(() => {
@@ -84,9 +87,8 @@ export function TrackLineLane(props: TrackLineLaneProps) {
     }
   };
   const press = (key: LineKey, down: PointerEvent) => {
-    // One selected point at a time, across clip and track lines: Delete goes to this one.
-    sound.view.setState({ linePoint: { trackId: target, keyId: key.keyId } });
-    keyframes.setState({ selection: [], focused: false });
+    const ref = { ownerId, path, keyId: key.keyId };
+    view.setState({ selection: [ref], focused: true });
     if (!box.current) return;
     startLineGesture({
       down,
@@ -97,18 +99,9 @@ export function TrackLineLane(props: TrackLineLaneProps) {
       onEnd(at) {
         if (!at || (at.x === key.x && at.db === key.db)) return show(key, key);
         const delta = pxToTime(at.x - key.x, pxPerSecond);
-        // Float sums must not step past the range by a hair.
-        const level = Math.min(VOLUME_DB_MAX, Math.max(VOLUME_DB_MIN, at.db));
-        let deltaDb = level - key.db;
-        while (key.db + deltaDb > VOLUME_DB_MAX) deltaDb -= 1e-9;
-        while (key.db + deltaDb < VOLUME_DB_MIN) deltaDb += 1e-9;
-        void bus
-          .run(moveLineKeys, { target, keyIds: [key.keyId], delta, deltaDb })
-          .then((result) => {
-            if (result.ok) return;
-            notify("error", result.error.message);
-            show(key, key);
-          });
+        void sendPoint(bus, ref, delta, at.db).then((sent) => {
+          if (!sent) show(key, key);
+        });
       },
     });
   };
@@ -118,7 +111,7 @@ export function TrackLineLane(props: TrackLineLaneProps) {
       0,
       pxToTime(clientX - box.current.getBoundingClientRect().left, pxPerSecond),
     );
-    void bus.run(setLineKey, { target, at, db: lineDb(line, at) }).then((result) => {
+    void bus.run(setKey, { ownerId, path, at }).then((result) => {
       if (!result.ok) notify("error", result.error.message);
     });
   };
@@ -162,7 +155,7 @@ export function TrackLineLane(props: TrackLineLaneProps) {
         )}
         {drawing && (
           <TrackLineStroke
-            target={target}
+            line={{ ownerId, path }}
             inFront={inFront}
             pxPerSecond={pxPerSecond}
             from={from}
@@ -191,7 +184,7 @@ export function TrackLineLane(props: TrackLineLaneProps) {
                 x={0}
                 y={0}
                 selected={picked === key.keyId}
-                eased={false}
+                eased={key.eased}
                 title={`${formatDb(key.db)} dB`}
               />
             </div>

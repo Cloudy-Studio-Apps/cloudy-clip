@@ -1,14 +1,14 @@
 import { useRef } from "react";
 import { useStore } from "zustand";
 import { notify, useKernel, useModule } from "@/core";
-import { KeyDiamond, keyframeRef, moveKeys, setKey, setKeyValues } from "@/modules/keyframe";
-import { formatDb, projectRef, type Clip, bends, KEY_PATHS } from "@/modules/project";
+import { KeyDiamond, keyframeRef, setKey } from "@/modules/keyframe";
+import { formatDb, projectRef, type Clip, KEY_PATHS } from "@/modules/project";
 import { pxToTime, timelineRef, timeToPx, useTimelineScope } from "@/modules/timeline";
 import { cn } from "@/ui";
 import { levelTop, linePoints, lineKeys, movedLine, polylineOf } from "../../logic/clipline";
 import { soundRef } from "../../sound.ref";
 import type { LineKey, LinePoint } from "../../sound.line.types";
-import { startLineGesture } from "./clipline.gesture";
+import { sendPoint, startLineGesture } from "./clipline.gesture";
 
 /**
  * Over a clip of an audio track: the clip's `sound.volumeDb` as a line (flat at the static level
@@ -45,10 +45,6 @@ export function ClipVolumeLine({ clip, selected }: { clip: Clip; selected: boole
   const points = linePoints(clip, track, width, pxPerSecond);
   const keys = lineKeys(clip, track, pxPerSecond);
   const keyed = keys.length > 0;
-  const ease = (keyId: string) => {
-    const key = track?.keys.find((k) => k.id === keyId);
-    return key !== undefined && bends(key);
-  };
 
   // A drag writes the line and the diamond with `style` and attributes only (rule 24).
   const show = (key: LineKey, to: LinePoint) => {
@@ -61,14 +57,10 @@ export function ClipVolumeLine({ clip, selected }: { clip: Clip; selected: boole
     }
   };
   const press = (key: LineKey, down: PointerEvent) => {
-    sound.view.setState({ linePoint: null });
-    view.setState({
-      selection: [{ ownerId: clip.id, path: KEY_PATHS.volume, keyId: key.keyId }],
-      focused: true,
-    });
+    const ref = { ownerId: clip.id, path: KEY_PATHS.volume, keyId: key.keyId };
+    view.setState({ selection: [ref], focused: true });
     timeline.selectClip(clip.id);
     if (!area.current) return;
-    const ref = { ownerId: clip.id, path: KEY_PATHS.volume, keyId: key.keyId };
     startLineGesture({
       down,
       area: area.current,
@@ -78,14 +70,8 @@ export function ClipVolumeLine({ clip, selected }: { clip: Clip; selected: boole
       onEnd(to) {
         if (!to || (to.x === key.x && to.db === key.db)) return show(key, key);
         const delta = pxToTime(to.x - key.x, pxPerSecond);
-        const run =
-          delta !== 0
-            ? bus.run(moveKeys, { keys: [{ ...ref, value: to.db }], delta })
-            : bus.run(setKeyValues, { keys: [{ ...ref, value: to.db }] });
-        void run.then((result) => {
-          if (result.ok) return;
-          notify("error", result.error.message);
-          show(key, key);
+        void sendPoint(bus, ref, delta, to.db).then((sent) => {
+          if (!sent) show(key, key);
         });
       },
     });
@@ -162,7 +148,7 @@ export function ClipVolumeLine({ clip, selected }: { clip: Clip; selected: boole
             x={0}
             y={0}
             selected={picked === key.keyId}
-            eased={ease(key.keyId)}
+            eased={key.eased}
             title={`${formatDb(key.db)} dB`}
           />
         </div>

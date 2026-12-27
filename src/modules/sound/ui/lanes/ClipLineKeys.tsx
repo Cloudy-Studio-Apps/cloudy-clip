@@ -1,36 +1,19 @@
 import { useEffect } from "react";
 import { notify, useKernel, useModule, isTyping } from "@/core";
 import { keyframeRef, removeKeys } from "@/modules/keyframe";
-import { removeLineKeys } from "../../sound.line.commands";
-import { soundRef } from "../../sound.ref";
 
 /**
- * The keyboard of the volume lines, drawn nowhere: while a point of a line is selected, Delete (or
- * Backspace) removes it before the timeline's own Delete sees it (so the clip stays), and a press
- * anywhere else lets go of the selection. A track line's point (`view.linePoint`) goes with
- * `sound.removeLineKeys`; a clip line's key with `keyframe.remove`. This is the one handler for
- * both; while `keyframe`'s panel is open it handles the clip keys itself, so this steps aside for
- * those.
+ * The keyboard of the volume lines, drawn nowhere: while a point of a line (a clip's, a track's or
+ * the master's) is selected, Delete (or Backspace) removes it with `keyframe.remove` before the
+ * timeline's own Delete sees it (so the clip stays), and a press anywhere else lets go of the
+ * selection. While `keyframe`'s panel is open it handles the keys itself, so this steps aside.
  */
 export function ClipLineKeys() {
   const { bus } = useKernel();
   const { view } = useModule(keyframeRef);
-  const sound = useModule(soundRef).view;
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "Delete" && e.key !== "Backspace") return;
-      const point = sound.getState().linePoint;
-      if (point && !isTyping(e.target)) {
-        e.preventDefault();
-        e.stopImmediatePropagation();
-        sound.setState({ linePoint: null });
-        void bus
-          .run(removeLineKeys, { target: point.trackId, keyIds: [point.keyId] })
-          .then((result) => {
-            if (!result.ok) notify("error", result.error.message);
-          });
-        return;
-      }
       const { mode, focused, selection } = view.getState();
       if (mode !== "normal" || !focused || selection.length === 0 || isTyping(e.target)) return;
       e.preventDefault();
@@ -40,11 +23,9 @@ export function ClipLineKeys() {
       });
     };
     const onDown = (e: PointerEvent) => {
-      const onPoint = e.target instanceof Element && e.target.closest("[data-clipline-point]");
-      if (!onPoint && sound.getState().linePoint) sound.setState({ linePoint: null });
       const { mode, focused } = view.getState();
       if (mode !== "normal" || !focused) return;
-      if (onPoint) return;
+      if (e.target instanceof Element && e.target.closest("[data-clipline-point]")) return;
       view.setState({ focused: false, selection: [] });
     };
     window.addEventListener("keydown", onKey, true);
@@ -53,6 +34,6 @@ export function ClipLineKeys() {
       window.removeEventListener("keydown", onKey, true);
       window.removeEventListener("pointerdown", onDown, true);
     };
-  }, [bus, view, sound]);
+  }, [bus, view]);
   return null;
 }

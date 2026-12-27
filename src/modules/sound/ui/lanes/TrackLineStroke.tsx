@@ -2,12 +2,13 @@ import { useRef } from "react";
 import { useKernel, useModule } from "@/core";
 import { projectRef } from "@/modules/project";
 import { TIMELINE_CONTENT } from "@/modules/timeline";
-import type { LineTarget, StrokePoint } from "../../sound.line.types";
+import type { LineRef, StrokePoint } from "../../sound.line.types";
 import { startStroke } from "./trackline.gesture";
 import { sendStroke } from "./trackline.stroke";
 
 interface TrackLineStrokeProps {
-  target: LineTarget;
+  /** The line of the lane. */
+  line: LineRef;
   /** The line is in front: the stroke writes it, else the clip under its start. */
   inFront: boolean;
   pxPerSecond: number;
@@ -21,7 +22,7 @@ interface TrackLineStrokeProps {
  * draws it in `--mark` through the DOM as it goes and sends it on release (`sendStroke`). It sits
  * in the box of `TrackLineLane`, whose left edge is the timeline's start.
  */
-export function TrackLineStroke({ target, inFront, pxPerSecond, from, to }: TrackLineStrokeProps) {
+export function TrackLineStroke({ line, inFront, pxPerSecond, from, to }: TrackLineStrokeProps) {
   const { bus } = useKernel();
   const project = useModule(projectRef).store;
   const surface = useRef<HTMLDivElement>(null);
@@ -48,7 +49,7 @@ export function TrackLineStroke({ target, inFront, pxPerSecond, from, to }: Trac
         sendStroke(stroked, {
           bus,
           state: project.getState(),
-          target,
+          line,
           inFront,
           box: area.getBoundingClientRect(),
           content,

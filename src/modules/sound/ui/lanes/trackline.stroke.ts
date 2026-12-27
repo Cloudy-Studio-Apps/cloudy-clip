@@ -1,14 +1,14 @@
 import { notify } from "@/core";
+import { writeKeySpan } from "@/modules/keyframe";
+import { KEY_PATHS } from "@/modules/project";
 import { thinLevels } from "../../logic/automation";
 import { strokeLevels } from "../../logic/trackline";
-import { writeClipPass } from "../../sound.clipline.commands";
-import { writePass } from "../../sound.line.commands";
 import type { StrokePoint, StrokeTarget } from "../../sound.line.types";
 
 /**
- * Sends a stroke of Draw volume as one command, thinned to within 0.5 dB: `sound.writePass` on the
- * track's line when it's in front, else `sound.writeClipPass` on the clip the stroke starts over
- * (nothing when it starts over none), kept inside that clip.
+ * Sends a stroke of Draw volume as one `keyframe.writeSpan`, thinned to within 0.5 dB: on the lane's
+ * line when it's in front, else on the volume of the clip the stroke starts over (nothing when it
+ * starts over none), kept inside that clip.
  */
 export function sendStroke(points: readonly StrokePoint[], target: StrokeTarget): void {
   const { inFront } = target;
@@ -21,20 +21,20 @@ export function sendStroke(points: readonly StrokePoint[], target: StrokeTarget)
 }
 
 /** The stroke on the track's line. */
-function onLine(points: readonly StrokePoint[], { bus, target, box, pxPerSecond }: StrokeTarget) {
+function onLine(points: readonly StrokePoint[], { bus, line, box, pxPerSecond }: StrokeTarget) {
   const levels = thinLevels(strokeLevels(points, box, 0, pxPerSecond, 0, Number.MAX_SAFE_INTEGER));
   const from = levels[0]?.at;
   const to = levels[levels.length - 1]?.at;
   if (from === undefined || to === undefined || to <= from) return null;
-  return bus.run(writePass, { target, from, to, points: levels });
+  return bus.run(writeKeySpan, { ...line, spans: [{ from, to, points: levels }] });
 }
 
 /** The stroke on the line of the clip it starts over, kept inside it. */
 function onClip(points: readonly StrokePoint[], first: StrokePoint, target: StrokeTarget) {
-  const { bus, state, target: trackId, box, content, pxPerSecond } = target;
+  const { bus, state, line, box, content, pxPerSecond } = target;
   const time = strokeLevels([first], box, 0, pxPerSecond, 0, Number.MAX_SAFE_INTEGER)[0]!.at;
   const clip = Object.values(state.clips).find(
-    (c) => c.trackId === trackId && c.start <= time && time < c.start + c.duration,
+    (c) => c.trackId === line.ownerId && c.start <= time && time < c.start + c.duration,
   );
   const area = clip
     ? content.querySelector<HTMLElement>(`[data-clipline-area="${CSS.escape(clip.id)}"]`)
@@ -47,5 +47,9 @@ function onClip(points: readonly StrokePoint[], first: StrokePoint, target: Stro
   const from = levels[0]?.at;
   const to = levels[levels.length - 1]?.at;
   if (from === undefined || to === undefined || to <= from) return null;
-  return bus.run(writeClipPass, { clipId: clip.id, from, to, points: levels });
+  return bus.run(writeKeySpan, {
+    ownerId: clip.id,
+    path: KEY_PATHS.volume,
+    spans: [{ from, to, points: levels }],
+  });
 }

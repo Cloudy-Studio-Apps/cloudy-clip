@@ -10,8 +10,7 @@ import { TrackLineLane } from "./TrackLineLane";
  * The master's lane (`timelineOverlays`, the Sound page only): under the last track, a header
  * that says "Master" and a lane with the master's volume line, always in front and editable like
  * a track's (`TrackLineLane`: drag a point, double-click the line to add one, Delete removes the
- * selected point, Draw volume takes strokes), written with the same commands and `target:
- * "master"`. It is the line Touch and Latch write on the master strip; the master's fader is a
+ * selected point, Draw volume takes strokes), its keys being the composition's. It is the line Touch and Latch write on the master strip; the master's fader is a
  * trim on it. The row sits where the last lane of the timeline ends (`MasterBand`).
  */
 export function MasterLine() {
@@ -27,6 +26,7 @@ export function MasterLine() {
       {open && (
         <TrackLineLane
           target="master"
+          compositionId={open.id}
           line={line}
           inFront
           drawing={drawing}

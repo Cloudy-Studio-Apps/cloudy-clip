@@ -25,7 +25,7 @@ export function lineKeys(clip: Clip, track: KeyTrack | undefined, pxPerSecond: n
   return track.keys.flatMap((key) => {
     const at = timeOfContent(clip, key.t) - clip.start;
     if (at < 0 || at >= clip.duration || typeof key.value !== "number") return [];
-    return [{ keyId: key.id, x: timeToPx(at, pxPerSecond), db: key.value }];
+    return [{ keyId: key.id, x: timeToPx(at, pxPerSecond), db: key.value, eased: bends(key) }];
   });
 }
 

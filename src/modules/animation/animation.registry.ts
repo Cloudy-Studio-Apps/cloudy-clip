@@ -41,6 +41,11 @@ export function createAnimationApi(points: PointReader): {
       }
       return undefined;
     },
+    ownerIds: () =>
+      points
+        .get(keyOwners)
+        .map(({ ids }) => ids)
+        .join(" or "),
     animated: (state, compositionId) =>
       points
         .get(keyOwners)

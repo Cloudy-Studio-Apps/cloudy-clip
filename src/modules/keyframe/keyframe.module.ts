@@ -1,7 +1,7 @@
 import { defineModule, keybindings, type ActorId, type TimelineScopeName } from "@/core";
 import { animationRef } from "@/modules/animation";
 import { previewOverlays } from "@/modules/preview";
-import { projectRef } from "@/modules/project";
+import { followCompositionSwitch, projectRef } from "@/modules/project";
 import { clipActions, timelineDocks, timelineRef, timelineTools } from "@/modules/timeline";
 import { ClipBadge, KeyPanel, keyAction, ModeSwitch, MotionPath } from "./ui";
 import { setEase } from "./keyframe.ease.commands";
@@ -14,7 +14,7 @@ import type { CopiedKeys, KeyframeClipboard } from "./keyframe.types";
 import { toggleMode } from "./keyframe.view.commands";
 import { createKeyframeView, pruneSelection } from "./keyframe.view.store";
 
-/** Keys on a clip's values over time: commands and tools to add, move and remove them. */
+/** Keys on the values of a clip, or of any other owner of keys: commands and tools to add, move and remove them. */
 export const keyframeModule = defineModule({
   ref: keyframeRef,
   name: "Keyframes",
@@ -29,7 +29,8 @@ export const keyframeModule = defineModule({
       get: (actor) => copied.get(actor),
       set: (actor, keys) => void copied.set(actor, keys),
     };
-    const project = ctx.require(projectRef).store;
+    const document = ctx.require(projectRef);
+    const project = document.store;
     const animation = ctx.require(animationRef);
     const ownerOf = (id: string) => animation.owner(project.getState(), id);
     ctx.onDispose(
@@ -44,6 +45,8 @@ export const keyframeModule = defineModule({
         }
       }),
     );
+    // The selected keys are always the open composition's: no shortcut edits one that isn't shown.
+    ctx.onDispose(followCompositionSwitch(document, () => view.setState({ selection: [] })));
     ctx.contribute(fieldActions, keyAction);
     // Volume and pan keys are sound, so the mode switch, panel and badge also show on the Sound page.
     const scopes: TimelineScopeName[] = ["all", "sound"];
