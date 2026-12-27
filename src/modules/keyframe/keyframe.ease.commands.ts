@@ -1,26 +1,26 @@
 import { z } from "zod";
 import { CommandFailure, defineCommand } from "@/core";
 import {
+  animationRef,
+  invalidValue,
+  requireKey,
+  requireOwner,
+  type KeyEdit,
+} from "@/modules/animation";
+import {
   EASE_PRESETS,
-  contentTime,
-  formatOf,
-  frameDuration,
   keyEase,
   mirrorEase,
   moveTrackKeys,
   projectRef,
   reshape,
   segmentsOf,
-  timeOfContent,
   type EasePresetId,
   type KeyEase,
   type KeyTrack,
   keyTolerance,
 } from "@/modules/project";
-import { grouped, invalidValue, keyRef, requireClip, requireKey } from "./keyframe.guards";
-import { keyframeRef } from "./keyframe.ref";
-import type { TrackEdit } from "./keyframe.types";
-import { writeTracks } from "./keyframe.write";
+import { grouped, keyRef } from "./keyframe.guards";
 
 const presetIds = EASE_PRESETS.map((p) => p.id) as [EasePresetId, ...EasePresetId[]];
 
@@ -29,7 +29,7 @@ export const setEase = defineCommand({
   id: "keyframe.setEase",
   label: "Change keyframe curve",
   description:
-    'Sets the curve of keys, each change { key: { clipId, path, keyId }, ease?, smooth? }. "ease" is how the value moves from that key to the next: a preset name (see keyframe_list_eases) or {kind:"linear"|"hold"} / {kind:"bezier",x1,y1,x2,y2} (x from 0 to 1) / {kind:"named",name:"bounce"|"elastic"}. "smooth" keeps the handles on both sides of the key in line. Needs ease or smooth. Fails with keyframe.not_found, changing nothing. Returns { changed }.',
+    'Sets the curve of keys, each change { key: { clipId, path, keyId }, ease?, smooth? }. "ease" is how the value moves from that key to the next: a preset name (see keyframe_list_eases) or {kind:"linear"|"hold"} / {kind:"bezier",x1,y1,x2,y2} (x from 0 to 1) / {kind:"named",name:"bounce"|"elastic"}. "smooth" keeps the handles on both sides of the key in line. Needs ease or smooth. Fails with animation.owner_not_found or animation.key_not_found, changing nothing. Returns { changed }.',
   undoable: true,
   input: z.object({
     changes: z
@@ -44,18 +44,23 @@ export const setEase = defineCommand({
   }),
   async run(ctx, input) {
     const state = ctx.require(projectRef).store.getState();
-    const edits: TrackEdit[] = [];
-    for (const [clipId, paths] of grouped(input.changes.map((c) => ({ ...c, ...c.key })))) {
-      const edit: TrackEdit = { clipId, tracks: {} };
+    const animation = ctx.require(animationRef);
+    const edits: KeyEdit[] = [];
+    for (const [ownerId, paths] of grouped(input.changes.map((c) => ({ ...c, ...c.key })))) {
+      const owner = requireOwner(animation, state, ownerId);
+      const edit: KeyEdit = { ownerId, tracks: {} };
       for (const [path, changes] of paths) {
-        const { track } = requireKey(state, changes[0]!.key);
+        const { track } = requireKey(owner, changes[0]!);
         const next = new Map<string, (typeof changes)[number]>();
         for (const change of changes) {
-          requireKey(state, change.key);
+          requireKey(owner, change);
           if (change.ease === undefined && change.smooth === undefined) {
-            throw invalidValue(path, "needs an ease or smooth");
+            throw invalidValue(path, "needs an ease or smooth", {
+              ownerId,
+              keyId: change.keyId,
+            });
           }
-          next.set(change.key.keyId, change);
+          next.set(change.keyId, change);
         }
         edit.tracks[path] = {
           ...track,
@@ -79,7 +84,7 @@ export const setEase = defineCommand({
       }
       edits.push(edit);
     }
-    await writeTracks(ctx, edits);
+    await animation.write(ctx, edits);
     return { changed: input.changes.length };
   },
 });
@@ -89,7 +94,7 @@ export const setAfter = defineCommand({
   id: "keyframe.setAfter",
   label: "Set what happens after the last keyframe",
   description:
-    'Sets what a field does after its last key: "hold" (keeps the last value), "loop" (starts over) or "pingpong" (plays back and forth). Fails with keyframe.not_found when the field has no keys, or keyframe.no_loop on a field that can\'t loop (speed). Returns { after }.',
+    'Sets what a field does after its last key: "hold" (keeps the last value), "loop" (starts over) or "pingpong" (plays back and forth). Fails with animation.owner_not_found, animation.key_not_found when the field has no keys, or keyframe.no_loop on a field that can\'t loop (speed). Returns { after }.',
   undoable: true,
   input: z.object({
     clipId: z.string(),
@@ -98,23 +103,23 @@ export const setAfter = defineCommand({
   }),
   async run(ctx, input) {
     const state = ctx.require(projectRef).store.getState();
-    const clip = requireClip(state, input.clipId);
-    const track = clip.animation?.[input.path];
+    const animation = ctx.require(animationRef);
+    const owner = requireOwner(animation, state, input.clipId);
+    const track = owner.animation[input.path];
     if (!track) {
-      throw new CommandFailure("keyframe.not_found", `"${input.path}" has no keys`, {
-        clipId: input.clipId,
+      throw new CommandFailure("animation.key_not_found", `"${input.path}" has no keys`, {
+        ownerId: owner.id,
         path: input.path,
       });
     }
-    const found = ctx.require(keyframeRef).fieldOf(clip, input.path);
-    if (input.after !== "hold" && found?.field.loops === false) {
+    if (input.after !== "hold" && animation.field(owner, input.path)?.loops === false) {
       throw new CommandFailure("keyframe.no_loop", `"${input.path}" can't loop`, {
         path: input.path,
       });
     }
     const next: KeyTrack = { ...track, after: input.after === "hold" ? undefined : input.after };
     if (next.after === undefined) delete next.after;
-    await writeTracks(ctx, [{ clipId: clip.id, tracks: { [input.path]: next } }]);
+    await animation.write(ctx, [{ ownerId: owner.id, tracks: { [input.path]: next } }]);
     return { after: input.after };
   },
 });
@@ -124,7 +129,7 @@ export const scaleKeys = defineCommand({
   id: "keyframe.scale",
   label: "Stretch keyframes",
   description:
-    'Scales the distance of keys from "pivot" (a timeline time, microseconds) by "factor" (not 0): 2 doubles the gaps, 0.5 halves them, -1 flips them around the pivot, reversing their curves. Times round to whole microseconds. Fails with keyframe.not_found, or keyframe.invalid_value when keys would land on the same time, changing nothing. Returns { scaled }.',
+    'Scales the distance of keys from "pivot" (a timeline time, microseconds) by "factor" (not 0): 2 doubles the gaps, 0.5 halves them, -1 flips them around the pivot, reversing their curves. Times round to whole microseconds. Fails with animation.owner_not_found, animation.key_not_found, or animation.invalid_value when keys would land on the same time, changing nothing. Returns { scaled }.',
   undoable: true,
   input: z.object({
     keys: z.array(keyRef).min(1),
@@ -136,25 +141,28 @@ export const scaleKeys = defineCommand({
   }),
   async run(ctx, input) {
     const state = ctx.require(projectRef).store.getState();
-    const edits: TrackEdit[] = [];
-    for (const [clipId, paths] of grouped(input.keys)) {
-      const edit: TrackEdit = { clipId, tracks: {} };
+    const animation = ctx.require(animationRef);
+    const edits: KeyEdit[] = [];
+    for (const [ownerId, paths] of grouped(input.keys)) {
+      const owner = requireOwner(animation, state, ownerId);
+      const edit: KeyEdit = { ownerId, tracks: {} };
       for (const [path, refs] of paths) {
-        const { clip, track } = requireKey(state, refs[0]!);
-        for (const ref of refs) requireKey(state, ref);
-        const tolerance = keyTolerance(frameDuration(formatOf(state, clip)));
+        const { track } = requireKey(owner, refs[0]!);
+        for (const ref of refs) requireKey(owner, ref);
         const ids = new Set(refs.map((r) => r.keyId));
         const picked = track.keys.filter((k) => ids.has(k.id));
         const moves = new Map<string, number>();
         for (const key of picked) {
           const at =
-            input.pivot + Math.round((timeOfContent(clip, key.t) - input.pivot) * input.factor);
-          moves.set(key.id, contentTime(clip, at));
+            input.pivot + Math.round((owner.toTimeline(key.t) - input.pivot) * input.factor);
+          moves.set(key.id, owner.toKeyTime(at));
         }
         if (new Set(moves.values()).size < moves.size) {
-          throw invalidValue(path, "can't be scaled that far: keys would land on the same time");
+          throw invalidValue(path, "can't be scaled that far: keys would land on the same time", {
+            ownerId,
+          });
         }
-        let moved = moveTrackKeys(track, moves, tolerance);
+        let moved = moveTrackKeys(track, moves, keyTolerance(owner.frame));
         if (input.factor < 0) {
           const order = moved.keys.filter((k) => ids.has(k.id));
           // Picked keys side by side in the track: their segments flip with them. Otherwise a
@@ -187,7 +195,7 @@ export const scaleKeys = defineCommand({
       }
       edits.push(edit);
     }
-    await writeTracks(ctx, edits);
+    await animation.write(ctx, edits);
     return { scaled: input.keys.length };
   },
 });

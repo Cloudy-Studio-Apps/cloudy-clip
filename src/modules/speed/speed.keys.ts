@@ -1,7 +1,7 @@
 import { produce } from "immer";
 import type { StoreApi } from "zustand/vanilla";
 import { CommandFailure, type CommandContext, type ModuleContext } from "@/core";
-import type { KeyField, KeyTarget } from "@/modules/keyframe";
+import { defineKeyTarget, keyField, type KeyTarget } from "@/modules/animation";
 import {
   KEY_PATHS,
   canChangeSpeed,
@@ -105,38 +105,38 @@ export function speedKeys(
   view: StoreApi<SpeedView>,
 ): KeyTarget {
   const store = () => ctx.require(projectRef).store;
-  const rate: KeyField = {
+  const rate = keyField.number({
     path: KEY_PATHS.speed,
     label: "Speed",
-    blend: "number",
+    section: "Speed",
     shared: true,
-    min: RATE.min,
-    max: RATE.max,
+    range: RATE,
     loops: false,
     read: (clip) => speedOf(clip).rate,
     // The length needs the ramp that just went, so `afterWrite` settles it.
-    commitStatic: async (run: CommandContext, clipId, value) =>
+    commitStatic: async (run: CommandContext, ownerId, value) =>
       run.mutate(store(), (draft) => {
-        const clip = draft.clips[clipId]!;
+        const clip = draft.clips[ownerId]!;
         writeSpeed(clip, { ...speedOf(clip), rate: Number(value) });
       }),
-  };
-  return {
+  });
+  return defineKeyTarget({
     id: "speed.keys",
+    // Whether a speed can change depends on the clip's media, which the project holds: read live.
     fields: (clip) => (canChangeSpeed(store().getState(), clip) ? [rate] : []),
-    afterWrite(run, clipId, before) {
+    afterWrite(run, ownerId, before) {
       const state = store().getState();
-      const clip = state.clips[clipId]!;
+      const clip = state.clips[ownerId]!;
       const track = rampOf(clip);
       if (track && speedOf(clip).reversed) {
         throw new CommandFailure(
           "speed.reversed_ramp",
-          `Clip "${clipId}" plays backwards, which can't take a speed ramp. Turn Reverse off first.`,
-          { clipId },
+          `Clip "${ownerId}" plays backwards, which can't take a speed ramp. Turn Reverse off first.`,
+          { clipId: ownerId },
         );
       }
       const span = sourceSpan(before);
-      const group = groupsOf(state, [clipId])[0]!;
+      const group = groupsOf(state, [ownerId])[0]!;
       if (settled(group, track, span)) return;
       const { ripple } = view.getState();
       const kindOf = junctionKindOf(run);
@@ -146,5 +146,5 @@ export function speedKeys(
       checkLayout(next, new Set(group.map((one) => one.id)));
       commitState(run, state, next);
     },
-  };
+  });
 }

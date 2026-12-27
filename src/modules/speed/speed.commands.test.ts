@@ -1,20 +1,14 @@
 import { Scissors } from "lucide-react";
 import { beforeEach, describe, expect, it } from "vitest";
 import { createKernel, defineModule, defineModuleRef, type Kernel } from "@/core";
+import { animationModule, animationRef } from "@/modules/animation";
 import { compositionModule } from "@/modules/composition";
 import { elementModule, prop } from "@/modules/element";
 import { inspectorModule } from "@/modules/inspector";
 import { createFakeFontsModule } from "@/modules/fonts";
 import { addJunction, defineJunctionKind, junctionKinds, junctionModule } from "@/modules/junction";
 import { createFakeMediaModule } from "@/modules/media";
-import {
-  clearKeys,
-  keyframeModule,
-  keyframeRef,
-  removeKeys,
-  setAfter,
-  setKey,
-} from "@/modules/keyframe";
+import { clearKeys, keyframeModule, removeKeys, setAfter, setKey } from "@/modules/keyframe";
 import { previewModule } from "@/modules/preview";
 import {
   KEY_PATHS,
@@ -110,6 +104,7 @@ async function load(change?: (state: ProjectState) => void) {
   change?.(initial);
   await kernel.modules.loadAll([
     createProjectModule(initial),
+    animationModule,
     elementModule,
     junctionModule,
     kinds,
@@ -542,14 +537,10 @@ describe("speed ramps", () => {
 
   it("offers no speed.rate on a held frame", async () => {
     const { hold } = await run(kernel.bus.run(freezeFrame, { clipId: "A", at: S }));
-    const fields = kernel.modules.require(keyframeRef).fieldsOf(clipOf(hold));
-    expect(fields.map((field) => field.path)).not.toContain(KEY_PATHS.speed);
-    expect(
-      kernel.modules
-        .require(keyframeRef)
-        .fieldsOf(clipOf("A"))
-        .map((f) => f.path),
-    ).toContain(KEY_PATHS.speed);
+    const animation = kernel.modules.require(animationRef);
+    const rateOf = (id: string) => animation.field(animation.owner(doc(), id)!, KEY_PATHS.speed);
+    expect(rateOf(hold)).toBeUndefined();
+    expect(rateOf("A")).toBeDefined();
   });
 
   it("refuses a loop on speed.rate", async () => {

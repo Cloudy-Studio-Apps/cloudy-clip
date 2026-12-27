@@ -38,6 +38,8 @@ export interface PropUi {
   readOnly?: boolean;
   /** `false` keeps a field that could be keyed (a number, color, enum, boolean) static. */
   keyframes?: false;
+  /** A keyed number that wraps by this much past its range, instead of stopping (360 for degrees). */
+  wrap?: number;
   /** Shown only while the condition holds. */
   visibleWhen?: PropCondition;
   /** Greyed out unless the condition holds. */

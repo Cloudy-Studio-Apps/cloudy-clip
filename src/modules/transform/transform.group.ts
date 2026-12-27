@@ -1,6 +1,9 @@
 import { defineSharedGroup, prop } from "@/modules/element";
 import { IDENTITY_TRANSFORM, normalizeRotation } from "@/modules/project";
 
+/** Degrees in a turn: a keyed rotation past its range goes on by whole turns. */
+const FULL_TURN = 360;
+
 const pixels = { min: -100_000, max: 100_000, unit: "px" } as const;
 const stretch = {
   min: -20,
@@ -38,6 +41,7 @@ export const transformGroup = defineSharedGroup({
     rotation: prop.number({
       min: -3600,
       max: 3600,
+      wrap: FULL_TURN,
       unit: "°",
       control: "slider",
       ui: { min: -180, max: 180, step: 1 },

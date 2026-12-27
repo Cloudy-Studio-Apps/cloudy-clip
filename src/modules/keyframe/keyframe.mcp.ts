@@ -1,13 +1,13 @@
 import { z } from "zod";
 import { commandTool, defineMcpTool, errorResult, textResult } from "@/core";
-import { EASE_PRESETS, animatedClip, projectRef } from "@/modules/project";
+import { animationRef, requireField, requireOwner } from "@/modules/animation";
+import { EASE_PRESETS, projectRef } from "@/modules/project";
 import { copyKeys, pasteKeys } from "./keyframe.clipboard.commands";
 import { clearKeys } from "./keyframe.commands";
 import { scaleKeys, setAfter, setEase } from "./keyframe.ease.commands";
 import { moveKeys, removeKeys, setKey, setKeys, setKeyValues } from "./keyframe.edit.commands";
 import { time } from "./keyframe.guards";
 import { writeKeySpan } from "./keyframe.span.command";
-import { keyframeRef } from "./keyframe.ref";
 
 const MAX_SAMPLES = 1000;
 
@@ -24,17 +24,10 @@ const sample = defineMcpTool({
     step: z.number().int().min(1),
   }),
   handler(input, ctx) {
-    const clip = ctx.require(projectRef).store.getState().clips[input.clipId];
-    const found = clip && ctx.require(keyframeRef).fieldOf(clip, input.path);
-    if (!clip) {
-      return errorResult({ code: "keyframe.clip_not_found", message: `No clip "${input.clipId}"` });
-    }
-    if (!found) {
-      return errorResult({
-        code: "keyframe.not_keyable",
-        message: `"${input.path}" can't be keyed on this clip`,
-      });
-    }
+    const animation = ctx.require(animationRef);
+    const state = ctx.require(projectRef).store.getState();
+    const owner = requireOwner(animation, state, input.clipId);
+    const field = requireField(animation, owner, input.path);
     const count = input.to < input.from ? 0 : Math.floor((input.to - input.from) / input.step) + 1;
     if (count > MAX_SAMPLES) {
       return errorResult({
@@ -45,7 +38,7 @@ const sample = defineMcpTool({
     return textResult(
       Array.from({ length: count }, (_, i) => {
         const at = input.from + i * input.step;
-        return { time: at, value: found.field.read(animatedClip(clip, at)) };
+        return { time: at, value: owner.read(field, at) };
       }),
     );
   },
@@ -63,19 +56,17 @@ const listFields = defineMcpTool({
     animated: z.boolean().optional().describe("true: only the fields that have keys"),
   }),
   handler(input, ctx) {
-    const clip = ctx.require(projectRef).store.getState().clips[input.clipId];
-    if (!clip) {
-      return errorResult({ code: "keyframe.clip_not_found", message: `No clip "${input.clipId}"` });
-    }
+    const state = ctx.require(projectRef).store.getState();
+    const owner = requireOwner(ctx.require(animationRef), state, input.clipId);
     const prefix = input.prefix ?? "";
     const rows: object[] = [];
     const folds = new Map<
       string,
       { prefix: string; label: string; fields: number; animated?: string[] }
     >();
-    for (const field of ctx.require(keyframeRef).fieldsOf(clip)) {
+    for (const field of owner.fields) {
       const { path, label, blend, min, max, values, loops, group } = field;
-      const animated = clip.animation?.[path] !== undefined;
+      const animated = owner.animation[path] !== undefined;
       if (!path.startsWith(prefix) || (input.animated && !animated)) continue;
       if (group && !input.animated && !prefix.startsWith(group.prefix)) {
         let fold = folds.get(group.prefix);

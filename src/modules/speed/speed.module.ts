@@ -1,6 +1,6 @@
 import { appOverlays, defineModule } from "@/core";
 import { inspectorSections } from "@/modules/inspector";
-import { keyTargets } from "@/modules/keyframe";
+import { keyTargets } from "@/modules/animation";
 import { clipActions, timelineRef } from "@/modules/timeline";
 import { speedCommands } from "./speed.commands";
 import { speedMcpTools } from "./speed.mcp";
@@ -15,7 +15,16 @@ export const speedModule = defineModule({
   ref: speedRef,
   name: "Speed",
   tier: "feature",
-  requires: ["project", "junction", "media", "timeline", "preview", "inspector", "keyframe"],
+  requires: [
+    "project",
+    "animation",
+    "junction",
+    "media",
+    "timeline",
+    "preview",
+    "inspector",
+    "keyframe",
+  ],
   commands: speedCommands,
   mcpTools: speedMcpTools,
   setup(ctx) {

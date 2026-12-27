@@ -353,12 +353,12 @@ describe("project file", () => {
     expect(ids).toEqual(["k2", "k1", "k3", "k0"]);
   });
 
-  it("opens keys without a usable id, and gives them one", () => {
-    const track = numbers([{ id: undefined }, { id: "" }, { id: 7 as never }, {}]);
+  it("opens keys without a usable id of their own, and gives them one", () => {
+    const track = numbers([{ id: undefined }, { id: "" }, { id: 7 as never }, {}, { id: "k3" }]);
     const keys = reopened(keyed({ x: track })).clips.c!.animation!.x!.keys;
-    expect(keys.map((key) => key.value)).toEqual([0, 100, 200, 300]);
+    expect(keys.map((key) => key.value)).toEqual([0, 100, 200, 300, 400]);
     expect(keys.every((key) => typeof key.id === "string" && key.id !== "")).toBe(true);
-    expect(new Set(keys.map((key) => key.id)).size).toBe(4);
+    expect(new Set(keys.map((key) => key.id)).size).toBe(5);
     expect(keys[3]!.id).toBe("k3");
   });
 

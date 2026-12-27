@@ -1,5 +1,6 @@
 import type { StoreApi } from "zustand";
-import type { ActorId, CommandContext, Micros } from "@/core";
+import type { ActorId, Micros } from "@/core";
+import type { KeyField } from "@/modules/animation";
 import type { ScreenBox } from "@/modules/timeline";
 import type { MenuItem } from "@/ui";
 import type {
@@ -10,16 +11,7 @@ import type {
   Keyframe,
   KeyTrack,
   KeyValue,
-  Track,
 } from "@/modules/project";
-
-/** The new state of some tracks of one clip; undefined removes the track. */
-export interface TrackEdit {
-  clipId: string;
-  tracks: Record<string, KeyTrack | undefined>;
-  /** Where a track is gone: the value its field keeps as the static value. */
-  statics?: Record<string, KeyValue>;
-}
 
 /** A cubic bezier ease: the shape the curve handles edit. */
 export type Bezier = Extract<KeyEase, { kind: "bezier" }>;
@@ -51,43 +43,8 @@ export interface KeyRef {
   keyId: string;
 }
 
-/** A value of a clip that can hold keys, as a target declares it. */
-export interface KeyField {
-  path: string;
-  label: string;
-  blend: KeyTrack["blend"];
-  shared?: true;
-  min?: number;
-  max?: number;
-  /** enum: the allowed values. */
-  values?: readonly string[];
-  /** False where a track can't loop (speed). */
-  loops?: false;
-  /**
-   * A set of fields this one belongs to (a grade correction's): `keyframe_list_fields` folds the
-   * set into one entry until asked for by a path prefix starting with `prefix`.
-   */
-  group?: { prefix: string; label: string };
-  /** The value now, with `clip` already at the time wanted. */
-  read(clip: Clip): KeyValue;
-  /** Makes `value` the static value, for when the last key goes. */
-  commitStatic(ctx: CommandContext, clipId: ClipId, value: KeyValue): Promise<unknown>;
-}
-
-/** Something whose values can be keyed: the element's fields, or a module's own (speed). */
-export interface KeyTarget {
-  id: string;
-  fields(clip: Clip, track: Track): readonly KeyField[];
-  /** Runs in the same command, after a track of this target changed. */
-  afterWrite?(ctx: CommandContext, clipId: ClipId, before: Clip): void | Promise<void>;
-}
-
 /** The keyframe module's API. */
 export interface KeyframeApi {
-  /** Every field of a clip that can be keyed. */
-  fieldsOf(clip: Clip): readonly KeyField[];
-  /** One field of a clip with the target that owns it, or undefined when it can't be keyed. */
-  fieldOf(clip: Clip, path: string): { target: KeyTarget; field: KeyField } | undefined;
   readonly view: StoreApi<KeyframeViewState>;
   /** What each actor copied. Never in history. */
   readonly clipboard: KeyframeClipboard;

@@ -24,8 +24,8 @@ the tracks themselves are `project`'s, so a project plays without it.
   still go, move and ease; a command that sets values asks `requireField`);
   `keyAt(owner, field, time, value, ease?)` gives the field's track with a key there; `emptyTrack`,
   `clampToOwner`, `checkKeyValue`, `requireOwner`, `requireField`, `requireKey` and `invalidValue`.
-- **Not yet:** `keyframe` still has its own point, fields and writer; they move here next, with every
-  module's targets.
+- **Who declares targets:** `element` (its fields and its shared groups'), `audio`, `speed`, `tint` and
+  `mask`. `keyframe`'s commands and `element.setProps` / `resetProps` write through `write`.
 - **Left out on purpose:** an `animation.*` command, since what users and agents run is `keyframe`'s. New
   kinds of blend can't be contributed: playing a project would then need the addon.
 

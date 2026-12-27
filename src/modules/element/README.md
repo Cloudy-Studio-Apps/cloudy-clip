@@ -7,8 +7,11 @@ created. Validation, defaults, the inspector panel and the MCP description come 
 declaration, and one command changes any element's values.
 
 - **Tier:** core
-- **Requires:** `project`
-- **Contributes:** —
+- **Requires:** `project`, `animation` (keys are written through it)
+- **Contributes:** key target `element` (`keyTargets` of `animation`, `element.keys.ts`): every field of
+  `keyableFields`, so all numbers, colors, enums and booleans of a clip's element but the `hidden`,
+  `readOnly` and `keyframes: false` ones (one hidden only by `visibleWhen` stays keyable; the inspector
+  just doesn't draw its row). `wrap` on a number makes its new tracks go on by whole turns past the range.
 - **Points it owns** (`element.points.ts`): `elements` (keyed by `kind`), `sharedGroups` (by `id`,
   e.g. transform), `propTypes` (by `name`, e.g. font). Read by the registry (`ElementApi`).
 - **API:** `ElementApi` (`element.registry.ts`): `get(kind)` → `ResolvedElement` (definition,
@@ -40,12 +43,13 @@ declaration, and one command changes any element's values.
     `invalid_props`, read-only → `read_only`).
   - `logic/animated.ts`: `splitAnimated(clip, patch, element)` → `{ keyed, rest }`: the patch's leaves
     whose path is a key track on the clip, and everything else (a group left empty is dropped).
-    `element.setProps` takes `at` (timeline time): each keyed field goes through `writeKey` at
-    `contentTime(clip, clampToClip(clip, at))` with half a frame of tolerance, so the key lands on the
-    clip's nearest frame when the playhead is outside it; the rest is written static, as before. A
-    keyed field without `at` fails with `element.animated` (naming the path and `keyframe_set`) and
-    nothing is written. Keyed values skip the group's and the element's `normalize`.
-    `element.resetProps` drops the tracks at or under a reset path, and with no paths every track
+    `element.setProps` takes `at` (timeline time): each keyed field gets a key through `animation`'s
+    `keyAt` (on the clip's nearest frame when the playhead is outside it), all in one
+    `animation.write`; then the rest is written static, on the clips as that write and its
+    `afterWrite`s left them. A keyed field without `at` fails with `element.animated` (naming the path
+    and `keyframe_set`), and one that no key target declares with `animation.not_keyable`; nothing is
+    written. Keyed values skip the group's and the element's `normalize`. `element.resetProps` drops,
+    through `animation.write` too, the tracks at or under a reset path, and with no paths every track
     that isn't `shared`.
   - `logic/keyable.ts`: `keyableFields(element, clip?, track?)` (exported) → `KeyableField[]`
     (`path`, `spec`, `blend`, `shared`): numbers (blend `number`), colors (`color`), enums and
@@ -96,7 +100,7 @@ declaration, and one command changes any element's values.
 
 | Command              | MCP tool              | Notes                                                                                                                                                                                                                                    |
 | -------------------- | --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `element.setProps`   | `element_set_props`   | `clipIds` (one kind), `patch`. `element.clip_not_found`, `mixed_kinds`, `unknown_kind`, `invalid_props`, `read_only`                                                                                                                     |
+| `element.setProps`   | `element_set_props`   | `clipIds` (one kind), `patch`. `element.clip_not_found`, `mixed_kinds`, `unknown_kind`, `invalid_props`, `read_only`, `animated`, `animation.not_keyable`                                                                                |
 | `element.resetProps` | `element_reset_props` | `clipIds`, optional `paths` (fields, groups, or shared group keys); without paths every prop. `invalid_props`, `read_only`                                                                                                               |
 | —                    | `element_describe`    | every element, or one `kind`: name, tracks, source, supports, JSON schema of the patch, defaults for the format, `commands` (panel commands, `layoutCommands`); a shared group's schema once under `groups` unless an element narrows it |
 
@@ -107,8 +111,9 @@ declaration, and one command changes any element's values.
 ```text
 element.commands.ts  # elementCommands: The generic commands on any element's values. Also setProps, resetProps.
 element.guards.ts  # parsePatch: A patch of an element's values parsed by its schema (`element.invalid_props` with the Zod message when it doesn't fit), refusing read-only fields (`e… Also checkGroupsApply, checkResetPaths.
+element.keys.ts  # The element's own fields as keyable ones: every number, color, enum and boolean its kind declares.
 element.mcp.ts  # Agents change any element with the same commands as the inspector.
-element.module.ts  # Kinds of clip: the `elements`, `sharedGroups` and `propTypes` points, the registry that reads them, and the generic commands that change any element'…
+element.module.ts  # Kinds of clip: the `elements`, `sharedGroups` and `propTypes` points, the registry that reads them, the generic commands that change any element's va…
 element.points.ts  # elements: Every kind of clip (text, media, a plugin's). Also sharedGroups, propTypes.
 element.ref.ts  # Handle of the element module: pass it to `require` / `useModule`.
 element.registry.ts  # The element registry of one kernel: elements from the points, with their shared groups and schemas worked out once and kept until a point changes.

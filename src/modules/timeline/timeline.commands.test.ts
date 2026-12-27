@@ -10,6 +10,7 @@ import {
   showPage,
   type Kernel,
 } from "@/core";
+import { animationModule } from "@/modules/animation";
 import { elementModule } from "@/modules/element";
 import { junctionModule } from "@/modules/junction";
 import { createFakeMediaModule, mediaRef } from "@/modules/media";
@@ -80,6 +81,7 @@ beforeEach(async () => {
   project.mediaOrder = ["mv", "ma", "mi"];
   await kernel.modules.loadAll([
     createProjectModule(project),
+    animationModule,
     elementModule,
     junctionModule,
     createFakeMediaModule({

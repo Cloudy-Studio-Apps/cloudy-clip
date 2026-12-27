@@ -1,4 +1,4 @@
-import type { KeyField, KeyTarget } from "@/modules/keyframe";
+import { defineKeyTarget, keyField, type NumberFieldOptions } from "@/modules/animation";
 import { MASK_RANGES, orderedMasks, projectRef, type ClipMask } from "@/modules/project";
 import { updateMask } from "./mask.commands";
 import { setPoints } from "./mask.points.commands";
@@ -18,76 +18,91 @@ const label = (name: string) =>
  * inY | outX | outY`, labeled "Point <n> · X"), one group per mask. When the last key goes,
  * `mask.update` or `mask.setPoints` makes the value static.
  */
-export const maskKeys: KeyTarget = {
+export const maskKeys = defineKeyTarget({
   id: "mask.keys",
   fields(clip, track) {
     if (track.kind !== "video") return [];
-    return orderedMasks(clip).flatMap((mask): KeyField[] => {
+    return orderedMasks(clip).flatMap((mask) => {
       const id = mask.id;
       const group = { prefix: `masks.${id}.`, label: mask.name };
-      const base = (
+      const field = (
         path: string,
         name: string,
         range: string,
         read: (m: ClipMask) => number | undefined,
-      ) => ({
-        path,
-        label: name,
-        group,
-        blend: "number" as const,
-        shared: true as const,
-        ...MASK_RANGES[range],
-        read: (at: typeof clip) => {
-          const found = at.masks?.[id];
-          return (found && read(found)) ?? 0;
-        },
-      });
+        commitStatic: NumberFieldOptions["commitStatic"],
+      ) =>
+        keyField.number({
+          path,
+          label: name,
+          section: mask.name,
+          group,
+          shared: true,
+          range: MASK_RANGES[range],
+          read: (at) => {
+            const found = at.masks?.[id];
+            return (found && read(found)) ?? 0;
+          },
+          commitStatic,
+        });
       const auto = mask.shape.kind === "auto"; // moved or rotated never: only feather, expansion, opacity
       const own = MASK_FIELDS.filter(
         (n) => !auto || (n !== "x" && n !== "y" && n !== "rotation"),
-      ).map((name) => ({
-        ...base(`masks.${id}.${name}`, label(name), name, (m) => m[name]),
-        commitStatic: (run, clipId, value) =>
-          run.execute(updateMask, { clipId, maskId: id, patch: { [name]: Number(value) } }),
-      })) satisfies KeyField[];
+      ).map((name) =>
+        field(
+          `masks.${id}.${name}`,
+          label(name),
+          name,
+          (m) => m[name],
+          (run, ownerId, value) =>
+            run.execute(updateMask, {
+              clipId: ownerId,
+              maskId: id,
+              patch: { [name]: Number(value) },
+            }),
+        ),
+      );
       const numbers = mask.shape as unknown as Record<string, unknown>;
       const shapeFields = SHAPE_FIELDS.filter((name) => typeof numbers[name] === "number").map(
-        (name) => ({
-          ...base(
+        (name) =>
+          field(
             `masks.${id}.shape.${name}`,
             label(name),
             name,
             (m) => (m.shape as unknown as Record<string, number>)[name],
+            (run, ownerId, value) =>
+              run.execute(updateMask, {
+                clipId: ownerId,
+                maskId: id,
+                patch: { shape: { [name]: Number(value) } },
+              }),
           ),
-          commitStatic: (run, clipId, value) =>
-            run.execute(updateMask, {
-              clipId,
-              maskId: id,
-              patch: { shape: { [name]: Number(value) } },
-            }),
-        }),
-      ) satisfies KeyField[];
+      );
       const shape = mask.shape;
       const points =
         shape.kind !== "path"
           ? []
           : shape.pointOrder.flatMap((pid, n) =>
-              POINT_COORDS.map((c): KeyField => ({
-                ...base(pointPath(id, pid, c), `Point ${n + 1} · ${label(c)}`, "", (m) =>
-                  m.shape.kind === "path" ? m.shape.points[pid]?.[c] : undefined,
+              POINT_COORDS.map((c) =>
+                field(
+                  pointPath(id, pid, c),
+                  `Point ${n + 1} · ${label(c)}`,
+                  "",
+                  (m) => (m.shape.kind === "path" ? m.shape.points[pid]?.[c] : undefined),
+                  (run, ownerId, value) => {
+                    const clip = run.require(projectRef).store.getState().clips[ownerId];
+                    const now = clip?.masks?.[id];
+                    if (now?.shape.kind !== "path" || !now.shape.points[pid])
+                      return Promise.resolve();
+                    const { points: stored, pointOrder } = now.shape;
+                    const list = pointOrder.map((p) => ({ id: p, ...stored[p]! }));
+                    list[pointOrder.indexOf(pid)]![c] = Number(value);
+                    return run.execute(setPoints, { clipId: ownerId, maskId: id, points: list });
+                  },
                 ),
-                commitStatic(run, clipId, value) {
-                  const now = run.require(projectRef).store.getState().clips[clipId]?.masks?.[id];
-                  if (now?.shape.kind !== "path" || !now.shape.points[pid])
-                    return Promise.resolve();
-                  const { points: stored, pointOrder } = now.shape;
-                  const list = pointOrder.map((p) => ({ id: p, ...stored[p]! }));
-                  list[pointOrder.indexOf(pid)]![c] = Number(value);
-                  return run.execute(setPoints, { clipId, maskId: id, points: list });
-                },
-              })),
+              ),
             );
       return [...own, ...shapeFields, ...points];
     });
   },
-};
+});

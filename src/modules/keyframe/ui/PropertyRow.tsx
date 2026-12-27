@@ -2,6 +2,7 @@ import { Repeat } from "lucide-react";
 import { useEffect, useMemo, useRef } from "react";
 import { useStore } from "zustand";
 import { useModule } from "@/core";
+import type { KeyField } from "@/modules/animation";
 import { previewRef } from "@/modules/preview";
 import {
   type Clip,
@@ -13,7 +14,7 @@ import {
 import { cn, ContextMenu, type MenuPoint } from "@/ui";
 import { PANEL_HEADER_WIDTH, ROW_HEIGHT } from "../keyframe.layout";
 import { keyframeRef } from "../keyframe.ref";
-import type { KeyField, PanelWindow } from "../keyframe.types";
+import type { PanelWindow } from "../keyframe.types";
 import { KeyBand } from "./KeyBand";
 import { parseRef, refId } from "../logic/picking";
 import { KeyControls } from "./KeyControls";

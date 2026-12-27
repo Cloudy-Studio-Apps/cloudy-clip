@@ -1,6 +1,7 @@
 import { Film } from "lucide-react";
 import { beforeEach, describe, expect, it } from "vitest";
 import { createKernel, defineModule, defineModuleRef, type Kernel } from "@/core";
+import { animationModule } from "@/modules/animation";
 import { audioModule, resetSound, setSound } from "@/modules/audio";
 import {
   defineElement,
@@ -152,6 +153,7 @@ beforeEach(async () => {
   state.tracks.a1!.clipIds.push("snd", "placed");
   await kernel.modules.loadAll([
     createProjectModule(state),
+    animationModule,
     elementModule,
     stub("preview"),
     stub("inspector"),
@@ -196,11 +198,11 @@ describe("keyframe.set", () => {
 
   it("refuses a field that can't be keyed and a value out of range", async () => {
     expect(await code(bus().run(setKey, { clipId: "plain", path: "content", at: 0 }))).toBe(
-      "keyframe.not_keyable",
+      "animation.not_keyable",
     );
     expect(
       await code(bus().run(setKey, { clipId: "plain", path: "transform.scale", at: 0, value: 99 })),
-    ).toBe("keyframe.invalid_value");
+    ).toBe("animation.invalid_value");
     expect(clipOf("plain").animation).toBeUndefined();
   });
 });
@@ -229,7 +231,7 @@ describe("keyframe.move", () => {
     const failed = await code(
       bus().run(moveKeys, { keys: [refA, { ...refB, keyId: "gone" }], delta: S }),
     );
-    expect(failed).toBe("keyframe.not_found");
+    expect(failed).toBe("animation.key_not_found");
     expect(keyTime(refA)).toBe(old);
   });
 });
@@ -284,7 +286,7 @@ describe("keyframe.setEase and setAfter", () => {
     await run(bus().run(setAfter, { clipId: "a", path: "transform.x", after: "hold" }));
     expect(trackOf("a", "transform.x").after).toBeUndefined();
     expect(await code(bus().run(setEase, { changes: [{ key: refA }] }))).toBe(
-      "keyframe.invalid_value",
+      "animation.invalid_value",
     );
   });
 });
@@ -317,7 +319,7 @@ describe("keyframe.scale", () => {
   it("refuses a stretch that puts keys on one time", async () => {
     expect(
       await code(bus().run(scaleKeys, { keys: [k("k1"), k("k2")], pivot: 0, factor: 1e-9 })),
-    ).toBe("keyframe.invalid_value");
+    ).toBe("animation.invalid_value");
   });
 });
 
@@ -330,7 +332,7 @@ describe("keyframe.copy and paste", () => {
     expect(trackOf("plain", "transform.x").keys).toHaveLength(1);
     expect(trackOf("plain", "transform.x").keys[0]!.t).toBe(3 * S);
     expect(await code(bus().run(pasteKeys, { at: 0, clipIds: ["missing"] }))).toBe(
-      "keyframe.clip_not_found",
+      "animation.owner_not_found",
     );
   });
 
@@ -359,13 +361,13 @@ describe("keys on a sound", () => {
 
   it("doesn't offer sound keys on a picture clip", async () => {
     expect(await code(bus().run(setKey, { clipId: "plain", path: "sound.pan", at: 0 }))).toBe(
-      "keyframe.not_keyable",
+      "animation.not_keyable",
     );
   });
 
   it("doesn't offer sound keys on a composition placed in a track", async () => {
     expect(await code(bus().run(setKey, { clipId: "placed", path: "sound.volumeDb", at: 0 }))).toBe(
-      "keyframe.not_keyable",
+      "animation.not_keyable",
     );
   });
 

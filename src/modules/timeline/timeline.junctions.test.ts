@@ -1,6 +1,7 @@
 import { Scissors } from "lucide-react";
 import { describe, expect, it } from "vitest";
 import { createKernel, defineModule, defineModuleRef, type Kernel } from "@/core";
+import { animationModule } from "@/modules/animation";
 import { elementModule, prop } from "@/modules/element";
 import { createFakeFontsModule } from "@/modules/fonts";
 import { addJunction, defineJunctionKind, junctionKinds, junctionModule } from "@/modules/junction";
@@ -110,6 +111,7 @@ async function load(change?: (state: ProjectState) => void) {
   change?.(initial);
   await kernel.modules.loadAll([
     createProjectModule(initial),
+    animationModule,
     elementModule,
     junctionModule,
     kindsModule,

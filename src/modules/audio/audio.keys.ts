@@ -1,4 +1,4 @@
-import type { KeyField, KeyTarget } from "@/modules/keyframe";
+import { defineKeyTarget, keyField } from "@/modules/animation";
 import { VOLUME_DB_MAX, VOLUME_DB_MIN, soundOf, type ClipSound } from "@/modules/project";
 import { setSound } from "./audio.commands";
 import type { KeyedSound } from "./audio.types";
@@ -10,24 +10,25 @@ const KEYED: readonly KeyedSound[] = [
 ];
 
 /** Volume and pan of clips on audio tracks (not placed compositions), as keyable fields. The keys sit on the sound clip. */
-export const audioKeys: KeyTarget = {
+export const audioKeys = defineKeyTarget({
   id: "audio.keys",
   fields(clip, track) {
     // A composition placed in a track is mixed from its own clips; export has no envelope for it.
     if (track.kind !== "audio" || clip.compositionRef !== undefined) return [];
-    return KEYED.map(({ key, label, min, max }): KeyField => ({
-      path: `sound.${key}`,
-      label,
-      blend: "number",
-      shared: true,
-      min,
-      max,
-      read: (clip) => soundOf(clip)[key],
-      commitStatic: (run, clipId, value) =>
-        run.execute(setSound, {
-          clipIds: [clipId],
-          patch: { [key]: value } as Partial<Pick<ClipSound, "volumeDb" | "pan">>,
-        }),
-    }));
+    return KEYED.map(({ key, label, min, max }) =>
+      keyField.number({
+        path: `sound.${key}`,
+        label,
+        section: "Sound",
+        shared: true,
+        range: { min, max },
+        read: (clip) => soundOf(clip)[key],
+        commitStatic: (run, ownerId, value) =>
+          run.execute(setSound, {
+            clipIds: [ownerId],
+            patch: { [key]: value } as Partial<Pick<ClipSound, "volumeDb" | "pan">>,
+          }),
+      }),
+    );
   },
-};
+});

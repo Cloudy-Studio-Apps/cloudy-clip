@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { createKernel, keybindings, pagesRef, type Kernel } from "@/core";
+import { animationModule } from "@/modules/animation";
 import { elementModule } from "@/modules/element";
 import { createFakeFontsModule } from "@/modules/fonts";
 import { junctionModule } from "@/modules/junction";
@@ -60,6 +61,7 @@ beforeEach(async () => {
   project.compositions.c1!.trackOrder = ["v1", "a1"];
   await kernel.modules.loadAll([
     createProjectModule(project),
+    animationModule,
     elementModule,
     junctionModule,
     createFakeMediaModule({

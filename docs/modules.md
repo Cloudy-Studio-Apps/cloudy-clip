@@ -191,7 +191,6 @@ it, so does the UI, and it becomes a command.
 | `timelineTools`     | `timeline`   | `{ id, order, component }`, a control at the left of the toolbar                       |
 | `clipActions`       | `timeline`   | `{ id, doubleClick?, items?, badge? }`, a clip's double click, menu entries and badge  |
 | `timelineDocks`     | `timeline`   | `{ id, order?, component }`, a panel docked under the tracks                           |
-| `keyTargets`        | `keyframe`   | `{ id, fields(clip, track), afterWrite? }`, the values of a clip that can be keyed     |
 | `keyTargets`        | `animation`  | `{ id, fields(clip, track), afterWrite? }` (`defineKeyTarget`), what can be keyed      |
 | `keyOwners`         | `animation`  | `{ kind, find(state, id), animated(state, compositionId) }`, what else has keys        |
 | `loudnessMatchers`  | `export`     | `{ id, match(request) }`, measures a mix and returns its `MasterCorrection`            |

@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { createKernel, LOCAL_ACTOR, type CommandDefinition, type Kernel } from "@/core";
+import { animationModule } from "@/modules/animation";
 import { elementModule } from "@/modules/element";
 import { createFakeFontsModule } from "@/modules/fonts";
 import { junctionModule } from "@/modules/junction";
@@ -101,6 +102,7 @@ beforeEach(async () => {
   };
   await kernel.modules.loadAll([
     createProjectModule(empty),
+    animationModule,
     elementModule,
     junctionModule,
     createFakeMediaModule({ m: { status: "ready", duration: 10 * S, width: 8, height: 8 } }),

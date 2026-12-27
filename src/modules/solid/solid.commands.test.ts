@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { createKernel, type Kernel } from "@/core";
+import { animationModule } from "@/modules/animation";
 import { compositionModule, setSettings } from "@/modules/composition";
 import { elementModule, elementRef } from "@/modules/element";
 import { createFakeFontsModule } from "@/modules/fonts";
@@ -19,6 +20,7 @@ beforeEach(async () => {
   kernel = await createKernel();
   await kernel.modules.loadAll([
     createProjectModule(seedProject()),
+    animationModule,
     elementModule,
     junctionModule,
     createFakeMediaModule({}),

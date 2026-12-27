@@ -103,7 +103,7 @@ function dropBrokenVersions(clip: Clip): void {
 /**
  * The document without key tracks it can't play, each with a warning; one with no keys goes without
  * one. Keys out of order are sorted first, keeping the order of those that share a time, and a key
- * without an id gets one, since commands name keys by it.
+ * without an id of its own gets one, since commands name keys by it.
  */
 export function withValidTracks(document: ProjectState): ProjectState {
   const dropped = new Set<unknown>();
@@ -116,8 +116,10 @@ export function withValidTracks(document: ProjectState): ProjectState {
     const empty = keys?.length === 0;
     const problem = empty ? undefined : problemOf(name, track);
     if (!empty && problem === undefined) {
+      const ids = new Set<string>();
       for (const key of keys!) {
-        if (typeof key.id !== "string" || !key.id) key.id = createId("key");
+        if (typeof key.id !== "string" || !key.id || ids.has(key.id)) key.id = createId("key");
+        ids.add(key.id);
       }
       continue;
     }

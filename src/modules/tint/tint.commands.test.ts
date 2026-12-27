@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createKernel, type Kernel } from "@/core";
+import { animationModule } from "@/modules/animation";
 import { compositionModule } from "@/modules/composition";
 import { inspectorModule } from "@/modules/inspector";
 import { keyframeModule, setKey } from "@/modules/keyframe";
@@ -53,6 +54,7 @@ beforeEach(async () => {
   project.mediaOrder = ["mv"];
   await kernel.modules.loadAll([
     createProjectModule(project),
+    animationModule,
     elementModule,
     junctionModule,
     createFakeMediaModule({ mv: { status: "ready", duration: 10 * S, width: 1920, height: 1080 } }),

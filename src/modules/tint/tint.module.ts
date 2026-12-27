@@ -7,7 +7,7 @@ import {
   pagesRef,
   topBarItems,
 } from "@/core";
-import { keyTargets } from "@/modules/keyframe";
+import { keyTargets } from "@/modules/animation";
 import { mediaRef } from "@/modules/media";
 import { frameFilters, pictureFilters, previewRef } from "@/modules/preview";
 import { projectRef } from "@/modules/project";
@@ -34,7 +34,16 @@ export const tintModule = defineModule({
   ref: tintRef,
   name: "Tint",
   tier: "feature",
-  requires: ["project", "preview", "timeline", "media", "workspace", "keyframe", "inspector"],
+  requires: [
+    "project",
+    "animation",
+    "preview",
+    "timeline",
+    "media",
+    "workspace",
+    "keyframe",
+    "inspector",
+  ],
   commands: [...tintCommands, ...tintViewCommands],
   mcpTools: tintMcpTools,
   setup(ctx) {

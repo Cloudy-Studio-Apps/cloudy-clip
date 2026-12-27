@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createKernel, defineModule, defineModuleRef, type Kernel } from "@/core";
+import { animationModule } from "@/modules/animation";
 import { mediaRef } from "@/modules/media";
 import { elementModule } from "@/modules/element";
 import { junctionModule } from "@/modules/junction";
@@ -103,6 +104,7 @@ async function load(clips: Clip[], junctions: ProjectState["junctions"] = {}) {
   for (const c of clips) project.tracks[c.trackId]!.clipIds.push(c.id);
   await kernel.modules.loadAll([
     createProjectModule(project),
+    animationModule,
     elementModule,
     junctionModule,
     createFakeMediaModule({

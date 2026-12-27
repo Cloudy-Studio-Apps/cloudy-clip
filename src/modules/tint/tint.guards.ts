@@ -124,8 +124,7 @@ export function animatedFields(
     paths.some((path) =>
       field === "opacity" || field === "on"
         ? path === `grade.nodes.${nodeId}.${field}` && !(field === "opacity" && same("opacity"))
-        : (path === values + field || path.startsWith(`${values}${field}.`)) &&
-          !same(path.slice(values.length)),
+        : isUnder(path, values + field) && !same(path.slice(values.length)),
     ),
   );
 }

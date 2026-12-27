@@ -1,7 +1,7 @@
 import { SquareDashed } from "lucide-react";
 import { defineModule } from "@/core";
 import { inspectorSections, inspectorTabs } from "@/modules/inspector";
-import { keyTargets } from "@/modules/keyframe";
+import { keyTargets } from "@/modules/animation";
 import { previewOverlays } from "@/modules/preview";
 import { timelineTrackControls } from "@/modules/timeline";
 import { addMask, removeMasks, reorderMask, updateMask } from "./mask.commands";
@@ -20,6 +20,7 @@ export const maskModule = defineModule({
   tier: "feature",
   requires: [
     "project",
+    "animation",
     "element",
     "preview",
     "keyframe",

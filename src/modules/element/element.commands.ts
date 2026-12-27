@@ -1,19 +1,13 @@
 import { z } from "zod";
 import { CommandFailure, deepEqual, defineCommand, type CommandContext } from "@/core";
+import { animationRef, keyAt, requireField, requireOwner, type KeyEdit } from "@/modules/animation";
 import {
   formatOf,
-  frameDuration,
+  isUnder,
   projectRef,
-  withoutTracks,
-  writeKey,
   type Clip,
-  type KeyTrack,
   type KeyValue,
   type ProjectState,
-  isUnder,
-  keyTimeAt,
-  keyTolerance,
-  setAnimation,
 } from "@/modules/project";
 import { elementRef } from "./element.ref";
 import { checkGroupsApply, checkResetPaths, parsePatch } from "./element.guards";
@@ -50,8 +44,6 @@ interface ClipWrite {
   id: string;
   props: Record<string, unknown>;
   groups: GroupWrites;
-  /** The clip's key tracks after the write; present means set (undefined removes them all). */
-  animation?: Record<string, KeyTrack> | undefined;
 }
 
 /**
@@ -63,20 +55,15 @@ function write(ctx: CommandContext, state: ProjectState, writes: readonly ClipWr
     const clip = state.clips[write.id]!;
     return (
       !deepEqual(write.props, clip.props ?? {}) ||
-      write.groups.some(([key, value]) => !deepEqual(value, clip[key])) ||
-      ("animation" in write && !deepEqual(write.animation, clip.animation))
+      write.groups.some(([key, value]) => !deepEqual(value, clip[key]))
     );
   });
   if (changed.length === 0) return;
   const store = ctx.require(projectRef).store;
   ctx.mutate(store, (draft) => {
-    for (const write of changed) {
-      const { id, props, groups } = write;
+    for (const { id, props, groups } of changed) {
       const clip = draft.clips[id]!;
       clip.props = props;
-      if ("animation" in write) {
-        setAnimation(clip, write.animation);
-      }
       for (const [key, value] of groups) {
         if (value === undefined) delete clip[key];
         else Object.assign(clip, { [key]: value });
@@ -101,7 +88,7 @@ export const setProps = defineCommand({
     patch: z.record(z.string(), z.unknown()),
     at: z.number().int().min(0).optional(),
   }),
-  run(ctx, input) {
+  async run(ctx, input) {
     const store = ctx.require(projectRef).store;
     const state = store.getState();
     const { clips, element } = target(ctx, state, input.clipIds);
@@ -120,25 +107,27 @@ export const setProps = defineCommand({
         `"${path}" is animated: pass "at" (a timeline time) to key it, or use keyframe_set`,
       );
     }
-    const next = split.map(({ clip, keyed, rest }): ClipWrite => {
-      const format = formatOf(state, clip);
-      const write: ClipWrite = {
-        id: clip.id,
-        props: applyPropsPatch(ctx, element, clip, rest, format),
-        groups: applyGroupPatch(element, clip, rest, format),
-      };
-      if (keyed.size > 0) {
-        const t = keyTimeAt(clip, input.at!);
-        const tolerance = keyTolerance(frameDuration(format));
-        const animation = { ...clip.animation };
-        for (const [path, value] of keyed) {
-          animation[path] = writeKey(animation[path]!, t, value as KeyValue, tolerance);
-        }
-        write.animation = animation;
-      }
-      return write;
+    const api = ctx.require(animationRef);
+    const animated = split.filter(({ keyed }) => keyed.size > 0);
+    const edits = animated.map(({ clip, keyed }): KeyEdit => {
+      const owner = requireOwner(api, state, clip.id);
+      const tracks = [...keyed].map(([path, value]) => {
+        const field = requireField(api, owner, path);
+        return [path, keyAt(owner, field, input.at!, value as KeyValue).track] as const;
+      });
+      return { ownerId: clip.id, tracks: Object.fromEntries(tracks) };
     });
-    write(ctx, state, next);
+    await api.write(ctx, edits);
+    // From the clips as they are now: a target's `afterWrite` may have changed them.
+    const current = store.getState();
+    const next = split.flatMap(({ clip: { id }, rest }): ClipWrite[] => {
+      const clip = current.clips[id];
+      if (!clip) return [];
+      const format = formatOf(current, clip);
+      const props = applyPropsPatch(ctx, element, clip, rest, format);
+      return [{ id, props, groups: applyGroupPatch(element, clip, rest, format) }];
+    });
+    write(ctx, current, next);
     const after = store.getState();
     return input.clipIds.map((id) => after.clips[id]);
   },
@@ -152,26 +141,29 @@ export const resetProps = defineCommand({
     'Puts properties of one or more clips of the same kind back to their defaults. "paths" lists fields ("size", "outline.width", "outline") or shared groups ("transform"); without it every property is reset (shared groups are kept). Returns the clips.',
   undoable: true,
   input: z.object({ clipIds, paths: z.array(z.string()).optional() }),
-  run(ctx, input) {
+  async run(ctx, input) {
     const store = ctx.require(projectRef).store;
     const state = store.getState();
     const { clips, element } = target(ctx, state, input.clipIds);
     if (input.paths) checkResetPaths(element, input.paths);
-    const next = clips.map((clip): ClipWrite => {
-      const format = formatOf(state, clip);
-      const reset = resetPaths(element, clip, input.paths, format);
-      const { paths } = input;
-      const animation = withoutTracks(clip.animation, (path, track) =>
+    const { paths } = input;
+    const edits = clips.map((clip): KeyEdit => {
+      const gone = Object.entries(clip.animation ?? {}).filter(([path, track]) =>
         paths ? paths.some((p) => isUnder(path, p)) : track.shared !== true,
       );
-      return {
-        id: clip.id,
-        ...reset,
-        props: finishProps(ctx, element, reset.props, {}, format),
-        ...(clip.animation ? { animation } : {}),
-      };
+      return { ownerId: clip.id, tracks: Object.fromEntries(gone.map(([p]) => [p, undefined])) };
     });
-    write(ctx, state, next);
+    await ctx.require(animationRef).write(ctx, edits);
+    // From the clips as they are now: a target's `afterWrite` may have changed them.
+    const current = store.getState();
+    const next = clips.flatMap(({ id }): ClipWrite[] => {
+      const clip = current.clips[id];
+      if (!clip) return [];
+      const format = formatOf(current, clip);
+      const reset = resetPaths(element, clip, paths, format);
+      return [{ id, ...reset, props: finishProps(ctx, element, reset.props, {}, format) }];
+    });
+    write(ctx, current, next);
     const after = store.getState();
     return input.clipIds.map((id) => after.clips[id]);
   },

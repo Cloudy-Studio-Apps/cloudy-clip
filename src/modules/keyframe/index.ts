@@ -18,17 +18,13 @@ export { writeKeySpan } from "./keyframe.span.command";
 export { KeyAction } from "./ui";
 /** One key as a rotated square at `x` (and `y`, off a band): the diamond a clip's volume line draws its points with. */
 export { KeyDiamond } from "./ui";
-/** Point: what can be keyed (the element's fields, a module's own). */
-export { keyTargets } from "./keyframe.points";
 export type {
   CopiedKey,
   CopiedKeys,
-  KeyField,
   KeyframeApi,
   KeyframeClipboard,
   KeyframeViewState,
   KeyRef,
-  KeyTarget,
 } from "./keyframe.types";
 
 /** Module definition, loaded by the app shell. */

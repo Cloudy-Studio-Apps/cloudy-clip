@@ -5,9 +5,7 @@ import { clipActions, timelineDocks, timelineRef, timelineTools } from "@/module
 import { ClipBadge, KeyPanel, keyAction, ModeSwitch, MotionPath } from "./ui";
 import { setEase } from "./keyframe.ease.commands";
 import { keyframeCommands } from "./keyframe.commands";
-import { createKeyframeApi, elementTarget } from "./keyframe.fields";
 import { fieldActions } from "@/modules/inspector";
-import { keyTargets } from "./keyframe.points";
 import { keysInScope } from "./logic/scope";
 import { keyframeMcpTools } from "./keyframe.mcp";
 import { keyframeRef } from "./keyframe.ref";
@@ -20,7 +18,7 @@ export const keyframeModule = defineModule({
   ref: keyframeRef,
   name: "Keyframes",
   tier: "feature",
-  requires: ["project", "element", "preview", "inspector", "timeline"],
+  requires: ["project", "animation", "element", "preview", "inspector", "timeline"],
   commands: keyframeCommands,
   mcpTools: keyframeMcpTools,
   setup(ctx) {
@@ -36,7 +34,6 @@ export const keyframeModule = defineModule({
         if (state.clips !== previous.clips) pruneSelection(view, state.clips);
       }),
     );
-    ctx.contribute(keyTargets, elementTarget(ctx));
     ctx.contribute(fieldActions, keyAction);
     // Volume and pan keys are sound, so the mode switch, panel and badge also show on the Sound page.
     const scopes: TimelineScopeName[] = ["all", "sound"];
@@ -62,6 +59,6 @@ export const keyframeModule = defineModule({
           : { command: setEase.id, input: { changes: keys.map((key) => ({ key, ease: "ease" })) } };
       },
     });
-    return { api: createKeyframeApi(ctx, view, clipboard) };
+    return { api: { view, clipboard } };
   },
 });

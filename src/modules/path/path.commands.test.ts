@@ -1,6 +1,7 @@
 import { Film } from "lucide-react";
 import { beforeEach, describe, expect, it } from "vitest";
 import { createKernel, defineModule, defineModuleRef, type Kernel } from "@/core";
+import { animationModule } from "@/modules/animation";
 import {
   defineElement,
   defineSharedGroup,
@@ -118,6 +119,7 @@ beforeEach(async () => {
   state.compositionOrder.push("c2");
   await kernel.modules.loadAll([
     createProjectModule(state),
+    animationModule,
     elementModule,
     stub("preview"),
     stub("inspector"),

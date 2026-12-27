@@ -1,4 +1,4 @@
-import type { KeyField, KeyTarget } from "@/modules/keyframe";
+import { defineKeyTarget, keyField } from "@/modules/animation";
 import {
   GRADE_RANGES,
   correctionOf,
@@ -24,58 +24,58 @@ function correctionIn(clip: Pick<Clip, "grade">, id: string): Correction | undef
  * When the last key goes, `tint.setCorrection` makes the value static (a wheel or group written
  * whole with that one number changed).
  */
-export const tintKeys: KeyTarget = {
+export const tintKeys = defineKeyTarget({
   id: "tint.keys",
   fields(clip, track) {
     const grade = clip.grade;
     if (track.kind !== "video" || !grade) return [];
     const numbers = numberOf(grade);
-    return Object.entries(grade.nodes).flatMap(([id, node]): KeyField[] => {
+    return Object.entries(grade.nodes).flatMap(([id, node]) => {
       if (node.kind !== "correct") return [];
       const head = `${numbers[id] ?? ""} ${node.name || "Correction"}`.trim();
       const group = { prefix: `grade.nodes.${id}.`, label: head };
-      const opacity: KeyField = {
+      const opacity = keyField.number({
         path: `grade.nodes.${id}.opacity`,
         label: `${head} · Opacity`,
+        section: head,
         group,
-        blend: "number",
         shared: true,
-        min: 0,
-        max: 1,
+        range: { min: 0, max: 1 },
         read: (at) => correctionIn(at, id)?.opacity ?? 1,
-        commitStatic: (run, clipId, value) =>
+        commitStatic: (run, ownerId, value) =>
           run.execute(setCorrection, {
-            target: { clipId },
+            target: { clipId: ownerId },
             nodeId: id,
             patch: { opacity: Number(value) },
           }),
-      };
-      const values = KEYABLE_VALUES.map((sub): KeyField => ({
-        path: `grade.nodes.${id}.values.${sub}`,
-        label: `${head} · ${fieldLabel(sub)}`,
-        group,
-        blend: "number",
-        shared: true,
-        min: GRADE_RANGES[sub]!.min,
-        max: GRADE_RANGES[sub]!.max,
-        read: (at) => {
-          const found = correctionIn(at, id);
-          return found ? (leafAt(correctionOf(found), sub) as number) : 0;
-        },
-        commitStatic(run, clipId, value) {
-          const clip = run.require(projectRef).store.getState().clips[clipId];
-          const found = clip && correctionIn(clip, id);
-          const top = sub.split(".")[0] as keyof CorrectionValues;
-          const stored = found ? correctionOf(found) : undefined;
-          const patch = withLeaf(stored ? { [top]: stored[top] } : {}, sub, Number(value));
-          return run.execute(setCorrection, {
-            target: { clipId },
-            nodeId: id,
-            patch: { values: patch as Partial<CorrectionValues> },
-          });
-        },
-      }));
+      });
+      const values = KEYABLE_VALUES.map((sub) =>
+        keyField.number({
+          path: `grade.nodes.${id}.values.${sub}`,
+          label: `${head} · ${fieldLabel(sub)}`,
+          section: head,
+          group,
+          shared: true,
+          range: GRADE_RANGES[sub],
+          read: (at) => {
+            const found = correctionIn(at, id);
+            return found ? (leafAt(correctionOf(found), sub) as number) : 0;
+          },
+          commitStatic(run, ownerId, value) {
+            const clip = run.require(projectRef).store.getState().clips[ownerId];
+            const found = clip && correctionIn(clip, id);
+            const top = sub.split(".")[0] as keyof CorrectionValues;
+            const stored = found ? correctionOf(found) : undefined;
+            const patch = withLeaf(stored ? { [top]: stored[top] } : {}, sub, Number(value));
+            return run.execute(setCorrection, {
+              target: { clipId: ownerId },
+              nodeId: id,
+              patch: { values: patch as Partial<CorrectionValues> },
+            });
+          },
+        }),
+      );
       return [...values, opacity];
     });
   },
-};
+});

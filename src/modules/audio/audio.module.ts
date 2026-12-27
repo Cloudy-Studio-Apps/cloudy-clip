@@ -1,6 +1,6 @@
 import { defineModule } from "@/core";
 import { inspectorSections } from "@/modules/inspector";
-import { keyTargets } from "@/modules/keyframe";
+import { keyTargets } from "@/modules/animation";
 import { clipActions, timelineRef } from "@/modules/timeline";
 import { audioKeys } from "./audio.keys";
 import { audioCommands } from "./audio.commands";
@@ -14,7 +14,7 @@ export const audioModule = defineModule({
   ref: audioRef,
   name: "Audio",
   tier: "feature",
-  requires: ["project", "inspector", "preview", "timeline", "keyframe"],
+  requires: ["project", "animation", "inspector", "preview", "timeline", "keyframe"],
   commands: audioCommands,
   mcpTools: audioMcpTools,
   setup(ctx) {

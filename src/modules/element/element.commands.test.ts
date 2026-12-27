@@ -1,6 +1,7 @@
 import { Film } from "lucide-react";
 import { beforeEach, describe, expect, it } from "vitest";
 import { createKernel, defineModule, defineModuleRef, type Kernel } from "@/core";
+import { animationModule, defineKeyTarget, keyField, keyTargets } from "@/modules/animation";
 import { createProjectModule, projectRef, seedProject, type Clip } from "@/modules/project";
 import { resetProps, setProps } from "./element.commands";
 import { elementModule } from "./element.module";
@@ -49,16 +50,41 @@ const linkedGroup = defineSharedGroup({
   defaults: () => ({ pathId: "", progress: 0, orient: false }),
 });
 
+/** The clips whose `still` keys were written. */
+let afterWrites: string[] = [];
+
+/** Keys `still`, which the element itself keeps static, and changes the clip after a write. */
+const stillKeys = defineKeyTarget({
+  id: "element-test.still",
+  fields: () => [
+    keyField.number({
+      path: "still",
+      label: "Still",
+      section: "Keyed",
+      read: (clip) => Number(clip.props?.still ?? 0),
+      commitStatic: () => Promise.resolve(),
+    }),
+  ],
+  afterWrite(ctx, ownerId) {
+    afterWrites.push(ownerId);
+    ctx.mutate(ctx.require(projectRef).store, (draft) => {
+      const clip = draft.clips[ownerId]!;
+      clip.props = { ...clip.props, amount: 5 };
+    });
+  },
+});
+
 const fixtures = defineModule({
   ref: defineModuleRef<Record<string, never>>("element-test-fixtures"),
   name: "fixtures",
   tier: "feature",
-  requires: ["element"],
+  requires: ["element", "animation"],
   commands: [],
   mcpTools: [],
   setup({ contribute }) {
     contribute(elements, testElement);
     contribute(sharedGroups, group, linkedGroup);
+    contribute(keyTargets, stillKeys);
     return { api: {} };
   },
 });
@@ -78,6 +104,7 @@ async function run<T>(
 
 beforeEach(async () => {
   kernel = await createKernel();
+  afterWrites = [];
   const state = seedProject();
   const clip: Clip = {
     id,
@@ -97,7 +124,12 @@ beforeEach(async () => {
   };
   state.clips[id] = clip;
   state.tracks.v1!.clipIds.push(id);
-  await kernel.modules.loadAll([createProjectModule(state), elementModule, fixtures]);
+  await kernel.modules.loadAll([
+    createProjectModule(state),
+    animationModule,
+    elementModule,
+    fixtures,
+  ]);
 });
 
 describe("element.setProps with keys", () => {
@@ -126,6 +158,22 @@ describe("element.setProps with keys", () => {
     );
     const times = clipOf(id).animation!["transform.x"]!.keys.map((k) => k.t);
     expect(Math.max(...times)).toBeLessThan(clipOf(id).duration);
+  });
+
+  it("runs a target's afterWrite when setProps keys its field", async () => {
+    const still = { blend: "number" as const, keys: [{ id: "s0", t: 0, value: 0 }] };
+    kernel.modules.require(projectRef).store.api.setState((s) => ({
+      clips: { ...s.clips, [id]: { ...s.clips[id]!, animation: { still } } },
+    }));
+    const patch = { still: 3, content: "hi" };
+    await run(kernel.bus.run(setProps, { clipIds: [id], patch, at: 2 * S }));
+    expect(clipOf(id).animation!.still!.keys.map((k) => k.value)).toEqual([0, 3]);
+    expect(afterWrites).toEqual([id]);
+    // The static part goes on top of what `afterWrite` left, in the same undo step.
+    expect(clipOf(id).props).toEqual({ amount: 5, content: "hi" });
+    kernel.history.undo();
+    expect(clipOf(id).props).toEqual({});
+    expect(clipOf(id).animation).toEqual({ still });
   });
 });
 

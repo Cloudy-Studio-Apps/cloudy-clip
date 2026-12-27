@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { createKernel, type Kernel } from "@/core";
+import { animationModule } from "@/modules/animation";
 import { elementModule, elementRef, setProps } from "@/modules/element";
 import { createFakeFontsModule } from "@/modules/fonts";
 import { inspectorModule } from "@/modules/inspector";
@@ -91,6 +92,7 @@ beforeEach(async () => {
   state.tracks.v1!.clipIds.push("a", "b", "c", "p");
   await kernel.modules.loadAll([
     createProjectModule(state),
+    animationModule,
     elementModule,
     junctionModule,
     createFakeMediaModule({}),

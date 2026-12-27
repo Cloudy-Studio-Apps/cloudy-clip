@@ -1,6 +1,7 @@
 import { Film } from "lucide-react";
 import { beforeEach, describe, expect, it } from "vitest";
 import { createKernel, defineModule, defineModuleRef, type Kernel } from "@/core";
+import { animationModule } from "@/modules/animation";
 import { defineElement, elementModule, elements, prop } from "@/modules/element";
 import { keyframeModule, removeKeys } from "@/modules/keyframe";
 import {
@@ -230,6 +231,7 @@ beforeEach(async () => {
   state.clips.s = { ...pictureClip("s", "a1"), kind: "test.picture" };
   await kernel.modules.loadAll([
     createProjectModule(state),
+    animationModule,
     elementModule,
     stub("preview"),
     stub("inspector"),

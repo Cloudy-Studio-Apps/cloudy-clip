@@ -3,8 +3,8 @@
 How fast a clip plays its file: one constant speed or a ramp, backwards or forwards, and frames held still. The value is `Clip.speed` in `project`, since core modules read it; this module owns the commands, tools, the box over the clip and the inspector section.
 
 - **Tier:** feature
-- **Requires:** `project`, `junction`, `media`, `timeline`, `preview`, `inspector`, `keyframe`
-- **Contributes:** `clipActions` (Speed..., Freeze frame), `appOverlays` (`speed.box`), `inspectorSections` (`speed.section`, tab `video`, right after Transform), `keyTargets` (`speed.keys`: `speed.rate`)
+- **Requires:** `project`, `animation`, `junction`, `media`, `timeline`, `preview`, `inspector`, `keyframe`
+- **Contributes:** `clipActions` (Speed..., Freeze frame), `appOverlays` (`speed.box`), `inspectorSections` (`speed.section`, tab `video`, right after Transform), `animation`'s `keyTargets` (`speed.keys`: `speed.rate`)
 - **Points it owns:** —
 - **API** (`useModule(speedRef)`): `view` (`boxClipId`, `ripple`: per kernel and never in history)
 - **Files:**

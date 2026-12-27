@@ -2,6 +2,7 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useEffect, useMemo, useRef } from "react";
 import { useStore } from "zustand";
 import { useKernel, useModule, type Micros } from "@/core";
+import { animationRef } from "@/modules/animation";
 import { previewRef, seek } from "@/modules/preview";
 import {
   clampToClip,
@@ -13,7 +14,6 @@ import {
 } from "@/modules/project";
 import { IconButton } from "@/ui";
 import { removeKeys, setKeys } from "../keyframe.edit.commands";
-import { keyframeRef } from "../keyframe.ref";
 import type { KeyState } from "../keyframe.types";
 
 /**
@@ -39,14 +39,14 @@ interface KeyControlsProps {
 export function KeyControls({ clipId, paths, disabled = false }: KeyControlsProps) {
   const { bus } = useKernel();
   const { playback } = useModule(previewRef);
-  const keyframes = useModule(keyframeRef);
+  const animation = useModule(animationRef);
   const project = useModule(projectRef).store;
   const clip = useStore(project.api, (s) => s.clips[clipId]);
   const keyed = useMemo(() => {
     if (!clip) return [];
-    const keyable = new Set(keyframes.fieldsOf(clip).map((f) => f.path));
-    return paths.filter((p) => keyable.has(p));
-  }, [clip, keyframes, paths]);
+    const owner = animation.owner(project.getState(), clip.id);
+    return owner ? paths.filter((path) => animation.field(owner, path)) : [];
+  }, [clip, animation, project, paths]);
   const root = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
