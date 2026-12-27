@@ -7,9 +7,10 @@ import {
   flatEase,
   goesForward,
   handlesX,
+  meetAt,
   solveCubic,
 } from "./cubic";
-import { HANDLE_SLACK, MAX_PARTS, MIN_PART, READ_STEPS } from "./ease.constants";
+import { HANDLE_SLACK, MAX_PARTS, MIN_PART, READ_STEPS, ZERO_CHANGE } from "./ease.constants";
 import type { EaseKind } from "./ease.types";
 
 const ORIGIN: Vec2 = { x: 0, y: 0 };
@@ -40,12 +41,16 @@ function isWhole(parts: readonly EasePart[]): boolean {
   });
 }
 
-/** The curve of a half: its segments scaled back to the unit square. */
+/**
+ * The curve of a half: its segments scaled back to the unit square, however little it changes, so
+ * its motion stays. Linear only when it ends right where it starts, with no height to scale by.
+ */
 function half(segments: readonly BezierSegment[], change: number | undefined): KeyEase {
-  const flat = flatEase(segments, change);
+  const flat = segments.length === 1 ? flatEase(segments[0]!, change) : undefined;
   if (flat) return flat;
   const from = segments[0]![0];
   const to = segments.at(-1)![3];
+  if (Math.abs(to.y - from.y) < ZERO_CHANGE) return { kind: "linear" };
   const scaled = (p: Vec2): Vec2 => ({
     x: (p.x - from.x) / (to.x - from.x),
     y: (p.y - from.y) / (to.y - from.y),
@@ -107,22 +112,11 @@ export const curve: EaseKind<Extract<KeyEase, { kind: "curve" }>> = {
         : i < parts.length - 1 && segment[3].x - u < MIN_PART
           ? i + 1
           : undefined;
-    if (joint !== undefined) {
-      // The key takes the value at `u`, so the halves meet there: scaled to the joint's own height,
-      // a half that moves little would come out many times too tall.
-      const meet = { x: parts[joint - 1]!.x, y: curve.progress(ease, u) };
-      const [a, b, c] = segments[joint - 1]!;
-      const [, ...rest] = segments[joint]!;
-      return [
-        half([...segments.slice(0, joint - 1), [a, b, c, meet]], change),
-        half([[meet, ...rest], ...segments.slice(joint + 1)], change),
-      ];
-    }
     const { left, right } = cutCubic(segment, u);
-    return [
-      half([...segments.slice(0, i), left], change),
-      half([right, ...segments.slice(i + 1)], change),
-    ];
+    const before = joint === undefined ? [...segments.slice(0, i), left] : segments.slice(0, joint);
+    const after = joint === undefined ? [right, ...segments.slice(i + 1)] : segments.slice(joint);
+    const [last, first] = meetAt(before.pop()!, after.shift()!, curve.progress(ease, u));
+    return [half([...before, last], change), half([first, ...after], change)];
   },
   mirror: ({ parts }) => ({
     kind: "curve",

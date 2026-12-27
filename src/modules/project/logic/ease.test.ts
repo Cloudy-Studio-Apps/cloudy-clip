@@ -92,6 +92,18 @@ describe("ease", () => {
     for (const cut of [0.15, 0.5, 0.85]) expectSameMotion(ease, cut);
   });
 
+  it("cutting a curve right next to where it crosses its target keeps the motion", () => {
+    const ease = CURVES.curve!;
+    let low = 0.2;
+    let high = 0.4;
+    for (let i = 0; i < 50; i++) {
+      const mid = (low + high) / 2;
+      if (easeValue(ease, mid, 0, 100) < 100) low = mid;
+      else high = mid;
+    }
+    for (const cut of [low - 1e-5, low + 1e-5]) expectSameMotion(ease, cut);
+  });
+
   it("a strong curve cut again next to an end can still be saved", () => {
     for (const half of splitEase(CURVES.strong, 0.5, 100)) {
       for (const cut of [1e-8, 1 - 1e-8]) {

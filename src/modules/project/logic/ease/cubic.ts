@@ -56,6 +56,23 @@ export function cutCubic(segment: BezierSegment, x: number) {
   return splitCubic(...segment, solveCubic(x1, x2, (x - from.x) / (to.x - from.x), CUT_STEPS));
 }
 
+/**
+ * The segments on both sides of a cut, made to meet at the height `y`: the value read at the cut,
+ * which is the one the new key takes. Scaled to any other height, a half that changes little would
+ * come out many times too tall.
+ */
+export function meetAt(
+  [from, a, b, end]: BezierSegment,
+  [, c, d, to]: BezierSegment,
+  y: number,
+): [BezierSegment, BezierSegment] {
+  const meet = { x: end.x, y };
+  return [
+    [from, a, b, meet],
+    [meet, c, d, to],
+  ];
+}
+
 /** The segment as a `value` curve: only its width goes back to 0..1, its heights times `scale`. */
 export function valueEase(
   segment: BezierSegment,
@@ -67,17 +84,11 @@ export function valueEase(
 }
 
 /**
- * The curve of a half that ends about where it starts, so its handles can't be scaled back to
- * 0..1: a `value` when it is one segment of a number that changes by `change`, else linear. So a
- * half with several segments that comes back to its start loses its motion: no kind can hold it.
- * Undefined when the half does move.
+ * The curve of a half that is one segment ending about where it starts, too flat to scale its
+ * handles back to 0..1: a `value` for a number that changes by `change`, else linear. Undefined
+ * when the half does move.
  */
-export function flatEase(
-  segments: readonly BezierSegment[],
-  change: number | undefined,
-): KeyEase | undefined {
-  const first = segments[0]!;
-  if (Math.abs(segments.at(-1)![3].y - first[0].y) >= FLAT_CHANGE) return undefined;
-  if (segments.length > 1 || change === undefined) return { kind: "linear" };
-  return valueEase(first, change);
+export function flatEase(segment: BezierSegment, change: number | undefined): KeyEase | undefined {
+  if (Math.abs(segment[3].y - segment[0].y) >= FLAT_CHANGE) return undefined;
+  return change === undefined ? { kind: "linear" } : valueEase(segment, change);
 }

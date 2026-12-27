@@ -4,16 +4,17 @@ import {
   BACKWARDS,
   cubicAt,
   cutCubic,
+  cutHandlesX,
   flatEase,
   goesForward,
-  cutHandlesX,
+  meetAt,
   solveCubic,
 } from "./cubic";
 import { READ_STEPS } from "./ease.constants";
 import type { EaseKind } from "./ease.types";
 
 function half(segment: BezierSegment, change: number | undefined): KeyEase {
-  const flat = flatEase([segment], change);
+  const flat = flatEase(segment, change);
   if (flat) return flat;
   const [from, a, b, to] = segment;
   const height = to.y - from.y;
@@ -34,8 +35,9 @@ export const bezier: EaseKind<Extract<KeyEase, { kind: "bezier" }>> = {
   params: {},
   progress: ({ x1, y1, x2, y2 }, u) =>
     u === 0 || u === 1 ? u : cubicAt(y1, y2, 1, solveCubic(x1, x2, u, READ_STEPS)),
-  split({ x1, y1, x2, y2 }, u, change) {
-    const { left, right } = cutCubic(
+  split(ease, u, change) {
+    const { x1, y1, x2, y2 } = ease;
+    const cut = cutCubic(
       [
         { x: 0, y: 0 },
         { x: x1, y: y1 },
@@ -44,6 +46,7 @@ export const bezier: EaseKind<Extract<KeyEase, { kind: "bezier" }>> = {
       ],
       u,
     );
+    const [left, right] = meetAt(cut.left, cut.right, bezier.progress(ease, u));
     return [half(left, change), half(right, change)];
   },
   mirror: ({ x1, y1, x2, y2 }) => ({
