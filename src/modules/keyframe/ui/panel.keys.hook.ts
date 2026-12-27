@@ -1,7 +1,7 @@
 import { useEffect, type RefObject } from "react";
 import { useKernel, useModule, isTyping, report } from "@/core";
 import type { KeyRef } from "@/modules/animation";
-import { timelineRef } from "@/modules/timeline";
+import { timelineRef, useTimelineScope } from "@/modules/timeline";
 import { moveKeys } from "../keyframe.edit.commands";
 import { keyframeRef } from "../keyframe.ref";
 import type { KeyBox, PanelActions, PanelOwner } from "../keyframe.types";
@@ -23,6 +23,7 @@ export function usePanelKeys(root: RefObject<HTMLElement | null>, actions: Panel
   const { view } = useModule(keyframeRef);
   const ownerOf = useCurrentOwnerOf();
   const timeline = useModule(timelineRef);
+  const scope = useTimelineScope();
   const snapFor = useKeySnap();
 
   useEffect(() => {
@@ -106,6 +107,8 @@ export function usePanelKeys(root: RefObject<HTMLElement | null>, actions: Panel
     };
 
     const onKey = (e: KeyboardEvent) => {
+      // The editor's panel stays mounted under a page with its own: only the one in view answers.
+      if (timeline.activeScope() !== scope) return;
       const state = view.getState();
       if (!state.focused || state.selection.length === 0 || isTyping(e.target)) return;
       const mod = e.ctrlKey || e.metaKey;
@@ -131,7 +134,7 @@ export function usePanelKeys(root: RefObject<HTMLElement | null>, actions: Panel
       window.removeEventListener("pointerdown", onAnyDown, true);
       window.removeEventListener("keydown", onKey, true);
     };
-  }, [root, bus, view, ownerOf, timeline, actions, snapFor]);
+  }, [root, bus, view, ownerOf, timeline, scope, actions, snapFor]);
 }
 
 /**
