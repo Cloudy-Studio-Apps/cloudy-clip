@@ -7,8 +7,13 @@ export const keyframeConfig = {
     rowHeight: 24,
     /** Height of an owner's summary row, in px. */
     groupHeight: 22,
-    /** Height of the panel until the divider is dragged, in px. */
+    /** Height of the panel until the divider is dragged, in px, where the timeline has room. */
     height: 240,
+    /**
+     * Room the panel leaves above itself until the divider is dragged, in px: the timeline's toolbar
+     * (34), the composition tabs (31), the ruler (28) and a video track (64). `minHeight` wins.
+     */
+    firstRoomAbove: 157,
     /** Least the panel is dragged down to, in px. */
     minHeight: 150,
     /** Room kept for the ruler and the timeline's toolbar when the divider is dragged up, in px. */
@@ -17,6 +22,10 @@ export const keyframeConfig = {
     toolbarHeight: 30,
     /** Height of the preset strip under the panel, in px. */
     stripHeight: 46,
+    /** Thickness of the line between two keys, in px. */
+    segmentHeight: 2,
+    /** Thickness of the line of a segment the strip would change, in px. */
+    pickedSegmentHeight: 4,
     /** Room left around the clips when Fit zooms to them, in px. */
     fitMargin: 24,
     /** Wheel steps that zoom by this much per pixel of `deltaY` (the timeline's own factor). */

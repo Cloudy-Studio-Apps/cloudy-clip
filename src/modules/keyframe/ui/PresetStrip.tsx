@@ -1,23 +1,21 @@
 import { useMemo } from "react";
 import { useStore } from "zustand";
-import { useKernel, useModule, report } from "@/core";
+import { useModule } from "@/core";
 import type { KeyRef } from "@/modules/animation";
 import { EASE_PRESETS, presetOf, type EasePresetId } from "@/modules/project";
 import { cn } from "@/ui";
 import { keyframeConfig } from "../keyframe.config";
-import { setEase } from "../keyframe.ease.commands";
 import { keyframeRef } from "../keyframe.ref";
 import type { OwnerOf } from "../keyframe.types";
 import { findKey } from "../logic/picking";
+import { selectedSegments } from "../logic/segments";
 import { EaseThumb } from "./EaseThumb";
 import { useOwnerOf } from "./owner.hook";
+import { useKeyActions } from "./panel.actions.hook";
 
-/** The preset every selected key has, `"custom"` when they agree on none, null when they differ. */
-function sharedPreset(
-  ownerOf: OwnerOf,
-  selection: readonly KeyRef[],
-): EasePresetId | "custom" | null {
-  const found = selection.flatMap((ref) => {
+/** The preset every one of these keys has, `"custom"` when they agree on none, null when they differ. */
+function sharedPreset(ownerOf: OwnerOf, keys: readonly KeyRef[]): EasePresetId | "custom" | null {
+  const found = keys.flatMap((ref) => {
     const hit = findKey(ownerOf, ref);
     return hit ? [presetOf(hit.key.ease)] : [];
   });
@@ -26,16 +24,18 @@ function sharedPreset(
 }
 
 /**
- * Under the panel in Keyframes and Curves: every preset as a thumbnail, applied to the selected
- * keys with a click, and Custom, which marks a curve that is none of them and can't be clicked.
+ * Under the panel in Keyframes and Curves: every preset as a thumbnail, applied with a click to the
+ * segments the selection means, and Custom, which marks a curve that is none of them and can't be
+ * clicked.
  */
 export function PresetStrip() {
-  const { bus } = useKernel();
+  const actions = useKeyActions();
   const { view } = useModule(keyframeRef);
   const ownerOf = useOwnerOf();
   const selection = useStore(view, (s) => s.selection);
-  const current = useMemo(() => sharedPreset(ownerOf, selection), [ownerOf, selection]);
-  const none = selection.length === 0;
+  const segments = useMemo(() => selectedSegments(ownerOf, selection), [ownerOf, selection]);
+  const current = useMemo(() => sharedPreset(ownerOf, segments), [ownerOf, segments]);
+  const none = segments.length === 0;
 
   return (
     <div
@@ -43,7 +43,7 @@ export function PresetStrip() {
       style={{ height: keyframeConfig.panel.stripHeight }}
     >
       <span className="mr-1 shrink-0 font-hand text-sm font-bold text-muted-foreground">
-        Curve after this key
+        Between keys:
       </span>
       {EASE_PRESETS.map((preset) => (
         <button
@@ -55,13 +55,7 @@ export function PresetStrip() {
             "flex shrink-0 cursor-pointer flex-col items-center rounded-xs border px-1.5 pb-0.5 text-muted-foreground hover:bg-hover hover:text-foreground disabled:cursor-default disabled:opacity-35 disabled:hover:bg-transparent",
             current === preset.id ? "border-mark text-foreground" : "border-transparent",
           )}
-          onClick={() =>
-            void bus
-              .run(setEase, {
-                changes: selection.map((key) => ({ key, ease: preset.id })),
-              })
-              .then(report)
-          }
+          onClick={() => actions.ease(preset.id)}
         >
           <EaseThumb ease={preset.ease} />
           <span className="text-2xs leading-3">{preset.label}</span>

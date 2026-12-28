@@ -6,7 +6,10 @@ import { EASE_PRESETS } from "@/modules/project";
 import type { MenuItem } from "@/ui";
 import { setLoop } from "../keyframe.ease.commands";
 import { clearKeys } from "../keyframe.commands";
+import { keyframeRef } from "../keyframe.ref";
 import type { KeyMenus } from "../keyframe.types";
+import { selectedSegments } from "../logic/segments";
+import { useCurrentOwnerOf } from "./owner.hook";
 import { useKeyActions } from "./panel.actions.hook";
 
 const AFTER = [
@@ -20,6 +23,8 @@ export function useKeyMenus(): KeyMenus {
   const { bus } = useKernel();
   const { playback } = useModule(previewRef);
   const actions = useKeyActions();
+  const { view } = useModule(keyframeRef);
+  const ownerOf = useCurrentOwnerOf();
 
   return useMemo(
     () => ({
@@ -34,7 +39,8 @@ export function useKeyMenus(): KeyMenus {
           onSelect: actions.remove,
         },
         {
-          label: "Curve after this key",
+          label: "Curve between keys",
+          disabled: selectedSegments(ownerOf, view.getState().selection).length === 0,
           group: "curve",
           items: EASE_PRESETS.map((preset) => ({
             label: preset.label,
@@ -72,6 +78,6 @@ export function useKeyMenus(): KeyMenus {
         return items;
       },
     }),
-    [bus, playback, actions],
+    [bus, playback, actions, view, ownerOf],
   );
 }

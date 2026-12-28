@@ -1,0 +1,36 @@
+import { trackAt, type KeyRef } from "@/modules/animation";
+import type { KeyTrack } from "@/modules/project";
+import type { OwnerOf } from "../keyframe.types";
+
+/**
+ * On one track, the ids of the left keys of the segments the picked keys mean, in the track's order:
+ * those between picked neighbors, and after a picked key on its own. The last key on its own means
+ * the segment before it only when no other key of the track is picked. A `step` track has none.
+ */
+export function pickedSegments(track: KeyTrack, picked: ReadonlySet<string>): string[] {
+  if (track.blend === "step") return [];
+  const on = track.keys.map((key) => picked.has(key.id));
+  const only = on.filter(Boolean).length === 1;
+  return track.keys.slice(0, -1).flatMap((key, i) => {
+    const between = on[i] && on[i + 1];
+    const after = on[i] && !on[i - 1] && !on[i + 1];
+    const beforeLast = only && i + 2 === on.length && on[i + 1];
+    return between || after || beforeLast ? [key.id] : [];
+  });
+}
+
+/** `pickedSegments` over a selection, each row on its own, as references to those left keys. */
+export function selectedSegments(ownerOf: OwnerOf, selection: readonly KeyRef[]): KeyRef[] {
+  const rows = new Map<string, { ref: KeyRef; picked: Set<string> }>();
+  for (const ref of selection) {
+    const id = `${ref.ownerId}:${ref.path}`;
+    const row = rows.get(id) ?? { ref, picked: new Set<string>() };
+    rows.set(id, row);
+    row.picked.add(ref.keyId);
+  }
+  return [...rows.values()].flatMap(({ ref: { ownerId, path }, picked }) => {
+    const owner = ownerOf(ownerId);
+    const track = owner && trackAt(owner, path);
+    return track ? pickedSegments(track, picked).map((keyId) => ({ ownerId, path, keyId })) : [];
+  });
+}

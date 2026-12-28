@@ -13,6 +13,7 @@ import { scaleKeys } from "../keyframe.scale.command";
 import type { KeyActions, PanelActions, PanelOwner } from "../keyframe.types";
 import { spanEnd } from "../logic/range";
 import { pasteTargets } from "../logic/scope";
+import { selectedSegments } from "../logic/segments";
 import { selectionSpan } from "../logic/stretch";
 import { useCurrentOwnerOf } from "./owner.hook";
 
@@ -41,7 +42,7 @@ export function useKeyActions(): KeyActions {
         void bus.run(scaleKeys, { keys, pivot, factor: -1 }).then(report);
       },
       ease(id) {
-        const keys = selected();
+        const keys = selectedSegments(ownerOf, selected());
         if (keys.length > 0) {
           void bus.run(setEase, { changes: keys.map((key) => ({ key, ease: id })) }).then(report);
         }

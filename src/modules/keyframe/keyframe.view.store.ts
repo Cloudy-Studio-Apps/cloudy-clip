@@ -1,4 +1,3 @@
-import { keyframeConfig } from "./keyframe.config";
 import { createStore, type StoreApi } from "zustand/vanilla";
 import type { KeyframeViewState, OwnerOf } from "./keyframe.types";
 import { findKey } from "./logic/picking";
@@ -14,7 +13,7 @@ export function createKeyframeView(): StoreApi<KeyframeViewState> {
     selection: [],
     shown: [],
     primary: null,
-    panelHeight: keyframeConfig.panel.height,
+    panelHeight: null,
     focused: false,
     motionPath: true,
   }));

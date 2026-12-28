@@ -17,7 +17,7 @@ export interface KeyActions {
   remove(): void;
   /** Flips the selection around its middle, reversing its curves. */
   reverse(): void;
-  /** Gives every selected key a preset curve. */
+  /** Gives the segments the selection means (`selectedSegments`) a preset curve. */
   ease(id: EasePresetId): void;
 }
 
@@ -72,7 +72,8 @@ export interface KeyframeViewState {
   /** `ownerId:path` of curves on show. */
   shown: string[];
   primary: string | null;
-  panelHeight: number;
+  /** The height the divider was dragged to; null until then. */
+  panelHeight: number | null;
   /** The last click was in the panel. */
   focused: boolean;
   /** Draw the selected clip's position path on the canvas. */

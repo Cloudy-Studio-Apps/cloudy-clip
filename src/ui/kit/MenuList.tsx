@@ -36,7 +36,7 @@ export function MenuList({ items, onClose }: MenuListProps) {
     <div role="menu" className="flex min-w-44 flex-col">
       {items.map((item, index) => {
         const nested = item.items !== undefined;
-        const expanded = nested && open === item.label;
+        const expanded = nested && !item.disabled && open === item.label;
         const before = items[index - 1]?.group;
         const newGroup = before !== undefined && item.group !== before;
         return (

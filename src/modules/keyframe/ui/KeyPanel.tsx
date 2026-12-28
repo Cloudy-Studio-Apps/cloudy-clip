@@ -17,6 +17,10 @@ import { usePanelKeys, usePanelSelection } from "./panel.keys.hook";
 import { usePanelRows } from "./panel.rows.hook";
 import { usePanelScroll, usePanelWindow } from "./panel.scroll.hook";
 
+const { minHeight, height: fullHeight, firstRoomAbove } = keyframeConfig.panel;
+/** The height until the divider is dragged: the usual one, less in a timeline too short for it. */
+const FIRST_HEIGHT = `clamp(${minHeight}px, 100% - ${firstRoomAbove}px, ${fullHeight}px)`;
+
 /** The dock under the tracks: every listed owner of keys, with its keys, on the timeline's own scale. Nothing in Normal. */
 export function KeyPanel() {
   const mode = useStore(useModule(keyframeRef).view, (s) => s.mode);
@@ -73,9 +77,10 @@ function OpenPanel() {
       data-key-panel
       className={cn(
         "relative flex min-h-0 flex-col border-t border-border-strong bg-surface-sunken",
-        maximized ? "flex-1" : "shrink-0",
+        // Not `shrink-0`: in a short timeline the panel gives way instead of being cut.
+        maximized && "flex-1",
       )}
-      style={maximized ? undefined : { height: panelHeight }}
+      style={maximized ? undefined : { height: panelHeight ?? FIRST_HEIGHT }}
     >
       {!maximized && (
         <div
