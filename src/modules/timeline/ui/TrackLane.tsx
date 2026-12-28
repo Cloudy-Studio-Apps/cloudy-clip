@@ -80,7 +80,8 @@ export const TrackLane = memo(function TrackLane({
       );
       // An audio file needs an audio lane and an image a video lane; a video takes any lane (on an
       // audio lane, its sound lands there and its picture on a video track).
-      const fits = !media || media.kind === "video" || media.kind === track.kind;
+      const fits =
+        !media || media.kind === "video" || (media.kind === "audio") === (track.kind === "audio");
       timeline.drop({ item, start, ...(fits && { trackId: track.id }) });
     };
     lane.addEventListener(MEDIA_DROP, onDrop);
