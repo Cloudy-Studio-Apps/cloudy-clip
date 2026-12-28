@@ -5,7 +5,7 @@ import { useModule } from "@/core";
 import { elementRef } from "@/modules/element";
 import { projectRef } from "@/modules/project";
 import { timeToPx } from "@/modules/timeline";
-import { GROUP_HEIGHT, PANEL_HEADER_WIDTH } from "../keyframe.layout";
+import { keyframeConfig } from "../keyframe.config";
 import { keyframeRef } from "../keyframe.ref";
 import type { PanelOwner, PanelWindow } from "../keyframe.types";
 import { keysAtTime, refId } from "../logic/picking";
@@ -51,7 +51,10 @@ export function OwnerGroup({ entry, scale, selectedIds, headersOnly }: OwnerGrou
 
   return (
     <>
-      <div className="flex border-b border-border bg-surface" style={{ height: GROUP_HEIGHT }}>
+      <div
+        className="flex border-b border-border bg-surface"
+        style={{ height: keyframeConfig.panel.groupHeight }}
+      >
         <button
           type="button"
           onClick={() =>
@@ -62,7 +65,7 @@ export function OwnerGroup({ entry, scale, selectedIds, headersOnly }: OwnerGrou
             }))
           }
           className="flex shrink-0 cursor-pointer items-center gap-1 border-r-[1.5px] border-border-strong px-2 text-left font-hand text-sm font-bold text-muted-foreground hover:text-foreground"
-          style={{ width: PANEL_HEADER_WIDTH }}
+          style={{ width: keyframeConfig.panel.headerWidth }}
         >
           <Arrow className="size-3 shrink-0" />
           <span className="truncate">{name}</span>

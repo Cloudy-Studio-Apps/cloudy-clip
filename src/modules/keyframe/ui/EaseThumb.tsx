@@ -1,13 +1,13 @@
 import { easeProgress, type KeyEase } from "@/modules/project";
+import { keyframeConfig } from "../keyframe.config";
 
-const SAMPLES = 40;
-
-/** A path of 40 samples of `easeProgress`, in a 42 by 24 box with room above and below for overshoot. */
+/** A path of samples of `easeProgress`, in the thumbnail's box with room above and below for overshoot. */
 function thumbPath(ease: KeyEase | undefined): string {
+  const { samples, width, baseline, rise } = keyframeConfig.thumb;
   let d = "";
-  for (let i = 0; i <= SAMPLES; i++) {
-    const u = i / SAMPLES;
-    d += `${i ? "L" : "M"}${(u * 42).toFixed(1)} ${(22 - easeProgress(ease, u) * 18).toFixed(1)}`;
+  for (let i = 0; i <= samples; i++) {
+    const u = i / samples;
+    d += `${i ? "L" : "M"}${(u * width).toFixed(1)} ${(baseline - easeProgress(ease, u) * rise).toFixed(1)}`;
   }
   return d;
 }
@@ -16,9 +16,9 @@ function thumbPath(ease: KeyEase | undefined): string {
 export function EaseThumb({ ease }: { ease: KeyEase }) {
   return (
     <svg
-      width={42}
-      height={24}
-      viewBox="0 0 42 24"
+      width={keyframeConfig.thumb.width}
+      height={keyframeConfig.thumb.height}
+      viewBox={`0 0 ${keyframeConfig.thumb.width} ${keyframeConfig.thumb.height}`}
       className="shrink-0 overflow-visible"
       aria-hidden
     >

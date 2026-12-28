@@ -15,7 +15,7 @@ import { useKernel, useModule, report } from "@/core";
 import { previewRef } from "@/modules/preview";
 import { timelineRef, ToolbarAction } from "@/modules/timeline";
 import { ToolbarButton } from "@/ui";
-import { PANEL_TOOLBAR_HEIGHT } from "../keyframe.layout";
+import { keyframeConfig } from "../keyframe.config";
 import { keyframeRef } from "../keyframe.ref";
 import { setEase } from "../keyframe.ease.commands";
 import { setKeys } from "../keyframe.edit.commands";
@@ -70,7 +70,7 @@ export function PanelToolbar({
     <div
       data-own-wheel=""
       className="flex shrink-0 items-center gap-1 overflow-x-auto overflow-y-hidden border-b border-border-strong bg-muted px-2 [scrollbar-width:none] [&_button]:-outline-offset-2"
-      style={{ height: PANEL_TOOLBAR_HEIGHT }}
+      style={{ height: keyframeConfig.panel.toolbarHeight }}
     >
       <ToolbarButton
         icon={<Layers />}

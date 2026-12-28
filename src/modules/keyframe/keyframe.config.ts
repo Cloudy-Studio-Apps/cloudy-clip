@@ -1,0 +1,84 @@
+/** The numbers and names the keyframe module's screen and tools work with: the panel, the graph, the thumbnails. */
+export const keyframeConfig = {
+  panel: {
+    /** Width of the timeline's header column while the panel is open, in px. */
+    headerWidth: 262,
+    /** Height of a property row and its band, in px. */
+    rowHeight: 24,
+    /** Height of an owner's summary row, in px. */
+    groupHeight: 22,
+    /** Height of the panel until the divider is dragged, in px. */
+    height: 240,
+    /** Least the panel is dragged down to, in px. */
+    minHeight: 150,
+    /** Room kept for the ruler and the timeline's toolbar when the divider is dragged up, in px. */
+    keepAbove: 90,
+    /** Height of the panel's toolbar, in px. */
+    toolbarHeight: 30,
+    /** Height of the preset strip under the panel, in px. */
+    stripHeight: 46,
+    /** Room left around the clips when Fit zooms to them, in px. */
+    fitMargin: 24,
+    /** Wheel steps that zoom by this much per pixel of `deltaY` (the timeline's own factor). */
+    zoomPerPixel: 0.002,
+    /** Width of a page of keys until the panel is measured, in px. */
+    pageWidth: 1200,
+    /** The narrowest a page of keys gets, in px, so a squeezed panel doesn't make a page of every step. */
+    minPageWidth: 200,
+    /** CSS variable the panel sets on itself: how far the timeline is scrolled, in px. */
+    scrollVar: "--panel-scroll",
+  },
+  graph: {
+    /** Room above and below the plane for the value labels, in px. */
+    padding: 26,
+    /** Half the side of a key's diamond on the graph, in px. */
+    keyRadius: 5,
+    /** Radius of a curve handle's knob, in px. */
+    handleRadius: 5,
+    /** How far past a key or a handle's knob a press still takes it, in px. */
+    pickSlack: 3,
+    /** A curve is sampled at most once per this many px of width. */
+    samplePx: 2,
+    /** Grid lines are kept at least this far apart, in px. */
+    gridMinPx: 48,
+    /** Seconds the grid can step by. */
+    gridSteps: [1, 2, 5, 10, 30, 60, 300, 600],
+    /** Seconds the grid steps by when none of `gridSteps` is far enough apart. */
+    gridCoarsest: 3600,
+    /** Where a curve's high and low are written, from the left edge, in px. */
+    labelLeft: 6,
+    /** The high's baseline sits this far over the plane, in px. */
+    labelAbove: 8,
+    /** The low's baseline sits this far under the plane, in px. */
+    labelBelow: 14,
+    /** How many places along an owner's span are sampled to find the range its curve covers. */
+    rangeSamples: 64,
+    /** A curve whose values span less than this is flat: its range is widened so it sits mid-plane. */
+    flatRange: 1e-9,
+    /** The tokens curves are drawn in, by row order. */
+    colors: ["--mark", "--primary", "--foreground", "--muted-foreground"],
+  },
+  motionPath: {
+    /** Points the path is drawn with. */
+    samples: 120,
+  },
+  thumb: {
+    /** Samples of the ease a thumbnail's path is drawn from. */
+    samples: 40,
+    /** The thumbnail's box, in px. */
+    width: 42,
+    height: 24,
+    /** Where the start value sits from the top, and how far the end value is above it, in px: the
+     * rest is room for overshoot. */
+    baseline: 22,
+    rise: 18,
+  },
+  stretch: {
+    /** Smallest factor a stretch drag shows, so the keys never fold onto one point on screen. */
+    least: 0.01,
+  },
+  tools: {
+    /** The most values `keyframe_sample` gives at once, so an answer stays short enough to read. */
+    maxSamples: 1000,
+  },
+} as const;

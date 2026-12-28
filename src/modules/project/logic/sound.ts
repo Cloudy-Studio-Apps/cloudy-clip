@@ -3,15 +3,6 @@ import type { Clip, ClipSound, CrossfadeLevels, EqBand } from "../project.types"
 
 const bell = (hz: number): EqBand => ({ on: true, shape: "bell", hz, db: 0, q: 1 });
 
-/** How sound that changes over time is read, in preview and export alike. */
-export const LEVEL_SAMPLING = {
-  /** How often a value is read between its keys. */
-  step: 100_000 as Micros,
-  /** How long before a key it is read too, so a jump stays one; FFmpeg's expressions keep time
-   * to 10 µs, so it is longer than that. */
-  edge: 1_000 as Micros,
-} as const;
-
 /** How a clip sounds until it's changed: as the file does. */
 export const DEFAULT_SOUND: ClipSound = {
   volumeDb: 0,

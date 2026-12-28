@@ -238,10 +238,9 @@ export {
   nodeRefSchema,
 } from "./logic/grade.schema";
 
-/** A clip's sound: defaults, reading it, and the levels (and how often) preview and export share. */
+/** A clip's sound: defaults, reading it, and the levels preview and export share. */
 export {
   DEFAULT_SOUND,
-  LEVEL_SAMPLING,
   PAN_SIDES,
   bandActive,
   dbToLinear,
@@ -303,8 +302,8 @@ export { denoiseNeeds, heardDenoise } from "./logic/denoise";
 export { EASE_PRESETS, easeProgress, mirrorEase, presetOf } from "./logic/ease";
 /** Every kind of curve: its schema, its numbers with their ranges (`params`) and how it plays. */
 export { EASE_KINDS } from "./logic/ease/kinds";
-/** The most parts a `curve` ease may have. */
-export { MAX_PARTS } from "./logic/ease/ease.constants";
+/** The numbers of curves, keys, ramps, sound sampling and paths, for who has to agree with them. */
+export { projectConfig } from "./project.config";
 /**
  * A key track's value at a time, the times its keys and jumps fall on in a stretch (loops
  * included), whether it stays the same from one key to the next (`isStill`), a clip with every

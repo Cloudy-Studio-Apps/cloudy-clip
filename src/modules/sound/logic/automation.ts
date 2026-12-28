@@ -9,7 +9,7 @@ import {
   type CompositionId,
   type KeyTrack,
   type ProjectState,
-  LEVEL_SAMPLING,
+  projectConfig,
   bends,
 } from "@/modules/project";
 import type { AutomationMode, LevelAt, LineTarget, PassSpan } from "../sound.line.types";
@@ -94,7 +94,11 @@ export function lineStretch(line: KeyTrack | undefined, from: Micros, to: Micros
   if (to < from) return [];
   const times = new Set<Micros>([from, to]);
   for (const key of line?.keys ?? []) if (key.t > from && key.t < to) times.add(key.t);
-  for (let at = from + LEVEL_SAMPLING.step; at < to; at += LEVEL_SAMPLING.step) {
+  for (
+    let at = from + projectConfig.sound.levelSampling.step;
+    at < to;
+    at += projectConfig.sound.levelSampling.step
+  ) {
     if (bendsAt(line, at)) times.add(at);
   }
   return [...times].sort((a, b) => a - b).map((at) => ({ at, value: lineDb(line, at) }));

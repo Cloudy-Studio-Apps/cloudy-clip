@@ -1,5 +1,5 @@
 import type { Micros } from "@/core";
-import { simplify, LEVEL_SAMPLING } from "@/modules/project";
+import { simplify, projectConfig } from "@/modules/project";
 import type { EnvelopePoint } from "../export.types";
 
 /** How far a dropped point may sit off the straight line drawn in its place. */
@@ -20,11 +20,12 @@ export function envelope(
 ): EnvelopePoint[] {
   const span = Math.max(0, to - from);
   const times = new Set<Micros>();
-  for (let at = 0; at < span; at += LEVEL_SAMPLING.step) times.add(at);
+  for (let at = 0; at < span; at += projectConfig.sound.levelSampling.step) times.add(at);
   times.add(span);
   for (const time of breaks) {
     const at = time - from;
-    if (at > 0 && at < span) times.add(Math.max(0, at - LEVEL_SAMPLING.edge)).add(at);
+    if (at > 0 && at < span)
+      times.add(Math.max(0, at - projectConfig.sound.levelSampling.edge)).add(at);
   }
   const samples = [...times].sort((a, b) => a - b).map((at) => ({ at, value: value(from + at) }));
   return simplify(samples, TOLERANCE);

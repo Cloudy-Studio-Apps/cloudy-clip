@@ -1,6 +1,6 @@
 import { MICROS_PER_SECOND, clamp01, roundTo } from "@/core";
 import type { KeyRef } from "@/modules/animation";
-import { bends, goesForward } from "@/modules/project";
+import { bends, goesForward, projectConfig } from "@/modules/project";
 import type { KeyEase, Keyframe } from "@/modules/project";
 import type {
   Bezier,
@@ -20,9 +20,7 @@ import { findKey, refId } from "./picking";
 /** The bezier that moves exactly as a linear ease does: what Smooth handles turns a linear segment into. */
 export const LINEAR_BEZIER: Bezier = { kind: "bezier", x1: 1 / 3, y1: 1 / 3, x2: 2 / 3, y2: 2 / 3 };
 
-/** Decimals a dragged handle keeps: finer than a pixel, short enough to read in the project. */
-const HANDLE_DECIMALS = 4;
-const round = (n: number) => roundTo(n, HANDLE_DECIMALS);
+const round = (n: number) => roundTo(n, projectConfig.ease.decimals);
 
 /** The numbers of an ease's handles; anything but a bezier gives the linear equivalent. */
 function bezierOf(ease: KeyEase | undefined): Bezier {

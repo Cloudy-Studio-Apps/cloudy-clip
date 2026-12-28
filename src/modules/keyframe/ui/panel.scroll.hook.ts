@@ -2,12 +2,9 @@ import { useEffect, useState, type RefObject } from "react";
 import { useStore } from "zustand";
 import { useModule } from "@/core";
 import { timelineRef, useHeaderWidth } from "@/modules/timeline";
-import { SCROLL_VAR } from "../keyframe.layout";
+import { keyframeConfig } from "../keyframe.config";
 import type { PanelWindow } from "../keyframe.types";
 import { pagesSpan } from "../logic/range";
-
-/** Wheel steps that zoom by this much per pixel of `deltaY` (the timeline's own factor). */
-const ZOOM_PER_PIXEL = 0.002;
 
 /**
  * Keeps the panel on the timeline's scroll: sets `--panel-scroll` (px) on the element, which the
@@ -20,7 +17,8 @@ export function usePanelScroll(ref: RefObject<HTMLElement | null>): void {
   useEffect(() => {
     const element = ref.current;
     if (!element) return;
-    const sync = () => element.style.setProperty(SCROLL_VAR, `${timeline.scrollLeft()}px`);
+    const sync = () =>
+      element.style.setProperty(keyframeConfig.panel.scrollVar, `${timeline.scrollLeft()}px`);
     sync();
     const offScroll = timeline.onScroll(sync);
     const offZoom = timeline.view.subscribe(sync);
@@ -28,7 +26,10 @@ export function usePanelScroll(ref: RefObject<HTMLElement | null>): void {
       if (e.ctrlKey || e.metaKey) {
         e.preventDefault();
         const before = timeline.view.getState().pxPerSecond;
-        timeline.zoomAt(e.clientX, before * Math.exp(-e.deltaY * ZOOM_PER_PIXEL));
+        timeline.zoomAt(
+          e.clientX,
+          before * Math.exp(-e.deltaY * keyframeConfig.panel.zoomPerPixel),
+        );
       } else if (e.target instanceof Element && e.target.closest("[data-own-wheel]")) {
         return; // the toolbar scrolls itself
       } else if (e.deltaX !== 0 || e.shiftKey) {
@@ -53,13 +54,16 @@ export function usePanelWindow(ref: RefObject<HTMLElement | null>): PanelWindow 
   const timeline = useModule(timelineRef);
   const pxPerSecond = useStore(timeline.view, (s) => s.pxPerSecond);
   const headerWidth = useHeaderWidth();
-  const [page, setPage] = useState({ page: 0, width: 1200 });
+  const [page, setPage] = useState<{ page: number; width: number }>({
+    page: 0,
+    width: keyframeConfig.panel.pageWidth,
+  });
 
   useEffect(() => {
     const element = ref.current;
     if (!element) return;
     const measure = () => {
-      const width = Math.max(200, element.clientWidth - headerWidth);
+      const width = Math.max(keyframeConfig.panel.minPageWidth, element.clientWidth - headerWidth);
       const next = Math.floor(timeline.scrollLeft() / width);
       setPage((p) => (p.page === next && p.width === width ? p : { page: next, width }));
     };

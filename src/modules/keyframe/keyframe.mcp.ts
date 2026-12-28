@@ -4,7 +4,7 @@ import { animationRef, requireField, requireOwner, trackAt } from "@/modules/ani
 import { EASE_PRESETS, projectRef } from "@/modules/project";
 import { copyKeys, pasteKeys } from "./keyframe.clipboard.commands";
 import { clearKeys } from "./keyframe.commands";
-import { MAX_SAMPLES } from "./keyframe.constants";
+import { keyframeConfig } from "./keyframe.config";
 import { setEase, setLoop } from "./keyframe.ease.commands";
 import { scaleKeys } from "./keyframe.scale.command";
 import { moveKeys, removeKeys, setKey, setKeys, setKeyValues } from "./keyframe.edit.commands";
@@ -15,7 +15,7 @@ import { writeKeySpan } from "./keyframe.span.command";
 const sample = defineMcpTool({
   name: "keyframe_sample",
   readOnly: true,
-  description: `Returns the value of a field ("path") of an owner (${OWNER_HELP}) from "from" to "to" (timeline times, microseconds) every "step" microseconds, as [{ time, value }], at most ${MAX_SAMPLES} samples. Works on fields with or without keys, so you can check a curve without rendering. Fails with animation.owner_not_found, animation.not_keyable or keyframe.too_many_samples.`,
+  description: `Returns the value of a field ("path") of an owner (${OWNER_HELP}) from "from" to "to" (timeline times, microseconds) every "step" microseconds, as [{ time, value }], at most ${keyframeConfig.tools.maxSamples} samples. Works on fields with or without keys, so you can check a curve without rendering. Fails with animation.owner_not_found, animation.not_keyable or keyframe.too_many_samples.`,
   input: z.object({
     ownerId,
     path: z.string(),
@@ -29,10 +29,10 @@ const sample = defineMcpTool({
     const owner = requireOwner(animation, state, input.ownerId);
     const field = requireField(animation, owner, input.path);
     const count = input.to < input.from ? 0 : Math.floor((input.to - input.from) / input.step) + 1;
-    if (count > MAX_SAMPLES) {
+    if (count > keyframeConfig.tools.maxSamples) {
       return errorResult({
         code: "keyframe.too_many_samples",
-        message: `${count} samples asked, at most ${MAX_SAMPLES}: raise "step" or narrow the range`,
+        message: `${count} samples asked, at most ${keyframeConfig.tools.maxSamples}: raise "step" or narrow the range`,
       });
     }
     return textResult(

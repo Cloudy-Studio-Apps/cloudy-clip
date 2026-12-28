@@ -1,4 +1,5 @@
 import type { BezierSegment, PathPoint, PointPart, Vec2 as Vec } from "../project.types";
+import { projectConfig } from "../project.config";
 
 const lerp = (a: Vec, b: Vec, t: number): Vec => ({
   x: a.x + (b.x - a.x) * t,
@@ -114,11 +115,12 @@ export function nearestOnPath(
   to: Vec,
 ): { segment: number; t: number; distance: number } {
   let best = { segment: 0, t: 0, distance: Infinity };
+  const steps = projectConfig.path.nearestSteps;
   for (let s = 0; s < segmentCount(points, closed); s++) {
-    for (let k = 0; k <= 64; k++) {
-      const at = segmentAt(points, s, k / 64);
+    for (let k = 0; k <= steps; k++) {
+      const at = segmentAt(points, s, k / steps);
       const distance = Math.hypot(at.x - to.x, at.y - to.y);
-      if (distance < best.distance) best = { segment: s, t: k / 64, distance };
+      if (distance < best.distance) best = { segment: s, t: k / steps, distance };
     }
   }
   return best;

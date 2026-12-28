@@ -6,7 +6,7 @@ import { clampToOwner, type KeyField, type KeyOwner } from "@/modules/animation"
 import { previewRef } from "@/modules/preview";
 import { trackValue, type KeyLoop, type KeyTrack } from "@/modules/project";
 import { cn, ContextMenu, type MenuPoint } from "@/ui";
-import { PANEL_HEADER_WIDTH, ROW_HEIGHT } from "../keyframe.layout";
+import { keyframeConfig } from "../keyframe.config";
 import { keyframeRef } from "../keyframe.ref";
 import { formatValue } from "../logic/format";
 import type { PanelWindow } from "../keyframe.types";
@@ -79,7 +79,10 @@ export function PropertyRow({
 
   return (
     <ContextMenu items={items}>
-      <div className="flex border-b border-border" style={{ height: ROW_HEIGHT }}>
+      <div
+        className="flex border-b border-border"
+        style={{ height: keyframeConfig.panel.rowHeight }}
+      >
         <div
           data-field-row
           onClick={(e) => {
@@ -99,7 +102,7 @@ export function PropertyRow({
             "group/cell grid shrink-0 cursor-pointer grid-cols-[10px_minmax(0,1fr)_56px_auto] items-center gap-1 border-r-[1.5px] border-border-strong bg-muted pl-2 pr-1 text-sm text-muted-foreground hover:text-foreground",
             primary && "bg-accent-soft text-foreground shadow-[inset_2px_0_0_var(--on)]",
           )}
-          style={{ width: PANEL_HEADER_WIDTH }}
+          style={{ width: keyframeConfig.panel.headerWidth }}
         >
           <i className={cn("h-0.5 w-2", shown ? "bg-on" : "bg-subtle-foreground")} />
           <span className="flex items-center gap-1 truncate">

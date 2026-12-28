@@ -2,9 +2,7 @@ import type { Micros } from "@/core";
 import type { Clip, KeyTrack, RampTable } from "../project.types";
 import { trackValue } from "./animate";
 import { KEY_PATHS } from "./key.paths";
-
-/** Cells of content the table measures: one per 1/120 s. */
-const CELL: Micros = 1_000_000 / 120;
+import { projectConfig } from "../project.config";
 
 /** One table per track, which is never changed in place. */
 const tables = new WeakMap<KeyTrack, RampTable>();
@@ -33,7 +31,7 @@ function tableOf(track: KeyTrack): RampTable {
   for (let i = 1; i < keys.length; i++) {
     const from = keys[i - 1]!.t;
     const length = keys[i]!.t - from;
-    const cells = Math.ceil(length / CELL);
+    const cells = Math.ceil(length / projectConfig.speed.rampCell);
     for (let cell = 0; cell < cells; cell++) {
       elapsed += length / cells / rampRate(track, from + ((cell + 0.5) * length) / cells);
       contents.push(from + ((cell + 1) * length) / cells);

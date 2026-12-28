@@ -1,7 +1,7 @@
 import { deepEqual } from "@/core";
 import type { KeyEase, KeySegment, KeyTrack } from "../project.types";
 import { refitEase, settleEase } from "./ease";
-import { ZERO_CHANGE } from "./ease/ease.constants";
+import { projectConfig } from "../project.config";
 
 /** The two values each curve of a track goes between. */
 export function segmentsOf(track: KeyTrack): KeySegment[] {
@@ -22,7 +22,9 @@ function reshaped(track: KeyTrack, ease: KeyEase, was: KeySegment, now: KeySegme
   const from = b - a;
   const to = d - c;
   // Moving both keys alike leaves only rounding.
-  return Math.abs(to - from) <= ZERO_CHANGE * Math.abs(from) ? ease : refitEase(ease, from, to);
+  return Math.abs(to - from) <= projectConfig.ease.zeroChange * Math.abs(from)
+    ? ease
+    : refitEase(ease, from, to);
 }
 
 /**

@@ -5,6 +5,7 @@ import { contentTime, clampToClip } from "./content";
 import { kindOf } from "./ease";
 import { LOOPS } from "./loops";
 import { applyPlan, planOf } from "./plan";
+import { projectConfig } from "../project.config";
 
 /** Where a time outside the keys falls once the track repeats on that side, and the laps it adds up. */
 function folded(track: KeyTrack, first: Keyframe, last: Keyframe, t: Micros) {
@@ -93,9 +94,6 @@ export function clipShownAt(clip: Clip, time: Micros): Clip {
   return animatedClip(clip, clampToClip(clip, time));
 }
 
-/** So rounding doesn't take a jump that falls on a whole microsecond to the next one (µs). */
-const JUMP_SLACK = 1e-6;
-
 /** The times of the jumps the curves make between keys, counted from the first key. */
 function jumpOffsets(keys: readonly Keyframe[]): Micros[] {
   const origin = keys[0]!.t;
@@ -103,7 +101,9 @@ function jumpOffsets(keys: readonly Keyframe[]): Micros[] {
     const next = keys[i + 1];
     const jumps = (next && ease && kindOf(ease).jumps?.(ease)) ?? [];
     // Rounded up: at that microsecond the value is already past the jump.
-    return jumps.map((jump) => t - origin + Math.ceil(jump * (next!.t - t) - JUMP_SLACK));
+    return jumps.map(
+      (jump) => t - origin + Math.ceil(jump * (next!.t - t) - projectConfig.keys.jumpSlack),
+    );
   });
 }
 

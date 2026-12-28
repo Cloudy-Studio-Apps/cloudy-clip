@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { defineCommand } from "@/core";
 import { timelineRef } from "@/modules/timeline";
-import { PANEL_HEADER_WIDTH } from "./keyframe.layout";
+import { keyframeConfig } from "./keyframe.config";
 import { keyframeRef } from "./keyframe.ref";
 
 /** Switches the timeline between Normal, Keyframes and Curves. Moves the user's view, so no tool. */
@@ -24,7 +24,7 @@ export const toggleMode = defineCommand({
       timeline.setHeaderWidth(null);
     } else {
       view.setState({ mode: next, last: next });
-      timeline.setHeaderWidth(PANEL_HEADER_WIDTH);
+      timeline.setHeaderWidth(keyframeConfig.panel.headerWidth);
     }
     return { mode: next };
   },

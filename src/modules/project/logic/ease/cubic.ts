@@ -1,6 +1,6 @@
 import type { BezierSegment, KeyEase } from "../../project.types";
 import { splitCubic } from "../bezier";
-import { CUT_STEPS, FLAT_CHANGE, HANDLE_SLACK, TALL_ABOVE, TALL_BELOW } from "./ease.constants";
+import { projectConfig } from "../../project.config";
 
 /** Why a pair of handles is refused, for the schemas. */
 export const BACKWARDS =
@@ -9,7 +9,11 @@ export const BACKWARDS =
 /** Whether time never goes back on a cubic with its handles at `x1` and `x2` of its own width. */
 export function goesForward(x1: number, x2: number): boolean {
   const reach = Math.sqrt(Math.max(0, x1) * Math.max(0, 1 - x2));
-  return x1 >= -HANDLE_SLACK && x2 <= 1 + HANDLE_SLACK && x2 - x1 >= -reach - HANDLE_SLACK;
+  return (
+    x1 >= -projectConfig.ease.handleSlack &&
+    x2 <= 1 + projectConfig.ease.handleSlack &&
+    x2 - x1 >= -reach - projectConfig.ease.handleSlack
+  );
 }
 
 /** The cubic from 0 to `end` with control points `a` and `b`, at its parameter `s`. */
@@ -53,7 +57,10 @@ export function cutHandlesX(segment: BezierSegment): { x1: number; x2: number } 
 export function cutCubic(segment: BezierSegment, x: number) {
   const [from, , , to] = segment;
   const { x1, x2 } = handlesX(segment);
-  return splitCubic(...segment, solveCubic(x1, x2, (x - from.x) / (to.x - from.x), CUT_STEPS));
+  return splitCubic(
+    ...segment,
+    solveCubic(x1, x2, (x - from.x) / (to.x - from.x), projectConfig.ease.cutSteps),
+  );
 }
 
 /**
@@ -89,7 +96,7 @@ export function valueEase(
  * when the half does move.
  */
 export function flatEase(segment: BezierSegment, change: number | undefined): KeyEase | undefined {
-  if (Math.abs(segment[3].y - segment[0].y) >= FLAT_CHANGE) return undefined;
+  if (Math.abs(segment[3].y - segment[0].y) >= projectConfig.ease.flatChange) return undefined;
   return change === undefined ? { kind: "linear" } : valueEase(segment, change);
 }
 
@@ -104,7 +111,9 @@ export function refitSegments(
   to: number,
   half: (segments: readonly BezierSegment[], change: number) => KeyEase,
 ): KeyEase {
-  const tall = segments.some((s) => s.some(({ y }) => y < TALL_BELOW || y > TALL_ABOVE));
+  const tall = segments.some((s) =>
+    s.some(({ y }) => y < projectConfig.ease.tallBelow || y > projectConfig.ease.tallAbove),
+  );
   if (!tall) return ease;
   // Between equal keys it had no size: nothing to keep.
   if (from === 0) return { kind: "linear" };

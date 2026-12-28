@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { EASE_KINDS, MAX_PARTS, type KeyEase, type KeyValue } from "@/modules/project";
+import { EASE_KINDS, projectConfig, type KeyEase, type KeyValue } from "@/modules/project";
 
 /** A time in microseconds, from 0. */
 export const time = z.number().int().min(0).describe("Microseconds");
@@ -39,4 +39,4 @@ const ranges = (kind: KeyEase["kind"]) =>
     .join(", ");
 
 /** Every curve a key can take, for the descriptions of the commands that set one. */
-export const EASE_HELP = `{kind:"linear"}, {kind:"hold"}, {kind:"bezier",x1,y1,x2,y2} (x from 0 to 1, y free), {kind:"named",name:"bounce"|"elastic"}, {kind:"spring",bounces,decay} (${ranges("spring")}; swings past the value and settles on it), {kind:"steps",count} (${ranges("steps")}, whole; equal jumps), {kind:"curve",parts:[{x1,y1,x2,y2,x,y}]} (at most ${MAX_PARTS} beziers end to end from (0,0), each ending at its x,y and the last at (1,1)) or, on number fields only, {kind:"value",x1,v1,x2,v2} (a bezier, x1 and x2 from 0 to 1, whose v1 and v2 are in the field's own units, measured from this key's value and from the next key's)`;
+export const EASE_HELP = `{kind:"linear"}, {kind:"hold"}, {kind:"bezier",x1,y1,x2,y2} (x from 0 to 1, y free), {kind:"named",name:"bounce"|"elastic"}, {kind:"spring",bounces,decay} (${ranges("spring")}; swings past the value and settles on it), {kind:"steps",count} (${ranges("steps")}, whole; equal jumps), {kind:"curve",parts:[{x1,y1,x2,y2,x,y}]} (at most ${projectConfig.ease.maxParts} beziers end to end from (0,0), each ending at its x,y and the last at (1,1)) or, on number fields only, {kind:"value",x1,v1,x2,v2} (a bezier, x1 and x2 from 0 to 1, whose v1 and v2 are in the field's own units, measured from this key's value and from the next key's)`;

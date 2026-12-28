@@ -1,23 +1,11 @@
 import { MICROS_PER_SECOND } from "@/core";
 import { trackValue } from "@/modules/project";
-import {
-  CURVE_COLORS,
-  CURVE_HANDLE_RADIUS,
-  CURVE_KEY_RADIUS,
-  CURVE_PADDING,
-} from "../keyframe.layout";
+import { keyframeConfig } from "../keyframe.config";
 import type { CurveScene, ShownCurve } from "../keyframe.graph.types";
 import { keyPoint } from "../logic/graph";
 import { handleSpots } from "../logic/handles";
 import { refId } from "../logic/picking";
 import { ownerEnd } from "../logic/range";
-
-/** A curve is sampled at most once per this many px of width. */
-const SAMPLE_PX = 2;
-/** Grid lines are kept at least this far apart, in px. */
-const GRID_MIN_PX = 48;
-/** Seconds the grid can step by. */
-const GRID_STEPS = [1, 2, 5, 10, 30, 60, 300, 600];
 
 /** A number as the labels show it. */
 function label(value: number): string {
@@ -34,7 +22,7 @@ function trace(ctx: CanvasRenderingContext2D, curve: ShownCurve, scene: CurveSce
   if (to <= from) return;
   ctx.beginPath();
   let started = false;
-  for (let x = from; ; x = Math.min(to, x + SAMPLE_PX)) {
+  for (let x = from; ; x = Math.min(to, x + keyframeConfig.graph.samplePx)) {
     const time = ((x + scrollLeft) / pxPerSecond) * MICROS_PER_SECOND;
     const value = trackValue(track, owner.toKeyTime(Math.round(time)));
     if (typeof value === "number" && Number.isFinite(value)) {
@@ -64,7 +52,7 @@ function drawHandles(
       ctx.lineTo(spot.x, spot.y);
       ctx.stroke();
       ctx.beginPath();
-      ctx.arc(spot.x, spot.y, CURVE_HANDLE_RADIUS, 0, Math.PI * 2);
+      ctx.arc(spot.x, spot.y, keyframeConfig.graph.handleRadius, 0, Math.PI * 2);
       ctx.fillStyle = colors.fill;
       ctx.fill();
       ctx.strokeStyle = colors.knob;
@@ -83,7 +71,7 @@ export function drawCurves(ctx: CanvasRenderingContext2D, scene: CurveScene): vo
   const { width, height, scrollLeft, pxPerSecond, curves, selection } = scene;
   const style = getComputedStyle(ctx.canvas);
   const token = (name: string) => style.getPropertyValue(name).trim();
-  const colors = CURVE_COLORS.map(token);
+  const colors = keyframeConfig.graph.colors.map(token);
   const grid = token("--border");
   const axis = token("--border-strong");
   const surface = token("--surface");
@@ -92,7 +80,9 @@ export function drawCurves(ctx: CanvasRenderingContext2D, scene: CurveScene): vo
 
   ctx.clearRect(0, 0, width, height);
   ctx.lineWidth = 1;
-  const step = GRID_STEPS.find((s) => s * pxPerSecond >= GRID_MIN_PX) ?? 3600;
+  const step =
+    keyframeConfig.graph.gridSteps.find((s) => s * pxPerSecond >= keyframeConfig.graph.gridMinPx) ??
+    keyframeConfig.graph.gridCoarsest;
   ctx.strokeStyle = grid;
   ctx.beginPath();
   const first = Math.ceil(scrollLeft / pxPerSecond / step) * step;
@@ -122,12 +112,13 @@ export function drawCurves(ctx: CanvasRenderingContext2D, scene: CurveScene): vo
       ctx.fillStyle = text;
       ctx.font = "10px monospace";
       ctx.textBaseline = "alphabetic";
-      ctx.fillText(label(curve.scale.high), 6, CURVE_PADDING - 8);
-      ctx.fillText(label(curve.scale.low), 6, height - CURVE_PADDING + 14);
+      const { padding, labelLeft, labelAbove, labelBelow } = keyframeConfig.graph;
+      ctx.fillText(label(curve.scale.high), labelLeft, padding - labelAbove);
+      ctx.fillText(label(curve.scale.low), labelLeft, height - padding + labelBelow);
     }
   }
 
-  const r = CURVE_KEY_RADIUS;
+  const r = keyframeConfig.graph.keyRadius;
   for (const curve of ordered) {
     const color = colors[curve.slot % colors.length] ?? text;
     for (const key of curve.track.keys) {

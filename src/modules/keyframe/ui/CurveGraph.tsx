@@ -3,7 +3,7 @@ import { useStore } from "zustand";
 import { useModule } from "@/core";
 import { projectRef } from "@/modules/project";
 import { timelineRef } from "@/modules/timeline";
-import { CURVE_PADDING } from "../keyframe.layout";
+import { keyframeConfig } from "../keyframe.config";
 import { keyframeRef } from "../keyframe.ref";
 import type { PanelOwner } from "../keyframe.types";
 import type { GraphState, ShownCurve } from "../keyframe.graph.types";
@@ -42,8 +42,8 @@ export function CurveGraph({ rows }: CurveGraphProps) {
     const height = box.current?.clientHeight ?? 0;
     const { sources: list, preview } = state.current;
     return preview
-      ? withScales(preview.sources, height, CURVE_PADDING, preview.frozen)
-      : withScales(list, height, CURVE_PADDING);
+      ? withScales(preview.sources, height, keyframeConfig.graph.padding, preview.frozen)
+      : withScales(list, height, keyframeConfig.graph.padding);
   }, []);
 
   useEffect(() => {

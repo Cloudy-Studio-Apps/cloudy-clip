@@ -2,7 +2,7 @@ import { useMemo, useRef } from "react";
 import { useStore } from "zustand";
 import { clamp, useModule } from "@/core";
 import { cn, ContextMenu, startDrag } from "@/ui";
-import { MIN_PANEL_HEIGHT, PANEL_HEADER_WIDTH } from "../keyframe.layout";
+import { keyframeConfig } from "../keyframe.config";
 import { keyframeRef } from "../keyframe.ref";
 import { refId } from "../logic/picking";
 import { OwnerGroup } from "./OwnerGroup";
@@ -16,9 +16,6 @@ import { usePanelActions } from "./panel.actions.hook";
 import { usePanelKeys, usePanelSelection } from "./panel.keys.hook";
 import { usePanelRows } from "./panel.rows.hook";
 import { usePanelScroll, usePanelWindow } from "./panel.scroll.hook";
-
-/** Room kept for the ruler and the timeline's toolbar when the divider is dragged up, in px. */
-const KEEP_ABOVE = 90;
 
 /** The dock under the tracks: every listed owner of keys, with its keys, on the timeline's own scale. Nothing in Normal. */
 export function KeyPanel() {
@@ -52,8 +49,8 @@ function OpenPanel() {
     handle.setPointerCapture(down.pointerId);
     const startHeight = panel.offsetHeight;
     const most = Math.max(
-      MIN_PANEL_HEIGHT,
-      (panel.parentElement?.clientHeight ?? startHeight) - KEEP_ABOVE,
+      keyframeConfig.panel.minHeight,
+      (panel.parentElement?.clientHeight ?? startHeight) - keyframeConfig.panel.keepAbove,
     );
     let height = startHeight;
     const commit = () => view.setState({ panelHeight: height });
@@ -61,7 +58,7 @@ function OpenPanel() {
       event: down,
       threshold: 0,
       onMove(_dx, dy) {
-        height = Math.round(clamp(startHeight - dy, MIN_PANEL_HEIGHT, most));
+        height = Math.round(clamp(startHeight - dy, keyframeConfig.panel.minHeight, most));
         panel.style.height = `${height}px`;
       },
       onEnd: commit,
@@ -92,7 +89,7 @@ function OpenPanel() {
       <div className="flex min-h-0 flex-1">
         <div
           className="min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden"
-          style={curves ? { flex: `0 0 ${PANEL_HEADER_WIDTH}px` } : undefined}
+          style={curves ? { flex: `0 0 ${keyframeConfig.panel.headerWidth}px` } : undefined}
         >
           <div className="relative flex min-h-full flex-col">
             {rows.length === 0 ? (
@@ -113,13 +110,13 @@ function OpenPanel() {
             <div className="flex flex-1">
               <div
                 className="shrink-0 border-r-[1.5px] border-border-strong bg-muted"
-                style={{ width: PANEL_HEADER_WIDTH }}
+                style={{ width: keyframeConfig.panel.headerWidth }}
               />
             </div>
             {!curves && (
               <div
                 className="pointer-events-none absolute inset-y-0 right-0 overflow-hidden"
-                style={{ left: PANEL_HEADER_WIDTH }}
+                style={{ left: keyframeConfig.panel.headerWidth }}
               >
                 <PanelPlayhead />
                 <StretchBracket pxPerSecond={scale.pxPerSecond} root={root} />

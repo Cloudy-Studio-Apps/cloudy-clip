@@ -5,9 +5,8 @@ import { trackValue } from "./animate";
 import { kindOf, splitEase } from "./ease";
 import { segmentHandles } from "./handles";
 import { reshape, segmentsOf } from "./reshape";
+import { projectConfig } from "../project.config";
 
-/** How far outside a written span its edges are held at the old level (µs). */
-const EDGE: Micros = 1;
 /** A written span runs straight between its points, whatever eased before it. */
 const LINEAR: KeyEase = { kind: "linear" };
 
@@ -160,7 +159,7 @@ export function withoutTracks(
 /**
  * `old` with its keys from `from` to `to` (both included, in the keys' own time) replaced by
  * `points`, each running straight to the next, while the track outside the span plays as before:
- * a key `EDGE` (1 µs) before `from` (none before 0) and one after `to` hold the value `old` had
+ * a key 1 µs (`keys.spanEdge`) before `from` (none before 0) and one after `to` hold the value `old` had
  * there (`fallback`, the static value, when it has no keys), the one after easing as `old` did
  * there, so the change is a step at the span's edges. No anchor where `old` already has a key, but
  * the one before runs straight into the span either way. With no points the span is cleared: a
@@ -179,8 +178,8 @@ export function writeSpan(
   // Each edge is cut on `old` by itself, so neither moves what the other keeps.
   const anchored = (t: Micros) =>
     t < 0 || old.keys.some((key) => key.t === t) ? old : writeKey(old, t, levelAt(t), 0);
-  const head = anchored(from - EDGE).keys.filter((key) => key.t < from);
-  const tail = anchored(to + EDGE).keys.filter((key) => key.t > to);
+  const head = anchored(from - projectConfig.keys.spanEdge).keys.filter((key) => key.t < from);
+  const tail = anchored(to + projectConfig.keys.spanEdge).keys.filter((key) => key.t > to);
   // The step beside them breaks their handles' line, so the edges aren't smooth.
   const edge = ({ id, t, value }: Keyframe, ease = LINEAR): Keyframe => ({ id, t, value, ease });
   const before = head.pop();

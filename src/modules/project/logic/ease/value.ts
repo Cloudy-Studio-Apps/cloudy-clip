@@ -1,7 +1,7 @@
 import { z } from "zod";
 import type { KeyEase } from "../../project.types";
 import { BACKWARDS, cubicAt, cutCubic, goesForward, solveCubic, valueEase } from "./cubic";
-import { READ_STEPS } from "./ease.constants";
+import { projectConfig } from "../../project.config";
 import type { EaseKind } from "./ease.types";
 
 export const value: EaseKind<Extract<KeyEase, { kind: "value" }>> = {
@@ -21,7 +21,9 @@ export const value: EaseKind<Extract<KeyEase, { kind: "value" }>> = {
     if (u === 0) return from;
     if (u === 1) return to;
     const change = to - from;
-    return from + cubicAt(v1, change + v2, change, solveCubic(x1, x2, u, READ_STEPS));
+    return (
+      from + cubicAt(v1, change + v2, change, solveCubic(x1, x2, u, projectConfig.ease.readSteps))
+    );
   },
   split({ x1, v1, x2, v2 }, u, change = 0) {
     const { left, right } = cutCubic(

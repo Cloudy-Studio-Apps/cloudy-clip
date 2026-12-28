@@ -7,7 +7,7 @@ import { timelineRef, timeToPx, useTimelineScope } from "@/modules/timeline";
 import { copyKeys, pasteKeys } from "../keyframe.clipboard.commands";
 import { setEase } from "../keyframe.ease.commands";
 import { removeKeys } from "../keyframe.edit.commands";
-import { PANEL_HEADER_WIDTH } from "../keyframe.layout";
+import { keyframeConfig } from "../keyframe.config";
 import { keyframeRef } from "../keyframe.ref";
 import { scaleKeys } from "../keyframe.scale.command";
 import type { KeyActions, PanelActions, PanelOwner } from "../keyframe.types";
@@ -15,9 +15,6 @@ import { spanEnd } from "../logic/range";
 import { pasteTargets } from "../logic/scope";
 import { selectionSpan } from "../logic/stretch";
 import { useCurrentOwnerOf } from "./owner.hook";
-
-/** Room left around the clips when Fit zooms to them, in px. */
-const FIT_MARGIN = 24;
 
 /** The actions on the selected keys, for the panel and the menus. Commands run on the bus. */
 export function useKeyActions(): KeyActions {
@@ -99,11 +96,12 @@ export function usePanelActions(
         if (!panel || rows.length === 0) return;
         const start = Math.min(...rows.map(({ owner }) => owner.start));
         const end = Math.max(...rows.map(({ owner }) => spanEnd(owner)));
-        const room = panel.clientWidth - PANEL_HEADER_WIDTH - FIT_MARGIN * 2;
+        const room =
+          panel.clientWidth - keyframeConfig.panel.headerWidth - keyframeConfig.panel.fitMargin * 2;
         if (room <= 0 || end <= start) return;
         timeline.setZoom((room / (end - start)) * MICROS_PER_SECOND);
         const zoom = timeline.view.getState().pxPerSecond;
-        timeline.setScrollLeft(Math.max(0, timeToPx(start, zoom) - FIT_MARGIN));
+        timeline.setScrollLeft(Math.max(0, timeToPx(start, zoom) - keyframeConfig.panel.fitMargin));
       },
     };
   }, [bus, view, playback, timeline, project, scope, rows, root, keyActions, ownerOf]);

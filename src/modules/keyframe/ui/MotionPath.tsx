@@ -9,9 +9,7 @@ import { motionPath } from "../logic/motion";
 import { refId } from "../logic/picking";
 import type { FramePoint, MotionPathShape } from "../keyframe.graph.types";
 import { startMotionDrag } from "./motion.gesture";
-
-/** Points the path is drawn with. */
-const SAMPLES = 120;
+import { keyframeConfig } from "../keyframe.config";
 
 /**
  * The selected clip's position path over the preview frame, with a diamond at each key time that
@@ -37,7 +35,9 @@ export function MotionPath() {
     const [only] = animated;
     // A clip on a motion path shows that path (the path module's overlay), not its X/Y offsets.
     if (only?.follow?.pathId) return undefined;
-    return animated.length === 1 && only ? motionPath(only, format, SAMPLES) : undefined;
+    return animated.length === 1 && only
+      ? motionPath(only, format, keyframeConfig.motionPath.samples)
+      : undefined;
   }, [open, clips, selection, format]);
 
   if (!shape || shape.points.length === 0) return null;

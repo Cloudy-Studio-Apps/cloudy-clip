@@ -2,14 +2,11 @@ import { MICROS_PER_SECOND } from "@/core";
 import { clampToOwner, type KeyOwner, type KeyRef } from "@/modules/animation";
 import { moveTrackKeys, trackValue } from "@/modules/project";
 import type { Keyframe, KeyTrack } from "@/modules/project";
-import { CURVE_KEY_RADIUS } from "../keyframe.layout";
+import { keyframeConfig } from "../keyframe.config";
 import type { KeyBox, PanelOwner } from "../keyframe.types";
 import type { CurveDragKey, CurveSource, ShownCurve, ValueScale } from "../keyframe.graph.types";
 import { refId } from "./picking";
 import { ownerEnd, spanEnd } from "./range";
-
-/** How many places along an owner's span are sampled to find the range its curve covers. */
-const RANGE_SAMPLES = 64;
 
 /** The number a key holds, or undefined for a key that isn't one. */
 function numeric(value: unknown): number | undefined {
@@ -36,9 +33,14 @@ export function valueScale(
     high = Math.max(high, n);
   };
   const end = spanEnd(owner);
-  for (let i = 0; i <= RANGE_SAMPLES; i++) {
+  for (let i = 0; i <= keyframeConfig.graph.rangeSamples; i++) {
     take(
-      trackValue(track, owner.toKeyTime(owner.start + ((end - owner.start) * i) / RANGE_SAMPLES)),
+      trackValue(
+        track,
+        owner.toKeyTime(
+          owner.start + ((end - owner.start) * i) / keyframeConfig.graph.rangeSamples,
+        ),
+      ),
     );
   }
   for (const key of track.keys) {
@@ -49,7 +51,7 @@ export function valueScale(
     low = 0;
     high = 1;
   }
-  if (high - low < 1e-9) {
+  if (high - low < keyframeConfig.graph.flatRange) {
     low -= 0.5;
     high += 0.5;
   }
@@ -105,17 +107,22 @@ export function keyBoxes(
   return curves.flatMap((curve) =>
     curve.track.keys.flatMap((key) => {
       const p = keyPoint(curve, key, pxPerSecond, scrollLeft);
-      if (!p || p.x < -CURVE_KEY_RADIUS || p.x > width + CURVE_KEY_RADIUS) return [];
+      if (
+        !p ||
+        p.x < -keyframeConfig.graph.keyRadius ||
+        p.x > width + keyframeConfig.graph.keyRadius
+      )
+        return [];
       const x = origin.left + p.x;
       const y = origin.top + p.y;
       return [
         {
           ref: { ownerId: curve.owner.id, path: curve.path, keyId: key.id },
           box: {
-            left: x - CURVE_KEY_RADIUS,
-            top: y - CURVE_KEY_RADIUS,
-            right: x + CURVE_KEY_RADIUS,
-            bottom: y + CURVE_KEY_RADIUS,
+            left: x - keyframeConfig.graph.keyRadius,
+            top: y - keyframeConfig.graph.keyRadius,
+            right: x + keyframeConfig.graph.keyRadius,
+            bottom: y + keyframeConfig.graph.keyRadius,
           },
         },
       ];

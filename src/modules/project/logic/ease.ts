@@ -1,7 +1,7 @@
 import { clamp01, lerp } from "@/core";
 import type { EasePresetId, KeyEase } from "../project.types";
 import type { EaseKind } from "./ease/ease.types";
-import { MAX_HEIGHT } from "./ease/ease.constants";
+import { projectConfig } from "../project.config";
 import { EASE_KINDS } from "./ease/kinds";
 
 const bezier = (x1: number, y1: number, x2: number, y2: number): KeyEase => ({
@@ -73,7 +73,7 @@ export function refitEase(ease: KeyEase, from: number, to: number): KeyEase {
 export function settleEase(ease: KeyEase | undefined): KeyEase | undefined {
   if (ease?.kind !== "curve") return ease;
   const tall = ease.parts.some(({ y1, y2, y }) =>
-    [y1, y2, y].some((h) => Math.abs(h) > MAX_HEIGHT),
+    [y1, y2, y].some((h) => Math.abs(h) > projectConfig.ease.maxHeight),
   );
   return tall ? { kind: "linear" } : ease;
 }

@@ -1,0 +1,75 @@
+import type { Micros } from "@/core";
+
+/** Named here because `ease.maxHeight` is its inverse. */
+const FLAT_CHANGE = 0.0001;
+
+/** The numbers the project module works with: curves, keys, speed ramps, sound sampling and motion paths. */
+export const projectConfig = {
+  ease: {
+    /** The narrowest part of a `curve`: it needs some width to be solved. Small, so cuts stay exact. */
+    minPart: 0.000001,
+    /** The most parts a `curve` has, so a project stays small. */
+    maxParts: 16,
+    /** Under this much of the move, one bezier is too flat to scale its handles back to 0..1. */
+    flatChange: FLAT_CHANGE,
+    /** A curve with a height outside these is tall: it keeps its size when its keys' change is another. */
+    tallBelow: -1,
+    /** See `tallBelow`. Every preset fits between the two. */
+    tallAbove: 2,
+    /**
+     * The tallest a `curve` may be when a value that isn't a number changes next to it: such a value has
+     * no change to measure its size by, and the shape would throw it far away.
+     */
+    maxHeight: 1 / FLAT_CHANGE,
+    /** Under this much of the move, a half has no height left to scale its parts by, only rounding. */
+    zeroChange: 1e-9,
+    /** Rounding a cut may leave a handle this far past the rule that time never goes back. */
+    handleSlack: 1e-9,
+    /** So a jump of `steps` falls on its own time in spite of rounding. */
+    stepSlack: 1e-9,
+    /** Halvings that solve a bezier when reading it, which happens on every frame. */
+    readSteps: 24,
+    /** Halvings when cutting one: with fewer, a curve that is vertical in the middle ends up off. */
+    cutSteps: 50,
+    /** Decimals a dragged handle keeps: finer than a pixel, short enough to read in the project. */
+    decimals: 4,
+  },
+  keys: {
+    /** So rounding doesn't take a jump that falls on a whole microsecond to the next one (µs). */
+    jumpSlack: 1e-6,
+    /** Played backwards, a jump shows this much after its mirrored time, which still has the later value. */
+    jumpBack: 1 as Micros,
+    /** How far outside a written span its edges are held at the old level (µs). */
+    spanEdge: 1 as Micros,
+  },
+  speed: {
+    /** Cells of content a ramp's table measures: one per 1/120 s. */
+    rampCell: (1_000_000 / 120) as Micros,
+  },
+  sound: {
+    /** How sound that changes over time is read, in preview and export alike. */
+    levelSampling: {
+      /** How often a value is read between its keys. */
+      step: 100_000 as Micros,
+      /** How long before a key it is read too, so a jump stays one; FFmpeg's expressions keep time
+       * to 10 µs, so it is longer than that. */
+      edge: 1_000 as Micros,
+    },
+  },
+  path: {
+    /** Samples per segment for the length table. */
+    lengthSteps: 32,
+    /** How far to each side, in a segment's own `t`, a point's direction is measured. */
+    tangentStep: 0.001,
+    /** Places tried per segment to find the point of a path nearest to another. */
+    nearestSteps: 64,
+    /** A freehand stroke's points closer than this to the one before are dropped, in px. */
+    strokeSpacing: 0.5,
+    /** The most rounds that improve a fitted curve before the stroke is split there. */
+    fitRounds: 20,
+    /** Those rounds are tried only when the error is under this many times the tolerance. */
+    fitRetryWithin: 4,
+    /** A fitted handle shorter than this share of the segment's chord is taken as a third of it. */
+    fitMinHandle: 1e-6,
+  },
+} as const;

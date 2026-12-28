@@ -6,9 +6,7 @@ import type {
   PathSample,
   Vec2 as Vec,
 } from "../project.types";
-
-/** Samples per segment for the length table. */
-const STEPS = 32;
+import { projectConfig } from "../project.config";
 
 const tables = new WeakMap<MotionPath, LengthTable>();
 
@@ -43,12 +41,13 @@ function tableOf(path: MotionPath): LengthTable {
   if (cached) return cached;
   const segments = segmentsOf(path);
   const lengths: number[][] = [];
+  const steps = projectConfig.path.lengthSteps;
   let total = 0;
   for (const segment of segments) {
     const row = [total];
     let last = segment[0];
-    for (let i = 1; i <= STEPS; i++) {
-      const here = bezier(segment, i / STEPS);
+    for (let i = 1; i <= steps; i++) {
+      const here = bezier(segment, i / steps);
       total += Math.hypot(here.x - last.x, here.y - last.y);
       row.push(total);
       last = here;
@@ -68,15 +67,16 @@ export function pathLength(path: MotionPath): number {
 /** The segment and its own `t` at a distance along the path. */
 function locate(table: LengthTable, distance: number): { segment: Segment; t: number } {
   const { segments, lengths } = table;
+  const steps = projectConfig.path.lengthSteps;
   for (let s = 0; s < segments.length; s++) {
     const row = lengths[s]!;
-    if (distance > row[STEPS]! && s < segments.length - 1) continue;
-    for (let i = 1; i <= STEPS; i++) {
-      if (distance <= row[i]! || i === STEPS) {
+    if (distance > row[steps]! && s < segments.length - 1) continue;
+    for (let i = 1; i <= steps; i++) {
+      if (distance <= row[i]! || i === steps) {
         const from = row[i - 1]!;
         const span = row[i]! - from;
         const within = span > 0 ? Math.min(1, Math.max(0, (distance - from) / span)) : 0;
-        return { segment: segments[s]!, t: (i - 1 + within) / STEPS };
+        return { segment: segments[s]!, t: (i - 1 + within) / steps };
       }
     }
   }
@@ -96,8 +96,9 @@ export function pathPointAt(path: MotionPath, progress: number): PathSample {
   const { segment, t } = locate(table, p * table.total);
   const at = bezier(segment, t);
   // A difference rather than the derivative, which vanishes at a corner with no handles.
-  const ahead = bezier(segment, Math.min(1, t + 0.001));
-  const behind = bezier(segment, Math.max(0, t - 0.001));
+  const step = projectConfig.path.tangentStep;
+  const ahead = bezier(segment, Math.min(1, t + step));
+  const behind = bezier(segment, Math.max(0, t - step));
   const angle = (Math.atan2(ahead.y - behind.y, ahead.x - behind.x) * 180) / Math.PI;
   return { x: at.x, y: at.y, angle };
 }

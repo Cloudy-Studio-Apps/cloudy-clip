@@ -1,5 +1,5 @@
 import type { Micros } from "@/core";
-import { dbToLinear, keyMoments, trackValue, LEVEL_SAMPLING } from "@/modules/project";
+import { dbToLinear, keyMoments, trackValue, projectConfig } from "@/modules/project";
 import type { LineAt, LinePoint } from "../preview.types";
 
 /**
@@ -25,7 +25,7 @@ export function lineSchedule(
   from: Micros,
   to: Micros,
 ): LinePoint[] {
-  const { step, edge } = LEVEL_SAMPLING;
+  const { step, edge } = projectConfig.sound.levelSampling;
   const times = new Set<Micros>([to]);
   for (let at = (Math.floor(from / step) + 1) * step; at < to; at += step) times.add(at);
   for (const { line, shift } of lines) {

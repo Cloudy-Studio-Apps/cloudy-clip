@@ -11,7 +11,7 @@ import {
   refitSegments,
   solveCubic,
 } from "./cubic";
-import { READ_STEPS } from "./ease.constants";
+import { projectConfig } from "../../project.config";
 import type { EaseKind } from "./ease.types";
 
 function half(segment: BezierSegment, change: number | undefined): KeyEase {
@@ -42,7 +42,9 @@ export const bezier: EaseKind<Extract<KeyEase, { kind: "bezier" }>> = {
     .refine(({ x1, x2 }) => goesForward(x1, x2), BACKWARDS),
   params: {},
   progress: ({ x1, y1, x2, y2 }, u) =>
-    u === 0 || u === 1 ? u : cubicAt(y1, y2, 1, solveCubic(x1, x2, u, READ_STEPS)),
+    u === 0 || u === 1
+      ? u
+      : cubicAt(y1, y2, 1, solveCubic(x1, x2, u, projectConfig.ease.readSteps)),
   split(ease, u, change) {
     const cut = cutCubic(segmentOf(ease), u);
     const [left, right] = meetAt(cut.left, cut.right, bezier.progress(ease, u));

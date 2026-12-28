@@ -3,14 +3,16 @@ import { deepEqual } from "@/core";
 import { timeToPx } from "@/modules/timeline";
 import type { KeyOwner } from "@/modules/animation";
 import { bends, isStill, type KeyTrack } from "@/modules/project";
-import { SCROLL_VAR } from "../keyframe.layout";
+import { keyframeConfig } from "../keyframe.config";
 import type { PanelWindow } from "../keyframe.types";
 import { keysInWindow } from "../logic/range";
 import { KeyDiamond } from "./KeyDiamond";
 import { refId } from "../logic/picking";
 
 /** What a band slides by: the timeline's scroll, kept on the panel as a CSS variable. */
-export const SCROLLED = { transform: `translateX(calc(var(${SCROLL_VAR}, 0px) * -1))` } as const;
+export const SCROLLED = {
+  transform: `translateX(calc(var(${keyframeConfig.panel.scrollVar}, 0px) * -1))`,
+} as const;
 
 interface KeyBandProps {
   owner: KeyOwner;

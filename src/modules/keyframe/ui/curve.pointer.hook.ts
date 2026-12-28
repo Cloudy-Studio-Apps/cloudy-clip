@@ -5,7 +5,7 @@ import { keyTolerance } from "@/modules/project";
 import { timelineRef } from "@/modules/timeline";
 import { moveKeys } from "../keyframe.edit.commands";
 import { setEase } from "../keyframe.ease.commands";
-import { CURVE_HANDLE_RADIUS, CURVE_KEY_RADIUS } from "../keyframe.layout";
+import { keyframeConfig } from "../keyframe.config";
 import { keyframeRef } from "../keyframe.ref";
 import type { GraphState, ShownCurve } from "../keyframe.graph.types";
 import { dragKeys, dragPreview, keyBoxes } from "../logic/graph";
@@ -17,10 +17,10 @@ import { startHandleDrag } from "./handle.gesture";
 import { useKeySnap } from "./snap.hook";
 
 /** How near a press must be to a key to take it, in px. */
-const PICK_RADIUS = CURVE_KEY_RADIUS + 3;
+const PICK_RADIUS = keyframeConfig.graph.keyRadius + keyframeConfig.graph.pickSlack;
 
 /** How near a press must be to a handle to take it, in px. */
-const HANDLE_PICK_RADIUS = CURVE_HANDLE_RADIUS + 3;
+const HANDLE_PICK_RADIUS = keyframeConfig.graph.handleRadius + keyframeConfig.graph.pickSlack;
 
 /**
  * The graph's presses: on a handle of a selected key, shape its ease; on a key, select it (Ctrl/Shift toggles) and drag the selection in time

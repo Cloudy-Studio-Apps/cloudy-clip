@@ -85,7 +85,8 @@ src/modules/<name>/
   <name>.points.ts         points this module reads (others contribute to them)
   <name>.service.ts        native access or a long-lived service, created in setup
   <name>.selectors.ts      pure reads of state
-  <name>.layout.ts         UI constants (sizes, thresholds)
+  <name>.config.ts         its constants (sizes, limits, thresholds, defaults), one exported
+                              object: <name>Config
   <name>.testing.ts        fakes for other modules' tests (createFakeMediaModule)
   logic/                   pure functions (geometry, hit tests, snapping); one-word names
   <part>/                  an internal part with its own files (preview/engine/), <part>.types.ts
@@ -108,6 +109,7 @@ src/modules/<name>/
 | `.points.ts`      | `definePoint`                      | no                 |
 | `.service.ts`     | native access, services            | no                 |
 | `.selectors.ts`   | pure reads                         | no                 |
+| `.config.ts`      | constants, as one object           | no                 |
 | `.testing.ts`     | test fakes                         | no                 |
 | `logic/*.ts`      | pure functions                     | no                 |
 | `ui/*.tsx`        | components                         | yes                |

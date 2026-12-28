@@ -1,8 +1,6 @@
 import type { Micros } from "@/core";
 import type { KeyLoop, LoopKind } from "../project.types";
-
-/** Played backwards, a jump shows this much after its mirrored time, which still has the later value. */
-const JUMP_BACK: Micros = 1;
+import { projectConfig } from "../project.config";
 
 /** `into` as a time within `0..period`, on both sides of 0. */
 function within(into: Micros, period: Micros): Micros {
@@ -33,7 +31,7 @@ export const LOOPS: Record<KeyLoop, LoopKind> = {
         ...jumps,
         // Keys mirror exactly, so a Hold exports as it always has.
         ...keys.map((t) => 2 * span - t),
-        ...jumps.map((t) => 2 * span - t + JUMP_BACK),
+        ...jumps.map((t) => 2 * span - t + projectConfig.keys.jumpBack),
       ],
     }),
   },

@@ -11,7 +11,7 @@ import {
   refitSegments,
   solveCubic,
 } from "./cubic";
-import { HANDLE_SLACK, MAX_PARTS, MIN_PART, READ_STEPS, ZERO_CHANGE } from "./ease.constants";
+import { projectConfig } from "../../project.config";
 import type { EaseKind } from "./ease.types";
 
 const ORIGIN: Vec2 = { x: 0, y: 0 };
@@ -38,7 +38,10 @@ function isWhole(parts: readonly EasePart[]): boolean {
   if (last?.x !== 1 || last.y !== 1) return false;
   return segmentsOf(parts).every((segment) => {
     const { x1, x2 } = handlesX(segment);
-    return segment[3].x - segment[0].x >= MIN_PART - HANDLE_SLACK && goesForward(x1, x2);
+    return (
+      segment[3].x - segment[0].x >= projectConfig.ease.minPart - projectConfig.ease.handleSlack &&
+      goesForward(x1, x2)
+    );
   });
 }
 
@@ -51,7 +54,7 @@ function half(segments: readonly BezierSegment[], change: number | undefined): K
   if (flat) return flat;
   const from = segments[0]![0];
   const to = segments.at(-1)![3];
-  if (Math.abs(to.y - from.y) < ZERO_CHANGE) return { kind: "linear" };
+  if (Math.abs(to.y - from.y) < projectConfig.ease.zeroChange) return { kind: "linear" };
   const scaled = (p: Vec2): Vec2 => ({
     x: (p.x - from.x) / (to.x - from.x),
     y: (p.y - from.y) / (to.y - from.y),
@@ -80,10 +83,10 @@ export const curve: EaseKind<Extract<KeyEase, { kind: "curve" }>> = {
     parts: z
       .array(part)
       .min(1)
-      .max(MAX_PARTS)
+      .max(projectConfig.ease.maxParts)
       .refine(
         isWhole,
-        `Parts must run end to end from (0, 0) to (1, 1), each at least ${MIN_PART} wide, and time can't go back`,
+        `Parts must run end to end from (0, 0) to (1, 1), each at least ${projectConfig.ease.minPart} wide, and time can't go back`,
       ),
   }),
   params: {},
@@ -97,7 +100,7 @@ export const curve: EaseKind<Extract<KeyEase, { kind: "curve" }>> = {
       (x1 - from.x) / width,
       (x2 - from.x) / width,
       (u - from.x) / width,
-      READ_STEPS,
+      projectConfig.ease.readSteps,
     );
     return from.y + cubicAt(y1 - from.y, y2 - from.y, y - from.y, s);
   },
@@ -108,9 +111,9 @@ export const curve: EaseKind<Extract<KeyEase, { kind: "curve" }>> = {
     const segment = segments[i]!;
     // Too close to a joint to leave a part wide enough: the cut is made there.
     const joint =
-      i > 0 && u - segment[0].x < MIN_PART
+      i > 0 && u - segment[0].x < projectConfig.ease.minPart
         ? i
-        : i < parts.length - 1 && segment[3].x - u < MIN_PART
+        : i < parts.length - 1 && segment[3].x - u < projectConfig.ease.minPart
           ? i + 1
           : undefined;
     const { left, right } = cutCubic(segment, u);

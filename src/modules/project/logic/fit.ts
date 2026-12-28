@@ -1,4 +1,5 @@
 import type { BezierSegment as Cubic, PathPoint, Vec2 as Vec } from "../project.types";
+import { projectConfig } from "../project.config";
 
 const add = (a: Vec, b: Vec): Vec => ({ x: a.x + b.x, y: a.y + b.y });
 const sub = (a: Vec, b: Vec): Vec => ({ x: a.x - b.x, y: a.y - b.y });
@@ -75,7 +76,11 @@ function leastSquares(
   let left = det === 0 ? 0 : (x0 * c11 - x1 * c01) / det;
   let right = det === 0 ? 0 : (c00 * x1 - c01 * x0) / det;
   const span = len(sub(p3, p0));
-  if (left < span * 1e-6 || right < span * 1e-6) left = right = span / 3;
+  if (
+    left < span * projectConfig.path.fitMinHandle ||
+    right < span * projectConfig.path.fitMinHandle
+  )
+    left = right = span / 3;
   return [p0, add(p0, mul(t1, left)), add(p3, mul(t2, right)), p3];
 }
 
@@ -123,7 +128,13 @@ function fitRange(
   let u = chordParams(d, first, last);
   let curve = leastSquares(d, first, last, u, t1, t2);
   let { error, split } = worst(d, first, last, curve, u);
-  for (let i = 0; i < 20 && error > tolerance && error < tolerance * 4; i++) {
+  for (
+    let i = 0;
+    i < projectConfig.path.fitRounds &&
+    error > tolerance &&
+    error < tolerance * projectConfig.path.fitRetryWithin;
+    i++
+  ) {
     u = refine(d, first, curve, u);
     curve = leastSquares(d, first, last, u, t1, t2);
     ({ error, split } = worst(d, first, last, curve, u));
@@ -147,7 +158,7 @@ export function fitStroke(stroke: readonly Vec[], tolerance: number): PathPoint[
   const d: Vec[] = [];
   for (const p of stroke) {
     const last = d[d.length - 1];
-    if (!last || len(sub(p, last)) >= 0.5) d.push({ x: p.x, y: p.y });
+    if (!last || len(sub(p, last)) >= projectConfig.path.strokeSpacing) d.push({ x: p.x, y: p.y });
   }
   if (d.length < 2) return [];
   const curves: Cubic[] = [];

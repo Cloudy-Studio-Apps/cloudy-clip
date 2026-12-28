@@ -4,7 +4,7 @@ import { useKernel, useModule, report } from "@/core";
 import type { KeyRef } from "@/modules/animation";
 import { EASE_PRESETS, presetOf, type EasePresetId } from "@/modules/project";
 import { cn } from "@/ui";
-import { PRESET_STRIP_HEIGHT } from "../keyframe.layout";
+import { keyframeConfig } from "../keyframe.config";
 import { setEase } from "../keyframe.ease.commands";
 import { keyframeRef } from "../keyframe.ref";
 import type { OwnerOf } from "../keyframe.types";
@@ -40,7 +40,7 @@ export function PresetStrip() {
   return (
     <div
       className="flex shrink-0 items-center gap-1 overflow-x-auto border-t border-border-strong bg-muted px-2"
-      style={{ height: PRESET_STRIP_HEIGHT }}
+      style={{ height: keyframeConfig.panel.stripHeight }}
     >
       <span className="mr-1 shrink-0 font-hand text-sm font-bold text-muted-foreground">
         Curve after this key
@@ -74,7 +74,12 @@ export function PresetStrip() {
           current === "custom" ? "border-mark text-foreground" : "border-border-strong",
         )}
       >
-        <svg width={42} height={24} viewBox="0 0 42 24" aria-hidden>
+        <svg
+          width={keyframeConfig.thumb.width}
+          height={keyframeConfig.thumb.height}
+          viewBox={`0 0 ${keyframeConfig.thumb.width} ${keyframeConfig.thumb.height}`}
+          aria-hidden
+        >
           <path
             d="M0 22C4 6 26 26 42 4"
             fill="none"
