@@ -89,6 +89,7 @@ Leer en [español](CHANGELOG.es.md).
 - The curve strip and the key menu work on the stretch between keys, drawn thicker: between
   neighboring selected keys, after a selected key on its own, or before the last key when it is the
   only one selected in its row. The menu's **Curve after this key** is now **Curve between keys**.
+  A key added after the last one goes on with the same curve.
 - Key diamonds show how the value arrives (left half) and leaves (right half): pointed when even,
   curved in when eased, square when it holds. Points on volume lines show it too.
 - The Keyframes panel leaves room for a track when it first opens, and a click on its divider changes

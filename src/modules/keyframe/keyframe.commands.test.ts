@@ -388,6 +388,34 @@ describe("keyframe.setEase", () => {
     expect(keys[1]!.smooth).toBe(true);
   });
 
+  it("takes the last key's unseen curve along, so a key added after goes on as the row looks", async () => {
+    const x = { ownerId: "plain", path: "transform.x" };
+    const key = async (at: number, value: number) => ({
+      ...x,
+      keyId: (await run(bus().run(setKey, { ...x, at, value }))).key,
+    });
+    const curves = () => trackOf("plain", "transform.x").keys.map(({ ease }) => presetOf(ease));
+    const first = await key(3 * S, 0);
+    const last = await key(5 * S, 300);
+    expect(curves()).toEqual(["ease", "ease"]);
+    await run(bus().run(setEase, { changes: [{ key: first, ease: "linear" }] }));
+    kernel.history.undo();
+    expect(curves()).toEqual(["ease", "ease"]);
+    kernel.history.redo();
+    await key(7 * S, -200);
+    expect(curves()).toEqual(["linear", "linear", "linear"]);
+    // One given on purpose stays, here and when the stretch before it eases.
+    kernel.history.undo();
+    const changes = [
+      { key: first, ease: "snap" },
+      { key: last, ease: "linear" },
+    ];
+    await run(bus().run(setEase, { changes }));
+    expect(curves()).toEqual(["snap", "linear"]);
+    await run(bus().run(easeKeys, { keys: [first, last] }));
+    expect(curves()).toEqual(["ease", "linear"]);
+  });
+
   it("refuses a value curve on a color", async () => {
     const at = { ownerId: "plain", path: "glow.color" };
     const { key } = await run(bus().run(setKey, { ...at, at: 2 * S, value: "#ff8800" }));
@@ -408,7 +436,8 @@ describe("keyframe.easeKeys", () => {
     const outOf = { kind: "bezier", x1: 0.42, y1: 0, x2: 0.6667, y2: 0.6667 };
     // Named twice, it counts once.
     expect(await run(bus().run(easeKeys, { keys: [k("k2"), k("k2")] }))).toEqual({ eased: 2 });
-    expect(curves()).toEqual([into, outOf, undefined]);
+    // The last key's own curve goes along with the one before it.
+    expect(curves()).toEqual([into, outOf, outOf]);
     // Eased already: no undo step.
     expect(await run(bus().run(easeKeys, { keys: [k("k2")] }))).toEqual({ eased: 2 });
     expect(past()).toBe(1);
@@ -418,7 +447,7 @@ describe("keyframe.easeKeys", () => {
     expect(curves()).toEqual([outOf, undefined, undefined]);
     kernel.history.undo();
     expect(await run(bus().run(easeKeys, { keys: [k("k3")] }))).toEqual({ eased: 1 });
-    expect(curves()).toEqual([undefined, into, undefined]);
+    expect(curves()).toEqual([undefined, into, into]);
   });
 
   it("gives exactly the preset Ease between two eased neighbors", async () => {

@@ -105,7 +105,7 @@ Read in [English](CHANGELOG.md).
 - La tira de curvas y el menú de claves actúan sobre el tramo entre claves, que se dibuja más grueso:
   entre claves vecinas seleccionadas, después de una seleccionada sola, o antes de la última cuando es
   la única seleccionada en su fila. **Curve after this key** del menú ahora es **Curve between
-  keys**.
+  keys**. Una clave añadida después de la última sigue con la misma curva.
 - Los rombos de las claves muestran cómo llega el valor (mitad izquierda) y cómo sale (mitad
   derecha): en punta si es uniforme, curvado hacia dentro si es suave, cuadrado si se mantiene. Los
   puntos de las líneas de volumen también.
