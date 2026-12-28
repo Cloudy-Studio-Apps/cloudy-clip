@@ -881,6 +881,7 @@ Stage 1 is done. What it settled or left for later, so the next stages don't hav
 - **Offered, not built:** Escape while dragging a clip, its edge or the playhead.
 - A speed key that is dragged lands elsewhere than where it is let go, since the ramp changes under it.
 - Steps on segments of over 20 minutes played backwards can slope instead of jumping.
+- Masks named "Sky", "Sky" and "Sky (2)" give two rows that read alike.
 
 Stage 2 is done. Where it differs from this document, and what it left:
 
@@ -896,14 +897,16 @@ Stage 2 is done. Where it differs from this document, and what it left:
   shape made by `mask.setPoints`, ease.
 - Only `keyframe` and `project` have a config file. The other modules get one when next changed
   (`composition`'s defaults, written twice, go with its own).
-- **Stage 3:** choosing the shared preset gets slow with thousands of keys selected. In a timeline near
-  140 px, a maximized panel cuts the strip and dragging the divider can store a height of 75. On Sound
-  a few tooltips repeat a word.
-- **Stage 4:** the graph keeps its own handle code until then. A smooth key after a replaced hold can
+- **Stage 3:** choosing the shared preset (`sharedPreset`) is quadratic: 93 ms with 5,000 keys selected.
+  In a timeline near 140 px, a maximized panel cuts the strip and dragging the divider can store a
+  height of 75. On Sound a few tooltips repeat a word.
+- **Stage 4:** the graph keeps its own handle code until then. `setEase` keeps `smooth` on a corner
+  while `easeKeys` drops it (they need one shared check), and a smooth key beside a replaced hold can
   lose `smooth` although its handles are in line (rare).
+- **Older, found on the way:** `speed.set` with the values a clip already has leaves an empty undo step,
+  and removing the last `follow.progress` key of a clip that follows no path leaves an empty `follow`.
 - **No stage, its own piece of work:** `sound`, `subtitle`, `media` and others still show a failed
   command twice (`.then(report)`, about 45 places).
-- Masks named "Sky", "Sky" and "Sky (2)" give two rows that read alike.
 
 ## Tests
 

@@ -118,8 +118,9 @@ Read in [English](CHANGELOG.md).
 - Arrastrar un punto de volumen hacia arriba o abajo ya no borra los puntos que tiene al lado.
 - Un proyecto que usa los nuevos tipos de claves se guarda en la versión 8, que las versiones
   anteriores de Cloudy Clip no pueden abrir: una trayectoria de máscara animada, la rotación con
-  claves puestas desde ahora, una clave añadida en medio de una curva fuerte y las nuevas curvas y
-  repeticiones que pueden poner los agentes.
+  claves puestas desde ahora, una clave añadida en medio de una curva fuerte o justo al lado de una
+  clave de un movimiento suavizado largo, y las nuevas curvas y repeticiones que pueden poner los
+  agentes.
 - Para los agentes, `keyframe_set` admite también el id de un preajuste como `ease`, y la primera
   clave de un valor añadida sin `ease` (también con `keyframe_set_many`) ahora sale suavizada, salvo
   en volumen, paneo y velocidad.

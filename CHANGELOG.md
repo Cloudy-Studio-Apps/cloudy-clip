@@ -96,9 +96,10 @@ Leer en [español](CHANGELOG.es.md).
 - The Keyframes panel names each row in full ("Position X") and shows values as the inspector does.
 - Animated path masks are much faster, and the whole shape is keyed as one "Shape" row.
 - Dragging a volume point up or down no longer removes the points right next to it.
-- A project that uses the new kinds of keys is saved as version 8, which older versions of Cloudy
-  Clip can't open: an animated mask path, rotation keyed from now on, a key added in the middle of
-  a strong curve, and the new curves and repeats agents can set.
+- A project that uses the new kinds of keys is saved as version 8, which older versions of
+  Cloudy Clip can't open: an animated mask path, rotation keyed from now on, a key added in the
+  middle of a strong curve or right next to a key of a long eased move, and the new curves and
+  repeats agents can set.
 - For agents, `keyframe_set` also takes a preset's id as `ease`, and the first key of a value added
   without `ease` (also with `keyframe_set_many`) now eases, except for volume, pan and speed.
 - For agents, keys belong to an owner (a clip, an audio track, or a composition for its Master):
