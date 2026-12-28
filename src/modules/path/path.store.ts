@@ -1,12 +1,15 @@
 import { createStore } from "zustand/vanilla";
+import type { InspectorApi } from "@/modules/inspector";
 import { KEY_PATHS, type ProjectApi } from "@/modules/project";
 import type { TimelineApi } from "@/modules/timeline";
+import { pathConfig } from "./path.config";
 import type { PathApi, PathUiState } from "./path.types";
 
 /** The path module's API of one kernel: nothing selected, not drawing or picking. */
 export function createPathApi(
   timeline: Pick<TimelineApi, "selectClip">,
   { store }: Pick<ProjectApi, "store">,
+  { view }: Pick<InspectorApi, "view">,
 ): PathApi {
   const ui = createStore<PathUiState>(() => ({
     selected: null,
@@ -18,11 +21,14 @@ export function createPathApi(
   return {
     ui,
     selectBar(clipId, markId = null) {
-      const pathId = store.getState().clips[clipId]?.follow?.pathId;
+      const clip = store.getState().clips[clipId];
+      const pathId = clip?.follow?.pathId;
       if (!pathId) return;
       // First: a new selection lets go of the bar (`keepBarSelection`).
       timeline.selectClip(clipId);
       ui.setState({ selected: { pathId, clipId }, selectedMark: markId, selectedPoint: null });
+      // A sticker or a text opens on its own tab, where a press on its bar would seem to do nothing.
+      view.setTab(clip.kind, pathConfig.section.tab);
     },
     letGoOfBar() {
       if (ui.getState().selected) ui.setState({ selected: null, selectedMark: null });

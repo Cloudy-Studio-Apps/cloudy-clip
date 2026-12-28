@@ -1,6 +1,6 @@
 import { defineModule } from "@/core";
 import { sharedGroups } from "@/modules/element";
-import { sectionLayouts } from "@/modules/inspector";
+import { inspectorRef, sectionLayouts } from "@/modules/inspector";
 import { previewOverlays } from "@/modules/preview";
 import { projectRef } from "@/modules/project";
 import {
@@ -64,7 +64,7 @@ export const pathModule = defineModule({
   setup(ctx) {
     const timeline = ctx.require(timelineRef);
     const project = ctx.require(projectRef);
-    const api = createPathApi(timeline, project);
+    const api = createPathApi(timeline, project, ctx.require(inspectorRef));
     ctx.onDispose(keepBarSelection(api, timeline, project));
     ctx.contribute(sharedGroups, followGroup);
     ctx.contribute(sectionLayouts, { id: "path", component: PathSection });

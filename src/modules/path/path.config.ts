@@ -23,6 +23,8 @@ export const pathConfig = {
   tool: { order: 10 },
   /** The Path section of the inspector, and the follow group it draws. */
   section: {
+    /** The tab of the inspector it is on. */
+    tab: "video",
     order: 910,
     /** The small drawing of a choice: its size, the room over the path's end and how far the end is
      * over the start, in px, and the points of its line. */

@@ -47,7 +47,7 @@ export const followGroup = defineSharedGroup({
     title: "Path",
     layout: "path",
     order: pathConfig.section.order,
-    tab: "video",
+    tab: pathConfig.section.tab,
     items: ["orient"],
   },
 });
