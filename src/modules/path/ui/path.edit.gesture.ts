@@ -32,7 +32,9 @@ export function startPathEdit({
   startDrag({
     event,
     onMove(dx, dy, { altKey }) {
-      current = movePart(points, index, part, dx * scaleX, dy * scaleY, altKey);
+      // Back where it began a handle's pair stays as it is too, in line or not.
+      const moved = dx !== 0 || dy !== 0;
+      current = moved ? movePart(points, index, part, dx * scaleX, dy * scaleY, altKey) : points;
       paint(current);
     },
     onEnd(dragged) {

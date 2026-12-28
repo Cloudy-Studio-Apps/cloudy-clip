@@ -1,11 +1,20 @@
+/** The canvas tools' root, which covers the frame. */
+const OVERLAY = "[data-transform-overlay]";
+
+/** Sends a copy of a press to the first element under the pointer that matches; false when none does. */
+function passTo(selector: string, event: PointerEvent): boolean {
+  const under = document
+    .elementsFromPoint(event.clientX, event.clientY)
+    .find((element) => element.matches(selector));
+  under?.dispatchEvent(new PointerEvent(event.type, event));
+  return under !== undefined;
+}
+
 /**
  * Hands a press on something drawn over the selected picture's box to the part of the box under the
  * pointer, as if nothing covered it. False when the box isn't there.
  */
-export function pressBox(event: PointerEvent): boolean {
-  const part = document
-    .elementsFromPoint(event.clientX, event.clientY)
-    .find((element) => element.matches("[data-transform-overlay] [data-handle]"));
-  part?.dispatchEvent(new PointerEvent(event.type, event));
-  return part !== undefined;
-}
+export const pressBox = (event: PointerEvent): boolean => passTo(`${OVERLAY} [data-handle]`, event);
+
+/** Hands a press on something drawn over the pictures to the canvas tools, which take the top-most one there. */
+export const pressPicture = (event: PointerEvent): boolean => passTo(OVERLAY, event);

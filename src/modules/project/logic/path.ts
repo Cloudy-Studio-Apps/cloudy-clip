@@ -114,7 +114,8 @@ export function pathPointAt(path: MotionPath, progress: number): PathSample {
 
 /**
  * The place on a path (0 to 1) nearest to a point, keeping to the branch around `from`: where the path
- * crosses itself, a place farther along it counts as farther away. A path of no length gives 0.
+ * crosses itself, a place farther along it counts as farther away. A closed path is measured the short
+ * way around, over its start point too. A path of no length gives 0.
  */
 export function nearestPlace(path: MotionPath, at: Vec, from: number): number {
   const { segments, lengths, total } = tableOf(path);
@@ -122,6 +123,10 @@ export function nearestPlace(path: MotionPath, at: Vec, from: number): number {
   let best = 0;
   let least = Infinity;
   if (total === 0) return best;
+  const apart = (place: number) => {
+    const share = Math.abs(place - from);
+    return path.closed ? Math.abs(share - Math.round(share)) : share;
+  };
   segments.forEach((segment, s) => {
     const row = lengths[s]!;
     let a = segment[0];
@@ -133,7 +138,7 @@ export function nearestPlace(path: MotionPath, at: Vec, from: number): number {
       const along = square > 0 ? clamp01(((at.x - a.x) * dx + (at.y - a.y) * dy) / square) : 0;
       const place = (row[i - 1]! + along * (row[i]! - row[i - 1]!)) / total;
       const distance = Math.hypot(a.x + along * dx - at.x, a.y + along * dy - at.y);
-      const cost = distance + Math.abs(place - from) * stay * total;
+      const cost = distance + apart(place) * stay * total;
       if (cost < least) {
         least = cost;
         best = place;

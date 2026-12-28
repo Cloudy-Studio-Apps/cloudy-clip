@@ -1,28 +1,31 @@
 import { useEffect, useMemo, useRef } from "react";
 import { useStore } from "zustand";
-import { useKernel, useModule } from "@/core";
+import { deepEqual, useKernel, useModule } from "@/core";
 import { MovementLine } from "@/modules/keyframe";
+import { previewRef } from "@/modules/preview";
 import {
   insertPoint,
   nearestOnPath,
   pathData,
+  projectRef,
   useOpenFormat,
   type PathPoint,
   type PointPart,
 } from "@/modules/project";
-import { pressBox, transformRef } from "@/modules/transform";
+import { transformRef } from "@/modules/transform";
 import { tripPlaces } from "../logic/dots";
 import { updatePath } from "../path.commands";
 import { pathConfig } from "../path.config";
 import { pathRef } from "../path.ref";
 import type { BoxGrip } from "../path.types";
 import { startBoxDrag } from "./box.gesture";
-import { FrameSvg } from "./FrameSvg";
+import { previewFollowers } from "./followers.preview";
 import { startPathEdit } from "./path.edit.gesture";
 import { usePathKeys } from "./path.keys.hook";
 import { framePoint, paintShown } from "./path.paint";
 import { useShownPath } from "./path.shown.hook";
 import { PathBox } from "./PathBox";
+import { PathLine } from "./PathLine";
 import { PathPoints } from "./PathPoints";
 import { TripDots } from "./TripDots";
 
@@ -31,13 +34,15 @@ import { TripDots } from "./TripDots";
  * the clip's trip, its points and the selected point's handles, and a box around it while the path is
  * selected. Drag a point or a handle (Alt breaks the pair; Ctrl on a point pulls out a handle it
  * doesn't have), press the line to select the path and drag it to move it all, double-click it to add a
- * point. Where the clip's own box covers the line it gets the press, unless the path is selected: then
- * that box hides. Delete is `usePathKeys`.
+ * point; the clips on it follow meanwhile. A clip on the line gets the press (`PathLine`), unless the
+ * path is selected: then its box hides. Delete is `usePathKeys`.
  */
 export function PathOverlay() {
   const { bus } = useKernel();
   const { ui, selectBar } = useModule(pathRef);
   const { hideBox } = useModule(transformRef);
+  const preview = useModule(previewRef);
+  const project = useModule(projectRef);
   const format = useOpenFormat();
   const root = useRef<HTMLDivElement>(null);
   const shown = useShownPath();
@@ -74,22 +79,25 @@ export function PathOverlay() {
 
   if (!clip || !path || !format) return null;
 
-  const paint = (points: PathPoint[]) => {
-    if (root.current) paintShown(root.current, { ...path, points }, places, format);
-  };
-  const save = (points: PathPoint[]) => {
-    void bus.run(updatePath, { pathId: path.id, points }).then((result) => {
-      if (!result.ok) paint(path.points);
-    });
-  };
+  const save = (points: PathPoint[]) => bus.run(updatePath, { pathId: path.id, points });
   /** What a drag on the overlay starts from; null when the press isn't one. */
   const press = (e: React.PointerEvent) => {
-    if (e.button !== 0 || !root.current) return null;
+    const frame = root.current;
+    if (e.button !== 0 || !frame) return null;
     e.preventDefault();
     e.stopPropagation();
-    const { points, closed } = path;
-    const frame = root.current;
-    return { event: e.nativeEvent, frame, size: format, points, closed, paint, onDrop: save };
+    const { points: saved, closed } = path;
+    const showClips = previewFollowers(path, preview, project);
+    const paint = (points: PathPoint[]) => {
+      paintShown(frame, { ...path, points }, places, format);
+      showClips(points);
+    };
+    const onDrop = (points: PathPoint[]) => {
+      if (deepEqual(points, saved)) return paint(saved);
+      // The clips stay where they were dropped until the command has written it.
+      void save(points).then(({ ok }) => (ok ? showClips(saved) : paint(saved)));
+    };
+    return { event: e.nativeEvent, frame, size: format, points: saved, closed, paint, onDrop };
   };
 
   const grabPoint = (e: React.PointerEvent, index: number, part: PointPart) => {
@@ -104,41 +112,33 @@ export function PathOverlay() {
   };
   const grabLine = (e: React.PointerEvent) => {
     const drag = press(e);
-    if (!drag || pressBox(e.nativeEvent)) return;
+    if (!drag) return;
     selectBar(clip.id);
     startBoxDrag({ ...drag, grip: "move" });
   };
 
   const addPoint = (e: React.MouseEvent) => {
-    // Not selected by its first press: the clip's box took it.
+    // Not selected by its first press: a clip took it.
     if (!isSelected || !root.current) return;
     e.stopPropagation();
     const at = framePoint(root.current, format, e.clientX, e.clientY);
     const near = nearestOnPath(path.points, path.closed, at);
     if (near.distance > pathConfig.line.addReach) return;
     ui.setState({ selectedPoint: near.segment + 1 });
-    save(insertPoint(path.points, near.segment, near.t));
+    void save(insertPoint(path.points, near.segment, near.t));
   };
 
   const d = pathData(path.points, path.closed);
   return (
     <div ref={root} className="pointer-events-none absolute inset-0">
-      <FrameSvg format={format}>
-        <path
-          data-path-line
-          d={d}
-          fill="none"
-          stroke="transparent"
-          strokeWidth={pathConfig.line.hitWidth}
-          vectorEffect="non-scaling-stroke"
-          className="cursor-move"
-          style={{ pointerEvents: "stroke" }}
-          onPointerDown={grabLine}
-          onDoubleClick={addPoint}
-        >
-          <title>Drag to move the path, double-click to add a point</title>
-        </path>
-      </FrameSvg>
+      <PathLine
+        path={path}
+        d={d}
+        isSelected={isSelected}
+        format={format}
+        onGrab={grabLine}
+        onDoubleClick={addPoint}
+      />
       <div data-path-line className="contents">
         <MovementLine d={d} format={format} />
       </div>

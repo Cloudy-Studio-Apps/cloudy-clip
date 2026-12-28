@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { MotionPath, PathPoint } from "../project.types";
-import { pathLength, pathPointAt } from "./path";
+import { nearestPlace, pathLength, pathPointAt } from "./path";
 
 const corner = (x: number, y: number, extra: Partial<PathPoint> = {}): PathPoint => ({
   x,
@@ -68,6 +68,8 @@ describe("pathPointAt", () => {
     const b = pathPointAt(triangle, 0.25);
     expect(a.x).toBeCloseTo(b.x);
     expect(a.y).toBeCloseTo(b.y);
+    // Its start point is no edge: a place just before it is near one just after.
+    expect(nearestPlace(triangle, pathPointAt(triangle, 0.98), 0.02)).toBeCloseTo(0.98);
   });
 
   it("angle points down a downward segment", () => {

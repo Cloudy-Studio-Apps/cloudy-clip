@@ -2,13 +2,14 @@ import { useMemo, useRef } from "react";
 import { useStore } from "zustand";
 import { useKernel, useModule, usePoint } from "@/core";
 import { previewRef } from "@/modules/preview";
-import { clipPlacement, projectRef, useOpenFormat } from "@/modules/project";
+import { clipPlacement, projectRef, useOpenFormat, type ClipTransform } from "@/modules/project";
 import { selectionSubject, timelineRef } from "@/modules/timeline";
 import { canvasMoves } from "../transform.points";
 import { transformRef } from "../transform.ref";
 import { topmostAt } from "../logic/picking";
 import type { TransformGestureMode } from "../transform.types";
 import { toFramePoint } from "../logic/frame";
+import { applyBox } from "./box.style";
 import { SelectionBox } from "./SelectionBox";
 import { startTransformGesture } from "./transform.gesture";
 import { useVisibleLayers } from "./layers.hook";
@@ -85,7 +86,14 @@ export function TransformOverlay() {
     e.preventDefault();
     e.stopPropagation();
     if (mode === "move" && !e.shiftKey) {
-      const drag = { clipId: target.clipId, down: e.nativeEvent, frame, format };
+      const { clipId, source, fit } = target;
+      const show = (transform: ClipTransform | null) => {
+        preview.previewTransform(clipId, transform);
+        // Read now: a clip selected by this press gets its box after it.
+        if (!transform || !boxRef.current) return;
+        applyBox(boxRef.current, clipPlacement(format, source, transform, fit), format);
+      };
+      const drag = { clipId, down: e.nativeEvent, frame, format, show };
       if (moves.some((move) => move.start(drag))) return;
     }
     // A click still selects; a picture that can't move isn't dragged.

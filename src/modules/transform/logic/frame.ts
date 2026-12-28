@@ -16,7 +16,7 @@ export function screenToFrame(
 
 /** A screen point as a point in the frame element's output pixels. */
 export function toFramePoint(
-  frame: HTMLElement,
+  frame: Element,
   format: ProjectFormat,
   clientX: number,
   clientY: number,

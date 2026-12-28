@@ -72,6 +72,11 @@ export interface CanvasMoveStart {
   /** An element that covers the frame exactly. */
   frame: HTMLElement;
   format: ProjectFormat;
+  /**
+   * Draws the picture with this transform, and its box around it, without changing the project. Null
+   * goes back to the saved picture and leaves the box where it is, for the command to move it.
+   */
+  show(transform: ClipTransform | null): void;
 }
 
 /** Everything a canvas drag needs, captured when it starts. */

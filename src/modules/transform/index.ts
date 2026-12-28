@@ -22,12 +22,12 @@ export { topmostAt } from "./logic/picking";
 export { canvasMoves } from "./transform.points";
 /**
  * The box of the canvas tools for a tool of another module: `SelectionBox` with its handles, `applyBox`
- * to move it in the DOM while a drag runs, and `pressBox`, which hands the selected picture's box a press
- * on something drawn over it.
+ * to move it in the DOM while a drag runs, and what hands on a press on something drawn over it: to the
+ * selected picture's box (`pressBox`), or to the top-most picture there (`pressPicture`).
  */
 export { SelectionBox } from "./ui/SelectionBox";
 export { applyBox } from "./ui/box.style";
-export { pressBox } from "./ui/box.press";
+export { pressBox, pressPicture } from "./ui/box.press";
 /** The math of the box's handles, each about a point: scale both axes, stretch one, turn. */
 export { rotateTransform, scaleTransform, stretchTransform } from "./logic/gestures";
 /** The numbers of the canvas gestures and of the transform properties' ranges. */
