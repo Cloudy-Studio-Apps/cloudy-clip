@@ -122,6 +122,11 @@ Leer en [español](CHANGELOG.es.md).
 - A volume line recorded with the fader (Touch or Latch) or drawn by hand keeps its shape: a level
   held after a move is no longer written as one long slope. Slow volume and pan
   changes come out right in an export too.
+- The previous and next keyframe arrows work again, in the inspector and in the keyframe panel.
+- Clicking one of several selected keys selects only that key, so Delete no longer removes them all.
+- On the Sound page, the keyframe panel's toolbar no longer runs over the mixer.
+- Ctrl+V pastes copied keys after you click the ruler to choose where.
+- Agents that give `keyframe_set_ease` a wrong curve are told what is wrong with it.
 
 ## [0.1.0] - 2026-11-17
 

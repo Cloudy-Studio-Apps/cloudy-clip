@@ -43,6 +43,7 @@ export const Ruler = memo(function Ruler({ pxPerSecond, loop, from, to, width }:
         style={{ width: headerWidth }}
       />
       <div
+        data-timeline-scrub=""
         className="relative cursor-col-resize border-b-[1.5px] border-subtle-foreground bg-surface"
         style={{ width }}
         onPointerDown={(e) => {

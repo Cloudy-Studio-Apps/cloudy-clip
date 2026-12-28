@@ -45,3 +45,5 @@ export const JUNCTION_MIN_WIDTH_PX = 28;
 export const TIMELINE_SCROLLER = "[data-timeline-scroller]";
 /** See `TIMELINE_SCROLLER`. */
 export const TIMELINE_CONTENT = "[data-timeline-content]";
+/** Where a press only moves the playhead (`data-timeline-scrub`): the ruler, the Sound page's Scrub tool. */
+export const TIMELINE_SCRUB = "[data-timeline-scrub]";

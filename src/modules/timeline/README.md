@@ -45,7 +45,9 @@ clips, playhead and the toolbar (split, delete, add track, zoom).
     `Ruler.tsx`: press and drag scrubs (snapped unless Ctrl/Cmd), and each move asks `preview`
     for a slice of sound (`PreviewApi.scrub`), in both scopes; the drag is `useScrubDrag()`
     (`ui/scrub.hook.ts`, exported: `(pointerdown, target) => void`, the target's left edge is time
-    0), which the Sound page's Scrub tool uses over the lanes. `MarksRow.tsx`: on the sound
+    0), which the Sound page's Scrub tool uses over the lanes. Both carry `data-timeline-scrub`
+    (`TIMELINE_SCRUB`, exported): a press there only moves the playhead, so the keyframe panel
+    keeps its shortcuts. `MarksRow.tsx`: on the sound
     scope only, a 20 px row (`MARKS_HEIGHT`) sticky under the ruler (`top: RULER_HEIGHT`), a
     header-wide corner in `--muted` and a strip in `--surface` with a bottom rule in `--border`;
     it holds the loop band and the playhead's line (`PlayheadHead bare`), and takes no scrub (the
@@ -171,7 +173,7 @@ timeline.element.command.ts  # Adds a clip of an element without a source file (
 timeline.enable.command.ts  # Turns clips off and on: an off clip stays on the timeline but isn't seen or heard.
 timeline.guards.ts  # time: Input schema for a time on the timeline. Also requireClip, requireTrack, targetComposition, requireSameComposition, mediaDuration, overlapError, checkLayout.
 timeline.junctions.ts  # junctionKindOf: The kernel's junction kinds; a kind no loaded module registers is undefined (junction rule 7). Also moveClips, followMove, fitJunctions, rippleTrim, junctionsOverlapping, commitState.
-timeline.layout.ts  # HEADER_WIDTH: Width of the track header column, in px. Also SOUND_HEADER_WIDTH, RULER_HEIGHT, MARKS_HEIGHT, CONTEXT_HEIGHT, rowsAbove, SNAP_PX, CUT_SNAP_PX, TRIM_HANDLE_PX, +5.
+timeline.layout.ts  # HEADER_WIDTH: Width of the track header column, in px. Also SOUND_HEADER_WIDTH, RULER_HEIGHT, MARKS_HEIGHT, CONTEXT_HEIGHT, rowsAbove, SNAP_PX, CUT_SNAP_PX, TRIM_HANDLE_PX, +6.
 timeline.link.command.ts  # Links a picture and its sound again: the opposite of `timeline.unlinkClips`.
 timeline.mcp.ts  # Every timeline edit is available to agents, with the same rules as the UI.
 timeline.menu.ts  # The entries of a clip's menu that the timeline's own commands run.

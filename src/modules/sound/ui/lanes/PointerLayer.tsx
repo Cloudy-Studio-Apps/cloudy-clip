@@ -102,6 +102,7 @@ function Surface({ tool }: { tool: "cut" | "fade" | "scrub" }) {
     <div className="pointer-events-none absolute inset-0 z-[12]">
       <div
         ref={surface}
+        data-timeline-scrub={tool === "scrub" ? "" : undefined}
         className={`pointer-events-auto absolute bottom-0 right-0 ${
           tool === "cut"
             ? "cursor-crosshair"

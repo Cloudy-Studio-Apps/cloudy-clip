@@ -1,7 +1,7 @@
 import { useEffect, type RefObject } from "react";
 import { useKernel, useModule, isTyping, report } from "@/core";
 import type { KeyRef } from "@/modules/animation";
-import { timelineRef, useTimelineScope } from "@/modules/timeline";
+import { timelineRef, TIMELINE_SCRUB, useTimelineScope } from "@/modules/timeline";
 import { moveKeys } from "../keyframe.edit.commands";
 import { keyframeRef } from "../keyframe.ref";
 import type { KeyBox, PanelActions, PanelOwner } from "../keyframe.types";
@@ -15,8 +15,8 @@ import { useKeySnap } from "./snap.hook";
 
 /**
  * The panel's pointer and keyboard: presses select keys and start drags and rubber bands, a press
- * inside sets `focused` and one outside clears it, and, while focused with keys selected, Delete,
- * Ctrl+C and Ctrl+V act on the keys before the app's shortcuts see them.
+ * inside sets `focused` and one outside clears it (not one that only scrubs), and, while focused
+ * with keys selected, Delete, Ctrl+C and Ctrl+V act on the keys before the app's shortcuts see them.
  */
 export function usePanelKeys(root: RefObject<HTMLElement | null>, actions: PanelActions): void {
   const { bus } = useKernel();
@@ -30,7 +30,7 @@ export function usePanelKeys(root: RefObject<HTMLElement | null>, actions: Panel
     const panel = root.current;
     if (!panel) return;
 
-    const drag = (event: PointerEvent, refs: readonly KeyRef[], onClick = false) => {
+    const drag = (event: PointerEvent, refs: readonly KeyRef[], onClick?: () => void) => {
       const keys = refs.flatMap((ref) => {
         const found = findKey(ownerOf, ref);
         if (!found) return [];
@@ -45,7 +45,7 @@ export function usePanelKeys(root: RefObject<HTMLElement | null>, actions: Panel
         keys,
         snap: snapFor(refs),
         onDrop: (delta) => void bus.run(moveKeys, { keys: refs.slice(), delta }).then(report),
-        onClick: onClick ? () => view.setState({ selection: refs.slice() }) : undefined,
+        onClick,
       });
     };
 
@@ -59,7 +59,8 @@ export function usePanelKeys(root: RefObject<HTMLElement | null>, actions: Panel
       const held = refs.every((r) => current.some((s) => refId(s) === refId(r)));
       const next = held ? current : refs.slice();
       if (!held) view.setState({ selection: next });
-      drag(event, next, held && refs.length === 1 && current.length > 1);
+      const narrows = held && current.length > refs.length;
+      drag(event, next, narrows ? () => view.setState({ selection: refs.slice() }) : undefined);
     };
 
     const onDown = (e: PointerEvent) => {
@@ -101,9 +102,11 @@ export function usePanelKeys(root: RefObject<HTMLElement | null>, actions: Panel
       }
     };
 
-    // A press anywhere else (a track, the preview) hands the shortcuts back to the clips.
+    // A press anywhere else (a track, the preview) hands the shortcuts back to the clips, but one
+    // that only moves the playhead: it chooses where Ctrl+V pastes.
     const onAnyDown = (e: PointerEvent) => {
-      if (e.target instanceof Node && !panel.contains(e.target)) view.setState({ focused: false });
+      if (!(e.target instanceof Element) || panel.contains(e.target)) return;
+      if (!e.target.closest(TIMELINE_SCRUB)) view.setState({ focused: false });
     };
 
     const onKey = (e: KeyboardEvent) => {

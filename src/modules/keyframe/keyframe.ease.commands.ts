@@ -1,30 +1,45 @@
 import { z } from "zod";
 import { CommandFailure, defineCommand } from "@/core";
 import { animationRef, editKeys, invalidValue, requireOwner, trackAt } from "@/modules/animation";
-import {
-  EASE_PRESETS,
-  keyEase,
-  projectRef,
-  type EasePresetId,
-  type KeyTrack,
-} from "@/modules/project";
+import { EASE_PRESETS, keyEase, projectRef, type KeyEase, type KeyTrack } from "@/modules/project";
 import { OWNER_HELP, EASE_HELP, keyRef, ownerId } from "./keyframe.guards";
 import { refId } from "./logic/picking";
 
-const presetIds = EASE_PRESETS.map((p) => p.id) as [EasePresetId, ...EasePresetId[]];
+/** A preset's id. Any text passes, so an unknown one fails with its own code; the tool lists them. */
+const presetId = z.string().meta({ enum: EASE_PRESETS.map((p) => p.id) });
+
+/** A preset or a curve. A union alone answers "Invalid input": this says what is wrong with the curve. */
+const presetOrEase = z.union([presetId, keyEase], {
+  error: (issue) =>
+    issue.code === "invalid_union"
+      ? issue.errors[1]
+          ?.map((i) => [i.path.join("."), i.message].filter(Boolean).join(": "))
+          .join("; ")
+      : undefined,
+});
+
+function presetEase(id: string): KeyEase {
+  const preset = EASE_PRESETS.find((p) => p.id === id);
+  if (preset) return preset.ease;
+  throw new CommandFailure(
+    "keyframe.unknown_curve",
+    `There is no curve "${id}": keyframe_list_eases lists them`,
+    { ease: id },
+  );
+}
 
 /** Sets how keys ease to the next key, or whether their handles stay in line. */
 export const setEase = defineCommand({
   id: "keyframe.setEase",
   label: "Change keyframe curve",
-  description: `Sets the curve of keys, each change { key: { ownerId, path, keyId }, ease?, smooth? } (owner: ${OWNER_HELP}). "ease" is how the value moves from that key to the next: a preset name (see keyframe_list_eases) or one of ${EASE_HELP}. "smooth" keeps the handles on both sides of the key in line. Fails with animation.owner_not_found, animation.key_not_found or animation.invalid_value (neither ease nor smooth, or a "value" curve on a field that isn't a number), changing nothing. Returns { changed }.`,
+  description: `Sets the curve of keys, each change { key: { ownerId, path, keyId }, ease?, smooth? } (owner: ${OWNER_HELP}). "ease" is how the value moves from that key to the next: a preset name (see keyframe_list_eases) or one of ${EASE_HELP}. "smooth" keeps the handles on both sides of the key in line. Fails with animation.owner_not_found, animation.key_not_found, keyframe.unknown_curve (no preset has that name) or animation.invalid_value (neither ease nor smooth, or a "value" curve on a field that isn't a number), changing nothing. Returns { changed }.`,
   undoable: true,
   input: z.object({
     changes: z
       .array(
         z.object({
           key: keyRef,
-          ease: z.union([keyEase, z.enum(presetIds)]).optional(),
+          ease: presetOrEase.optional(),
           smooth: z.boolean().optional(),
         }),
       )
@@ -44,9 +59,7 @@ export const setEase = defineCommand({
         }
         const smooth = change.smooth ?? key.smooth;
         const ease =
-          typeof change.ease === "string"
-            ? EASE_PRESETS.find((p) => p.id === change.ease)!.ease
-            : (change.ease ?? key.ease);
+          typeof change.ease === "string" ? presetEase(change.ease) : (change.ease ?? key.ease);
         return {
           id: key.id,
           t: key.t,

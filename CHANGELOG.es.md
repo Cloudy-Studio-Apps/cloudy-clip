@@ -143,6 +143,13 @@ value }] }`, y devuelve los ids de las claves que escribió.
 - Una línea de volumen grabada con el fader (Touch o Latch) o dibujada a mano conserva su forma: un
   nivel que se mantiene tras un movimiento ya no se escribe como una sola pendiente larga. Los
   cambios lentos de volumen y de paneo también salen bien al exportar.
+- Las flechas de clave anterior y siguiente vuelven a funcionar, en el inspector y en el panel de
+  claves.
+- Al hacer clic en una de varias claves seleccionadas queda solo esa, así que Supr ya no las borra
+  todas.
+- En la página Sonido, la barra del panel de claves ya no se mete encima del mezclador.
+- Ctrl+V pega las claves copiadas después de hacer clic en la regla para elegir dónde.
+- A los agentes que dan una curva incorrecta a `keyframe_set_ease` se les dice qué está mal.
 
 ## [0.1.0] - 2026-11-17
 

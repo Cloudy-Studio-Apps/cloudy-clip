@@ -12,7 +12,8 @@ const ZOOM_PER_PIXEL = 0.002;
 /**
  * Keeps the panel on the timeline's scroll: sets `--panel-scroll` (px) on the element, which the
  * bands shift by, and forwards the wheel over the panel: sideways or with Shift scrolls the
- * timeline, with Ctrl zooms around the pointer. No renders.
+ * timeline, with Ctrl zooms around the pointer. Over the toolbar (`data-own-wheel`) it scrolls that
+ * instead. No renders.
  */
 export function usePanelScroll(ref: RefObject<HTMLElement | null>): void {
   const timeline = useModule(timelineRef);
@@ -28,6 +29,8 @@ export function usePanelScroll(ref: RefObject<HTMLElement | null>): void {
         e.preventDefault();
         const before = timeline.view.getState().pxPerSecond;
         timeline.zoomAt(e.clientX, before * Math.exp(-e.deltaY * ZOOM_PER_PIXEL));
+      } else if (e.target instanceof Element && e.target.closest("[data-own-wheel]")) {
+        return; // the toolbar scrolls itself
       } else if (e.deltaX !== 0 || e.shiftKey) {
         e.preventDefault();
         timeline.setScrollLeft(timeline.scrollLeft() + (e.deltaX !== 0 ? e.deltaX : e.deltaY));

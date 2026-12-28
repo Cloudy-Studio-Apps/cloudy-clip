@@ -76,6 +76,13 @@ export { trackHeight } from "./timeline.layout";
  * measures or queries them: `element.closest(TIMELINE_CONTENT)`.
  */
 export { TIMELINE_CONTENT, TIMELINE_SCROLLER } from "./timeline.layout";
+/** An action of a toolbar in the panel: icon and word on the editor, the icon alone on the Sound page. */
+export { ToolbarAction } from "./ui/ToolbarAction";
+/**
+ * Selector of where a press only moves the playhead (the ruler, the Sound page's Scrub tool), for a
+ * panel that lets go of something on a press elsewhere but not on one that chooses a time.
+ */
+export { TIMELINE_SCRUB } from "./timeline.layout";
 /**
  * Height of the rows above the first lane in px, by scope: the ruler, plus the marks row on
  * `"sound"`. The one answer to where the lanes start, for an overlay that measures from there.

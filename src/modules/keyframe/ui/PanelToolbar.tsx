@@ -13,7 +13,7 @@ import {
 import { useStore } from "zustand";
 import { useKernel, useModule, report } from "@/core";
 import { previewRef } from "@/modules/preview";
-import { timelineRef } from "@/modules/timeline";
+import { timelineRef, ToolbarAction } from "@/modules/timeline";
 import { ToolbarButton } from "@/ui";
 import { PANEL_TOOLBAR_HEIGHT } from "../keyframe.layout";
 import { keyframeRef } from "../keyframe.ref";
@@ -31,7 +31,11 @@ function targetRow(rows: readonly PanelOwner[], primary: string | null) {
   return listed.find((row) => `${row.ownerId}:${row.path}` === primary) ?? listed[0];
 }
 
-/** Under the divider: what the panel lists, adding a key, and giving the tracks back or taking them. */
+/**
+ * Under the divider: what the panel lists, adding a key, and giving the tracks back or taking them.
+ * On the Sound page its actions are icons, and where it still doesn't fit it scrolls in its own
+ * column, as the timeline's toolbar does.
+ */
 export function PanelToolbar({
   rows,
   actions,
@@ -64,7 +68,8 @@ export function PanelToolbar({
 
   return (
     <div
-      className="flex shrink-0 items-center gap-1 border-b border-border-strong bg-muted px-2"
+      data-own-wheel=""
+      className="flex shrink-0 items-center gap-1 overflow-x-auto overflow-y-hidden border-b border-border-strong bg-muted px-2 [scrollbar-width:none] [&_button]:-outline-offset-2"
       style={{ height: PANEL_TOOLBAR_HEIGHT }}
     >
       <ToolbarButton
@@ -74,9 +79,9 @@ export function PanelToolbar({
       >
         {scope === "all" ? "Showing: all animated" : "Showing: selected clips"}
       </ToolbarButton>
-      <ToolbarButton
+      <ToolbarAction
         icon={<Diamond />}
-        title="Add a key at the playhead on the highlighted row"
+        label="Add a key at the playhead on the highlighted row"
         disabled={!target}
         onClick={() =>
           target &&
@@ -88,55 +93,55 @@ export function PanelToolbar({
         }
       >
         Add key at playhead
-      </ToolbarButton>
-      <ToolbarButton
+      </ToolbarAction>
+      <ToolbarAction
         icon={<Spline />}
-        title="Turn the selected keys' linear segments into curves with handles, and keep the handles on both sides of each key in line"
+        label="Turn the selected keys' linear segments into curves with handles, and keep the handles on both sides of each key in line"
         disabled={selectedCount === 0}
         onClick={smooth}
       >
         Smooth handles
-      </ToolbarButton>
-      <ToolbarButton
+      </ToolbarAction>
+      <ToolbarAction
         icon={<Copy />}
-        title="Copy the selected keys"
+        label="Copy the selected keys"
         disabled={selectedCount === 0}
         onClick={actions.copy}
       >
         Copy
-      </ToolbarButton>
-      <ToolbarButton
+      </ToolbarAction>
+      <ToolbarAction
         icon={<ClipboardPaste />}
-        title="Paste the copied keys at the playhead, onto the selected clips or volume lines"
+        label="Paste the copied keys at the playhead, onto the selected clips or volume lines"
         onClick={actions.paste}
       >
         Paste
-      </ToolbarButton>
-      <ToolbarButton
+      </ToolbarAction>
+      <ToolbarAction
         icon={<MousePointerSquareDashed />}
-        title="Select every key the panel lists"
+        label="Select every key the panel lists"
         disabled={rows.length === 0}
         onClick={actions.selectAll}
       >
         Select all keys
-      </ToolbarButton>
-      <ToolbarButton
+      </ToolbarAction>
+      <ToolbarAction
         icon={<ScanSearch />}
-        title="Zoom the timeline to the listed clips"
+        label="Zoom the timeline to the listed clips"
         disabled={rows.length === 0}
         onClick={actions.fit}
       >
         Fit
-      </ToolbarButton>
-      <ToolbarButton
+      </ToolbarAction>
+      <ToolbarAction
         icon={<Route />}
-        title="Draw the selected clip's position path on the canvas, with its keys to drag"
+        label="Draw the selected clip's position path on the canvas, with its keys to drag"
         aria-pressed={motionPath}
         className={motionPath ? "text-on" : undefined}
         onClick={() => view.setState({ motionPath: !motionPath })}
       >
         Motion path
-      </ToolbarButton>
+      </ToolbarAction>
       <div className="min-w-3 flex-1" />
       <ToolbarButton
         icon={maximized ? <Minimize2 /> : <Maximize2 />}

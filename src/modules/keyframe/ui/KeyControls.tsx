@@ -1,5 +1,5 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { useEffect, useMemo, useRef } from "react";
+import { useLayoutEffect, useMemo, useRef } from "react";
 import { useKernel, useModule, type Micros } from "@/core";
 import { animationRef, clampToOwner, type KeyOwner } from "@/modules/animation";
 import { previewRef, seek } from "@/modules/preview";
@@ -40,7 +40,8 @@ export function KeyControls({ ownerId, paths, disabled = false }: KeyControlsPro
   );
   const root = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
+  // Before the paint, so an arrow with no key that way never shows enabled.
+  useLayoutEffect(() => {
     const el = root.current;
     if (!el || !owner || keyed.length === 0) return;
     const row = el.closest<HTMLElement>("[data-field-row]");
@@ -95,12 +96,13 @@ export function KeyControls({ ownerId, paths, disabled = false }: KeyControlsPro
     if (Number.isFinite(target)) void bus.run(seek, { time: target });
   };
   const small = "!size-[18px] [&_svg]:!size-3";
+  // The arrows get no `disabled` here: the clock sets it on the element (rule 24), and React would
+  // drop the clicks of a button it holds as disabled.
   return (
     <div ref={root} data-state="off" className="group/key flex shrink-0 items-center">
       <IconButton
         label="Previous keyframe"
         data-dir="prev"
-        disabled
         className={small}
         onClick={() => jump("prev")}
       >
@@ -117,7 +119,6 @@ export function KeyControls({ ownerId, paths, disabled = false }: KeyControlsPro
       <IconButton
         label="Next keyframe"
         data-dir="next"
-        disabled
         className={small}
         onClick={() => jump("next")}
       >
