@@ -159,6 +159,7 @@ value }] }`, y devuelve los ids de las claves que escribió.
   de claves pega lo último que copiaste, sean claves o clips.
 - Supr con una clave seleccionada borra solo la clave. Si había una máscara seleccionada, también se
   borraba. Una máscara seleccionada en la página Editar ya no se borra con Supr en otra página.
+- Borrar una corrección con la tecla Supr en la página Tinte ya no borra su clip.
 - A los agentes que dan una curva incorrecta a `keyframe_set_ease` se les dice qué está mal.
 
 ## [0.1.0] - 2026-11-17

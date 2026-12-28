@@ -135,6 +135,7 @@ Leer en [español](CHANGELOG.es.md).
   pastes whatever you copied last, keys or clips.
 - Delete with a key selected removes only the key. If a mask was selected too, it was removed as
   well. A mask selected on the Edit page is no longer removed by Delete on another page.
+- Deleting a correction with the Delete key on the Tint page no longer deletes its clip.
 - Agents that give `keyframe_set_ease` a wrong curve are told what is wrong with it.
 
 ## [0.1.0] - 2026-11-17
