@@ -34,6 +34,24 @@ Read in [English](CHANGELOG.md).
   seleccionadas y arranca suave al salir; **Ease into key** (Shift+F9) solo al llegar y **Ease out of
   key** (Ctrl+Shift+F9) solo al salir. Los tres son botones del panel de fotogramas clave.
 - Los agentes tienen `keyframe_ease_keys`.
+- **Una barra para las trayectorias en la línea de tiempo.** Un clip que sigue una trayectoria tiene
+  debajo una barra que muestra cuándo sale y cuándo llega. Arrastra un extremo para alargar o acortar el
+  viaje, o el centro para moverlo. El viaje siempre dura toda la barra.
+- **Leaves y Arrives:** un clip sale **At once** (de golpe) o **Soft** (suave), y llega con **Stop**
+  (en seco), **Soft**, **Overshoot** (se pasa y vuelve) o **Bounce** (rebota).
+- **Repetir un viaje:** **Loop** o **Back and forth** (ida y vuelta), con 2 a 9 vueltas dentro de la
+  misma barra.
+- **Un botón Path** en la barra de la línea de tiempo: empieza con una línea, un arco, un círculo, una
+  onda o un bucle, dibuja tu propia trayectoria o usa una que ya tengas.
+- **Trabaja la trayectoria en la imagen:** arrastra un clip por su trayectoria para decir dónde está en
+  ese momento, y mueve, cambia de tamaño o gira la trayectoria entera con un recuadro. Los puntos blancos
+  muestran la velocidad.
+- **Varios clips en una trayectoria:** **Add clips** en la nueva sección **Path** del inspector, y haz
+  clic en ellos. **Delay** marca cuánto después del anterior sale cada clip.
+- Una línea amarilla muestra a qué se ajusta un clip o una barra que arrastras. Los clips también se
+  ajustan a las barras.
+- Los agentes tienen `path_trip`, `path_retime`, `path_mark`, `path_unmark` y `path_space`, y
+  `path_create` puede empezar con una forma.
 
 ### Cambiado
 
@@ -46,9 +64,15 @@ Read in [English](CHANGELOG.md).
   copiarse a las dos mitades. Bounce y Elastic no se pueden partir, así que ahí sí cambia.
 - F9 ahora suaviza los dos lados de cada clave seleccionada. Antes solo suavizaba el camino de ella a
   la siguiente.
-- Las animaciones nuevas salen suavizadas. El volumen, el paneo, las líneas de volumen, la velocidad
-  y el progreso de una trayectoria recién asignada empiezan uniformes. Lo que ya está animado no
-  cambia.
+- Las animaciones nuevas salen suavizadas. El volumen, el paneo, las líneas de volumen y la
+  velocidad empiezan uniformes. Lo que ya está animado no cambia.
+- Las trayectorias ya no están en la biblioteca de medios: están en la línea de tiempo, debajo de sus
+  clips.
+- Arrastrar un clip que sigue una trayectoria lo mueve por ella. Mantén Mayús para moverlo a un lado,
+  como hacía antes un arrastre normal.
+- Un clip sigue recto más allá del final de una trayectoria abierta cuando su Progress pasa del 100 %.
+  Antes se quedaba en el final.
+- El interruptor **Motion path** del panel de fotogramas clave ahora se llama **Show movement**.
 - La tira de curvas y el menú de claves actúan sobre el tramo entre claves, que se dibuja más grueso:
   entre claves vecinas seleccionadas, después de una seleccionada sola, o antes de la última cuando es
   la única seleccionada en su fila. **Curve after this key** del menú ahora es **Curve between
@@ -94,6 +118,9 @@ value }] }`, y devuelve los ids de las claves que escribió.
 
 - Las cortinillas, Disolver, los círculos y Dividir muestran la imagen nueva entera. Con vídeos y fotos
   dibujaban solo una parte, en pantalla y al exportar.
+- **Draw new path** vuelve a dibujar: la imagen no recibía el ratón.
+- En un clip ralentizado, una clave nueva ya no cambia la de al lado. En uno acelerado, una clave puesta
+  en el mismo fotograma que otra la actualiza.
 - Una foto soltada en una pista cae en esa pista, no en la de más arriba.
 - Ctrl+V pega las claves copiadas en otro clip, también después de hacer clic en él. Decía "Nothing has
   been copied".

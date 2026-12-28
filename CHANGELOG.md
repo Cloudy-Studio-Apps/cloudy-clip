@@ -31,6 +31,21 @@ Leer en [español](CHANGELOG.es.md).
   **Ease into key** (Shift+F9) only on the way in and **Ease out of key** (Ctrl+Shift+F9) only on the
   way out. All three are buttons in the Keyframes panel.
 - Agents get `keyframe_ease_keys`.
+- **A bar for paths on the timeline.** A clip that follows a path has a bar under it that shows when it
+  leaves and when it arrives. Drag an end to make the trip longer or shorter, drag the middle to move it.
+  The trip always lasts the whole bar.
+- **Leaves and Arrives:** a clip leaves its path's start **At once** or **Soft**, and arrives with a
+  **Stop**, **Soft**, **Overshoot** or **Bounce**.
+- **Repeat a trip:** **Loop** or **Back and forth**, with 2 to 9 laps inside the same bar.
+- **A Path button** on the timeline's toolbar: start from a line, arc, circle, wave or loop, draw your
+  own path, or use one you have.
+- **Work on a path in the picture:** drag a clip along its path to say where it is at that moment, and
+  move, resize or turn the whole path with a box. White dots show the speed.
+- **Several clips on one path:** **Add clips** in the inspector's new **Path** section, then click them.
+  **Delay** sets how long after the one before each clip leaves.
+- A yellow line shows what a dragged clip or path bar snaps to. Clips snap to path bars too.
+- Agents get `path_trip`, `path_retime`, `path_mark`, `path_unmark` and `path_space`, and `path_create`
+  can start from a shape.
 
 ### Changed
 
@@ -42,8 +57,14 @@ Leer en [español](CHANGELOG.es.md).
 - Adding a key between two others keeps the motion: the curve is cut in two instead of being
   copied to both halves. Bounce and Elastic can't be cut, so they still change.
 - F9 now eases both sides of each selected key. Before, it only eased the way from it to the next key.
-- New animations ease by themselves. Volume, pan, volume lines, speed and the progress of a newly
-  attached path start even. What is animated already doesn't change.
+- New animations ease by themselves. Volume, pan, volume lines and speed start even. What is animated
+  already doesn't change.
+- Paths are no longer listed in the Media library: they are on the timeline, under their clips.
+- Dragging a clip that follows a path moves it along the path. Hold Shift to move it beside the path, as
+  a plain drag did before.
+- A clip goes straight on past the end of an open path when its Progress goes over 100 %. Before, it
+  stayed at the end.
+- The Keyframes panel's **Motion path** switch is now called **Show movement**.
 - The curve strip and the key menu work on the stretch between keys, drawn thicker: between
   neighboring selected keys, after a selected key on its own, or before the last key when it is the
   only one selected in its row. The menu's **Curve after this key** is now **Curve between keys**.
@@ -83,6 +104,9 @@ Leer en [español](CHANGELOG.es.md).
 
 - Wipes, Dissolve, the circles and Split show the whole new picture. With videos and photos they drew
   only a part of it, on screen and in exports.
+- **Draw new path** draws again: the picture didn't take the mouse.
+- On a slowed clip, a new key no longer changes the one next to it. On a sped-up clip, a key set on the
+  same frame as another updates it.
 - A photo dropped on a track lands on that track, not on the top one.
 - Ctrl+V pastes the keys you copied onto another clip, also after you click it. It said "Nothing has been
   copied".
