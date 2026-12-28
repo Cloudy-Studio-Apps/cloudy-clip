@@ -123,44 +123,42 @@ pub(super) fn pan_filter(pan: f64) -> String {
     }
 }
 
-/// A number for an expression, short because an envelope may have hundreds of them.
+/// A change of a level or a pan too small to hear: a stretch under it is flat.
+const FLAT: f64 = 1e-9;
+
+/// A number for an expression, short because an envelope may have hundreds of them: ten figures,
+/// not decimals, so a slope of nearly nothing still arrives where it should after an hour.
 fn compact(value: f64) -> String {
-    let text = format!("{value:.5}");
-    text.trim_end_matches('0').trim_end_matches('.').to_owned()
+    let short: f64 = format!("{value:.9e}").parse().unwrap_or(value);
+    short.to_string()
 }
 
 /// A value that follows the points along straight lines, as an expression of `t` (seconds into
-/// the segment). Before the first point and after the last it holds.
+/// the segment). Before the first point and after the last it holds. The points come thinned
+/// (`logic/envelope.ts`).
 fn envelope_expr(points: &[(f64, f64)]) -> String {
-    // A point on the line between its neighbours adds nothing; this collapses constant stretches.
-    let mut kept: Vec<(f64, f64)> = Vec::with_capacity(points.len());
-    for (i, &point) in points.iter().enumerate() {
-        if let (Some(&a), Some(&b)) = (kept.last(), points.get(i + 1))
-            && b.0 > a.0
-            && (point.1 - (a.1 + (b.1 - a.1) * (point.0 - a.0) / (b.0 - a.0))).abs() < 1e-5
-        {
-            continue;
-        }
-        kept.push(point);
-    }
-    let Some(first) = kept.first().copied() else {
+    let (Some(first), Some(last)) = (points.first(), points.last()) else {
         return "1".to_owned();
     };
-    if kept.iter().all(|p| (p.1 - first.1).abs() < 1e-5) {
+    if points.iter().all(|p| (p.1 - first.1).abs() < FLAT) {
         return compact(first.1);
     }
     // One straight stretch each, from its start; the last one holds the final value.
-    let mut stretches: Vec<(f64, f64, f64)> = Vec::new();
-    for pair in kept.windows(2) {
+    let mut stretches: Vec<(f64, f64, f64)> = Vec::with_capacity(points.len());
+    for pair in points.windows(2) {
         if let [a, b] = pair
             && b.0 > a.0
         {
-            stretches.push((a.0, a.1, (b.1 - a.1) / (b.0 - a.0)));
+            let rise = b.1 - a.1;
+            let slope = if rise.abs() < FLAT {
+                0.0
+            } else {
+                rise / (b.0 - a.0)
+            };
+            stretches.push((a.0, a.1, slope));
         }
     }
-    if let Some(last) = kept.last() {
-        stretches.push((last.0, last.1, 0.0));
-    }
+    stretches.push((last.0, last.1, 0.0));
     stretch_tree(&stretches)
 }
 
@@ -168,7 +166,7 @@ fn envelope_expr(points: &[(f64, f64)]) -> String {
 /// than 100 levels, which a chain of hundreds would.
 fn stretch_tree(stretches: &[(f64, f64, f64)]) -> String {
     if let [(t0, v0, slope)] = stretches {
-        if slope.abs() < 1e-5 {
+        if *slope == 0.0 {
             return compact(*v0);
         }
         return format!("{}+{}*(t-{})", compact(*v0), compact(*slope), compact(*t0));
@@ -184,11 +182,11 @@ fn stretch_tree(stretches: &[(f64, f64, f64)]) -> String {
     )
 }
 
-/// The points as seconds and a value each.
-fn timed(points: &[EnvelopePoint], value: impl Fn(f64) -> f64) -> Vec<(f64, f64)> {
+/// The points with their times in seconds.
+fn timed(points: &[EnvelopePoint]) -> Vec<(f64, f64)> {
     points
         .iter()
-        .map(|p| (p.at as f64 / 1_000_000.0, value(p.value)))
+        .map(|p| (p.at as f64 / 1_000_000.0, p.value))
         .collect()
 }
 
@@ -206,19 +204,27 @@ fn envelope_gain(expr: &str) -> String {
 
 /// A level that follows an envelope.
 pub(crate) fn gain_envelope_filter(points: &[EnvelopePoint]) -> String {
-    let expr = envelope_expr(&timed(points, |v| v));
+    let expr = envelope_expr(&timed(points));
     format!(",{}", envelope_gain(&expr))
 }
 
 /// A pan that follows an envelope. The sound is split in two channels, each goes to both sides
-/// with the gain the pan law gives at that moment, and the sides are joined again. `n` keeps the
-/// labels of one segment apart from the others'.
+/// with the gain `pan_gains` gives at that moment, and the sides are joined again. The law is in the
+/// expression, so it holds at every sample: between two points the place moves straight, its gains
+/// don't. `n` keeps the labels of one segment apart from the others'.
 pub(super) fn pan_envelope_filter(n: usize, points: &[EnvelopePoint]) -> String {
-    let gain = |pick: fn((f64, f64, f64, f64)) -> f64| {
-        envelope_expr(&timed(points, |pan| pick(pan_gains(pan))))
-    };
-    let (ll, rl) = (gain(|g| g.0), gain(|g| g.1));
-    let (lr, rr) = (gain(|g| g.2), gain(|g| g.3));
+    let place = envelope_expr(&timed(points));
+    if let Ok(still) = place.parse::<f64>() {
+        return pan_filter(still);
+    }
+    let (ll, rl) = (
+        format!("cos(max({place},0)*PI/2)"),
+        format!("sin(max(-({place}),0)*PI/2)"),
+    );
+    let (lr, rr) = (
+        format!("sin(max({place},0)*PI/2)"),
+        format!("cos(max(-({place}),0)*PI/2)"),
+    );
     let volume = |from: &str, expr: String, to: &str| {
         format!("[{from}{n}]{}[{to}{n}];", envelope_gain(&expr))
     };
@@ -406,18 +412,39 @@ mod tests {
 
     #[test]
     fn a_constant_stretch_costs_no_expression() {
-        let still = timed(
-            &[
-                EnvelopePoint { at: 0, value: 1.0 },
-                EnvelopePoint {
-                    at: 1_000_000,
-                    value: 1.0,
-                },
-            ],
-            |v| v,
-        );
+        let still = [(0.0, 1.0), (1.0, 1.0)];
         assert_eq!(envelope_expr(&still), "1");
         let hold = envelope_expr(&[(0.0, 1.0), (1.0, 1.0), (2.0, 0.0)]);
         assert_eq!(hold, "if(lt(t,1),1,if(lt(t,2),1+-1*(t-1),0))");
+    }
+
+    #[test]
+    fn a_slow_slope_still_arrives() {
+        // An hour from 0 to -60 dB, and one so slow that five decimals would make it flat.
+        assert_eq!(
+            envelope_expr(&[(0.0, 1.0), (3600.0, 0.001)]),
+            "if(lt(t,3600),1+-0.0002775*(t-0),0.001)"
+        );
+        assert_eq!(
+            envelope_expr(&[(0.0, 0.001), (3600.0, 0.002)]),
+            "if(lt(t,3600),0.001+0.0000002777777778*(t-0),0.002)"
+        );
+    }
+
+    #[test]
+    fn a_keyed_pan_follows_the_law_between_its_points() {
+        let point = |at, value| EnvelopePoint { at, value };
+        let moving = pan_envelope_filter(0, &[point(0, -1.0), point(1_000_000, 1.0)]);
+        let place = "if(lt(t,1),-1+2*(t-0),1)";
+        for gain in [
+            format!("[pll0]aeval='val(ch)*(cos(max({place},0)*PI/2))'"),
+            format!("[prl0]aeval='val(ch)*(sin(max(-({place}),0)*PI/2))'"),
+            format!("[plr0]aeval='val(ch)*(sin(max({place},0)*PI/2))'"),
+            format!("[prr0]aeval='val(ch)*(cos(max(-({place}),0)*PI/2))'"),
+        ] {
+            assert!(moving.contains(&gain), "{gain} in {moving}");
+        }
+        let still = pan_envelope_filter(0, &[point(0, 0.5), point(1_000_000, 0.5)]);
+        assert_eq!(still, pan_filter(0.5));
     }
 }
