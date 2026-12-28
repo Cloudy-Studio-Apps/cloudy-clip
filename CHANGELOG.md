@@ -138,7 +138,7 @@ Leer en [español](CHANGELOG.es.md).
 - Delete no longer removes a mask, a key or a path's point that is hidden behind another page or a
   dialog.
 - On the Tint page, Delete no longer deletes the clip and its sound, and S and F9 no longer change
-  clips you can't see there. Delete on a group in the layer list removes the group.
+  clips you can't see there.
 - Agents that give `keyframe_set_ease` a wrong curve are told what is wrong with it.
 
 ## [0.1.0] - 2026-11-17

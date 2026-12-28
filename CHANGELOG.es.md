@@ -162,7 +162,7 @@ value }] }`, y devuelve los ids de las claves que escribió.
 - Supr ya no borra una máscara, una clave o un punto de trayectoria que está oculto detrás de otra
   página o de un diálogo.
 - En la página Tinte, Supr ya no borra el clip ni su sonido, y S y F9 ya no cambian clips que ahí no
-  se ven. Supr sobre un grupo de la lista de capas quita el grupo.
+  se ven.
 - A los agentes que dan una curva incorrecta a `keyframe_set_ease` se les dice qué está mal.
 
 ## [0.1.0] - 2026-11-17
