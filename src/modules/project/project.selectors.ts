@@ -1,5 +1,5 @@
 import { CommandFailure, type Micros } from "@/core";
-import { DEFAULT_FORMAT } from "./project.store";
+import { projectConfig } from "./project.config";
 import type {
   Clip,
   Composition,
@@ -40,7 +40,7 @@ export function requireComposition(state: ProjectState, id: CompositionId): Comp
 /** Format of the composition a track belongs to. */
 export function formatOfTrack(state: ProjectState, trackId: TrackId): ProjectFormat {
   const track = state.tracks[trackId];
-  return (track && state.compositions[track.compositionId]?.format) ?? DEFAULT_FORMAT;
+  return (track && state.compositions[track.compositionId]?.format) ?? projectConfig.format;
 }
 
 /** Format of the composition a clip sits in. */

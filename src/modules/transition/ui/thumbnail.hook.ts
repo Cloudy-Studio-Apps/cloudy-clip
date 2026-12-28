@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, type RefObject } from "react";
 import { useModule } from "@/core";
-import { projectRef, DEFAULT_FORMAT } from "@/modules/project";
+import { projectRef, projectConfig } from "@/modules/project";
 import { seededRandom } from "../logic/noise";
 import {
   THUMB_HEIGHT,
@@ -41,7 +41,7 @@ export function usePresetThumbnail(
       if (!ctx || !aCtx || !bCtx) return;
       const format =
         project.getState().compositions[project.getState().mainCompositionId ?? ""]?.format ??
-        DEFAULT_FORMAT;
+        projectConfig.format;
       const colors = sampleColors();
       drawSample(aCtx, colors.a, "circle");
       drawSample(bCtx, colors.b, "square");

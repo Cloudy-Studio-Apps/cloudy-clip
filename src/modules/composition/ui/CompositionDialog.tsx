@@ -1,7 +1,7 @@
 import { useCallback, useMemo, useState, type ReactNode } from "react";
 import { useStore } from "zustand";
 import { useKernel, useModule } from "@/core";
-import { DEFAULT_FORMAT, projectRef, type Composition } from "@/modules/project";
+import { projectConfig, projectRef, type Composition } from "@/modules/project";
 import { Button, ColorField, Dialog, NumberField, SelectField, ToggleRow } from "@/ui";
 import { createComposition, setSettings } from "../composition.commands";
 import { COMPOSITION_PRESETS, FPS_OPTIONS } from "../composition.presets";
@@ -34,7 +34,7 @@ function Form({ composition, onClose }: { composition: Composition | null; onClo
   const { bus } = useKernel();
   const api = useModule(compositionRef);
   const [name, setName] = useState(composition?.name ?? "");
-  const [format, setFormat] = useState(composition?.format ?? DEFAULT_FORMAT);
+  const [format, setFormat] = useState(composition?.format ?? projectConfig.format);
   const [background, setBackground] = useState(composition?.background ?? "#000000");
   const [extendToFit, setExtendToFit] = useState(composition?.extendToFit ?? false);
   const [initialLength] = useState(() =>

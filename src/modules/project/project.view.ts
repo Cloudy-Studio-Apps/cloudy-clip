@@ -1,6 +1,6 @@
 import { createStore } from "zustand/vanilla";
 import { CommandFailure, LOCAL_ACTOR, type PatchableStore } from "@/core";
-import { DEFAULT_FORMAT } from "./project.store";
+import { projectConfig } from "./project.config";
 import type { CompositionView, CompositionViewState, ProjectState } from "./project.types";
 
 /**
@@ -61,7 +61,7 @@ export function createCompositionView(document: PatchableStore<ProjectState>): C
     },
     formatFor(actor) {
       const id = openFor(actor);
-      return (id !== null && document.getState().compositions[id]?.format) || DEFAULT_FORMAT;
+      return (id !== null && document.getState().compositions[id]?.format) || projectConfig.format;
     },
     reset() {
       store.setState({ open: {}, tabs: [] });

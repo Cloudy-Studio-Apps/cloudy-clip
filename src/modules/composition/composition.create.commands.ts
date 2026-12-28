@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { CommandFailure, createId, defineCommand, LOCAL_ACTOR } from "@/core";
 import { mediaRef } from "@/modules/media";
-import { DEFAULT_FORMAT, projectRef, type Clip, type TrackKind } from "@/modules/project";
+import { projectConfig, projectRef, type Clip, type TrackKind } from "@/modules/project";
 import { addClip } from "@/modules/timeline";
 import { checkFormat, checkLength, settings } from "./composition.guards";
 
@@ -23,7 +23,7 @@ export const createComposition = defineCommand({
   input: z.object(settings),
   run(ctx, input) {
     if (input.format) checkFormat(input.format);
-    checkLength(input.duration ?? DEFAULT_DURATION, input.format ?? DEFAULT_FORMAT);
+    checkLength(input.duration ?? DEFAULT_DURATION, input.format ?? projectConfig.format);
     const { store, view } = ctx.require(projectRef);
     const id = createId("composition");
     const video = createId("track");
@@ -32,7 +32,7 @@ export const createComposition = defineCommand({
       draft.compositions[id] = {
         id,
         name: input.name ?? `Composition ${draft.compositionOrder.length + 1}`,
-        format: input.format ?? DEFAULT_FORMAT,
+        format: input.format ?? projectConfig.format,
         background: input.background ?? DEFAULT_BACKGROUND,
         duration: input.duration ?? DEFAULT_DURATION,
         extendToFit: input.extendToFit ?? false,

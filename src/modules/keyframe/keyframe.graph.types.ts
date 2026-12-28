@@ -23,7 +23,7 @@ export interface CurveSource {
   owner: KeyOwner;
   path: string;
   track: KeyTrack;
-  /** Index into `CURVE_COLORS`. */
+  /** Index into `keyframeConfig.graph.colors`. */
   slot: number;
   primary: boolean;
 }

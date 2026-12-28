@@ -3,8 +3,8 @@
  * Other modules read it here and change it through their own commands.
  * @module project
  */
-/** A new, empty document and the format a new composition takes. */
-export { DEFAULT_FORMAT, createEmptyProject } from "./project.store";
+/** A new, empty document. */
+export { createEmptyProject } from "./project.store";
 /** Reading the document: clips, tracks, compositions and their formats. */
 export {
   clipEnd,

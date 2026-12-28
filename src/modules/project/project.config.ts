@@ -1,10 +1,13 @@
 import type { Micros } from "@/core";
+import type { ProjectFormat } from "./project.types";
 
 /** Named here because `ease.maxHeight` is its inverse. */
 const FLAT_CHANGE = 0.0001;
 
 /** The numbers the project module works with: curves, keys, speed ramps, sound sampling and motion paths. */
 export const projectConfig = {
+  /** Format of what has no composition to take one from: vertical full HD, for short-form video. */
+  format: { width: 1080, height: 1920, fps: 30 } as ProjectFormat,
   ease: {
     /** The narrowest part of a `curve`: it needs some width to be solved. Small, so cuts stay exact. */
     minPart: 0.000001,

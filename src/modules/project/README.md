@@ -19,7 +19,7 @@ lives here, so every change is undoable and readable by agents.
     and stores only the values that differ from the element's defaults in `props`; `mediaId` is
     set for clips that play a file; shared group values (`transform`) live under their own key.
   - `project.grade.types.ts`: the grade's types (`ClipGrade`, `GradeNode` and its six kinds, `NodeRef`, `GradeLimit`, `CorrectionValues`, `GradeGroup`, `Lut`, `Still`), re-exported by `project.types.ts` so the rest of the module imports them from there. It is a separate file only to keep `project.types.ts` short.
-  - `project.store.ts`: `DEFAULT_FORMAT`, `createEmptyProject()`.
+  - `project.store.ts`: `createEmptyProject()`. `project.config.ts`: `projectConfig`, whose `format` is what has no composition to take one from.
   - `project.config.ts`: `projectConfig`, the numbers of curves (`ease`), keys, speed ramps, sound sampling and motion paths; exported, so what must agree with them reads them there.
   - `project.view.ts`: the view above. `project.view.follow.ts`: `followCompositionSwitch(project, onSwitch)`, called each time the user opens another composition. `project.testing.ts`: `seedProject(seed)`, one composition `c1` for test fixtures.
   - `logic/compositions.ts`: `contains(state, outer, inner)`, `settleCompositions` (the policy's `settle`, innermost first, inside every step: Extend to fit lengths, placements shortened to their composition, a transition that no longer fits removed with the left clip ending at the next one's start; it never moves a `start`).
@@ -102,7 +102,7 @@ project.mcp.ts  # MCP tools.
 project.module.ts  # createProjectModule: Creates the project module: the document (compositions, media, tracks and clips). Also projectModule.
 project.ref.ts  # Handle of the project module: pass it to `require` / `useModule`.
 project.selectors.ts  # clipEnd: End time of a clip on the timeline. Also frameDuration, compositionOf, requireComposition, formatOfTrack, formatOf, compositionClips, compositionContent, placementsOf, +5.
-project.store.ts  # createEmptyProject: A fresh project: nothing yet. Also DEFAULT_FORMAT, createProjectStore.
+project.store.ts  # createEmptyProject: A fresh project: nothing yet. Also createProjectStore.
 project.testing.ts  # ProjectSeed: What a fixture gives: tracks without their composition, which `seedProject` fills in. Also seedProject.
 project.types.ts  # Types: MediaId, TrackId, ClipId, CompositionId, BinId, SolidId, MediaKind, MediaAsset, +98.
 project.view.follow.ts  # Calls `onSwitch` with the newly open composition (or null) each time the user opens another one.

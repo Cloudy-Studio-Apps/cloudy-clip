@@ -81,7 +81,7 @@ export function PresetStrip() {
           aria-hidden
         >
           <path
-            d="M0 22C4 6 26 26 42 4"
+            d={`M0 ${keyframeConfig.thumb.baseline}C4 6 26 26 ${keyframeConfig.thumb.width} ${keyframeConfig.thumb.baseline - keyframeConfig.thumb.rise}`}
             fill="none"
             stroke="currentColor"
             strokeWidth={1.5}
