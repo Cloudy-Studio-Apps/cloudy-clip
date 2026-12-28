@@ -1,6 +1,7 @@
 import type { StoreApi } from "zustand/vanilla";
 import type { Micros } from "@/core";
 import type { Clip, ClipId, EasePart, PathId, PathPoint, PointPart } from "@/modules/project";
+import type { BoxSide } from "@/modules/transform";
 
 export type { PointPart };
 
@@ -118,11 +119,34 @@ export interface PathEditOptions {
   closed: boolean;
   index: number;
   part: PointPart;
+  /** Redraws the overlay for points not saved yet. Default: its line, points and handles (`paintPath`). */
+  paint?(points: PathPoint[]): void;
   /** Called on release with the new points, when they moved. */
   onDrop(points: PathPoint[]): void;
 }
 
-/** A freehand stroke being drawn: it ends on release with its points in frame space. */
+/** How far a line goes to each side, in frame px from the frame's center. */
+export interface LineBounds {
+  left: number;
+  right: number;
+  top: number;
+  bottom: number;
+}
+
+/** What a drag of a whole path does: a handle of its box resizes it, `rotate` turns it, `move` moves it. */
+export type BoxGrip = BoxSide | "rotate" | "move";
+
+/** What a drag of a whole path needs. */
+export interface BoxDragOptions extends Pick<
+  PathEditOptions,
+  "event" | "frame" | "size" | "points" | "closed" | "onDrop"
+> {
+  grip: BoxGrip;
+  /** Redraws the overlay for points not saved yet. */
+  paint(points: PathPoint[]): void;
+}
+
+/** A freehand stroke being drawn: it ends on release with its points in frame space; Escape drops it. */
 export interface FreehandOptions {
   event: PointerEvent;
   frame: HTMLElement;

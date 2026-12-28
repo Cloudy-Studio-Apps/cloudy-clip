@@ -1,16 +1,30 @@
 import { forwardRef } from "react";
 import type { ClipPlacement, ClipTransform, ProjectFormat } from "@/modules/project";
+import type { BoxSide } from "../transform.types";
 import { boxStyle, pivotStyle } from "./box.style";
 import { transformConfig } from "../transform.config";
 
 const HANDLE = "absolute size-2 border border-primary bg-white";
-const CORNERS = ["-left-1 -top-1", "-right-1 -top-1", "-bottom-1 -left-1", "-bottom-1 -right-1"];
-const SIDES_X = ["-left-1 top-1/2 -translate-y-1/2", "-right-1 top-1/2 -translate-y-1/2"];
-const SIDES_Y = ["-top-1 left-1/2 -translate-x-1/2", "-bottom-1 left-1/2 -translate-x-1/2"];
+/** Where each handle sits, by its side. */
+const CORNERS = {
+  lt: "-left-1 -top-1",
+  rt: "-right-1 -top-1",
+  lb: "-bottom-1 -left-1",
+  rb: "-bottom-1 -right-1",
+} satisfies Partial<Record<BoxSide, string>>;
+const SIDES_X = {
+  l: "-left-1 top-1/2 -translate-y-1/2",
+  r: "-right-1 top-1/2 -translate-y-1/2",
+} satisfies Partial<Record<BoxSide, string>>;
+const SIDES_Y = {
+  t: "-top-1 left-1/2 -translate-x-1/2",
+  b: "-bottom-1 left-1/2 -translate-x-1/2",
+} satisfies Partial<Record<BoxSide, string>>;
 
 interface SelectionBoxProps {
   placement: ClipPlacement;
-  transform: ClipTransform;
+  /** Where the pivot is; only for a box that shows it. */
+  transform?: ClipTransform;
   format: ProjectFormat;
   /** Which handles to show: each only when the element supports the fields it changes. */
   handles: {
@@ -23,10 +37,11 @@ interface SelectionBoxProps {
 }
 
 /**
- * The outline of the selected picture: drag inside to move, a corner to scale, a side to stretch
+ * The outline of the selected picture (or of anything placed like one): drag inside to move, a corner to scale, a side to stretch
  * (past the pivot flips), the handle on top to rotate (Shift snaps to 15°), Alt+drag the crosshair
- * to move the pivot (a plain drag on it moves the picture). Handles are found by their `data-handle` attribute; a handle whose field the element
- * doesn't support isn't shown.
+ * to move the pivot (a plain drag on it moves the picture). Handles are found by their `data-handle`
+ * attribute, those on a corner or a side also by `data-side` (`BoxSide`); a handle whose field the
+ * element doesn't support isn't shown.
  */
 export const SelectionBox = forwardRef<HTMLDivElement, SelectionBoxProps>(function SelectionBox(
   { placement, transform, format, handles },
@@ -40,7 +55,7 @@ export const SelectionBox = forwardRef<HTMLDivElement, SelectionBoxProps>(functi
       style={boxStyle(placement, format)}
     >
       {/* First, so a handle sitting on the pivot stays on top of it. */}
-      {handles.pivot && (
+      {handles.pivot && transform && (
         <i
           data-handle="pivot"
           title="Pivot (Alt+drag to move it)"
@@ -52,20 +67,31 @@ export const SelectionBox = forwardRef<HTMLDivElement, SelectionBoxProps>(functi
         </i>
       )}
       {handles.scale &&
-        CORNERS.map((corner) => (
+        Object.entries(CORNERS).map(([side, place]) => (
           <i
-            key={corner}
+            key={side}
             data-handle="scale"
-            className={`${HANDLE} cursor-nwse-resize ${corner}`}
+            data-side={side}
+            className={`${HANDLE} cursor-nwse-resize ${place}`}
           />
         ))}
       {handles.stretchX &&
-        SIDES_X.map((side) => (
-          <i key={side} data-handle="stretchX" className={`${HANDLE} cursor-ew-resize ${side}`} />
+        Object.entries(SIDES_X).map(([side, place]) => (
+          <i
+            key={side}
+            data-handle="stretchX"
+            data-side={side}
+            className={`${HANDLE} cursor-ew-resize ${place}`}
+          />
         ))}
       {handles.stretchY &&
-        SIDES_Y.map((side) => (
-          <i key={side} data-handle="stretchY" className={`${HANDLE} cursor-ns-resize ${side}`} />
+        Object.entries(SIDES_Y).map(([side, place]) => (
+          <i
+            key={side}
+            data-handle="stretchY"
+            data-side={side}
+            className={`${HANDLE} cursor-ns-resize ${place}`}
+          />
         ))}
       {handles.rotate && (
         <>

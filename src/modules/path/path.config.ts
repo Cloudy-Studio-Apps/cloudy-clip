@@ -47,9 +47,26 @@ export const pathConfig = {
     hitWidth: 14,
     /** How near the line a double click adds a point, in output px. */
     addReach: 24,
-    /** Widths of the line drawn and of a handle's arm, in screen px. */
-    width: 1.5,
+    /** Width of a handle's arm, in screen px. */
     stemWidth: 1,
+    /** Time between two of the dots that show a trip's speed (µs). */
+    dotEvery: 200_000 as Micros,
+    /** The most dots: a trip longer than that many times `dotEvery` has them further apart in time. */
+    mostDots: 300,
+    /** Width of a dot, and of the dark rim around it, in screen px. */
+    dotSize: 4,
+    dotRim: 1,
+    /** Length of the line a dot is drawn as, in output px: too short to see, but not 0, which webviews
+     * don't draw alike. */
+    dotLength: 0.1,
+    /** How far under its point a label starts, in screen px. */
+    labelGap: 14,
+  },
+  box: {
+    /** Room between a path and the box around it, in output px. */
+    padding: 50,
+    /** The least one drag shrinks a path to, as a share of its size. */
+    leastScale: 0.08,
   },
   draw: {
     /** How far a freehand fit may stray from the stroke, in screen px. */
@@ -58,8 +75,6 @@ export const pathConfig = {
     close: 8,
     /** Pen points nearer to each other than this are one (a double click stacks two), in output px. */
     apart: 1,
-    /** How far the pointer goes before a press is a drag, in px. */
-    dragFrom: 3,
     /** Width of the line being drawn, in screen px. */
     lineWidth: 2,
   },

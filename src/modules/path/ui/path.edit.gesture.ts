@@ -1,7 +1,7 @@
 import { movePart } from "@/modules/project";
+import { startDrag } from "@/ui";
 import type { PathEditOptions } from "../path.types";
 import { hasHandle, paintPath } from "./path.paint";
-import { pathConfig } from "../path.config";
 
 /**
  * Drags a point or one of its handles: the overlay is redrawn in the DOM as it moves (Alt moves a
@@ -17,6 +17,7 @@ export function startPathEdit({
   closed,
   index,
   part: pressed,
+  paint = (moved) => paintPath(frame, moved, closed, size),
   onDrop,
 }: PathEditOptions): void {
   const box = frame.getBoundingClientRect();
@@ -28,37 +29,15 @@ export function startPathEdit({
   const pulls = pressed === "point" && (event.ctrlKey || event.metaKey);
   const part = (pulls && missing) || pressed;
   let current = points;
-  let dragging = false;
-
-  const stop = () => {
-    window.removeEventListener("pointermove", move);
-    window.removeEventListener("pointerup", up);
-    window.removeEventListener("pointercancel", cancel);
-    window.removeEventListener("keydown", key, true);
-  };
-  function move(e: PointerEvent) {
-    const dx = e.clientX - event.clientX;
-    const dy = e.clientY - event.clientY;
-    if (!dragging && Math.hypot(dx, dy) < pathConfig.draw.dragFrom) return;
-    dragging = true;
-    current = movePart(points, index, part, dx * scaleX, dy * scaleY, e.altKey);
-    paintPath(frame, current, closed, size);
-  }
-  function up() {
-    stop();
-    if (dragging) onDrop(current);
-  }
-  function cancel() {
-    stop();
-    paintPath(frame, points, closed, size);
-  }
-  function key(e: KeyboardEvent) {
-    if (e.key !== "Escape") return;
-    e.stopPropagation();
-    cancel();
-  }
-  window.addEventListener("pointermove", move);
-  window.addEventListener("pointerup", up);
-  window.addEventListener("pointercancel", cancel);
-  window.addEventListener("keydown", key, true);
+  startDrag({
+    event,
+    onMove(dx, dy, { altKey }) {
+      current = movePart(points, index, part, dx * scaleX, dy * scaleY, altKey);
+      paint(current);
+    },
+    onEnd(dragged) {
+      if (dragged) onDrop(current);
+    },
+    onCancel: () => paint(points),
+  });
 }

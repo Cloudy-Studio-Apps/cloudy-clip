@@ -101,8 +101,8 @@ export function PanelToolbar({
       ))}
       <ActionButton
         icon={<Route />}
-        label="Motion path"
-        hint="Draw the selected clip's position path on the canvas, with its keys to drag"
+        label="Show movement"
+        hint="Draw how the selected clip moves over the picture, with its keys to drag"
         aria-pressed={motionPath}
         className={motionPath ? "text-on" : undefined}
         onClick={() => view.setState({ motionPath: !motionPath })}

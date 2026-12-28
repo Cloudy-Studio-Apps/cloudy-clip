@@ -12,8 +12,8 @@ pivot. Click empty space to deselect.
 - **Requires:** `project`, `element` (picture sizes and fits), `media` (picture sizes), `fonts` (re-measure text when a font loads), `preview`, `timeline` (the selection)
 - **Contributes:** Flip horizontally, Flip vertically and Reset transform in a clip's menu (`transform.menu.ts`, video tracks only); shared groups `transform` and `composite` (`sharedGroups`, their sections in every element's panel
   on video tracks); preview overlay `transform.overlay`
-- **Points it owns:** —
-- **API:** `hideBox(owner, hidden)` and `boxHidden` (a store of `{ owners }`): the overlay draws nothing while any owner hides the box, so another canvas tool (the `mask` module) can take over the canvas. Also exports `useVisibleLayers()` (right from its first render, so a tool mounted on demand sees the layers at once) and `VisibleLayer`, and `toFramePoint` and `topmostAt` (a screen point in the frame's output pixels, the top-most placed picture under it) for a page's own picking (the Subtitles page).
+- **Points it owns:** `canvasMoves`, who takes over a plain drag of a picture on the canvas (`path`: a clip on a path goes along it). The overlay asks each one, in order, before it starts a `move`; the first whose `start` returns true has the drag. With Shift nobody is asked, and the picture moves by itself.
+- **API:** `hideBox(owner, hidden)` and `boxHidden` (a store of `{ owners }`): the overlay draws no box while any owner hides it, so another canvas tool (`mask`, `automask`, `path`) can put its own there. A press on a picture still selects and moves it, unless that tool covers the frame. Also exports `useVisibleLayers()` (right from its first render, so a tool mounted on demand sees the layers at once) and `VisibleLayer`, and `toFramePoint` and `topmostAt` (a screen point in the frame's output pixels, the top-most placed picture under it) for a page's own picking (the Subtitles page). For another module's box: `SelectionBox` (its handles carry `data-side`, a `BoxSide`; `transform` is only for the pivot), `applyBox`, the math of its handles (`scaleTransform`, `stretchTransform`, `rotateTransform`, each about a point) and `transformConfig`. `pressBox(event)` hands a press on something drawn over the selected picture's box to the part of the box under the pointer.
 - **Files:**
   - `transform.config.ts`: `transformConfig`, the gestures' numbers and the ranges of the transform properties.
   - `transform.group.ts`: `transformGroup`, the shared group `transform` stored at
@@ -42,7 +42,7 @@ pivot. Click empty space to deselect.
     changed, supported fields, or null), `frame.ts`
     (screen → frame coordinates). Placement is `project`'s `clipPlacement`, so the box and the
     picture always agree.
-  - `ui/`: `TransformOverlay` (its root takes the pointer: `pointer-events-auto`, since the overlay wrappers ignore it), `SelectionBox`, `transform.gesture.ts` (while dragging, the preview
+  - `ui/`: `TransformOverlay` (its root takes the pointer: `pointer-events-auto`, since the overlay wrappers ignore it), `SelectionBox`, `box.press.ts` (`pressBox`), `transform.gesture.ts` (while dragging, the preview
     draws the live value through `PreviewApi.previewTransform` and the box follows through direct
     DOM updates; release commits one `element.setProps` with a `transform` patch of the changed, supported (and `at`, the playhead, so an animated field gets a key there)
     fields, one undo step; nothing when none changed), `layers.hook.ts`. The box shows
@@ -74,8 +74,9 @@ transform.group.ts  # Where a picture sits in the frame, the After Effects way: 
 transform.mcp.ts  # Agents reset and flip pictures with the same commands as the inspector.
 transform.menu.ts  # Flip and Reset transform in a clip's menu: for pictures, which are what the transform places.
 transform.module.ts  # Placing pictures in the frame: the `transform` shared group (edited with `element.setProps`), `transform.reset` (MCP `transform_reset`) and the canva…
+transform.points.ts  # Who takes over a plain drag of a picture on the canvas (a clip on a path).
 transform.ref.ts  # Handle of the transform module: pass it to `require` / `useModule`.
-transform.types.ts  # Types: TransformApi, FramePoint, ScreenRect, VisibleLayer, FlipAxis, TransformField, TransformGestureMode, TransformGestureOptions.
+transform.types.ts  # Types: TransformApi, FramePoint, ScreenRect, VisibleLayer, FlipAxis, TransformField, TransformGestureMode, BoxSide, +3.
 logic/
   commit.ts  # TRANSFORM_KEYS: Every field of a clip's transform, in the identity's order. Also transformPatch, unshift.
   frame.ts  # screenToFrame: A screen point as a point in the frame, in output pixels. Also toFramePoint.
@@ -83,8 +84,9 @@ logic/
   layers.ts  # Pictures on screen at `time` (media clips and elements that draw themselves), top-most first (the order to hit-test in).
   picking.ts  # containsPoint: Whether a frame point falls inside a (possibly rotated) placed picture. Also topmostAt.
 ui/
-  SelectionBox.tsx  # The outline of the selected picture: drag inside to move, a corner to scale, a side to stretch (past the pivot flips), the handle on top to rotate (S…
+  SelectionBox.tsx  # The outline of the selected picture (or of anything placed like one): drag inside to move, a corner to scale, a side to stretch (past the pivot flips…
   TransformOverlay.tsx  # Canvas tools over the preview frame: click a picture to select its clip, then move, scale, stretch or rotate it, or move its pivot.
+  box.press.ts  # Hands a press on something drawn over the selected picture's box to the part of the box under the pointer, as if nothing covered it.
   box.style.ts  # boxStyle: CSS that puts an element over a placed picture, in % of the frame (zoom-independent). Also applyBox, pivotStyle.
   index.ts  # What this folder exports.
   layers.hook.ts  # Pictures (video and text) on screen at the playhead, top-most first.

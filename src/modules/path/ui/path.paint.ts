@@ -1,4 +1,7 @@
-import { pathData, type PathPoint } from "@/modules/project";
+import { pathData, type MotionPath, type PathPoint, type ProjectFormat } from "@/modules/project";
+import { applyBox } from "@/modules/transform";
+import { boxPlacement } from "../logic/box";
+import { dotsData } from "../logic/dots";
 
 /** Whether a point's handle has any length. One that has none lies on the point and takes no press. */
 export const hasHandle = (p: PathPoint, side: "in" | "out") =>
@@ -23,7 +26,9 @@ export function paintPath(
   size: { width: number; height: number },
 ): void {
   const d = pathData(points, closed);
-  root.querySelectorAll("[data-path-line]").forEach((line) => line.setAttribute("d", d));
+  root
+    .querySelectorAll("path[data-path-line], [data-path-line] path")
+    .forEach((line) => line.setAttribute("d", d));
   points.forEach((p, i) => {
     const point = root.querySelector<HTMLElement>(`[data-point="${i}"]`);
     if (point) Object.assign(point.style, spot(p.x, p.y, size));
@@ -39,6 +44,28 @@ export function paintPath(
       stem?.setAttribute("y2", String(hy));
     }
   });
+}
+
+/**
+ * Redraws all that `PathOverlay` shows of a path, straight on the DOM: `paintPath`, and with it the dots
+ * of the trip (at `places`), the words at its ends and the box around it.
+ */
+export function paintShown(
+  root: HTMLElement,
+  path: MotionPath,
+  places: readonly number[],
+  format: ProjectFormat,
+): void {
+  const { points, closed } = path;
+  paintPath(root, points, closed, format);
+  const dots = dotsData(path, places);
+  root.querySelectorAll("[data-trip-dots]").forEach((el) => el.setAttribute("d", dots));
+  root.querySelectorAll<HTMLElement>("[data-trip-end]").forEach((el) => {
+    const { x, y } = points.at(Number(el.dataset.tripEnd))!;
+    Object.assign(el.style, spot(x, y, format));
+  });
+  const box = root.querySelector<HTMLElement>('[data-handle="move"]');
+  if (box) applyBox(box, boxPlacement(points, closed, format), format);
 }
 
 /** A pointer position as a spot in the frame (output px from its center), from the overlay's box. */

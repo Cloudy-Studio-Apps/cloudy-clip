@@ -9,6 +9,7 @@ import { motionPath } from "../logic/motion";
 import { refId } from "../logic/picking";
 import type { FramePoint, MotionPathShape } from "../keyframe.graph.types";
 import { startMotionDrag } from "./motion.gesture";
+import { MovementLine } from "./MovementLine";
 import { keyframeConfig } from "../keyframe.config";
 
 /**
@@ -46,6 +47,9 @@ export function MotionPath() {
     top: `${(p.y / format.height) * 100}%`,
   });
 
+  const center = { x: format.width / 2, y: format.height / 2 };
+  const line = `M${shape.points.map((p) => `${p.x - center.x},${p.y - center.y}`).join("L")}`;
+
   const onDown = (e: React.PointerEvent<HTMLElement>, key: MotionPathShape["keys"][number]) => {
     const frame = frameRef.current;
     if (e.button !== 0 || !frame) return;
@@ -80,20 +84,7 @@ export function MotionPath() {
 
   return (
     <div ref={frameRef} className="pointer-events-none absolute inset-0">
-      <svg
-        className="absolute inset-0 size-full overflow-visible"
-        viewBox={`0 0 ${format.width} ${format.height}`}
-        preserveAspectRatio="none"
-      >
-        <polyline
-          points={shape.points.map((p) => `${p.x},${p.y}`).join(" ")}
-          fill="none"
-          className="stroke-primary"
-          strokeWidth={keyframeConfig.motionPath.lineWidth}
-          strokeDasharray={keyframeConfig.motionPath.dash}
-          vectorEffect="non-scaling-stroke"
-        />
-      </svg>
+      <MovementLine d={line} format={format} />
       {shape.keys.map((key) => (
         <i
           key={key.ref.map(refId).join(",")}

@@ -1,67 +1,53 @@
-import { useEffect } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { useStore } from "zustand";
 import { useKernel, useModule } from "@/core";
+import { MovementLine } from "@/modules/keyframe";
 import {
-  projectRef,
-  useOpenComposition,
-  useOpenFormat,
-  type MotionPath,
-  type PathPoint,
-  type PointPart,
   insertPoint,
   nearestOnPath,
   pathData,
+  useOpenFormat,
+  type PathPoint,
+  type PointPart,
 } from "@/modules/project";
-import { timelineRef } from "@/modules/timeline";
-import { cn } from "@/ui";
+import { pressBox, transformRef } from "@/modules/transform";
+import { tripPlaces } from "../logic/dots";
 import { updatePath } from "../path.commands";
+import { pathConfig } from "../path.config";
 import { pathRef } from "../path.ref";
+import type { BoxGrip } from "../path.types";
+import { startBoxDrag } from "./box.gesture";
+import { FrameSvg } from "./FrameSvg";
 import { startPathEdit } from "./path.edit.gesture";
 import { usePathKeys } from "./path.keys.hook";
-import { framePoint, hasHandle, spot } from "./path.paint";
-import { pathConfig } from "../path.config";
-
-/** The overlay's root, which covers the frame exactly. */
-const overlayOf = (from: Element) => from.closest<HTMLElement>("[data-path-overlay]");
-
-/** The path shown: the one of the bar selected on the timeline, else the one the single selected clip follows. */
-function useShownPath(): MotionPath | null {
-  const { ui } = useModule(pathRef);
-  const store = useModule(projectRef).store;
-  const timeline = useModule(timelineRef);
-  const picked = useStore(ui, (s) => s.selected?.pathId);
-  const drawing = useStore(ui, (s) => s.drawing);
-  const selection = useStore(timeline.view, (s) => s.selection);
-  const open = useOpenComposition()?.id;
-  return useStore(store.api, (s) => {
-    if (drawing) return null;
-    const mine = (id: string | undefined) => {
-      const path = id ? s.paths?.[id] : undefined;
-      return path?.compositionId === open ? path : undefined;
-    };
-    const only = selection.length === 1 ? s.clips[selection[0]!] : undefined;
-    return mine(picked) ?? mine(only?.follow?.pathId) ?? null;
-  });
-}
+import { framePoint, paintShown } from "./path.paint";
+import { useShownPath } from "./path.shown.hook";
+import { PathBox } from "./PathBox";
+import { PathPoints } from "./PathPoints";
+import { TripDots } from "./TripDots";
 
 /**
- * The shown motion path over the frame (DOM only, never in a capture or export): its line, its
- * points, and the selected point's handles. Drag a point or a handle (Alt breaks the pair; Ctrl on
- * a point pulls out a handle it doesn't have), double-click the line to add a point. Delete is
- * `usePathKeys`.
+ * The shown motion path over the frame (DOM only, never in a capture or export): its line, the dots of
+ * the clip's trip, its points and the selected point's handles, and a box around it while the path is
+ * selected. Drag a point or a handle (Alt breaks the pair; Ctrl on a point pulls out a handle it
+ * doesn't have), press the line to select the path and drag it to move it all, double-click it to add a
+ * point. Where the clip's own box covers the line it gets the press, unless the path is selected: then
+ * that box hides. Delete is `usePathKeys`.
  */
 export function PathOverlay() {
   const { bus } = useKernel();
-  const { ui } = useModule(pathRef);
+  const { ui, selectBar } = useModule(pathRef);
+  const { hideBox } = useModule(transformRef);
   const format = useOpenFormat();
-  const path = useShownPath();
+  const root = useRef<HTMLDivElement>(null);
+  const shown = useShownPath();
+  const clip = shown?.clip;
+  const path = shown?.path;
   const chosen = useStore(ui, (s) => s.selectedPoint);
-  const selected = path && chosen !== null && chosen < path.points.length ? chosen : null;
-
-  const save = (points: PathPoint[]) => {
-    if (!path) return;
-    void bus.run(updatePath, { pathId: path.id, points });
-  };
+  const point = path && chosen !== null && chosen < path.points.length ? chosen : null;
+  const isPicked = useStore(ui, (s) => s.selected !== null);
+  const isSelected = isPicked && path !== undefined;
+  const places = useMemo(() => (clip ? tripPlaces(clip) : []), [clip]);
 
   const pathId = path?.id;
   // A point stays selected only while its path is shown and nothing else is pressed.
@@ -71,42 +57,63 @@ export function PathOverlay() {
     const onDown = (e: PointerEvent) => {
       // Its own points only: a mask's carry the same attributes.
       const part = e.target instanceof Element && e.target.closest("[data-point], [data-handle]");
-      if (!part || !overlayOf(part)) {
-        ui.setState({ selectedPoint: null });
-      }
+      if (!part || !root.current?.contains(part)) ui.setState({ selectedPoint: null });
     };
     window.addEventListener("pointerdown", onDown, true);
     return () => window.removeEventListener("pointerdown", onDown, true);
   }, [pathId, ui]);
 
-  usePathKeys(path, selected);
+  // Also while a point is selected, so the box doesn't come and go under the pointer.
+  useEffect(() => {
+    if (!isSelected) return;
+    hideBox("path", true);
+    return () => hideBox("path", false);
+  }, [isSelected, hideBox]);
 
-  if (!path || !format) return null;
-  const { width, height } = format;
+  usePathKeys(path ?? null, point);
 
-  const grab = (e: React.PointerEvent<HTMLElement>, index: number, part: PointPart) => {
-    const frame = overlayOf(e.currentTarget);
-    if (e.button !== 0 || !frame) return;
-    e.preventDefault();
-    e.stopPropagation();
-    if (part === "point") ui.setState({ selectedPoint: index });
-    startPathEdit({
-      event: e.nativeEvent,
-      frame,
-      size: format,
-      points: path.points,
-      closed: path.closed,
-      index,
-      part,
-      onDrop: save,
+  if (!clip || !path || !format) return null;
+
+  const paint = (points: PathPoint[]) => {
+    if (root.current) paintShown(root.current, { ...path, points }, places, format);
+  };
+  const save = (points: PathPoint[]) => {
+    void bus.run(updatePath, { pathId: path.id, points }).then((result) => {
+      if (!result.ok) paint(path.points);
     });
   };
-
-  const addPoint = (e: React.MouseEvent<SVGPathElement>) => {
-    const frame = overlayOf(e.currentTarget);
-    if (!frame) return;
+  /** What a drag on the overlay starts from; null when the press isn't one. */
+  const press = (e: React.PointerEvent) => {
+    if (e.button !== 0 || !root.current) return null;
+    e.preventDefault();
     e.stopPropagation();
-    const at = framePoint(frame, format, e.clientX, e.clientY);
+    const { points, closed } = path;
+    const frame = root.current;
+    return { event: e.nativeEvent, frame, size: format, points, closed, paint, onDrop: save };
+  };
+
+  const grabPoint = (e: React.PointerEvent, index: number, part: PointPart) => {
+    const drag = press(e);
+    if (!drag) return;
+    if (part === "point") ui.setState({ selectedPoint: index });
+    startPathEdit({ ...drag, index, part });
+  };
+  const grabBox = (e: React.PointerEvent, grip: BoxGrip) => {
+    const drag = press(e);
+    if (drag) startBoxDrag({ ...drag, grip });
+  };
+  const grabLine = (e: React.PointerEvent) => {
+    const drag = press(e);
+    if (!drag || pressBox(e.nativeEvent)) return;
+    selectBar(clip.id);
+    startBoxDrag({ ...drag, grip: "move" });
+  };
+
+  const addPoint = (e: React.MouseEvent) => {
+    // Not selected by its first press: the clip's box took it.
+    if (!isSelected || !root.current) return;
+    e.stopPropagation();
+    const at = framePoint(root.current, format, e.clientX, e.clientY);
     const near = nearestOnPath(path.points, path.closed, at);
     if (near.distance > pathConfig.line.addReach) return;
     ui.setState({ selectedPoint: near.segment + 1 });
@@ -114,14 +121,9 @@ export function PathOverlay() {
   };
 
   const d = pathData(path.points, path.closed);
-  const shown = selected === null ? null : path.points[selected]!;
   return (
-    <div data-path-overlay className="pointer-events-none absolute inset-0">
-      <svg
-        className="absolute inset-0 size-full overflow-visible"
-        viewBox={`${-width / 2} ${-height / 2} ${width} ${height}`}
-        preserveAspectRatio="none"
-      >
+    <div ref={root} className="pointer-events-none absolute inset-0">
+      <FrameSvg format={format}>
         <path
           data-path-line
           d={d}
@@ -129,62 +131,20 @@ export function PathOverlay() {
           stroke="transparent"
           strokeWidth={pathConfig.line.hitWidth}
           vectorEffect="non-scaling-stroke"
-          className="cursor-copy"
+          className="cursor-move"
           style={{ pointerEvents: "stroke" }}
+          onPointerDown={grabLine}
           onDoubleClick={addPoint}
         >
-          <title>Double-click to add a point</title>
+          <title>Drag to move the path, double-click to add a point</title>
         </path>
-        <path
-          data-path-line
-          d={d}
-          fill="none"
-          className="stroke-primary"
-          strokeWidth={pathConfig.line.width}
-          vectorEffect="non-scaling-stroke"
-        />
-        {shown &&
-          (["in", "out"] as const).map((side) => (
-            <line
-              key={side}
-              data-stem={`${selected}:${side}`}
-              x1={shown.x}
-              y1={shown.y}
-              x2={shown.x + shown[`${side}X`]}
-              y2={shown.y + shown[`${side}Y`]}
-              className="stroke-primary"
-              strokeWidth={pathConfig.line.stemWidth}
-              vectorEffect="non-scaling-stroke"
-            />
-          ))}
-      </svg>
-      {path.points.map((p, i) => (
-        <i
-          key={i}
-          data-point={i}
-          title="Drag to move this point (Ctrl pulls a handle out of a corner)"
-          className={cn(
-            "pointer-events-auto absolute -ml-1 -mt-1 block size-2 cursor-move border border-primary shadow-[0_0_0_1px_var(--background)]",
-            i === selected ? "bg-primary" : "bg-background",
-          )}
-          style={spot(p.x, p.y, format)}
-          onPointerDown={(e) => grab(e, i, "point")}
-        />
-      ))}
-      {shown &&
-        (["in", "out"] as const).map((side) => (
-          <i
-            key={side}
-            data-handle={`${selected}:${side}`}
-            title="Drag to bend the curve (Alt moves this handle alone)"
-            className={cn(
-              "absolute -ml-1 -mt-1 block size-2 cursor-move rounded-full bg-primary shadow-[0_0_0_1px_var(--background)]",
-              hasHandle(shown, side) ? "pointer-events-auto" : "pointer-events-none",
-            )}
-            style={spot(shown.x + shown[`${side}X`], shown.y + shown[`${side}Y`], format)}
-            onPointerDown={(e) => grab(e, selected!, side)}
-          />
-        ))}
+      </FrameSvg>
+      <div data-path-line className="contents">
+        <MovementLine d={d} format={format} />
+      </div>
+      <TripDots path={path} places={places} format={format} />
+      {isSelected && point === null && <PathBox path={path} format={format} onGrab={grabBox} />}
+      <PathPoints path={path} selected={point} format={format} onGrab={grabPoint} />
     </div>
   );
 }

@@ -14,7 +14,7 @@ import type {
 export interface TransformApi {
   /** Hides the selection box for `owner` while `hidden` is true; it shows again when no owner hides it. */
   hideBox(owner: string, hidden: boolean): void;
-  /** Who hides the box now (the overlay draws no box while any owner does). */
+  /** Who hides the box now (the overlay draws no box while any owner does; pictures still take presses). */
   readonly boxHidden: StoreApi<{ owners: readonly string[] }>;
 }
 
@@ -55,6 +55,24 @@ export type TransformField = keyof ClipTransform;
  * rotate it, or move its pivot.
  */
 export type TransformGestureMode = "move" | "scale" | "rotate" | "stretchX" | "stretchY" | "pivot";
+
+/** A handle of a box by where it is on it: `l`, `r`, `t` and `b` its sides, two of them a corner. */
+export type BoxSide = "l" | "r" | "t" | "b" | "lt" | "rt" | "lb" | "rb";
+
+/** Who takes over a plain drag of a picture on the canvas (a clip on a path). The first that returns true has it. */
+export interface CanvasMove {
+  id: string;
+  start(drag: CanvasMoveStart): boolean;
+}
+
+/** The press that starts a move of a clip's picture. */
+export interface CanvasMoveStart {
+  clipId: ClipId;
+  down: PointerEvent;
+  /** An element that covers the frame exactly. */
+  frame: HTMLElement;
+  format: ProjectFormat;
+}
 
 /** Everything a canvas drag needs, captured when it starts. */
 export interface TransformGestureOptions {

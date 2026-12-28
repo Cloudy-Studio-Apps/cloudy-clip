@@ -20,6 +20,8 @@ export { writeKeySpan } from "./keyframe.span.command";
 export { KeyAction } from "./ui";
 /** One key as a diamond at `x` (and `y`, off a band): the diamond the volume lines draw their points with. */
 export { KeyDiamond } from "./ui";
+/** The dashed line of a movement over the frame (`d` in output px from its center); it takes no presses. */
+export { MovementLine } from "./ui";
 export { keyShapes } from "./logic/sides";
 export type {
   CopiedKey,

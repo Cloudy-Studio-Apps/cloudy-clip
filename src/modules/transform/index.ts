@@ -18,7 +18,28 @@ export { useVisibleLayers } from "./ui/layers.hook";
  */
 export { toFramePoint } from "./logic/frame";
 export { topmostAt } from "./logic/picking";
-export type { FlipAxis, TransformApi, VisibleLayer } from "./transform.types";
+/** Who takes over a plain drag of a picture on the canvas. */
+export { canvasMoves } from "./transform.points";
+/**
+ * The box of the canvas tools for a tool of another module: `SelectionBox` with its handles, `applyBox`
+ * to move it in the DOM while a drag runs, and `pressBox`, which hands the selected picture's box a press
+ * on something drawn over it.
+ */
+export { SelectionBox } from "./ui/SelectionBox";
+export { applyBox } from "./ui/box.style";
+export { pressBox } from "./ui/box.press";
+/** The math of the box's handles, each about a point: scale both axes, stretch one, turn. */
+export { rotateTransform, scaleTransform, stretchTransform } from "./logic/gestures";
+/** The numbers of the canvas gestures and of the transform properties' ranges. */
+export { transformConfig } from "./transform.config";
+export type {
+  BoxSide,
+  CanvasMove,
+  CanvasMoveStart,
+  FlipAxis,
+  TransformApi,
+  VisibleLayer,
+} from "./transform.types";
 
 /** Module definition, loaded by the app shell. */
 export { transformModule } from "./transform.module";

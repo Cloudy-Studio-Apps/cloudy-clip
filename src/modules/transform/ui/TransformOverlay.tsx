@@ -1,9 +1,10 @@
 import { useMemo, useRef } from "react";
 import { useStore } from "zustand";
-import { useKernel, useModule } from "@/core";
+import { useKernel, useModule, usePoint } from "@/core";
 import { previewRef } from "@/modules/preview";
 import { clipPlacement, projectRef, useOpenFormat } from "@/modules/project";
 import { selectionSubject, timelineRef } from "@/modules/timeline";
+import { canvasMoves } from "../transform.points";
 import { transformRef } from "../transform.ref";
 import { topmostAt } from "../logic/picking";
 import type { TransformGestureMode } from "../transform.types";
@@ -14,7 +15,9 @@ import { useVisibleLayers } from "./layers.hook";
 
 /**
  * Canvas tools over the preview frame: click a picture to select its clip, then move, scale,
- * stretch or rotate it, or move its pivot. Click empty space to deselect.
+ * stretch or rotate it, or move its pivot. Click empty space to deselect. While another tool hides
+ * the box (`hideBox`), a press on a picture still selects and moves it. A plain move goes to whoever
+ * takes it (`canvasMoves`); with Shift it is always the picture's own.
  */
 export function TransformOverlay() {
   const project = useModule(projectRef).store;
@@ -22,6 +25,7 @@ export function TransformOverlay() {
   const preview = useModule(previewRef);
   const boxHidden = useModule(transformRef).boxHidden;
   const hidden = useStore(boxHidden, (s) => s.owners.length > 0);
+  const moves = usePoint(canvasMoves);
   const { bus } = useKernel();
   const frameRef = useRef<HTMLDivElement>(null);
   const boxRef = useRef<HTMLDivElement>(null);
@@ -49,9 +53,8 @@ export function TransformOverlay() {
   );
   // One clip, or one linked picture + sound: the box goes on the selected picture.
   const hasSubject = useStore(project.api, (s) => selectionSubject(s, selection) !== undefined);
-  const selected = hasSubject
-    ? placed.find((layer) => selection.includes(layer.clipId))
-    : undefined;
+  const selected =
+    hasSubject && !hidden ? placed.find((layer) => selection.includes(layer.clipId)) : undefined;
 
   const onPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     const frame = frameRef.current;
@@ -81,6 +84,10 @@ export function TransformOverlay() {
 
     e.preventDefault();
     e.stopPropagation();
+    if (mode === "move" && !e.shiftKey) {
+      const drag = { clipId: target.clipId, down: e.nativeEvent, frame, format };
+      if (moves.some((move) => move.start(drag))) return;
+    }
     // A click still selects; a picture that can't move isn't dragged.
     if (mode === "move" && !target.fields.has("x") && !target.fields.has("y")) return;
     startTransformGesture({
@@ -101,10 +108,10 @@ export function TransformOverlay() {
     });
   };
 
-  if (hidden) return null;
   return (
     <div
       ref={frameRef}
+      data-transform-overlay
       className="pointer-events-auto absolute inset-0"
       onPointerDown={onPointerDown}
     >

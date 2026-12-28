@@ -187,6 +187,7 @@ beforeEach(async () => {
       view: createStore(() => ({ selection: [] })),
     }),
     stub("keyframe"),
+    stub("transform"),
     fixtures,
     pathModule,
   ]);
