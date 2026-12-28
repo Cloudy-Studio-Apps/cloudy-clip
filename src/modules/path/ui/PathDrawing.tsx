@@ -26,7 +26,8 @@ const distinct = (points: readonly PathPoint[]) =>
  * Drawing a new path over the frame (`ui.drawing`). Freehand: one stroke, fitted into a few smooth
  * points on release. Pen: a click adds a corner, a click-drag pulls its handles, a click on the
  * first point closes the path; Enter, a double-click or Done finishes; Escape or Cancel stops.
- * Finishing sends one `path.create` (with the clips to attach), and the new path is selected.
+ * Finishing sends one `path.create` (with the clips to attach), and
+ * the new path is selected on the first of them.
  */
 export function PathDrawing() {
   const { bus } = useKernel();
@@ -51,7 +52,8 @@ export function PathDrawing() {
     void bus.run(createPath, { points, closed, attach }).then((result) => {
       if (!result.ok) return;
       const { pathId } = result.value as { pathId: string };
-      ui.setState({ selectedPathId: pathId, selectedPoint: null });
+      const [clipId] = attach;
+      ui.setState({ selected: clipId ? { pathId, clipId } : null, selectedPoint: null });
     });
   };
   const finishPen = (closed = false) => create(distinct(pen.current), closed);

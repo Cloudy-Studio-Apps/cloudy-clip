@@ -85,11 +85,11 @@ export function createTimelineView(
       });
     },
     previewClipLength(id, duration) {
-      const box = document.querySelector<HTMLElement>(`[data-clip-id="${id}"]`);
       const length = duration ?? project?.().clips[id]?.duration;
-      if (box && length !== undefined) {
-        box.style.width = `${timeToPx(length, view.getState().pxPerSecond)}px`;
-      }
+      if (length === undefined) return;
+      const width = `${timeToPx(length, view.getState().pxPerSecond)}px`;
+      const boxes = `[data-clip-id="${id}"], [data-strip-of="${id}"]`;
+      for (const box of document.querySelectorAll<HTMLElement>(boxes)) box.style.width = width;
     },
     clipBox(id) {
       const clip = project?.().clips[id];

@@ -11,25 +11,25 @@ import {
   insertPoint,
   nearestOnPath,
   pathData,
-  removePoint,
 } from "@/modules/project";
-import { timelineRef, useOwnShortcut } from "@/modules/timeline";
+import { timelineRef } from "@/modules/timeline";
 import { cn } from "@/ui";
 import { updatePath } from "../path.commands";
 import { pathRef } from "../path.ref";
 import { startPathEdit } from "./path.edit.gesture";
+import { usePathKeys } from "./path.keys.hook";
 import { framePoint, hasHandle, spot } from "./path.paint";
 import { pathConfig } from "../path.config";
 
 /** The overlay's root, which covers the frame exactly. */
 const overlayOf = (from: Element) => from.closest<HTMLElement>("[data-path-overlay]");
 
-/** The path shown: the one picked in the Library, else the one the single selected clip follows. */
+/** The path shown: the one of the bar selected on the timeline, else the one the single selected clip follows. */
 function useShownPath(): MotionPath | null {
   const { ui } = useModule(pathRef);
   const store = useModule(projectRef).store;
   const timeline = useModule(timelineRef);
-  const picked = useStore(ui, (s) => s.selectedPathId);
+  const picked = useStore(ui, (s) => s.selected?.pathId);
   const drawing = useStore(ui, (s) => s.drawing);
   const selection = useStore(timeline.view, (s) => s.selection);
   const open = useOpenComposition()?.id;
@@ -40,20 +40,19 @@ function useShownPath(): MotionPath | null {
       return path?.compositionId === open ? path : undefined;
     };
     const only = selection.length === 1 ? s.clips[selection[0]!] : undefined;
-    return mine(picked ?? undefined) ?? mine(only?.follow?.pathId) ?? null;
+    return mine(picked) ?? mine(only?.follow?.pathId) ?? null;
   });
 }
 
 /**
  * The shown motion path over the frame (DOM only, never in a capture or export): its line, its
  * points, and the selected point's handles. Drag a point or a handle (Alt breaks the pair; Ctrl on
- * a point pulls out a handle it doesn't have), double-click the line to add a point, Delete removes
- * the selected point.
+ * a point pulls out a handle it doesn't have), double-click the line to add a point. Delete is
+ * `usePathKeys`.
  */
 export function PathOverlay() {
   const { bus } = useKernel();
   const { ui } = useModule(pathRef);
-  const isOwn = useOwnShortcut();
   const format = useOpenFormat();
   const path = useShownPath();
   const chosen = useStore(ui, (s) => s.selectedPoint);
@@ -80,19 +79,7 @@ export function PathOverlay() {
     return () => window.removeEventListener("pointerdown", onDown, true);
   }, [pathId, ui]);
 
-  useEffect(() => {
-    // With two points none can go: Delete is left to the timeline.
-    if (!path || selected === null || path.points.length <= 2) return;
-    const onKey = (e: KeyboardEvent) => {
-      if ((e.key !== "Delete" && e.key !== "Backspace") || !isOwn(e)) return;
-      e.preventDefault();
-      e.stopPropagation();
-      ui.setState({ selectedPoint: null });
-      save(removePoint(path.points, selected));
-    };
-    window.addEventListener("keydown", onKey, true);
-    return () => window.removeEventListener("keydown", onKey, true);
-  });
+  usePathKeys(path, selected);
 
   if (!path || !format) return null;
   const { width, height } = format;

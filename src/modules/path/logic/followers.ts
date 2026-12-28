@@ -22,16 +22,22 @@ import { withTrip } from "./trip";
 /** Whether two times are the same frame: half of one apart at most. */
 const near = (a: Micros, b: Micros, frame: Micros) => Math.abs(a - b) <= keyTolerance(frame);
 
+/** When a clip's trip leaves and arrives, which may be outside the clip. Null without two Progress keys. */
+export function tripSpan(clip: Clip): TripSpan | null {
+  const keys = clip.animation?.[KEY_PATHS.progress]?.keys ?? [];
+  if (keys.length < 2) return null;
+  return {
+    leaves: timeOfContent(clip, keys[0]!.t),
+    arrives: timeOfContent(clip, keys.at(-1)!.t),
+  };
+}
+
 /** A clip as a follower by itself. Without two Progress keys it leaves on its first frame and arrives on its last. */
 function alone(clip: Clip, frame: Micros): Follower {
   // At least 1 µs, so the two keys of a trip in a clip of one frame are apart.
   const room = { from: clip.start, to: Math.max(clipEnd(clip) - frame, clip.start + 1) };
-  const keys = clip.animation?.[KEY_PATHS.progress]?.keys ?? [];
-  const [leaves, arrives] =
-    keys.length > 1
-      ? [timeOfContent(clip, keys[0]!.t), timeOfContent(clip, keys.at(-1)!.t)]
-      : [room.from, room.to];
-  return { clips: [clip], leaves, arrives, room };
+  const trip = tripSpan(clip) ?? { leaves: room.from, arrives: room.to };
+  return { clips: [clip], ...trip, room };
 }
 
 /**

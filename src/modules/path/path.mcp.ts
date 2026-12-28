@@ -6,7 +6,7 @@ import { choicesOf } from "./logic/trip";
 import { createPath, removePaths, updatePath } from "./path.commands";
 import { attachPath, detachPath } from "./path.follow.commands";
 import { markPath, unmarkPath } from "./path.mark.commands";
-import { setTrip, spacePath } from "./path.trip.commands";
+import { retimePath, setTrip, spacePath } from "./path.trip.commands";
 
 /** Reads the motion paths of a composition with the clips that follow each. */
 const listPaths = defineMcpTool({
@@ -56,6 +56,7 @@ export const pathMcpTools = [
   commandTool(attachPath, { name: "path_attach" }),
   commandTool(detachPath, { name: "path_detach" }),
   commandTool(setTrip, { name: "path_trip" }),
+  commandTool(retimePath, { name: "path_retime" }),
   commandTool(markPath, { name: "path_mark" }),
   commandTool(unmarkPath, { name: "path_unmark" }),
   commandTool(spacePath, { name: "path_space" }),

@@ -176,7 +176,7 @@ export interface TimelineApi {
    * changes, not on every pointer move.
    */
   previewCut(preview: CutPreview | null): void;
-  /** Draws a clip at a length while a tool drags it, or back at its own (null). */
+  /** Draws a clip and the rows under it at a length while a tool drags it, or back at its own (null). */
   previewClipLength(id: ClipId, duration: Micros | null): void;
   /** The clip's box on screen, or null when no lane shows it. It may be outside the panel. */
   clipBox(id: ClipId): ScreenBox | null;

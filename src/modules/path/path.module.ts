@@ -1,25 +1,27 @@
 import { defineModule } from "@/core";
 import { sharedGroups } from "@/modules/element";
 import { propertyControls } from "@/modules/inspector";
-import { librarySections } from "@/modules/media";
 import { previewOverlays } from "@/modules/preview";
-import { clipActions } from "@/modules/timeline";
+import { projectRef } from "@/modules/project";
+import { clipStrips, timelineRef, timelineSnapTargets } from "@/modules/timeline";
+import { tripTimes } from "./logic/bar";
 import { createPath, removePaths, updatePath } from "./path.commands";
+import { pathConfig } from "./path.config";
 import { attachPath, detachPath } from "./path.follow.commands";
 import { followGroup } from "./path.group";
 import { pathMcpTools } from "./path.mcp";
 import { pathRef } from "./path.ref";
 import { markPath, unmarkPath } from "./path.mark.commands";
-import { setTrip, spacePath } from "./path.trip.commands";
-import { createPathUi } from "./path.store";
-import { PathBadge, PathDrawing, PathOverlay, PathPicker, PathsSection } from "./ui";
+import { createPathUi, keepBarSelection } from "./path.store";
+import { retimePath, setTrip, spacePath } from "./path.trip.commands";
+import { PathBar, PathDrawing, PathOverlay, PathPicker } from "./ui";
 
 /** Motion paths: curves drawn on the frame that picture clips follow over time. */
 export const pathModule = defineModule({
   ref: pathRef,
   name: "Paths",
   tier: "feature",
-  requires: ["project", "animation", "element", "preview", "inspector", "media", "timeline"],
+  requires: ["project", "animation", "element", "keyframe", "preview", "inspector", "timeline"],
   commands: [
     createPath,
     updatePath,
@@ -27,6 +29,7 @@ export const pathModule = defineModule({
     attachPath,
     detachPath,
     setTrip,
+    retimePath,
     markPath,
     unmarkPath,
     spacePath,
@@ -34,12 +37,19 @@ export const pathModule = defineModule({
   mcpTools: pathMcpTools,
   setup(ctx) {
     const ui = createPathUi();
+    ctx.onDispose(keepBarSelection(ui, ctx.require(timelineRef), ctx.require(projectRef)));
     ctx.contribute(sharedGroups, followGroup);
     ctx.contribute(propertyControls, { id: "path-picker", for: "command", component: PathPicker });
-    ctx.contribute(librarySections, { id: "path.section", component: PathsSection });
     ctx.contribute(previewOverlays, { id: "path.overlay", component: PathOverlay });
     ctx.contribute(previewOverlays, { id: "path.drawing", component: PathDrawing });
-    ctx.contribute(clipActions, { id: "path.badge", badge: PathBadge });
+    ctx.contribute(clipStrips, {
+      id: "path.bar",
+      order: pathConfig.bar.order,
+      height: pathConfig.bar.height,
+      appliesTo: (clip) => Boolean(clip.follow?.pathId),
+      component: PathBar,
+    });
+    ctx.contribute(timelineSnapTargets, { id: "path.trips", times: tripTimes });
     return { api: { ui } };
   },
 });

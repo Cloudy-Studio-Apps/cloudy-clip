@@ -29,8 +29,8 @@ export { createPath, removePaths, updatePath } from "./path.commands";
 export { attachPath, detachPath } from "./path.follow.commands";
 /** Marks along a trip: where on the path a clip is at a time. */
 export { markPath, unmarkPath } from "./path.mark.commands";
-/** How clips travel a path: their choices and laps, and the delay between them. */
-export { setTrip, spacePath } from "./path.trip.commands";
+/** How clips travel a path: when, their choices and laps, and the delay between them. */
+export { retimePath, setTrip, spacePath } from "./path.trip.commands";
 /** Module definition, loaded by the app shell. */
 export { pathModule } from "./path.module";
 /** Handle for `require(pathRef)` / `useModule(pathRef)`. */

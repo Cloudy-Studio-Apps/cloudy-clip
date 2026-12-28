@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { CommandFailure, defineCommand } from "@/core";
+import { clamp, CommandFailure, defineCommand } from "@/core";
 import {
   animationRef,
   requireField,
@@ -108,6 +108,37 @@ export const setTrip = defineCommand({
       for (const [id, follow] of follows) Object.assign(draft.clips[id]!.follow!, follow);
     });
     await animation.write(ctx, edits);
+  },
+});
+
+/** Sets when a clip's trip starts and ends. */
+export const retimePath = defineCommand({
+  id: "path.retime",
+  label: "Move trip",
+  description: `Sets when a clip's trip starts ("leaves") and ends ("arrives"), in timeline microseconds, both brought into the clip: from its first frame to its last. Its marks (path_mark) keep their share of the trip, and its choices and laps stay. ${PARTS_HELP} The room is then from the first frame of the first part to the last frame of the last. Other clips on the path don't move, whatever its delay. Fails with path.clip_not_found, path.not_following and path.too_short when less than one frame is left between the two, changing nothing.`,
+  undoable: true,
+  input: z.object({
+    clipId: z.string(),
+    leaves: z.number().int().min(0),
+    arrives: z.number().int().min(0),
+  }),
+  async run(ctx, { clipId, leaves, arrives }) {
+    const { store } = ctx.require(projectRef);
+    const animation = ctx.require(animationRef);
+    const state = store.getState();
+    const follower = requireFollower(state, clipId);
+    const { from, to } = follower.room;
+    const trip = { leaves: clamp(leaves, from, to), arrives: clamp(arrives, from, to) };
+    if (trip.arrives - trip.leaves < requireOwner(animation, state, clipId).frame) {
+      throw new CommandFailure(
+        "path.too_short",
+        `A trip lasts one frame or more. Clip "${clipId}" has room for it from ${from} to ${to}.`,
+      );
+    }
+    await animation.write(
+      ctx,
+      tripEdits(animation, state, follower, (track, owner) => seat(owner, track, trip)),
+    );
   },
 });
 

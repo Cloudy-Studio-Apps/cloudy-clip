@@ -112,8 +112,8 @@ export { playheadSplit } from "./logic/split";
  * `<base> n` (`Voice 1`), for a module that adds its own kind of track.
  */
 export { nextTrackName } from "./logic/naming";
-/** Snaps a time to the closest candidate within a threshold. */
-export { snapTime } from "./logic/placement";
+/** Snaps a time, or a span by whichever of its ends is nearer, to the closest candidate within a threshold. */
+export { snapSpan, snapTime } from "./logic/placement";
 /**
  * Starts a scrub drag from a `pointerdown`, as the ruler does: the playhead follows the pointer
  * (snapping unless Ctrl/Cmd), a slice of sound plays at each move, nothing is written. The

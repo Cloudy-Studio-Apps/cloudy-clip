@@ -25,8 +25,22 @@ export const pathConfig = {
     first: 3,
   },
   bar: {
-    /** The shortest trip a delay leaves in a clip without room (µs). */
+    /** Height of the row under a clip, and of the bar's drawing in it, in px. */
+    height: 20,
+    /** Its place among the rows under a clip, lowest first. */
+    order: 0,
+    /** The shortest trip a drag leaves, or a delay in a clip without room (µs). */
     least: 300_000 as Micros,
+    /** Points of a lap in the drawing of the trip. */
+    samples: 100,
+    /** Where the path's start is in the drawing, from the bottom, and how far over it the end is, in
+     * px: the rest is room for overshoot. */
+    base: 2,
+    rise: 15,
+    /** How wide an end or a mark is to press, in px. */
+    endWidth: 14,
+    /** Decimals of the seconds written on it. */
+    decimals: 1,
   },
   line: {
     /** Width of the band along the line that takes a press, in screen px. */

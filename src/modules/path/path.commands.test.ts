@@ -1,6 +1,7 @@
 import { Film } from "lucide-react";
 import { beforeEach, describe, expect, it } from "vitest";
 import { z } from "zod";
+import { createStore } from "zustand/vanilla";
 import {
   createKernel,
   defineCommand,
@@ -45,7 +46,7 @@ import { pathConfig } from "./path.config";
 import { attachPath, detachPath } from "./path.follow.commands";
 import { pathModule } from "./path.module";
 import { markPath, unmarkPath } from "./path.mark.commands";
-import { setTrip, spacePath } from "./path.trip.commands";
+import { retimePath, setTrip, spacePath } from "./path.trip.commands";
 
 const S = 1_000_000;
 
@@ -94,14 +95,14 @@ const fixtures = defineModule({
 });
 
 /** Stands in for a module the path module needs only for its UI. */
-const stub = (id: string, commands: CommandDefinition[] = []) =>
+const stub = (id: string, commands: CommandDefinition[] = [], api: object = {}) =>
   defineModule({
-    ref: defineModuleRef<Record<string, never>>(id),
+    ref: defineModuleRef<object>(id),
     name: id,
     tier: "feature",
     commands,
     mcpTools: [],
-    setup: () => ({ api: {} }),
+    setup: () => ({ api }),
   });
 
 const corner = (x: number, y: number): PathPoint => ({ x, y, inX: 0, inY: 0, outX: 0, outY: 0 });
@@ -182,8 +183,10 @@ beforeEach(async () => {
     stub("preview"),
     stub("inspector"),
     junctionModule,
-    stub("timeline", [splitAt as CommandDefinition]),
-    stub("media"),
+    stub("timeline", [splitAt as CommandDefinition], {
+      view: createStore(() => ({ selection: [] })),
+    }),
+    stub("keyframe"),
     fixtures,
     pathModule,
   ]);
@@ -316,6 +319,13 @@ describe("trips", () => {
     for (const id of parts) {
       expect(choicesOf(doc().clips[id]!)).toEqual({ leave: "now", arrive: "bounce" });
     }
+    const [leaves, arrives] = [S / 5, (8 * S) / 5];
+    await ok(kernel.bus.run(retimePath, { clipId: created[0]!, leaves, arrives }));
+    expect(followers(pathId)[1]).toMatchObject({ leaves, arrives });
+    expect(followers(pathId)[1]!.clips.map((clip) => clip.id)).toEqual(parts);
+    expect(
+      await code(kernel.bus.run(retimePath, { clipId: "above", leaves, arrives: leaves + 1 })),
+    ).toBe("path.too_short");
     const at = S + S / 5;
     const { x, y, rotation } = clipTransform(
       followedClip(doc().clips[parts[1]!]!, at, doc().paths),
@@ -353,6 +363,12 @@ describe("trips", () => {
       kernel.bus.run(markPath, { clipId: "a", at: S / 2, place: 0.3 }),
     );
     expect(keysOf("a")).toHaveLength(3);
+    expect(tripOf(trackOf("a"), 1)).toEqual({ leave: "soft", arrive: "bounce" });
+    await ok(kernel.bus.run(markPath, { clipId: "a", keyId, at: S / 4 }));
+    expect(keysOf("a")[1]).toMatchObject({ id: keyId, t: S / 4, value: 0.3 });
+    await ok(kernel.bus.run(markPath, { clipId: "a", keyId, at: 2 * S, place: 0.6 }));
+    const frame = frameDuration(projectConfig.format);
+    expect(keysOf("a")[1]).toMatchObject({ id: keyId, t: S - frame, value: 0.6 });
     expect(tripOf(trackOf("a"), 1)).toEqual({ leave: "soft", arrive: "bounce" });
     await ok(kernel.bus.run(unmarkPath, { clipId: "a", keyIds: [keyId] }));
     expect(trackOf("a")).toEqual(before);
