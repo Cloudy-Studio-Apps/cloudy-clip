@@ -65,6 +65,7 @@ export function useBarDrag(): (event: PointerEvent, clip: Clip, grip: BarGrip) =
       event,
       root,
       parts,
+      clips: () => project.getState().clips,
       pxPerSecond,
       candidates: [
         ...snapCandidates(state, compositionId, playback.getTime(), ignore),

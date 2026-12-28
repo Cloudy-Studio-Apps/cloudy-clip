@@ -129,6 +129,11 @@ export interface PathEditOptions {
   paint?(points: PathPoint[]): void;
   /** Called on release with the new points, when they moved. */
   onDrop(points: PathPoint[]): void;
+  /**
+   * Puts the overlay back on Escape or a lost pointer. Default: draws `points`, so give it where the path
+   * may have changed during the drag.
+   */
+  onCancel?(): void;
 }
 
 /** How far a line goes to each side, in frame px from the frame's center. */
@@ -148,6 +153,8 @@ export interface BoxDragOptions extends Pick<
   "event" | "frame" | "size" | "points" | "closed" | "onDrop"
 > {
   grip: BoxGrip;
+  /** Puts the overlay back, as the path is now, on Escape or a lost pointer. */
+  onCancel(): void;
   /** Redraws the overlay for points not saved yet. */
   paint(points: PathPoint[]): void;
 }

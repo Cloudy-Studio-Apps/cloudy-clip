@@ -92,12 +92,23 @@ export function PathOverlay() {
       paintShown(frame, { ...path, points }, places, format);
       showClips(points);
     };
-    const onDrop = (points: PathPoint[]) => {
-      if (deepEqual(points, saved)) return paint(saved);
-      // The clips stay where they were dropped until the command has written it.
-      void save(points).then(({ ok }) => (ok ? showClips(saved) : paint(saved)));
+    /** Draws all as it is saved now: an agent may have changed it since the press. */
+    const putBack = () => {
+      const { paths, clips } = project.store.getState();
+      const now = paths?.[path.id];
+      const rider = clips[clip.id];
+      if (now && rider?.follow?.pathId === now.id) {
+        paintShown(frame, now, tripPlaces(rider), format);
+      }
+      showClips(saved);
     };
-    return { event: e.nativeEvent, frame, size: format, points: saved, closed, paint, onDrop };
+    const onDrop = (points: PathPoint[]) => {
+      if (deepEqual(points, saved)) return putBack();
+      // The clips stay where they were dropped until the command has written it.
+      void save(points).then(({ ok }) => (ok ? showClips(saved) : putBack()));
+    };
+    const drag = { event: e.nativeEvent, frame, size: format, points: saved, closed };
+    return { ...drag, paint, onDrop, onCancel: putBack };
   };
 
   const grabPoint = (e: React.PointerEvent, index: number, part: PointPart) => {

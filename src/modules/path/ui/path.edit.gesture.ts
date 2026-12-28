@@ -19,6 +19,7 @@ export function startPathEdit({
   part: pressed,
   paint = (moved) => paintPath(frame, moved, closed, size),
   onDrop,
+  onCancel = () => paint(points),
 }: PathEditOptions): void {
   const box = frame.getBoundingClientRect();
   if (box.width === 0 || box.height === 0) return;
@@ -40,6 +41,6 @@ export function startPathEdit({
     onEnd(dragged) {
       if (dragged) onDrop(current);
     },
-    onCancel: () => paint(points),
+    onCancel,
   });
 }

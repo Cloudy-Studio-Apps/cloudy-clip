@@ -60,10 +60,10 @@ export interface BarsPreview {
   /** Paints the bars and pictures for these keys, in the order of the parts. */
   show(tracks: readonly KeyTrack[]): void;
   /**
-   * Puts the bars back, as the clips are in `now` when the project changed meanwhile; the pictures
-   * stay until `clear`, which a command's end is the time for.
+   * Puts the bars back as the clips are in `now`; the pictures stay until `clear`, which a command's end
+   * is the time for.
    */
-  putBack(now?: ProjectState["clips"]): void;
+  putBack(now: ProjectState["clips"]): void;
   clear(): void;
 }
 
@@ -73,6 +73,8 @@ export interface BarDragOptions {
   /** Where the bars of the parts are found, once, at the start. */
   root: Element;
   parts: readonly BarPart[];
+  /** The clips as they are now: the bars go back to that, since an agent may change them meanwhile. */
+  clips(): ProjectState["clips"];
   pxPerSecond: number;
   /** Times to snap to while Ctrl isn't held. */
   candidates: readonly Micros[];

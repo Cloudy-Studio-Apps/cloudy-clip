@@ -118,7 +118,7 @@ value }] }`, y devuelve los ids de las claves que escribió.
 
 - Las cortinillas, Disolver, los círculos y Dividir muestran la imagen nueva entera. Con vídeos y fotos
   dibujaban solo una parte, en pantalla y al exportar.
-- **Draw new path** vuelve a dibujar: la imagen no recibía el ratón.
+- Dibujar una trayectoria vuelve a funcionar: la imagen no recibía el ratón.
 - En un clip ralentizado, una clave nueva ya no cambia la de al lado. En uno acelerado, una clave puesta
   en el mismo fotograma que otra la actualiza.
 - Una foto soltada en una pista cae en esa pista, no en la de más arriba.

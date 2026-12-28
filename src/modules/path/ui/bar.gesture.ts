@@ -6,12 +6,13 @@ import { barsPreview } from "./bars.preview";
 /**
  * Drags a clip's trip, one end of it or a mark: the bars of every part of the follower move in the
  * DOM, the picture shows where it would be at the playhead and the line where it snaps. Release sends
- * one command; Escape puts everything back.
+ * one command; Escape puts everything back as it is saved now.
  */
 export function startBarDrag({
   event,
   root,
   parts,
+  clips,
   pxPerSecond,
   candidates,
   snapLine,
@@ -21,7 +22,7 @@ export function startBarDrag({
   const bars = barsPreview(root, parts, preview);
   let last: BarStep | null = null;
   const putBack = () => {
-    bars.putBack();
+    bars.putBack(clips());
     snapLine.setState({ at: null });
   };
 

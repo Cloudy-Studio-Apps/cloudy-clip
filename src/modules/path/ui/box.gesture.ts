@@ -20,6 +20,7 @@ export function startBoxDrag({
   grip,
   paint,
   onDrop,
+  onCancel,
 }: BoxDragOptions): void {
   const bounds = lineBounds(points, closed);
   const at = (e: PointerEvent) => framePoint(frame, size, e.clientX, e.clientY);
@@ -39,6 +40,6 @@ export function startBoxDrag({
     onEnd() {
       if (current) onDrop(current);
     },
-    onCancel: () => paint(points),
+    onCancel,
   });
 }

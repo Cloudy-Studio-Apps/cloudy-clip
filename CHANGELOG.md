@@ -104,7 +104,7 @@ Leer en [español](CHANGELOG.es.md).
 
 - Wipes, Dissolve, the circles and Split show the whole new picture. With videos and photos they drew
   only a part of it, on screen and in exports.
-- **Draw new path** draws again: the picture didn't take the mouse.
+- Drawing a path works again: the picture didn't take the mouse.
 - On a slowed clip, a new key no longer changes the one next to it. On a sped-up clip, a key set on the
   same frame as another updates it.
 - A photo dropped on a track lands on that track, not on the top one.

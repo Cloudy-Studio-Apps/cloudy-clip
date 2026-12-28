@@ -54,7 +54,7 @@ export function barsPreview(
       );
       parts.forEach((part, i) => preview(part, tracks[i]!));
     },
-    putBack: (now) => paint(parts.map(({ clip }) => (now ? now[clip.id] : clip))),
+    putBack: (now) => paint(parts.map(({ clip }) => now[clip.id])),
     clear: () => parts.forEach((part) => preview(part, null)),
   };
 }
