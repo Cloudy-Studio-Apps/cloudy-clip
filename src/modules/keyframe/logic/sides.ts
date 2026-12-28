@@ -54,10 +54,19 @@ function sideShape({ keys }: KeyTrack, left: number, end: KeySide): SideShape {
   return Math.abs(off) <= straight ? "straight" : "eased";
 }
 
-/** How the value arrives at the key at `i` and how it leaves it. Exported for modules that draw keys. */
+/**
+ * How the value arrives at the key at `i` and how it leaves it. The first and last key have only one
+ * way, so both their halves take its shape. Exported for modules that draw keys.
+ */
 export function keyShapes(track: KeyTrack, i: number): KeyShapes {
   if (track.blend === "step") return { in: "hold", out: "hold" };
-  return { in: sideShape(track, i - 1, "in"), out: sideShape(track, i, "out") };
+  const arrives = sideShape(track, i - 1, "in");
+  const leaves = sideShape(track, i, "out");
+  // A lone key is both ends, and stays straight: each side is the other's missing one.
+  return {
+    in: i === 0 ? leaves : arrives,
+    out: i === track.keys.length - 1 ? arrives : leaves,
+  };
 }
 
 /** The track with the picked keys eased on these sides, and how many segments could be eased. */
