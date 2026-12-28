@@ -66,8 +66,9 @@ export function usePanelKeys(root: RefObject<HTMLElement | null>, actions: Panel
     };
 
     const onDown = (e: PointerEvent) => {
-      if (e.button !== 0 || !(e.target instanceof Element)) return;
+      if (!(e.target instanceof Element)) return;
       view.setState({ focused: true });
+      if (e.button !== 0) return;
       const diamond = e.target.closest<HTMLElement>("[data-key-ref]");
       const summary = e.target.closest<HTMLElement>("[data-key-summary]");
       if (diamond) {
@@ -107,6 +108,8 @@ export function usePanelKeys(root: RefObject<HTMLElement | null>, actions: Panel
     // A press anywhere else (a track, the preview) hands the shortcuts back to the clips, but not
     // one in the keys' own menu, nor on the ruler: it chooses where Ctrl+V pastes.
     const onAnyDown = (e: PointerEvent) => {
+      // The editor's panel stays mounted under a page with its own, where every press is outside it.
+      if (timeline.activeScope() !== scope) return;
       if (!(e.target instanceof Element) || panel.contains(e.target) || inMenu(e.target)) return;
       if (!e.target.closest(TIMELINE_SCRUB)) view.setState({ focused: false });
     };
