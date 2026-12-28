@@ -429,6 +429,13 @@ describe("keyframe.setEase", () => {
     const [, , before, after] = trackOf("plain", "transform.x").keys;
     expect(before!.ease).toMatchObject({ kind: "bezier", x1: 0.8, y1: 0, x2: 0.2, y2: 1 });
     expect(after!.ease).toEqual(before!.ease);
+    // One given to the last key itself stays, though its new value refits the curve before it.
+    const tall = { kind: "bezier", x1: 0.3, y1: 5, x2: 0.7, y2: 1 } as const;
+    const y = { ownerId: "plain", path: "transform.y" };
+    await run(bus().run(setKey, { ...y, at: 3 * S, value: 0, ease: tall }));
+    await run(bus().run(setKey, { ...y, at: 5 * S, value: 10 }));
+    await run(bus().run(setKey, { ...y, at: 5 * S, value: 300, ease: "snap" }));
+    expect(presetOf(trackOf("plain", "transform.y").keys[1]!.ease)).toBe("snap");
   });
 
   it("refuses a value curve on a color", async () => {

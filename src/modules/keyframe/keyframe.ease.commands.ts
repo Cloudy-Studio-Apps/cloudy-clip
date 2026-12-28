@@ -86,7 +86,7 @@ export const easeKeys = defineCommand({
     await editKeys(ctx, keys, ({ track, picked }) => {
       const made = easeTrack(track, new Set(picked.map(({ id }) => id)), sides, amount);
       eased += made.segments;
-      return sides.includes("out") && picked.includes(track.keys.at(-1)!)
+      return made.segments > 0 && sides.includes("out") && picked.includes(track.keys.at(-1)!)
         ? withLastEased(made.track, amount)
         : withLastCurve(track, made.track);
     });

@@ -59,7 +59,8 @@ export const setKey = defineCommand({
         : checkKeyValue(field, input.value, { ownerId: owner.id });
     const ease = askedEase(input.ease);
     const { track, key } = keyAt(owner, field, input.at, value, ease);
-    const old = ease && trackAt(owner, input.path);
+    // A curve given to the last key is its own.
+    const old = ease && track.keys.at(-1) !== key ? trackAt(owner, input.path) : undefined;
     const next = old ? withLastCurve(old, track) : track;
     await animation.write(ctx, [{ ownerId: owner.id, tracks: { [input.path]: next } }]);
     return { key: key.id };
