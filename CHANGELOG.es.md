@@ -142,7 +142,11 @@ value }] }`, y devuelve los ids de las claves que escribió.
   dónde terminaba el clip.
 - Una línea de volumen grabada con el fader (Touch o Latch) o dibujada a mano conserva su forma: un
   nivel que se mantiene tras un movimiento ya no se escribe como una sola pendiente larga. Los
-  cambios lentos de volumen y de paneo también salen bien al exportar.
+  cambios lentos de volumen también salen bien al exportar. Las líneas grabadas antes conservan la
+  forma con la que se guardaron: vuelve a grabarlas si hace falta.
+- Un sonido cuyo paneo se mueve conserva su lugar al exportar. Antes se volvía mono mientras cruzaba
+  el centro.
+- Los fundidos de volumen muy lentos terminan en su propio nivel al exportar.
 - Las flechas de clave anterior y siguiente vuelven a funcionar, en el inspector y en el panel de
   claves.
 - Al hacer clic en una de varias claves seleccionadas queda solo esa, así que Supr ya no las borra

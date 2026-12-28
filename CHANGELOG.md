@@ -120,8 +120,11 @@ Leer en [español](CHANGELOG.es.md).
 - An export no longer jumps to a volume line's last level, or goes silent, from the moment one of
   the clips in the mix ends. It happened only in some projects, depending on where the clip ended.
 - A volume line recorded with the fader (Touch or Latch) or drawn by hand keeps its shape: a level
-  held after a move is no longer written as one long slope. Slow volume and pan
-  changes come out right in an export too.
+  held after a move is no longer written as one long slope. Slow volume changes come out right in an
+  export too. Lines recorded before keep the shape they were saved with: record them again if needed.
+- A sound whose pan moves keeps its place in an export. Before, it turned to mono while it crossed the
+  center.
+- Very slow volume fades end at their own level in an export.
 - The previous and next keyframe arrows work again, in the inspector and in the keyframe panel.
 - Clicking one of several selected keys selects only that key, so Delete no longer removes them all.
 - Volume lines of tracks and the master are drawn through their points and stay inside their lane.
