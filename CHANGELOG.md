@@ -123,7 +123,7 @@ Leer en [español](CHANGELOG.es.md).
   held after a move is no longer written as one long slope. Slow volume changes come out right in an
   export too. Lines recorded before keep the shape they were saved with: record them again if needed.
 - A sound whose pan moves keeps its place in an export. Before, it turned to mono while it crossed the
-  center.
+  center, and one that stayed on the right came out with left and right swapped.
 - Very slow volume fades end at their own level in an export.
 - The previous and next keyframe arrows now work, in the inspector and in the keyframe panel.
 - Clicking one of several selected keys selects only that key, so Delete no longer removes them all.

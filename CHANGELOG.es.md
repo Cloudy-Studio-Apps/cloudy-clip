@@ -145,7 +145,7 @@ value }] }`, y devuelve los ids de las claves que escribió.
   cambios lentos de volumen también salen bien al exportar. Las líneas grabadas antes conservan la
   forma con la que se guardaron: vuelve a grabarlas si hace falta.
 - Un sonido cuyo paneo se mueve conserva su lugar al exportar. Antes se volvía mono mientras cruzaba
-  el centro.
+  el centro, y uno que se quedaba a la derecha salía con los lados cambiados.
 - Los fundidos de volumen muy lentos terminan en su propio nivel al exportar.
 - Las flechas de clave anterior y siguiente ya funcionan, en el inspector y en el panel de claves.
 - Al hacer clic en una de varias claves seleccionadas queda solo esa, así que Supr ya no las borra
