@@ -916,6 +916,11 @@ Stage 2 is done. Where it differs from this document, and what it left:
   lose `smooth` although its handles are in line (rare).
 - **Stage 4:** in Curves, pressing a row's name to highlight it can also hide its curve.
 - **Stage 4:** where two curves cross at a key, a drag takes the other row's key although one is selected.
+- **Stage 3, from an editor's test:** on the Sound page a track's volume row has no **After the last key**
+  (Hold, Loop, Ping-pong), which the Edit page's rows have. Pasted keys aren't selected.
+- **No stage, from the same test, missing in the timeline:** selected clips don't move together, no key
+  steps one frame (the arrow keys scroll the timeline, past the end too), no **fill the frame**, no
+  values to edit with several clips selected, and a press near the playhead's head doesn't move it.
 - **No stage, older, found on the way:** `speed.set` with the values a clip already has leaves an empty undo step,
   and removing the last `follow.progress` key of a clip that follows no path leaves an empty `follow`.
 - **No stage:** two failures still show twice, in the shell's words and in `sound`'s fuller ones: a fader
