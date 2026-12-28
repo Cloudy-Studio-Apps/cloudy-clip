@@ -125,13 +125,16 @@ Leer en [español](CHANGELOG.es.md).
 - A sound whose pan moves keeps its place in an export. Before, it turned to mono while it crossed the
   center.
 - Very slow volume fades end at their own level in an export.
-- The previous and next keyframe arrows work again, in the inspector and in the keyframe panel.
+- The previous and next keyframe arrows now work, in the inspector and in the keyframe panel.
 - Clicking one of several selected keys selects only that key, so Delete no longer removes them all.
 - Volume lines of tracks and the master are drawn through their points and stay inside their lane.
 - A selected corner of a drawn mask or motion path can be dragged again. Ctrl+drag pulls a curve
   handle out of a corner.
 - On the Sound page, the keyframe panel's toolbar no longer runs over the mixer.
-- Ctrl+V pastes copied keys after you click the ruler to choose where.
+- Ctrl+V pastes copied keys after you click the ruler to choose where, and in the keyframe panel it
+  pastes whatever you copied last, keys or clips.
+- Delete with a key selected removes only the key. If a mask was selected too, it was removed as
+  well. A mask selected on the Edit page is no longer removed by Delete on another page.
 - Agents that give `keyframe_set_ease` a wrong curve are told what is wrong with it.
 
 ## [0.1.0] - 2026-11-17

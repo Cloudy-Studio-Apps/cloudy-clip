@@ -1,6 +1,5 @@
-import { useEffect } from "react";
 import { useStore } from "zustand";
-import { notify, useModule, isTyping } from "@/core";
+import { notify, useModule } from "@/core";
 import { framePoint, paintPath, startPathEdit, type PointPart } from "@/modules/path";
 import {
   MARKER_HEX,
@@ -18,6 +17,7 @@ import { MOVE_HANDLE, withPatch } from "../logic/handles";
 import { pointsToFrame, pointsToMask } from "../logic/mapping";
 import { maskRef } from "../mask.ref";
 import { startMaskDrag } from "./mask.box.gesture";
+import { useCanvasDelete } from "./mask.delete.hook";
 import type { useMaskEdit } from "./mask.edit.hook";
 import { overlayOf } from "./mask.paint";
 import { MaskPointMarks } from "./MaskPointMarks";
@@ -60,19 +60,11 @@ export function MaskPathPoints({ clip, mask, mapping, format, edit }: MaskPathPo
       ...extra,
     });
 
-  useEffect(() => {
-    if (selected < 0) return;
-    const onKey = (e: KeyboardEvent) => {
-      if ((e.key !== "Delete" && e.key !== "Backspace") || isTyping(e.target)) return;
-      e.preventDefault();
-      e.stopPropagation();
-      if (order.length < 4) return notify("info", "A mask needs at least three points.");
-      ui.setState({ selectedPointId: null });
-      const keep = (_: unknown, i: number) => i !== selected;
-      void setPoints(local.filter(keep), order.filter(keep));
-    };
-    window.addEventListener("keydown", onKey, true);
-    return () => window.removeEventListener("keydown", onKey, true);
+  useCanvasDelete(selected >= 0, () => {
+    if (order.length < 4) return notify("info", "A mask needs at least three points.");
+    ui.setState({ selectedPointId: null });
+    const keep = (_: unknown, i: number) => i !== selected;
+    void setPoints(local.filter(keep), order.filter(keep));
   });
 
   const grab = (e: React.PointerEvent<HTMLElement>, index: number, part: PointPart) => {

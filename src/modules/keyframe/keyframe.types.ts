@@ -46,6 +46,8 @@ export interface CopiedKey {
 /** What an actor copied. */
 export interface CopiedKeys {
   keys: readonly CopiedKey[];
+  /** When, on `performance.now()`'s clock: the newer of two clipboards is the one Ctrl+V pastes. */
+  copiedAt?: number;
 }
 
 /** Per actor, so an agent's copy doesn't replace the user's. */

@@ -73,7 +73,9 @@ export function PathOverlay() {
     ui.setState({ selectedPoint: null });
     if (!pathId) return;
     const onDown = (e: PointerEvent) => {
-      if (!(e.target instanceof Element) || !e.target.closest("[data-point], [data-handle]")) {
+      // Its own points only: a mask's carry the same attributes.
+      const part = e.target instanceof Element && e.target.closest("[data-point], [data-handle]");
+      if (!part || !overlayOf(part)) {
         ui.setState({ selectedPoint: null });
       }
     };

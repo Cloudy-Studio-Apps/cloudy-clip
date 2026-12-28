@@ -46,7 +46,7 @@ export function createTimelineView(
     view,
     clipboard: {
       get: (actor) => copied.get(actor),
-      set: (actor, entry) => void copied.set(actor, entry),
+      set: (actor, entry) => void copied.set(actor, { ...entry, copiedAt: performance.now() }),
     },
     drop: () => {},
     switchComposition(from, to) {

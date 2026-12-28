@@ -1,7 +1,8 @@
 import { useEffect, type RefObject } from "react";
-import { useKernel, useModule, isTyping, report } from "@/core";
+import { LOCAL_ACTOR, useKernel, useModule, isTyping, report } from "@/core";
 import type { KeyRef } from "@/modules/animation";
 import { timelineRef, TIMELINE_SCRUB, useTimelineScope } from "@/modules/timeline";
+import { inMenu } from "@/ui";
 import { moveKeys } from "../keyframe.edit.commands";
 import { keyframeRef } from "../keyframe.ref";
 import type { KeyBox, PanelActions, PanelOwner } from "../keyframe.types";
@@ -20,7 +21,7 @@ import { useKeySnap } from "./snap.hook";
  */
 export function usePanelKeys(root: RefObject<HTMLElement | null>, actions: PanelActions): void {
   const { bus } = useKernel();
-  const { view } = useModule(keyframeRef);
+  const { view, clipboard } = useModule(keyframeRef);
   const ownerOf = useCurrentOwnerOf();
   const timeline = useModule(timelineRef);
   const scope = useTimelineScope();
@@ -102,12 +103,18 @@ export function usePanelKeys(root: RefObject<HTMLElement | null>, actions: Panel
       }
     };
 
-    // A press anywhere else (a track, the preview) hands the shortcuts back to the clips, but one
-    // that only moves the playhead: it chooses where Ctrl+V pastes.
+    // A press anywhere else (a track, the preview) hands the shortcuts back to the clips, but not
+    // one in the keys' own menu, nor on the ruler: it chooses where Ctrl+V pastes.
     const onAnyDown = (e: PointerEvent) => {
-      if (!(e.target instanceof Element) || panel.contains(e.target)) return;
+      if (!(e.target instanceof Element) || panel.contains(e.target) || inMenu(e.target)) return;
       if (!e.target.closest(TIMELINE_SCRUB)) view.setState({ focused: false });
     };
+
+    // The last thing copied is what Ctrl+V pastes; only the editor's timeline pastes clips.
+    const pastesClips = () =>
+      scope === "all" &&
+      (clipboard.get(LOCAL_ACTOR)?.copiedAt ?? 0) <=
+        (timeline.clipboard.get(LOCAL_ACTOR)?.copiedAt ?? 0);
 
     const onKey = (e: KeyboardEvent) => {
       // The editor's panel stays mounted under a page with its own: only the one in view answers.
@@ -120,12 +127,12 @@ export function usePanelKeys(root: RefObject<HTMLElement | null>, actions: Panel
           ? actions.remove
           : mod && e.key.toLowerCase() === "c"
             ? actions.copy
-            : mod && e.key.toLowerCase() === "v"
+            : mod && e.key.toLowerCase() === "v" && !pastesClips()
               ? actions.paste
               : null;
       if (!act) return;
       e.preventDefault();
-      e.stopPropagation();
+      e.stopImmediatePropagation();
       act();
     };
 
@@ -137,7 +144,7 @@ export function usePanelKeys(root: RefObject<HTMLElement | null>, actions: Panel
       window.removeEventListener("pointerdown", onAnyDown, true);
       window.removeEventListener("keydown", onKey, true);
     };
-  }, [root, bus, view, ownerOf, timeline, scope, actions, snapFor]);
+  }, [root, bus, view, clipboard, ownerOf, timeline, scope, actions, snapFor]);
 }
 
 /**

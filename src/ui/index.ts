@@ -8,6 +8,12 @@
 /** Joins class names, skipping falsy ones. */
 export { cn } from "./lib/cn";
 
+/**
+ * Whether an event's target is inside an open menu. For a listener that lets go of something on a
+ * press elsewhere: choosing an entry is still working on what the menu was opened on.
+ */
+export { inMenu } from "./lib/menu";
+
 /** Shrinks a picture (a data URL or base64 PNG) to a width as a JPEG data URL. */
 export { shrinkDataUrl } from "./lib/image";
 

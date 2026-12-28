@@ -27,7 +27,7 @@ export const keyframeModule = defineModule({
     const copied = new Map<ActorId, CopiedKeys>();
     const clipboard: KeyframeClipboard = {
       get: (actor) => copied.get(actor),
-      set: (actor, keys) => void copied.set(actor, keys),
+      set: (actor, keys) => void copied.set(actor, { ...keys, copiedAt: performance.now() }),
     };
     const document = ctx.require(projectRef);
     const project = document.store;

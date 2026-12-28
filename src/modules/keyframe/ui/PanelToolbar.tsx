@@ -34,7 +34,7 @@ function targetRow(rows: readonly PanelOwner[], primary: string | null) {
 /**
  * Under the divider: what the panel lists, adding a key, and giving the tracks back or taking them.
  * On the Sound page its actions are icons, and where it still doesn't fit it scrolls in its own
- * column, as the timeline's toolbar does.
+ * column, as the timeline's toolbar does, with Maximize always in view.
  */
 export function PanelToolbar({
   rows,
@@ -96,7 +96,8 @@ export function PanelToolbar({
       </ToolbarAction>
       <ToolbarAction
         icon={<Spline />}
-        label="Turn the selected keys' linear segments into curves with handles, and keep the handles on both sides of each key in line"
+        label="Smooth handles: turn the selected keys' linear segments into curves with handles, and keep the handles on both sides of each key in line"
+        aria-label="Smooth handles"
         disabled={selectedCount === 0}
         onClick={smooth}
       >
@@ -143,13 +144,15 @@ export function PanelToolbar({
         Motion path
       </ToolbarAction>
       <div className="min-w-3 flex-1" />
-      <ToolbarButton
-        icon={maximized ? <Minimize2 /> : <Maximize2 />}
-        title={maximized ? "Show the tracks again" : "Give the panel the whole timeline area"}
-        onClick={() => maximize(!maximized)}
-      >
-        {maximized ? "Restore tracks" : "Maximize"}
-      </ToolbarButton>
+      <div className="sticky right-0 bg-muted">
+        <ToolbarButton
+          icon={maximized ? <Minimize2 /> : <Maximize2 />}
+          title={maximized ? "Show the tracks again" : "Give the panel the whole timeline area"}
+          onClick={() => maximize(!maximized)}
+        >
+          {maximized ? "Restore tracks" : "Maximize"}
+        </ToolbarButton>
+      </div>
     </div>
   );
 }

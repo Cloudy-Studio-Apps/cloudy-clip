@@ -147,8 +147,7 @@ value }] }`, y devuelve los ids de las claves que escribió.
 - Un sonido cuyo paneo se mueve conserva su lugar al exportar. Antes se volvía mono mientras cruzaba
   el centro.
 - Los fundidos de volumen muy lentos terminan en su propio nivel al exportar.
-- Las flechas de clave anterior y siguiente vuelven a funcionar, en el inspector y en el panel de
-  claves.
+- Las flechas de clave anterior y siguiente ya funcionan, en el inspector y en el panel de claves.
 - Al hacer clic en una de varias claves seleccionadas queda solo esa, así que Supr ya no las borra
   todas.
 - Las líneas de volumen de las pistas y del máster se dibujan sobre sus puntos y no se salen de su
@@ -156,7 +155,10 @@ value }] }`, y devuelve los ids de las claves que escribió.
 - Una esquina seleccionada de una máscara dibujada o de una trayectoria se puede volver a arrastrar.
   Ctrl+arrastrar saca de una esquina un asa de curva.
 - En la página Sonido, la barra del panel de claves ya no se mete encima del mezclador.
-- Ctrl+V pega las claves copiadas después de hacer clic en la regla para elegir dónde.
+- Ctrl+V pega las claves copiadas después de hacer clic en la regla para elegir dónde, y en el panel
+  de claves pega lo último que copiaste, sean claves o clips.
+- Supr con una clave seleccionada borra solo la clave. Si había una máscara seleccionada, también se
+  borraba. Una máscara seleccionada en la página Editar ya no se borra con Supr en otra página.
 - A los agentes que dan una curva incorrecta a `keyframe_set_ease` se les dice qué está mal.
 
 ## [0.1.0] - 2026-11-17

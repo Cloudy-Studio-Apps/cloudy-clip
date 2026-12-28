@@ -251,6 +251,8 @@ export interface ClipboardEntry {
   origin: Micros;
   /** The kind of the tracks they came from, which may be gone by the paste. */
   trackKinds: Readonly<Record<TrackId, TrackKind>>;
+  /** When it was copied, on `performance.now()`'s clock; the clipboard sets it. */
+  copiedAt?: number;
 }
 
 /** Per actor, so an agent's copy doesn't replace the user's. Never in history. */

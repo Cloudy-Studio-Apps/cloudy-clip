@@ -6,7 +6,6 @@ import {
   MARKER_HEX,
   maskOutline,
   orderedMasks,
-  projectRef,
   useOpenFormat,
   type Clip,
   type MaskId,
@@ -16,6 +15,7 @@ import { cn } from "@/ui";
 import { frameMapping, invertible } from "../logic/mapping";
 import { removeMasks } from "../mask.commands";
 import { maskRef } from "../mask.ref";
+import { useCanvasDelete } from "./mask.delete.hook";
 import { useMaskEdit } from "./mask.edit.hook";
 import { outlineData } from "./mask.paint";
 import { useMaskClip } from "./mask.subject.hook";
@@ -34,7 +34,6 @@ export function MaskOverlay() {
   const { ui } = useModule(maskRef);
   const transform = useModule(transformRef);
   const inspector = useModule(inspectorRef);
-  const project = useModule(projectRef).store;
   const clip = useMaskClip();
   const chosen = useStore(ui, (s) => s.selectedMaskId);
   const drawing = useStore(ui, (s) => s.drawing !== null);
@@ -60,24 +59,17 @@ export function MaskOverlay() {
     };
   }, [selected, transform, ui]);
 
-  useEffect(() => {
-    if (!selected || clipId === undefined) return;
-    // Capture phase, before the timeline's Delete takes the clip that holds the mask.
-    const onDelete = (e: KeyboardEvent) => {
-      if ((e.key !== "Delete" && e.key !== "Backspace") || isTyping(e.target)) return;
-      e.preventDefault();
-      e.stopPropagation();
-      const shape = project.getState().clips[clipId]?.masks?.[selected]?.shape;
-      const point = ui.getState().selectedPointId;
-      if (shape?.kind === "path" && point && shape.pointOrder.includes(point)) return;
-      ui.setState({ selectedMaskId: null, selectedPointId: null });
-      void bus.run(removeMasks, { clipId, maskIds: [selected] }).then((result) => {
-        if (!result.ok) notify("error", result.error.message);
-      });
-    };
-    window.addEventListener("keydown", onDelete, true);
-    return () => window.removeEventListener("keydown", onDelete, true);
-  }, [bus, clipId, project, selected, ui]);
+  // With a point selected the key is `MaskPathPoints`'s; off the picture it does nothing.
+  const point = useStore(ui, (s) => s.selectedPointId);
+  const shape = selected ? clip?.masks?.[selected]?.shape : undefined;
+  const onPoint = point !== null && shape?.kind === "path" && shape.pointOrder.includes(point);
+  useCanvasDelete(selected !== null, () => {
+    if (!selected || clipId === undefined || onPoint) return;
+    ui.setState({ selectedMaskId: null, selectedPointId: null });
+    void bus.run(removeMasks, { clipId, maskIds: [selected] }).then((result) => {
+      if (!result.ok) notify("error", result.error.message);
+    });
+  });
 
   if (!clip || drawing || (tab !== "mask" && !selected)) return null;
   return <MaskLayer clip={clip} selectedId={selected} />;

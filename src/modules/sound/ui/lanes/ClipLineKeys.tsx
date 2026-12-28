@@ -1,12 +1,13 @@
 import { useEffect } from "react";
 import { notify, useKernel, useModule, isTyping } from "@/core";
 import { keyframeRef, removeKeys } from "@/modules/keyframe";
+import { inMenu } from "@/ui";
 
 /**
  * The keyboard of the volume lines, drawn nowhere: while a point of a line (a clip's, a track's or
  * the master's) is selected, Delete (or Backspace) removes it with `keyframe.remove` before the
- * timeline's own Delete sees it (so the clip stays), and a press anywhere else lets go of the
- * selection. While `keyframe`'s panel is open it handles the keys itself, so this steps aside.
+ * timeline's own Delete sees it (so the clip stays), and a press anywhere else but in a menu lets go
+ * of the selection. While `keyframe`'s panel is open it handles the keys itself, so this steps aside.
  */
 export function ClipLineKeys() {
   const { bus } = useKernel();
@@ -24,7 +25,7 @@ export function ClipLineKeys() {
     };
     const onDown = (e: PointerEvent) => {
       const { mode, focused } = view.getState();
-      if (mode !== "normal" || !focused) return;
+      if (mode !== "normal" || !focused || inMenu(e.target)) return;
       if (e.target instanceof Element && e.target.closest("[data-clipline-point]")) return;
       view.setState({ focused: false, selection: [] });
     };
