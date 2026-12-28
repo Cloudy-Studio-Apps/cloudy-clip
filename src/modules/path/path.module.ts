@@ -3,7 +3,7 @@ import { sharedGroups } from "@/modules/element";
 import { propertyControls } from "@/modules/inspector";
 import { previewOverlays } from "@/modules/preview";
 import { projectRef } from "@/modules/project";
-import { clipStrips, timelineRef, timelineSnapTargets } from "@/modules/timeline";
+import { clipStrips, timelineRef, timelineSnapTargets, timelineTools } from "@/modules/timeline";
 import { canvasMoves } from "@/modules/transform";
 import { tripTimes } from "./logic/bar";
 import { createPath, removePaths, updatePath } from "./path.commands";
@@ -15,7 +15,7 @@ import { pathRef } from "./path.ref";
 import { markPath, unmarkPath } from "./path.mark.commands";
 import { createPathApi, keepBarSelection } from "./path.store";
 import { retimePath, setTrip, spacePath } from "./path.trip.commands";
-import { alongMove, PathBar, PathDrawing, PathOverlay, PathPicker } from "./ui";
+import { alongMove, PathBar, PathDrawing, PathOverlay, PathPicker, PathTool } from "./ui";
 
 /** Motion paths: curves drawn on the frame that picture clips follow over time. */
 export const pathModule = defineModule({
@@ -61,6 +61,11 @@ export const pathModule = defineModule({
       height: pathConfig.bar.height,
       appliesTo: (clip) => Boolean(clip.follow?.pathId),
       component: PathBar,
+    });
+    ctx.contribute(timelineTools, {
+      id: "path.tool",
+      order: pathConfig.tool.order,
+      component: PathTool,
     });
     ctx.contribute(timelineSnapTargets, { id: "path.trips", times: tripTimes });
     return { api };

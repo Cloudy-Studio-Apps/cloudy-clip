@@ -18,6 +18,12 @@ export const pathConfig = {
       ],
     },
   },
+  /** The Path button's place among the timeline's tools. */
+  tool: { order: 10 },
+  /** The menu's width, and the most height of its list of paths before it scrolls, in px. */
+  menu: { width: 260, listHeight: 168 },
+  /** A small drawing of a path in the menu, in px. */
+  thumb: { width: 36, height: 30, lineWidth: 2 },
   laps: {
     /** The fewest laps of a trip that repeats (the most is `projectConfig.path.maxLaps`). */
     least: 2,
