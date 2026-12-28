@@ -864,6 +864,22 @@ is repeated, with no change in behavior, so everything after builds on one versi
 (the tables, the new data, playback still the same), then `animation` with the clip owner, then each writer moved over, then volume lines, then
 masks.
 
+### After stage 1
+
+Stage 1 is done. What it settled or left for later, so the next stages don't have to find it again:
+
+- **Stage 2:** `keyframe.set` takes preset ids too.
+- **Stage 3:** Reverse on two of three keys leaves the last one without its curve to the third. A key that
+  is dragged drifts slightly from whole frames far into a long timeline, because `frameDuration` rounds up.
+- **Stage 4:** a half that is nearly flat gets very tall handles when its curve is cut.
+- **Stage 5:** a half with several parts that ends exactly where it starts becomes linear when it is cut.
+- **Loops in sound:** a jump on the way back of a ping-pong, and at the turn of a loop, can sound as a fade
+  of up to 0.1 s. Fixing it changes exports a little, so it waits for the user's word.
+- **Offered, not built:** Escape while dragging a clip, its edge or the playhead.
+- A speed key that is dragged lands elsewhere than where it is let go, since the ramp changes under it.
+- Steps on segments of over 20 minutes played backwards can slope instead of jumping.
+- Masks named "Sky", "Sky" and "Sky (2)" give two rows that read alike.
+
 ## Tests
 
 By rule 3, only the document's integrity and the kernel of playback:
