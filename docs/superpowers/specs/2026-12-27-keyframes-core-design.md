@@ -891,6 +891,8 @@ Stage 2 is done. Where it differs from this document, and what it left:
 - Easing writes `bezier` curves made from `projectConfig.ease`, so it never raises the file's version.
   A `value` curve keeps its other side, and stays `value` between equal values unless both handles end
   up level. A curve between equal values shows eased although nothing moves.
+- The last key's own curve, which no segment shows, follows the one before it when that changes, if both
+  were the same: a key added after it goes on as the row looks.
 - One side of a key's shape is `keyShapes` / `KeyShapes` (`KeySides` is `in`, `out` or `both`).
 - The easing keys do nothing on a page whose timeline has no keyframe panel (Subtitles).
 - A path's Progress keyed by hand after its keys were cleared, and the first key of a mask's whole
@@ -900,6 +902,11 @@ Stage 2 is done. Where it differs from this document, and what it left:
 - **Stage 3:** choosing the shared preset (`sharedPreset`) is quadratic: 93 ms with 5,000 keys selected.
   In a timeline near 140 px, a maximized panel cuts the strip and dragging the divider can store a
   height of 75.
+- **Stage 3, from trying it in the app:** at the least timeline height (141 px, with the composition
+  tabs) the strip loses 12 px and its names. In a window too narrow for its buttons the toolbar scrolls
+  only with Shift + wheel, and nothing says so. **Ease in** on the strip and **Ease into key** on the
+  toolbar ease opposite ends. At the default height one row of keys is in view. Summary diamonds past
+  the clip's end aren't dimmed, while the rows' are.
 - **Stage 4:** the graph keeps its own handle code until then. `setEase` keeps `smooth` on a corner
   while `easeKeys` drops it (they need one shared check), and a smooth key beside a replaced hold can
   lose `smooth` although its handles are in line (rare).
