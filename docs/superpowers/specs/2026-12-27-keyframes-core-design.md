@@ -899,7 +899,7 @@ Stage 2 is done. Where it differs from this document, and what it left:
   (`composition`'s defaults, written twice, go with its own).
 - **Stage 3:** choosing the shared preset (`sharedPreset`) is quadratic: 93 ms with 5,000 keys selected.
   In a timeline near 140 px, a maximized panel cuts the strip and dragging the divider can store a
-  height of 75. On Sound a few tooltips repeat a word.
+  height of 75.
 - **Stage 4:** the graph keeps its own handle code until then. `setEase` keeps `smooth` on a corner
   while `easeKeys` drops it (they need one shared check), and a smooth key beside a replaced hold can
   lose `smooth` although its handles are in line (rare).

@@ -34,15 +34,15 @@ interface ActionButtonProps extends Omit<
   shortcut?: string;
 }
 
-/** An action's button. Its tooltip is the hint, after the name where only the icon shows it (Sound). */
+/**
+ * An action's button. Its tooltip is the hint; where only the icon shows (Sound), after the name,
+ * unless the hint starts with it.
+ */
 function ActionButton({ label, hint, shortcut, ...button }: ActionButtonProps) {
   const says = shortcut ? `${hint} (${shortcut})` : hint;
+  const named = useTimelineScope() === "sound" && !says.startsWith(label);
   return (
-    <ToolbarAction
-      label={useTimelineScope() === "sound" ? `${label}: ${says}` : says}
-      aria-label={label}
-      {...button}
-    >
+    <ToolbarAction label={named ? `${label}: ${says}` : says} aria-label={label} {...button}>
       {label}
     </ToolbarAction>
   );

@@ -77,7 +77,7 @@ export const easeKeys = defineCommand({
     if (eased === 0) {
       throw new CommandFailure(
         "keyframe.nothing_to_ease",
-        "Nothing to ease here: a key needs another key beside it, and a hold, bounce or spring changes only with its own key selected.",
+        "Nothing to ease: a key needs another key beside it, and values that jump have none. A hold, bounce or spring changes only with its own key selected.",
       );
     }
     return { eased };
