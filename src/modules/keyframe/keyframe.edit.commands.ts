@@ -11,7 +11,6 @@ import {
   requireOwner,
 } from "@/modules/animation";
 import {
-  keyEase,
   keyTolerance,
   moveTrackKeys,
   projectRef,
@@ -24,9 +23,11 @@ import {
   OWNER_HELP,
   EASE_HELP,
   FIRST_EASE_HELP,
+  askedEase,
   keyRef,
   keyValue,
   ownerId,
+  presetOrEase,
   time,
 } from "./keyframe.guards";
 import { refId } from "./logic/picking";
@@ -35,14 +36,14 @@ import { refId } from "./logic/picking";
 export const setKey = defineCommand({
   id: "keyframe.set",
   label: "Set keyframe",
-  description: `Adds a key to a field ("path") of an owner (${OWNER_HELP}) at a timeline time ("at", microseconds; brought into the owner's span), or updates the one on that frame. "value" is a number, a color like "#ff8800", one of the field's values, true or false, or plain data (a list or an object), as the field's "blend" asks; it defaults to the value the field has there. A field without keys becomes animated. "ease" is how the value moves to the next key: ${EASE_HELP}. Without it a new key takes its part of the curve it lands on, and an updated one keeps its own. ${FIRST_EASE_HELP}: for an even move give the first key {kind:"linear"}. keyframe_list_fields lists the paths an owner can key, e.g. "transform.x", "sound.volumeDb", "sound.pan" or "speed.rate" on a clip. A path mask's shape, "masks.<maskId>.shape.points", takes the whole shape at once: every point of the mask by its id, each { x, y, inX, inY, outX, outY } (mask_list gives the ids and numbers); to move some points, mask_set_points is shorter. A track's or the master's volume line sits on the timeline from 0 with no end, stays when clips move, and adds to the fader (0 dB without keys). Keying "speed.rate" makes a speed ramp: the clip keeps its part of the file, so its length changes and what follows moves with the last Ripple choice. Fails with animation.owner_not_found, animation.not_keyable or animation.invalid_value, changing nothing. Returns { key }, the key's id.`,
+  description: `Adds a key to a field ("path") of an owner (${OWNER_HELP}) at a timeline time ("at", microseconds; brought into the owner's span), or updates the one on that frame. "value" is a number, a color like "#ff8800", one of the field's values, true or false, or plain data (a list or an object), as the field's "blend" asks; it defaults to the value the field has there. A field without keys becomes animated. "ease" is how the value moves to the next key: ${EASE_HELP}. Without it a new key takes its part of the curve it lands on, and an updated one keeps its own. ${FIRST_EASE_HELP}: for an even move give the first key "linear". keyframe_list_fields lists the paths an owner can key, e.g. "transform.x", "sound.volumeDb", "sound.pan" or "speed.rate" on a clip. A path mask's shape, "masks.<maskId>.shape.points", takes the whole shape at once: every point of the mask by its id, each { x, y, inX, inY, outX, outY } (mask_list gives the ids and numbers); to move some points, mask_set_points is shorter. A track's or the master's volume line sits on the timeline from 0 with no end, stays when clips move, and adds to the fader (0 dB without keys). Keying "speed.rate" makes a speed ramp: the clip keeps its part of the file, so its length changes and what follows moves with the last Ripple choice. Fails with animation.owner_not_found, animation.not_keyable, animation.invalid_value or keyframe.unknown_curve (no preset has that id), changing nothing. Returns { key }, the key's id.`,
   undoable: true,
   input: z.object({
     ownerId,
     path: z.string(),
     at: time,
     value: keyValue.optional(),
-    ease: keyEase.optional(),
+    ease: presetOrEase.optional(),
   }),
   async run(ctx, input) {
     const state = ctx.require(projectRef).store.getState();
@@ -53,7 +54,7 @@ export const setKey = defineCommand({
       input.value === undefined
         ? owner.read(field, clampToOwner(owner, input.at))
         : checkKeyValue(field, input.value, { ownerId: owner.id });
-    const { track, key } = keyAt(owner, field, input.at, value, input.ease);
+    const { track, key } = keyAt(owner, field, input.at, value, askedEase(input.ease));
     await animation.write(ctx, [{ ownerId: owner.id, tracks: { [input.path]: track } }]);
     return { key: key.id };
   },

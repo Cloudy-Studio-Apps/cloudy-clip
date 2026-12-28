@@ -2,7 +2,7 @@
 import type { Micros } from "@/core";
 import type { KeyOwner, KeyRef } from "@/modules/animation";
 import type { EasePresetId, KeyEase, KeyTrack } from "@/modules/project";
-import type { KeySnap, MovedKey } from "./keyframe.types";
+import type { KeySide, KeySnap, MovedKey } from "./keyframe.types";
 
 /** A cubic bezier ease: the shape the curve handles edit. */
 export type Bezier = Extract<KeyEase, { kind: "bezier" }>;
@@ -115,7 +115,7 @@ export interface HandleSpot {
   /** The selected key the handle belongs to. */
   key: KeyRef;
   /** `in` is on the key's left (the previous key's ease), `out` on its right (its own). */
-  side: "in" | "out";
+  side: KeySide;
   /** The key whose ease the handle edits. */
   owner: KeyRef;
   /** Timeline times of the owner and of the key after it. */

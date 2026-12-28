@@ -11,7 +11,7 @@ import {
 import { projectRef, trackValue } from "@/modules/project";
 import { OWNER_HELP, ownerId, time } from "./keyframe.guards";
 import { copyKeys, pasteKeys } from "./keyframe.clipboard.commands";
-import { setEase, setLoop } from "./keyframe.ease.commands";
+import { easeKeys, setEase, setLoop } from "./keyframe.ease.commands";
 import { scaleKeys } from "./keyframe.scale.command";
 import { moveKeys, removeKeys, setKey, setKeys, setKeyValues } from "./keyframe.edit.commands";
 import { writeKeySpan } from "./keyframe.span.command";
@@ -53,6 +53,7 @@ export const keyframeCommands = [
   writeKeySpan,
   clearKeys,
   setEase,
+  easeKeys,
   setLoop,
   scaleKeys,
   copyKeys,

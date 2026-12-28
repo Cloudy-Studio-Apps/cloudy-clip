@@ -8,6 +8,9 @@ import type { EasePresetId, KeyEase, Keyframe, KeyTrack, KeyValue } from "@/modu
 /** Whether the keyed paths of a row have keys: none, some, or one on the playhead's frame. */
 export type KeyState = "off" | "animated" | "on-key";
 
+/** A side of a key: `in` is the way into it, from the key before, and `out` the way on to the next. */
+export type KeySide = "in" | "out";
+
 /** What the panel's buttons, keys and menus do to the selected keys. Each reports a failure with `notify`. */
 export interface KeyActions {
   copy(): void;

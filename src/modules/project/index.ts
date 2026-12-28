@@ -296,8 +296,8 @@ export {
 export { denoiseNeeds, heardDenoise } from "./logic/denoise";
 
 /**
- * Key curves: the ease presets, the curve of one (`presetEase`), the
- * one a track's first key starts with (`firstEase`), how far along an ease a segment is, the same ease played backwards
+ * Key curves: the ease presets, the curve of one (`presetEase`), the one a track's first key starts
+ * with (`firstEase`), how far along an ease a segment is, the same ease played backwards
  * (`mirrorEase`) and the preset an ease is.
  */
 export {

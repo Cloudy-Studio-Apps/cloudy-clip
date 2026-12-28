@@ -1,46 +1,17 @@
 import { z } from "zod";
 import { CommandFailure, defineCommand } from "@/core";
 import { animationRef, editKeys, invalidValue, requireOwner, trackAt } from "@/modules/animation";
-import {
-  EASE_PRESETS,
-  keyEase,
-  presetEase,
-  projectRef,
-  type KeyEase,
-  type KeyTrack,
-} from "@/modules/project";
-import { OWNER_HELP, EASE_HELP, keyRef, ownerId } from "./keyframe.guards";
+import { projectConfig, projectRef, type KeyTrack } from "@/modules/project";
+import { OWNER_HELP, EASE_HELP, askedEase, keyRef, ownerId, presetOrEase } from "./keyframe.guards";
+import type { KeySide } from "./keyframe.types";
 import { refId } from "./logic/picking";
-
-/** A preset's id. Any text passes, so an unknown one fails with its own code; the tool lists them. */
-const presetId = z.string().meta({ enum: EASE_PRESETS.map((p) => p.id) });
-
-/** A preset or a curve. A union alone answers "Invalid input": this says what is wrong with the curve. */
-const presetOrEase = z.union([presetId, keyEase], {
-  error: (issue) =>
-    issue.code === "invalid_union"
-      ? issue.errors[1]
-          ?.map((i) => [i.path.join("."), i.message].filter(Boolean).join(": "))
-          .join("; ")
-      : undefined,
-});
-
-/** The curve of the preset a caller named, or the failure that says where they are listed. */
-function namedEase(id: string): KeyEase {
-  const preset = EASE_PRESETS.find((p) => p.id === id);
-  if (preset) return presetEase(preset.id);
-  throw new CommandFailure(
-    "keyframe.unknown_curve",
-    `There is no curve "${id}": keyframe_list_eases lists them`,
-    { ease: id },
-  );
-}
+import { easeTrack } from "./logic/sides";
 
 /** Sets how keys ease to the next key, or whether their handles stay in line. */
 export const setEase = defineCommand({
   id: "keyframe.setEase",
   label: "Change keyframe curve",
-  description: `Sets the curve of keys, each change { key: { ownerId, path, keyId }, ease?, smooth? } (owner: ${OWNER_HELP}). "ease" is how the value moves from that key to the next: a preset name (see keyframe_list_eases) or one of ${EASE_HELP}. "smooth" keeps the handles on both sides of the key in line. Fails with animation.owner_not_found, animation.key_not_found, keyframe.unknown_curve (no preset has that name) or animation.invalid_value (neither ease nor smooth, or a "value" curve on a field that isn't a number), changing nothing. Returns { changed }.`,
+  description: `Sets the curve of keys, each change { key: { ownerId, path, keyId }, ease?, smooth? } (owner: ${OWNER_HELP}). "ease" is how the value moves from that key to the next: ${EASE_HELP}. "smooth" keeps the handles on both sides of the key in line. Fails with animation.owner_not_found, animation.key_not_found, keyframe.unknown_curve (no preset has that id) or animation.invalid_value (neither ease nor smooth, or a "value" curve on a field that isn't a number), changing nothing. Returns { changed }.`,
   undoable: true,
   input: z.object({
     changes: z
@@ -66,8 +37,7 @@ export const setEase = defineCommand({
           throw invalidValue(path, "needs an ease or smooth", place);
         }
         const smooth = change.smooth ?? key.smooth;
-        const ease =
-          typeof change.ease === "string" ? namedEase(change.ease) : (change.ease ?? key.ease);
+        const ease = askedEase(change.ease) ?? key.ease;
         return {
           id: key.id,
           t: key.t,
@@ -79,6 +49,38 @@ export const setEase = defineCommand({
       return { ...track, keys };
     });
     return { changed: changes.length };
+  },
+});
+
+/** Eases into keys, out of them, or both. */
+export const easeKeys = defineCommand({
+  id: "keyframe.easeKeys",
+  label: "Ease keyframes",
+  description: `Makes the motion soft at keys, each { ownerId, path, keyId } (owner: ${OWNER_HELP}), on the "side" given: "in" slows down into the key (the end of the way from the key before), "out" starts slowly from it (the beginning of the way to the next key), "both" (the default) does the two. Only that half of the way changes, so what the other key does at its end stays; ease two neighbors on both sides with the default amount and an even way between them becomes the preset "ease". Between two equal values nothing shows until one of them changes. "amount" is how much of the way the softness reaches over: 0 takes the easing off that side (with none on the other side either, the motion is even), ${projectConfig.ease.amount} is the usual, 1 is the strongest. The first key has no "in" side and the last no "out". A way that is a hold, bounce, elastic, spring, steps or a curve of several parts is replaced only when the key it starts from is among "keys"; otherwise it stays, so easing into a key never removes the hold, bounce or spring before it. One that is replaced starts from an even motion. Fields that jump between values ("step") have nothing to ease. Easing one side of a "smooth" key takes its "smooth" off when its handles are no longer in line. Easing "speed.rate" can change the clip's length. For a whole curve of your own use keyframe_set_ease. Fails with animation.owner_not_found, animation.key_not_found, or keyframe.nothing_to_ease when none of the keys has a way to ease, changing nothing. Returns { eased }, how many ways between two keys are now eased as asked, those that already were included.`,
+  undoable: true,
+  input: z.object({
+    keys: z.array(keyRef).min(1),
+    side: z
+      .enum(["in", "out", "both"])
+      .default("both")
+      .describe("Into the key, out of it, or both"),
+    amount: z.number().min(0).max(1).default(projectConfig.ease.amount).describe("0 to 1"),
+  }),
+  async run(ctx, { keys, side, amount }) {
+    const sides: readonly KeySide[] = side === "both" ? ["in", "out"] : [side];
+    let eased = 0;
+    await editKeys(ctx, keys, ({ track, picked }) => {
+      const made = easeTrack(track, new Set(picked.map(({ id }) => id)), sides, amount);
+      eased += made.segments;
+      return made.track;
+    });
+    if (eased === 0) {
+      throw new CommandFailure(
+        "keyframe.nothing_to_ease",
+        "Nothing to ease here: a key needs another key beside it, and a hold, bounce or spring changes only with its own key selected.",
+      );
+    }
+    return { eased };
   },
 });
 

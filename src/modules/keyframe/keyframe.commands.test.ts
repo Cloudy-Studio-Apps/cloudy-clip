@@ -38,7 +38,7 @@ import {
 } from "@/modules/project";
 import { copyKeys, pasteKeys } from "./keyframe.clipboard.commands";
 import { clearKeys } from "./keyframe.commands";
-import { setEase, setLoop } from "./keyframe.ease.commands";
+import { easeKeys, setEase, setLoop } from "./keyframe.ease.commands";
 import { moveKeys, removeKeys, setKey, setKeys, setKeyValues } from "./keyframe.edit.commands";
 import { keyframeModule } from "./keyframe.module";
 import { keyframeRef } from "./keyframe.ref";
@@ -221,6 +221,15 @@ beforeEach(async () => {
     clip("only", 0, {
       "transform.x": { blend: "number", shared: true, keys: [{ id: "o", t: S, value: 40 }] },
     }),
+    clip("jumps", 0, {
+      "transform.flip": {
+        blend: "step",
+        keys: [
+          { id: "j1", t: S, value: true },
+          { id: "j2", t: 2 * S, value: false },
+        ],
+      },
+    }),
     clip("plain", 2 * S, undefined),
     { ...clip("bare", 0, undefined), kind: "test.bare" },
   ];
@@ -385,6 +394,66 @@ describe("keyframe.setEase", () => {
     expect(
       await code(bus().run(setEase, { changes: [{ key: { ...at, keyId: key }, ease }] })),
     ).toBe("animation.invalid_value");
+  });
+});
+
+describe("keyframe.easeKeys", () => {
+  const k = (keyId: string) => ({ ownerId: "a", path: "transform.x", keyId });
+  const curves = () => trackOf("a", "transform.x").keys.map((key) => key.ease);
+  const past = () => kernel.history.getSnapshot().past.length;
+
+  it("eases both sides of a middle key, and one side of the ends", async () => {
+    const into = { kind: "bezier", x1: 0.3333, y1: 0.3333, x2: 0.58, y2: 1 };
+    const outOf = { kind: "bezier", x1: 0.42, y1: 0, x2: 0.6667, y2: 0.6667 };
+    // Named twice, it counts once.
+    expect(await run(bus().run(easeKeys, { keys: [k("k2"), k("k2")] }))).toEqual({ eased: 2 });
+    expect(curves()).toEqual([into, outOf, undefined]);
+    // Eased already: no undo step.
+    expect(await run(bus().run(easeKeys, { keys: [k("k2")] }))).toEqual({ eased: 2 });
+    expect(past()).toBe(1);
+    kernel.history.undo();
+    expect(curves()).toEqual([undefined, undefined, undefined]);
+    expect(await run(bus().run(easeKeys, { keys: [k("k1")] }))).toEqual({ eased: 1 });
+    expect(curves()).toEqual([outOf, undefined, undefined]);
+    kernel.history.undo();
+    expect(await run(bus().run(easeKeys, { keys: [k("k3")] }))).toEqual({ eased: 1 });
+    expect(curves()).toEqual([undefined, into, undefined]);
+  });
+
+  it("gives exactly the preset Ease between two eased neighbors", async () => {
+    await run(bus().run(easeKeys, { keys: [k("k2"), k("k1")] }));
+    expect(presetOf(curves()[0])).toBe("ease");
+  });
+
+  it("leaves a hold that isn't one of the keys, and replaces its own", async () => {
+    await run(bus().run(setEase, { changes: [{ key: k("k1"), ease: "hold" }] }));
+    expect(await run(bus().run(easeKeys, { keys: [k("k2")] }))).toEqual({ eased: 1 });
+    expect(presetOf(curves()[0])).toBe("hold");
+    await run(bus().run(easeKeys, { keys: [k("k1"), k("k2")] }));
+    expect(presetOf(curves()[0])).toBe("ease");
+  });
+
+  it("eases two equal values with a plain curve", async () => {
+    await run(bus().run(setKeyValues, { keys: [{ ...k("k2"), value: 10 }] }));
+    await run(bus().run(easeKeys, { keys: [k("k1")] }));
+    expect(curves()[0]).toMatchObject({ kind: "bezier", x1: 0.42, y1: 0 });
+    // One that had a curve in the value's own units, too.
+    const ease = { kind: "value", x1: 0.3, v1: 5, x2: 0.7, v2: 5 } as const;
+    await run(bus().run(setEase, { changes: [{ key: k("k1"), ease }] }));
+    await run(bus().run(easeKeys, { keys: [k("k1")] }));
+    expect(curves()[0]).toEqual({ kind: "bezier", x1: 0.42, y1: 0, x2: 0.7, y2: 1 });
+  });
+
+  it("fails with keyframe.nothing_to_ease and changes nothing", async () => {
+    const lonely = { ownerId: "only", path: "transform.x", keyId: "o" };
+    const jump = { ownerId: "jumps", path: "transform.flip", keyId: "j1" };
+    for (const keys of [[lonely], [jump], [lonely, jump]]) {
+      expect(await code(bus().run(easeKeys, { keys }))).toBe("keyframe.nothing_to_ease");
+    }
+    const gone = await code(bus().run(easeKeys, { keys: [k("k1"), k("gone")] }));
+    expect(gone).toBe("animation.key_not_found");
+    expect(curves()).toEqual([undefined, undefined, undefined]);
+    expect(past()).toBe(0);
   });
 });
 

@@ -5,7 +5,7 @@ import { EASE_PRESETS, projectRef } from "@/modules/project";
 import { copyKeys, pasteKeys } from "./keyframe.clipboard.commands";
 import { clearKeys } from "./keyframe.commands";
 import { keyframeConfig } from "./keyframe.config";
-import { setEase, setLoop } from "./keyframe.ease.commands";
+import { easeKeys, setEase, setLoop } from "./keyframe.ease.commands";
 import { scaleKeys } from "./keyframe.scale.command";
 import { moveKeys, removeKeys, setKey, setKeys, setKeyValues } from "./keyframe.edit.commands";
 import { OWNER_HELP, ownerId, time } from "./keyframe.guards";
@@ -100,7 +100,7 @@ const listEases = defineMcpTool({
   name: "keyframe_list_eases",
   readOnly: true,
   description:
-    'Returns the ease presets, in order, as [{ id, label, ease }]. Pass an id as "ease" to keyframe_set_ease, or the ease object itself.',
+    'Returns the ease presets, in order, as [{ id, label, ease }]. Pass an id as "ease" to keyframe_set or keyframe_set_ease, or the ease object itself.',
   input: z.object({}),
   handler: () => textResult(EASE_PRESETS),
 });
@@ -115,6 +115,7 @@ export const keyframeMcpTools = [
   commandTool(writeKeySpan, { name: "keyframe_write_span" }),
   commandTool(clearKeys, { name: "keyframe_clear" }),
   commandTool(setEase, { name: "keyframe_set_ease" }),
+  commandTool(easeKeys, { name: "keyframe_ease_keys" }),
   commandTool(setLoop, { name: "keyframe_set_loop" }),
   commandTool(scaleKeys, { name: "keyframe_scale" }),
   commandTool(copyKeys, { name: "keyframe_copy" }),

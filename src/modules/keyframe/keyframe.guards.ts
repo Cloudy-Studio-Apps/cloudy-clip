@@ -1,5 +1,13 @@
 import { z } from "zod";
-import { EASE_KINDS, projectConfig, type KeyEase, type KeyValue } from "@/modules/project";
+import { CommandFailure } from "@/core";
+import {
+  EASE_KINDS,
+  EASE_PRESETS,
+  keyEase,
+  projectConfig,
+  type KeyEase,
+  type KeyValue,
+} from "@/modules/project";
 
 /** A time in microseconds, from 0. */
 export const time = z.number().int().min(0).describe("Microseconds");
@@ -39,7 +47,32 @@ const ranges = (kind: KeyEase["kind"]) =>
     .join(", ");
 
 /** How a field that gets its first key moves, for the descriptions of the commands that add keys. */
-export const FIRST_EASE_HELP = `A field's first key eases (the preset "${projectConfig.ease.first}": it starts and stops softly), or moves evenly for volume, pan and speed, and keys added after it carry its curve on`;
+export const FIRST_EASE_HELP = `A field's first key eases (the preset "${projectConfig.ease.first}": it starts and stops softly), moves evenly for volume, pan and speed, or has no curve on a "step" field, whose values jump, and keys added after it carry its curve on`;
 
 /** Every curve a key can take, for the descriptions of the commands that set one. */
-export const EASE_HELP = `{kind:"linear"}, {kind:"hold"}, {kind:"bezier",x1,y1,x2,y2} (x from 0 to 1, y free), {kind:"named",name:"bounce"|"elastic"}, {kind:"spring",bounces,decay} (${ranges("spring")}; swings past the value and settles on it), {kind:"steps",count} (${ranges("steps")}, whole; equal jumps), {kind:"curve",parts:[{x1,y1,x2,y2,x,y}]} (at most ${projectConfig.ease.maxParts} beziers end to end from (0,0), each ending at its x,y and the last at (1,1)) or, on number fields only, {kind:"value",x1,v1,x2,v2} (a bezier, x1 and x2 from 0 to 1, whose v1 and v2 are in the field's own units, measured from this key's value and from the next key's)`;
+export const EASE_HELP = `a preset's id (keyframe_list_eases lists them), {kind:"linear"}, {kind:"hold"}, {kind:"bezier",x1,y1,x2,y2} (x from 0 to 1, y free), {kind:"named",name:"bounce"|"elastic"}, {kind:"spring",bounces,decay} (${ranges("spring")}; swings past the value and settles on it), {kind:"steps",count} (${ranges("steps")}, whole; equal jumps), {kind:"curve",parts:[{x1,y1,x2,y2,x,y}]} (at most ${projectConfig.ease.maxParts} beziers end to end from (0,0), each ending at its x,y and the last at (1,1)) or, on number fields only, {kind:"value",x1,v1,x2,v2} (a bezier, x1 and x2 from 0 to 1, whose v1 and v2 are in the field's own units, measured from this key's value and from the next key's)`;
+
+/** A preset's id. Any text passes, so an unknown one fails with its own code; the tool lists them. */
+const presetId = z.string().meta({ enum: EASE_PRESETS.map((p) => p.id) });
+
+/** A preset or a curve. A union alone answers "Invalid input": this says what is wrong with the curve. */
+export const presetOrEase = z.union([presetId, keyEase], {
+  error: (issue) =>
+    issue.code === "invalid_union"
+      ? issue.errors[1]
+          ?.map((i) => [i.path.join("."), i.message].filter(Boolean).join(": "))
+          .join("; ")
+      : undefined,
+});
+
+/** The curve a caller asked for, a preset's id read as its curve, or `keyframe.unknown_curve`. */
+export function askedEase(ease: string | KeyEase | undefined): KeyEase | undefined {
+  if (typeof ease !== "string") return ease;
+  const preset = EASE_PRESETS.find((p) => p.id === ease);
+  if (preset) return preset.ease;
+  throw new CommandFailure(
+    "keyframe.unknown_curve",
+    `There is no curve "${ease}": keyframe_list_eases lists them`,
+    { ease },
+  );
+}

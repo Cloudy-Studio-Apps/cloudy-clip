@@ -4,8 +4,8 @@
  */
 /** Adds, removes, moves and changes keys; clears whole tracks. */
 export { clearKeys } from "./keyframe.commands";
-/** Curves, and what happens before the first key and after the last. */
-export { setEase, setLoop } from "./keyframe.ease.commands";
+/** Curves, easing into and out of keys, and what happens before the first key and after the last. */
+export { easeKeys, setEase, setLoop } from "./keyframe.ease.commands";
 /** Stretches keys around a time, or flips them. */
 export { scaleKeys } from "./keyframe.scale.command";
 /** Copy keys to your own clipboard and paste them onto other owners. */

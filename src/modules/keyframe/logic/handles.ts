@@ -1,6 +1,6 @@
 import { MICROS_PER_SECOND, clamp01, roundTo } from "@/core";
 import type { KeyRef } from "@/modules/animation";
-import { bends, easeOfHandles, goesForward, projectConfig } from "@/modules/project";
+import { bends, easeOfHandles, projectConfig } from "@/modules/project";
 import type { KeyEase, Keyframe } from "@/modules/project";
 import type {
   Bezier,
@@ -13,9 +13,10 @@ import type {
   ShownCurve,
   ValueScale,
 } from "../keyframe.graph.types";
-import type { OwnerOf } from "../keyframe.types";
+import type { KeySide, OwnerOf } from "../keyframe.types";
 import { keyPoint } from "./graph";
 import { findKey, refId } from "./picking";
+import { forwardBezier } from "./sides";
 
 const round = (n: number) => roundTo(n, projectConfig.ease.decimals);
 
@@ -56,7 +57,7 @@ export function handlePoints(left: Keyframe, right: Keyframe): { out: Point; in:
  * form one straight line through the key. It stays as it was when it can't (a vertical or flat
  * handle, a segment with no value change, or one that isn't a bezier).
  */
-export function alignedEase(before: KeyEase, moved: "in" | "out", segments: SegmentPair): KeyEase {
+export function alignedEase(before: KeyEase, moved: KeySide, segments: SegmentPair): KeyEase {
   if (before.kind !== "bezier") return before;
   const { prev, next } = segments;
   if (prev.ease.kind !== "bezier" || next.ease.kind !== "bezier") return before;
@@ -107,12 +108,7 @@ export function handleSpots(
       key.smooth && before?.ease?.kind === "bezier" && key.ease?.kind === "bezier" && after
         ? { prev: shape(before, key), next: shape(key, after) }
         : undefined;
-    const edit = (
-      side: "in" | "out",
-      left: Keyframe,
-      right: Keyframe,
-      follow: Keyframe | undefined,
-    ) => {
+    const edit = (side: KeySide, left: Keyframe, right: Keyframe, follow: Keyframe | undefined) => {
       if (left.ease?.kind !== "bezier") return;
       const from = numberOf(left);
       const to = numberOf(right);
@@ -149,14 +145,11 @@ export function handleEases(spot: HandleSpot, time: number, value: number): Hand
   const dt = spot.end - spot.start;
   const x = dt === 0 ? undefined : round(clamp01((time - spot.start) / dt));
   const y = spot.dv === 0 ? undefined : round((value - spot.from) / spot.dv);
-  const dragged: Bezier =
+  const moved = forwardBezier(
     spot.side === "out"
       ? { ...ease, x1: x ?? ease.x1, y1: y ?? ease.y1 }
-      : { ...ease, x2: x ?? ease.x2, y2: y ?? ease.y2 };
-  // Between the keys no pair of handles sends time back.
-  const moved = goesForward(dragged.x1, dragged.x2)
-    ? dragged
-    : { ...dragged, x1: clamp01(dragged.x1), x2: clamp01(dragged.x2) };
+      : { ...ease, x2: x ?? ease.x2, y2: y ?? ease.y2 },
+  );
   const result = new Map<string, KeyEase>([[refId(spot.owner), moved]]);
   const { follow } = spot;
   if (follow) {
