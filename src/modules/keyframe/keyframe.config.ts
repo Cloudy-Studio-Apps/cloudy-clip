@@ -71,8 +71,10 @@ export const keyframeConfig = {
     outline: 1.5,
     /** Corners sharper than this allows are cut flat, so two unlike halves grow no spike where they meet. */
     miterLimit: 2,
-    /** The right half of each shape, top to bottom, in a box of 10 around the key's time (the left
-     * half is the same, turned around). The outline reaches half its width further out. */
+    /** Side of the box the shapes are drawn in, centered on the key's time, in the units of `halves`. */
+    box: 10,
+    /** The right half of each shape, top to bottom (the left half is the same, turned around). The
+     * outline reaches half its width further out. */
     halves: {
       straight: "0,-6.2 L6.2,0 L0,6.2",
       eased: "0,-1.5 Q3,-1.5 5,-5.5 L5,5.5 Q3,1.5 0,1.5",

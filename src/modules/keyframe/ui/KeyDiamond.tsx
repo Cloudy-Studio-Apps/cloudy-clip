@@ -3,6 +3,9 @@ import { keyframeConfig } from "../keyframe.config";
 import type { KeyShapes } from "../keyframe.types";
 import { DIAMOND_PATHS } from "../logic/diamond";
 
+const { box, outline, miterLimit } = keyframeConfig.diamond;
+const VIEW_BOX = `${-box / 2} ${-box / 2} ${box} ${box}`;
+
 interface KeyDiamondProps {
   /** Distance from time 0, in px. */
   x: number;
@@ -59,13 +62,13 @@ export function KeyDiamond({
       style={{ left: x, ...(y !== undefined && { top: y - 5 }) }}
     >
       <svg
-        viewBox="-5 -5 10 10"
+        viewBox={VIEW_BOX}
         className={cn("pointer-events-none size-full overflow-visible", !square && "-rotate-45")}
       >
         <path
           d={DIAMOND_PATHS[arrives][leaves]}
-          strokeWidth={keyframeConfig.diamond.outline}
-          strokeMiterlimit={keyframeConfig.diamond.miterLimit}
+          strokeWidth={outline}
+          strokeMiterlimit={miterLimit}
         />
       </svg>
     </i>
