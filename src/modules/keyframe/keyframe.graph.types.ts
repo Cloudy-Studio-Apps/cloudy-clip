@@ -7,6 +7,9 @@ import type { KeySide, KeySnap, MovedKey } from "./keyframe.types";
 /** A cubic bezier ease: the shape the curve handles edit. */
 export type Bezier = Extract<KeyEase, { kind: "bezier" }>;
 
+/** A curve with two handles. */
+export type Handled = Extract<KeyEase, { kind: "bezier" | "value" }>;
+
 /** How a curve's values sit on screen: value to y and back, over the range the curve covers. */
 export interface ValueScale {
   toY(value: number): number;

@@ -437,11 +437,13 @@ describe("keyframe.easeKeys", () => {
     await run(bus().run(setKeyValues, { keys: [{ ...k("k2"), value: 10 }] }));
     await run(bus().run(easeKeys, { keys: [k("k1")] }));
     expect(curves()[0]).toMatchObject({ kind: "bezier", x1: 0.42, y1: 0 });
-    // One that had a curve in the value's own units, too.
+    // A curve that leaves and comes back keeps its other side, until both are level.
     const ease = { kind: "value", x1: 0.3, v1: 5, x2: 0.7, v2: 5 } as const;
     await run(bus().run(setEase, { changes: [{ key: k("k1"), ease }] }));
     await run(bus().run(easeKeys, { keys: [k("k1")] }));
-    expect(curves()[0]).toEqual({ kind: "bezier", x1: 0.42, y1: 0, x2: 0.7, y2: 1 });
+    expect(curves()[0]).toEqual({ ...ease, x1: 0.42, v1: 0 });
+    await run(bus().run(easeKeys, { keys: [k("k2")], side: "in" }));
+    expect(presetOf(curves()[0])).toBe("ease");
   });
 
   it("fails with keyframe.nothing_to_ease and changes nothing", async () => {
