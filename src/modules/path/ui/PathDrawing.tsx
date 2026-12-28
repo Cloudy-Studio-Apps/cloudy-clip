@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useStore } from "zustand";
 import { useKernel, useModule } from "@/core";
+import { pause } from "@/modules/preview";
 import { fitStroke, useOpenFormat, type PathPoint } from "@/modules/project";
 import { Button, SegmentedControl } from "@/ui";
 import { createPath } from "../path.commands";
@@ -8,6 +9,7 @@ import { pathRef } from "../path.ref";
 import type { DrawMode } from "../path.types";
 import { startFreehand, startPenPoint } from "./draw.gesture";
 import { pathConfig } from "../path.config";
+import { useTripPlay } from "./trip.play.hook";
 
 const MODES = [
   { value: "freehand", label: "Freehand" },
@@ -26,12 +28,13 @@ const distinct = (points: readonly PathPoint[]) =>
  * Drawing a new path over the frame (`ui.drawing`). Freehand: one stroke, fitted into a few smooth
  * points on release. Pen: a click adds a corner, a click-drag pulls its handles, a click on the
  * first point closes the path; Enter, a double-click or Done finishes; Escape or Cancel stops.
- * Finishing sends one `path.create` (with the clips to attach), and
- * the new path is selected on the first of them.
+ * Starting pauses playback; finishing sends one `path.create` (with the clips to attach), then the
+ * new path is selected on the first of them and its trip plays.
  */
 export function PathDrawing() {
   const { bus } = useKernel();
-  const { ui, selectBar } = useModule(pathRef);
+  const { ui } = useModule(pathRef);
+  const show = useTripPlay();
   const drawing = useStore(ui, (s) => s.drawing);
   const format = useOpenFormat();
   const line = useRef<SVGPathElement>(null);
@@ -50,11 +53,15 @@ export function PathDrawing() {
     stop();
     if (points.length < 2) return;
     void bus.run(createPath, { points, closed, attach }).then((result) => {
-      if (!result.ok) return;
-      if (attach[0]) selectBar(attach[0]);
+      if (result.ok && attach[0]) void show(attach[0]);
     });
   };
   const finishPen = (closed = false) => create(distinct(pen.current), closed);
+
+  const active = drawing !== null;
+  useEffect(() => {
+    if (active) void bus.run(pause, {});
+  }, [active, bus]);
 
   useEffect(() => {
     if (!drawing) return;

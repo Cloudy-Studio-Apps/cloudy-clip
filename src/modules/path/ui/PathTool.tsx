@@ -11,7 +11,8 @@ import { PathMenu } from "./PathMenu";
 
 /** The timeline toolbar's Path button: the menu for the one selected clip that can follow a path. */
 export function PathTool() {
-  const [open, setOpen] = useState(false);
+  /** The clip the menu was opened for. */
+  const [openFor, setOpenFor] = useState<string | null>(null);
   const elements = useModule(elementRef);
   const selection = useStore(useModule(timelineRef).view, (s) => s.selection);
   // The one selected clip that can follow; a picture and its linked sound count as one.
@@ -28,10 +29,14 @@ export function PathTool() {
     });
   });
 
+  // Gone or another one selected: closed for good, not until the next selection.
+  if (openFor !== null && openFor !== clipId) setOpenFor(null);
+  const open = openFor !== null && openFor === clipId;
+
   return (
     <Popover
-      open={open && clipId !== undefined}
-      onOpenChange={setOpen}
+      open={open}
+      onOpenChange={(next) => setOpenFor(next ? (clipId ?? null) : null)}
       trigger={
         <ToolbarAction
           icon={<Spline />}
@@ -42,7 +47,7 @@ export function PathTool() {
         </ToolbarAction>
       }
     >
-      {clipId && <PathMenu clipId={clipId} onClose={() => setOpen(false)} />}
+      {clipId && <PathMenu clipId={clipId} onClose={() => setOpenFor(null)} />}
     </Popover>
   );
 }

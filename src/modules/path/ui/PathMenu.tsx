@@ -1,20 +1,35 @@
-import { Check, Pencil, Trash2, Unlink } from "lucide-react";
+import { Check, Pencil, Trash2, Unlink, type LucideIcon } from "lucide-react";
 import { useMemo } from "react";
 import { useStore } from "zustand";
 import { useKernel, useModule } from "@/core";
-import { play, previewRef, seek } from "@/modules/preview";
-import { clipTransform, followedClip, projectRef, useOpenComposition } from "@/modules/project";
-import { IconButton, MenuList } from "@/ui";
-import { followerOf } from "../logic/followers";
-import { PATH_SHAPES } from "../logic/shapes";
+import { previewRef } from "@/modules/preview";
+import { projectRef, useOpenComposition } from "@/modules/project";
+import { IconButton } from "@/ui";
+import { PATH_SHAPES, shapeCenter } from "../logic/shapes";
 import { createPath, removePaths } from "../path.commands";
 import { pathConfig } from "../path.config";
 import { attachPath, detachPath } from "../path.follow.commands";
 import { pathRef } from "../path.ref";
 import { PathThumb } from "./PathThumb";
+import { useTripPlay } from "./trip.play.hook";
 
 const HEADING = "px-2 pb-0.5 pt-1.5 text-xs text-muted-foreground";
 const ENTRY = "cursor-pointer rounded-xs text-sm hover:bg-hover";
+
+/** A plain entry, as `MenuList` draws one. A second menu inside this one would be nested. */
+function Row(props: { icon: LucideIcon; label: string; onClick(): void }) {
+  return (
+    <button
+      type="button"
+      role="menuitem"
+      className={`${ENTRY} flex w-full items-center gap-2 px-2 py-1 text-left`}
+      onClick={props.onClick}
+    >
+      <props.icon aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />
+      {props.label}
+    </button>
+  );
+}
 
 /**
  * The ways to put one clip on a path: start from a shape, draw one, take one of the composition's, or
@@ -23,7 +38,8 @@ const ENTRY = "cursor-pointer rounded-xs text-sm hover:bg-hover";
  */
 export function PathMenu({ clipId, onClose }: { clipId: string; onClose(): void }) {
   const { bus } = useKernel();
-  const { ui, selectBar } = useModule(pathRef);
+  const { ui } = useModule(pathRef);
+  const show = useTripPlay();
   const { playback } = useModule(previewRef);
   const project = useModule(projectRef).store.api;
   const clips = useStore(project, (s) => s.clips);
@@ -37,29 +53,21 @@ export function PathMenu({ clipId, onClose }: { clipId: string; onClose(): void 
       .map((path) => ({ path, free: !followed.has(path.id) }));
   }, [clips, paths, open]);
 
-  const show = async () => {
-    selectBar(clipId);
-    const leaves = followerOf(project.getState(), clipId)?.leaves;
-    if (leaves === undefined) return;
-    await bus.run(seek, { time: Math.max(0, leaves) });
-    await bus.run(play, {});
-  };
-
   const startShape = async (shape: (typeof PATH_SHAPES)[number]["id"]) => {
     onClose();
     const state = project.getState();
     const clip = state.clips[clipId];
     if (!clip) return;
-    const { x, y } = clipTransform(followedClip(clip, playback.getTime(), state.paths));
-    const result = await bus.run(createPath, { shape, center: { x, y }, attach: [clipId] });
-    if (result.ok) await show();
+    const center = shapeCenter(clip, playback.getTime(), state.paths);
+    const result = await bus.run(createPath, { shape, center, attach: [clipId] });
+    if (result.ok) await show(clipId);
   };
 
   const follow = async (pathId: string) => {
     onClose();
     if (pathId === current) return;
     const result = await bus.run(attachPath, { clipIds: [clipId], pathId });
-    if (result.ok) await show();
+    if (result.ok) await show(clipId);
   };
 
   return (
@@ -84,15 +92,13 @@ export function PathMenu({ clipId, onClose }: { clipId: string; onClose(): void 
           </button>
         ))}
       </div>
-      <MenuList
-        onClose={onClose}
-        items={[
-          {
-            label: "Draw it yourself",
-            icon: Pencil,
-            onSelect: () => ui.setState({ drawing: { mode: "freehand", attach: [clipId] } }),
-          },
-        ]}
+      <Row
+        icon={Pencil}
+        label="Draw it yourself"
+        onClick={() => {
+          onClose();
+          ui.setState({ drawing: { mode: "freehand", attach: [clipId] } });
+        }}
       />
       {listed.length > 0 && (
         <>
@@ -113,6 +119,7 @@ export function PathMenu({ clipId, onClose }: { clipId: string; onClose(): void 
                 </button>
                 {free && (
                   <IconButton
+                    role="menuitem"
                     label={`Delete ${path.name}`}
                     onClick={() => void bus.run(removePaths, { pathIds: [path.id] })}
                   >
@@ -125,16 +132,13 @@ export function PathMenu({ clipId, onClose }: { clipId: string; onClose(): void 
         </>
       )}
       {current && (
-        <MenuList
-          onClose={onClose}
-          items={[
-            {
-              label: "Stop following",
-              icon: Unlink,
-              onSelect: () =>
-                void bus.run(detachPath, { clipIds: [clipId], at: playback.getTime() }),
-            },
-          ]}
+        <Row
+          icon={Unlink}
+          label="Stop following"
+          onClick={() => {
+            onClose();
+            void bus.run(detachPath, { clipIds: [clipId], at: playback.getTime() });
+          }}
         />
       )}
     </div>

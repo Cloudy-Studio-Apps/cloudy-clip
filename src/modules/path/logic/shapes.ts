@@ -1,5 +1,17 @@
 import { clamp } from "@/core";
-import { warpPoints, type PathPoint, type ProjectFormat, type Vec2 } from "@/modules/project";
+import type { Micros } from "@/core";
+import {
+  animatedClip,
+  clipTransform,
+  followedClip,
+  KEY_PATHS,
+  warpPoints,
+  type Clip,
+  type PathPoint,
+  type ProjectFormat,
+  type ProjectState,
+  type Vec2,
+} from "@/modules/project";
 import { pathConfig } from "../path.config";
 import type { PathShape, ShapeId } from "../path.types";
 import { lineBounds, STILL } from "./box";
@@ -49,4 +61,17 @@ export function shapeIn(format: ProjectFormat, id: ShapeId, center: Vec2): PathP
     dx: intoFrame(left, right, width / 2),
     dy: intoFrame(top, bottom, height / 2),
   });
+}
+
+/**
+ * Where a shape for a clip goes, so its picture stays put at `time`: where the picture is, less the
+ * X/Y its keys hold, which `path.attach` keeps as offsets from the path (the static X/Y it zeroes).
+ */
+export function shapeCenter(clip: Clip, time: Micros, paths: ProjectState["paths"]): Vec2 {
+  const shown = clipTransform(followedClip(clip, time, paths));
+  const own = clipTransform(animatedClip(clip, time));
+  return {
+    x: shown.x - (clip.animation?.[KEY_PATHS.x] ? own.x : 0),
+    y: shown.y - (clip.animation?.[KEY_PATHS.y] ? own.y : 0),
+  };
 }

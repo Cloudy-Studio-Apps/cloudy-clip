@@ -25,6 +25,9 @@ import { choicesOf, tripOf } from "./logic/trip";
 import { pathConfig } from "./path.config";
 import type { Follower, Trip } from "./path.types";
 
+/** That a split clip is one, for the descriptions. */
+export const PARTS_HELP = "The parts of a split clip are one trip: naming one changes them all.";
+
 /** The clip, or `path.clip_not_found`. */
 export function requireClip(state: ProjectState, clipId: string): Clip {
   const clip = state.clips[clipId];
@@ -49,7 +52,7 @@ function leadOf(follower: Follower) {
 export const attachPath = defineCommand({
   id: "path.attach",
   label: "Follow path",
-  description: `Makes picture clips follow a path of their own composition, in one step, joining in the order given. Their position (transform.x/y) becomes an offset from the path and is set to 0 (X/Y keys are kept, as offsets). On a path nobody follows, the first clip keeps its Progress keys (follow.progress), or without any gets a trip: a key 0 at its first frame and 1 (100 %, the end of the trip) at its last, leaving "${pathConfig.trip.first.leave}" and arriving "${pathConfig.trip.first.arrive}". Every other clip goes behind the last to leave: it leaves the path's delay after it and lasts as long, with its way to leave and arrive, its laps and its orient, in place of any Progress keys it had (its marks aren't copied, and a side it has made by hand, null in path_list, gives the usual choice); a clip without room for that arrives earlier, or else leaves earlier. Change trips with path_retime, path_trip, path_mark and path_space, or the keyframe tools. A clip already on this path isn't touched; one on another path switches to this one. Fails with path.clip_not_found, path.not_picture (not on a video track), path.not_found and path.other_composition. Returns { clipIds }.`,
+  description: `Makes picture clips follow a path of their own composition, in one step, joining in the order given. Their position (transform.x/y) becomes an offset from the path and is set to 0 (X/Y keys are kept, as offsets). On a path nobody follows, the first clip keeps its Progress keys (follow.progress), or without any gets a trip: a key 0 at its first frame and 1 (100 %, the end of the trip) at its last, leaving "${pathConfig.trip.first.leave}" and arriving "${pathConfig.trip.first.arrive}". Every other clip goes behind the last to leave: it leaves the path's delay after it and lasts as long, with its way to leave and arrive, its laps and its orient, in place of any Progress keys it had (its marks aren't copied, and a side it has made by hand, null in path_list, gives the usual choice); a clip without room for that arrives earlier, or else leaves earlier. Change trips with path_retime, path_trip, path_mark and path_space, or the keyframe tools. A clip already on this path isn't touched; one on another path switches to this one. ${PARTS_HELP} Fails with path.clip_not_found, path.not_picture (not on a video track), path.not_found and path.other_composition. Returns { clipIds }, every clip that joined.`,
   undoable: true,
   input: z.object({ clipIds: z.array(z.string()).min(1), pathId: z.string() }),
   async run(ctx, { clipIds, pathId }) {
@@ -76,7 +79,9 @@ export const attachPath = defineCommand({
     let lead = last && leadOf(last);
     const follows = new Map<ClipId, ClipFollow>();
     const edits: KeyEdit[] = [];
-    const joining = clips.filter((clip) => clip.follow?.pathId !== pathId);
+    // A split clip moves whole: joining by one part alone would tear its trip apart.
+    const parts = clips.flatMap((clip) => followerOf(state, clip.id)?.clips ?? [clip]);
+    const joining = [...new Set(parts)].filter((clip) => clip.follow?.pathId !== pathId);
     for (const joiner of joinersOf(state, joining)) {
       const [first] = joiner.clips;
       const follow = { ...NO_FOLLOW, ...first!.follow, ...lead?.follow, pathId };
@@ -100,7 +105,7 @@ export const attachPath = defineCommand({
         lead = { ...joiner, leaves, arrives, trip, follow };
       }
     }
-    if (follows.size === 0) return { clipIds };
+    if (follows.size === 0) return { clipIds: [] };
     ctx.mutate(store, (draft) => {
       for (const [id, follow] of follows) {
         const target = draft.clips[id]!;
@@ -109,7 +114,7 @@ export const attachPath = defineCommand({
       }
     });
     await animation.write(ctx, edits);
-    return { clipIds };
+    return { clipIds: [...follows.keys()] };
   },
 });
 

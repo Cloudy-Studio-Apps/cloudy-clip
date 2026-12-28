@@ -13,7 +13,8 @@ import {
 } from "@/modules/project";
 import { isAt, markTime, moveMark } from "./logic/marks";
 import { tripOf, withTrip } from "./logic/trip";
-import { PARTS_HELP, requireFollower, tripEdits } from "./path.trip.commands";
+import { PARTS_HELP } from "./path.follow.commands";
+import { requireFollower, tripEdits } from "./path.trip.commands";
 
 /** When marks of a clip are, by the ids of their keys in it, or `path.nothing`. */
 function marksOf(owner: KeyOwner, keyIds: readonly string[]): Micros[] {

@@ -23,7 +23,7 @@ const GAP = 6;
 
 /**
  * A floating panel anchored to a trigger. It renders in `document.body`, closes on an outside
- * pointer press or Escape, and returns focus to the trigger. Controlled with `open`, or on its own.
+ * pointer press or Escape, and returns focus to the trigger, also when its owner closes it. Controlled with `open`, or on its own.
  */
 export function Popover({ trigger, open, onOpenChange, side = "bottom", children }: PopoverProps) {
   const [inner, setInner] = useState(false);
@@ -55,6 +55,15 @@ export function Popover({ trigger, open, onOpenChange, side = "bottom", children
     box.style.left = `${left}px`;
     box.style.top = `${Math.max(GAP, top)}px`;
   }, [isOpen, side]);
+
+  // Closed by its owner (an entry was chosen): focus left with the panel goes back to the trigger.
+  const wasOpen = useRef(isOpen);
+  useLayoutEffect(() => {
+    if (wasOpen.current && !isOpen && document.activeElement === document.body) {
+      anchor.current?.querySelector<HTMLElement>("button, [tabindex]")?.focus();
+    }
+    wasOpen.current = isOpen;
+  }, [isOpen]);
 
   useEffect(() => {
     if (!isOpen) return;

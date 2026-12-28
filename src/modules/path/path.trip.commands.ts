@@ -24,11 +24,8 @@ import { followerOf, newTrip, seat, spaced } from "./logic/followers";
 import { ARRIVES, LEAVES, tripOf, withTrip } from "./logic/trip";
 import { requirePath } from "./path.commands";
 import { pathConfig } from "./path.config";
-import { requireClip } from "./path.follow.commands";
+import { PARTS_HELP, requireClip } from "./path.follow.commands";
 import type { Follower } from "./path.types";
-
-/** That a split clip is one, for the descriptions. */
-export const PARTS_HELP = "The parts of a split clip are one trip: naming one changes them all.";
 
 /** The follower a clip is part of, or `path.clip_not_found` or `path.not_following`. */
 export function requireFollower(state: ProjectState, clipId: string): Follower {

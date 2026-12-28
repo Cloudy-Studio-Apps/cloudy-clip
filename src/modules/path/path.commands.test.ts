@@ -327,6 +327,9 @@ describe("trips", () => {
     expect(
       await code(kernel.bus.run(retimePath, { clipId: "above", leaves, arrives: leaves + 1 })),
     ).toBe("path.too_short");
+    const other = await newPath();
+    await ok(kernel.bus.run(attachPath, { clipIds: [created[0]!], pathId: other }));
+    expect(followers(other).map(({ clips }) => clips.map((clip) => clip.id))).toEqual([parts]);
     const at = S + S / 5;
     const { x, y, rotation } = clipTransform(
       followedClip(doc().clips[parts[1]!]!, at, doc().paths),
