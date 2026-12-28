@@ -137,6 +137,9 @@ value }] }`, y devuelve los ids de las claves que escribió.
 - Añadir un punto a una máscara animada con claves suavizadas ya no curva la forma entre las claves,
   siempre que los puntos de alrededor se muevan al mismo ritmo, que es lo habitual. Si alguno tiene
   claves propias en otros momentos o con otra curva, la forma aún puede cambiar un poco ahí.
+- Una exportación ya no salta al último nivel de una línea de volumen, ni se queda en silencio, desde
+  el momento en que termina uno de los clips de la mezcla. Solo pasaba en algunos proyectos, según
+  dónde terminaba el clip.
 
 ## [0.1.0] - 2026-11-17
 

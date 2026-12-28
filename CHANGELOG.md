@@ -117,6 +117,8 @@ Leer en [español](CHANGELOG.es.md).
 - Adding a point to an animated mask with eased keys no longer bends the shape between the keys, as
   long as the points around it move with the same timing, which is the usual case. If one of them has
   its own keys at other times or with another curve, the shape can still change a little there.
+- An export no longer jumps to a volume line's last level, or goes silent, from the moment one of
+  the clips in the mix ends. It happened only in some projects, depending on where the clip ended.
 
 ## [0.1.0] - 2026-11-17
 

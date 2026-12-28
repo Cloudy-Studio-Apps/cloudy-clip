@@ -10,7 +10,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use super::mixeffects::{MixEffect, duck_filter, effect_filter};
 use super::recipe::seconds;
-use super::soundfilters::{gain_envelope_filter, pan_filter, samples};
+use super::soundfilters::{amix, gain_envelope_filter, pan_filter, samples};
 use super::spec::{SAMPLE_RATE, SoundMix, SoundSegment, TrackMixSpec};
 
 /// Time a chain with effects runs on in silence past the end, as the preview's effects run on
@@ -267,9 +267,8 @@ pub(super) fn sound_graph(
         master.push_str(&format!(",apad=whole_len={length}{effects}"));
     }
     graph.push_str(&format!(
-        "{}amix=inputs={}:normalize=0:dropout_transition=0{master},apad=whole_dur={end},atrim=0:{end}[mixed]",
-        outputs.concat(),
-        outputs.len(),
+        "{}{master},apad=whole_dur={end},atrim=0:{end}[mixed]",
+        amix(&outputs)
     ));
     graph
 }
@@ -387,11 +386,7 @@ impl Bus<'_> {
 fn sum(labels: &[String]) -> String {
     match labels {
         [one] => format!("{one}anull"),
-        _ => format!(
-            "{}amix=inputs={}:normalize=0:dropout_transition=0",
-            labels.concat(),
-            labels.len()
-        ),
+        _ => amix(labels),
     }
 }
 

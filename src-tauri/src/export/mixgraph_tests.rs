@@ -155,7 +155,7 @@ fn an_empty_chain_adds_nothing() {
     );
     assert_eq!(
         graph,
-        "[0:a]anull,adelay=0:all=1[s0];[s0]amix=inputs=1:normalize=0:dropout_transition=0,apad=whole_dur=1.000000,atrim=0:1.000000[mixed]"
+        "[0:a]anull,adelay=0:all=1[s0];[s0]amix=inputs=1:normalize=0:dropout_transition=0,asetpts=N,apad=whole_dur=1.000000,atrim=0:1.000000[mixed]"
     );
 }
 
@@ -230,7 +230,7 @@ fn a_duck_mixes_its_keys_and_ignores_tracks_without_sound() {
         1_000_000,
     );
     assert!(
-        graph.contains("amix=inputs=2:normalize=0:dropout_transition=0,apad"),
+        graph.contains("amix=inputs=2:normalize=0:dropout_transition=0,asetpts=N,apad"),
         "{graph}"
     );
     assert_eq!(graph.matches("sidechaincompress").count(), 1, "{graph}");
@@ -334,7 +334,7 @@ fn tracks_of_a_group_mix_into_one_chain_with_its_volume_before_the_master() {
     );
     assert!(
         graph.contains(
-            "[s0][s1]amix=inputs=2:normalize=0:dropout_transition=0,volume=0.500000[g0];"
+            "[s0][s1]amix=inputs=2:normalize=0:dropout_transition=0,asetpts=N,volume=0.500000[g0];"
         ),
         "{graph}"
     );

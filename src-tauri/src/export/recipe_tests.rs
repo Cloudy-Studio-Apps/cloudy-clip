@@ -46,7 +46,7 @@ fn fades_stay_after_the_tempo_step() {
 fn a_default_segment_adds_no_filter() {
     assert_eq!(
         sound_graph(&[segment()], 0, 1_000_000),
-        "[0:a]aresample=48000:first_pts=0,aformat=sample_fmts=fltp,aformat=channel_layouts=stereo,adelay=0:all=1[s0];[s0]amix=inputs=1:normalize=0:dropout_transition=0,apad=whole_dur=1.000000,atrim=0:1.000000[mixed]"
+        "[0:a]aresample=48000:first_pts=0,aformat=sample_fmts=fltp,aformat=channel_layouts=stereo,adelay=0:all=1[s0];[s0]amix=inputs=1:normalize=0:dropout_transition=0,asetpts=N,apad=whole_dur=1.000000,atrim=0:1.000000[mixed]"
     );
 }
 
@@ -426,4 +426,35 @@ fn ffmpeg_versions_pick_how_a_graph_file_is_read() {
         ScriptOption::Slash
     );
     assert_eq!(pick(""), ScriptOption::Slash);
+}
+
+#[test]
+fn every_sum_counts_its_own_time() {
+    let sent = TrackMixSpec {
+        bus: Some(0),
+        gain: 0.5,
+        ..TrackMixSpec::DEFAULT
+    };
+    let mut mix = SoundMix::default_for(2);
+    mix.tracks[0] = sent;
+    mix.buses = vec![BusMixSpec {
+        gain: 0.5,
+        muted: false,
+        effects: Vec::new(),
+    }];
+    mix.master.gain_envelope = keyed().gain_envelope;
+    let other = SoundSegment {
+        track: 1,
+        ..segment()
+    };
+    let graph = super::sound_graph(&[keyed(), keyed(), other], 0, &mix, 2_000_000, &[]);
+    // The two sides of each keyed pan, the clips of the track, and the master.
+    assert_eq!(graph.matches("amix=").count(), 6, "{graph}");
+    for sum in graph.split("amix=").skip(1) {
+        let after = sum.split_once(',').map_or("", |(_, after)| after);
+        assert!(
+            after.starts_with("asetpts=N,") || after.starts_with("asetpts=N["),
+            "{graph}"
+        );
+    }
 }

@@ -15,6 +15,19 @@ pub(super) fn samples(micros: f64) -> u64 {
     (micros * f64::from(SAMPLE_RATE) / 1_000_000.0).round() as u64
 }
 
+/// Labels summed at full level, for as long as the longest. Every sum of the graph is written here.
+/// When the first input ends, `amix` can lose the time of all it gives after it (it takes it from
+/// that input's frames), and then `t` is no number, fades miss their place and what follows may be
+/// dropped. So the time is counted again: every input starts at 0 and `amix` times in samples,
+/// which makes a frame's time the number of samples before it.
+pub(super) fn amix(labels: &[String]) -> String {
+    format!(
+        "{}amix=inputs={}:normalize=0:dropout_transition=0,asetpts=N",
+        labels.concat(),
+        labels.len()
+    )
+}
+
 /// How a step changes speed: `atempo`, or `asetrate` when the pitch moves with it.
 fn speed_filter(speed: f64, keep_pitch: bool) -> String {
     if keep_pitch {
@@ -216,12 +229,10 @@ pub(super) fn pan_envelope_filter(n: usize, points: &[EnvelopePoint]) -> String 
     text.push_str(&volume("prl", rl, "grl"));
     text.push_str(&volume("plr", lr, "glr"));
     text.push_str(&volume("prr", rr, "grr"));
-    text.push_str(&format!(
-        "[gll{n}][grl{n}]amix=inputs=2:normalize=0[ol{n}];"
-    ));
-    text.push_str(&format!(
-        "[glr{n}][grr{n}]amix=inputs=2:normalize=0[or{n}];"
-    ));
+    for (side, from) in [("ol", ["gll", "grl"]), ("or", ["glr", "grr"])] {
+        let sum = amix(&from.map(|from| format!("[{from}{n}]")));
+        text.push_str(&format!("{sum}[{side}{n}];"));
+    }
     text.push_str(&format!(
         "[ol{n}][or{n}]join=inputs=2:channel_layout=stereo[pan{n}];[pan{n}]anull"
     ));
