@@ -116,7 +116,8 @@ export function TimelinePanel({
   return (
     <TimelineScopeProvider value={scope}>
       <TrackFocusProvider value={focus}>
-        <section className="flex h-full flex-col">
+        {/* How hard a dock that yields grows, and the lanes beside it shrink to make its room. */}
+        <section className="flex h-full flex-col [--dock-weight:1000]">
           <TimelineToolbar />
           {tabs.map(({ id, component: Tabs }) => (
             <ErrorBoundary key={id} name={id}>
@@ -138,7 +139,7 @@ export function TimelinePanel({
                 tracksHidden
                   ? "overflow-x-auto overflow-y-hidden"
                   : // A dock that gives way (`data-dock-yields`) leaves room for a whole first lane.
-                    "min-h-0 flex-1 overflow-auto [section:has(>[data-dock-yields])_&]:basis-(--lane-room) [section:has(>[data-dock-yields])_&]:shrink-[1000]",
+                    "min-h-0 flex-1 overflow-auto [section:has(>[data-dock-yields])_&]:basis-(--lane-room) [section:has(>[data-dock-yields])_&]:shrink-(--dock-weight)",
               )}
               style={
                 tracksHidden

@@ -46,7 +46,7 @@ function drawHandles(
   for (const curve of curves) {
     for (const spot of handleSpots(curve, scene.selection, scene.pxPerSecond, scene.scrollLeft)) {
       ctx.strokeStyle = colors.line;
-      ctx.lineWidth = 1;
+      ctx.lineWidth = keyframeConfig.graph.handleWidth;
       ctx.beginPath();
       ctx.moveTo(spot.anchor.x, spot.anchor.y);
       ctx.lineTo(spot.x, spot.y);
@@ -56,7 +56,7 @@ function drawHandles(
       ctx.fillStyle = colors.fill;
       ctx.fill();
       ctx.strokeStyle = colors.knob;
-      ctx.lineWidth = 1.5;
+      ctx.lineWidth = keyframeConfig.graph.knobWidth;
       ctx.stroke();
     }
   }
@@ -79,7 +79,7 @@ export function drawCurves(ctx: CanvasRenderingContext2D, scene: CurveScene): vo
   const text = token("--muted-foreground");
 
   ctx.clearRect(0, 0, width, height);
-  ctx.lineWidth = 1;
+  ctx.lineWidth = keyframeConfig.graph.gridWidth;
   const step =
     keyframeConfig.graph.gridSteps.find((s) => s * pxPerSecond >= keyframeConfig.graph.gridMinPx) ??
     keyframeConfig.graph.gridCoarsest;
@@ -104,8 +104,9 @@ export function drawCurves(ctx: CanvasRenderingContext2D, scene: CurveScene): vo
   for (const curve of ordered) {
     const color = colors[curve.slot % colors.length] ?? text;
     ctx.strokeStyle = color;
-    ctx.lineWidth = curve.primary ? 2 : 1.25;
-    ctx.globalAlpha = curve.primary ? 1 : 0.6;
+    const { primaryWidth, curveWidth, curveAlpha } = keyframeConfig.graph;
+    ctx.lineWidth = curve.primary ? primaryWidth : curveWidth;
+    ctx.globalAlpha = curve.primary ? 1 : curveAlpha;
     trace(ctx, curve, scene);
     ctx.globalAlpha = 1;
     if (curve.primary) {
@@ -136,7 +137,7 @@ export function drawCurves(ctx: CanvasRenderingContext2D, scene: CurveScene): vo
       ctx.fillStyle = picked ? mark : surface;
       ctx.fill();
       ctx.strokeStyle = picked ? mark : color;
-      ctx.lineWidth = 1.5;
+      ctx.lineWidth = keyframeConfig.graph.keyWidth;
       ctx.stroke();
     }
   }

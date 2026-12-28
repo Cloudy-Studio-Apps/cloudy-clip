@@ -4,6 +4,7 @@ import {
   EASE_KINDS,
   EASE_PRESETS,
   keyEase,
+  presetEase,
   projectConfig,
   type KeyEase,
   type KeyValue,
@@ -68,8 +69,8 @@ export const presetOrEase = z.union([presetId, keyEase], {
 /** The curve a caller asked for, a preset's id read as its curve, or `keyframe.unknown_curve`. */
 export function askedEase(ease: string | KeyEase | undefined): KeyEase | undefined {
   if (typeof ease !== "string") return ease;
-  const preset = EASE_PRESETS.find((p) => p.id === ease);
-  if (preset) return preset.ease;
+  const preset = presetEase(ease);
+  if (preset) return preset;
   throw new CommandFailure(
     "keyframe.unknown_curve",
     `There is no curve "${ease}": keyframe_list_eases lists them`,

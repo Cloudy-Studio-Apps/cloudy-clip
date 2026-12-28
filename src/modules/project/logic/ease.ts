@@ -30,9 +30,9 @@ export const EASE_PRESETS: readonly { id: EasePresetId; label: string; ease: Key
   { id: "hold", label: "Hold", ease: { kind: "hold" } },
 ];
 
-/** The curve of a preset. */
-export function presetEase(id: EasePresetId): KeyEase {
-  return EASE_PRESETS.find((preset) => preset.id === id)!.ease;
+/** The curve of the preset with this id, or undefined for an id that is none of them. */
+export function presetEase(id: string): KeyEase | undefined {
+  return EASE_PRESETS.find((preset) => preset.id === id)?.ease;
 }
 
 /**

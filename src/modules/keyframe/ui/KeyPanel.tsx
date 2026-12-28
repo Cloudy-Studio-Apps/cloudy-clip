@@ -94,7 +94,7 @@ function OpenPanel() {
         "relative flex min-h-0 flex-col border-t border-border-strong bg-surface-sunken",
         // Not `shrink-0`: in a short timeline the panel gives way instead of being cut. Yielding,
         // it grows from its floor into what the lanes' box doesn't ask for.
-        "data-[dock-yields]:[flex:1000_1_var(--dock-floor)] data-[dock-yields]:max-h-(--dock-full)",
+        "data-[dock-yields]:[flex:var(--dock-weight)_1_var(--dock-floor)] data-[dock-yields]:max-h-(--dock-full)",
         maximized && "flex-1",
       )}
       style={style}

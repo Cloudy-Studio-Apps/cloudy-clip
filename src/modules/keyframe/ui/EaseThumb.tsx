@@ -22,7 +22,12 @@ export function EaseThumb({ ease }: { ease: KeyEase }) {
       className="shrink-0 overflow-visible"
       aria-hidden
     >
-      <path d={thumbPath(ease)} fill="none" stroke="currentColor" strokeWidth={1.5} />
+      <path
+        d={thumbPath(ease)}
+        fill="none"
+        stroke="currentColor"
+        strokeWidth={keyframeConfig.thumb.lineWidth}
+      />
     </svg>
   );
 }

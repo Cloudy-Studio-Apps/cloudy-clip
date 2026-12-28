@@ -3,8 +3,19 @@ import { keyframeConfig } from "../keyframe.config";
 import type { KeyShapes } from "../keyframe.types";
 import { DIAMOND_PATHS } from "../logic/diamond";
 
-const { box, outline, miterLimit } = keyframeConfig.diamond;
-const VIEW_BOX = `${-box / 2} ${-box / 2} ${box} ${box}`;
+const { size, summarySize, summaryDrop, outline, miterLimit } = keyframeConfig.diamond;
+const { rowHeight, groupHeight } = keyframeConfig.panel;
+const VIEW_BOX = `${-size / 2} ${-size / 2} ${size} ${size}`;
+
+/** The box of a key's diamond and of a summary one, centered on its time, in a band. */
+const boxAt = (side: number, top: number) => ({
+  width: side,
+  height: side,
+  marginLeft: -side / 2,
+  top,
+});
+const KEY_BOX = boxAt(size, (rowHeight - size) / 2);
+const SUMMARY_BOX = boxAt(summarySize, (groupHeight - summarySize) / 2 + summaryDrop);
 
 interface KeyDiamondProps {
   /** Distance from time 0, in px. */
@@ -50,7 +61,6 @@ export function KeyDiamond({
       title={title}
       className={cn(
         "absolute block cursor-pointer",
-        summary ? "top-2 -ml-1 size-2" : "top-[7px] -ml-[5px] size-2.5",
         !square && "rotate-45",
         outside && "opacity-40",
         selected
@@ -59,7 +69,11 @@ export function KeyDiamond({
             ? "fill-muted-foreground stroke-muted-foreground hover:fill-foreground hover:stroke-foreground"
             : "fill-surface stroke-foreground hover:stroke-on",
       )}
-      style={{ left: x, ...(y !== undefined && { top: y - 5 }) }}
+      style={{
+        ...(summary ? SUMMARY_BOX : KEY_BOX),
+        left: x,
+        ...(y !== undefined && { top: y - size / 2 }),
+      }}
     >
       <svg
         viewBox={VIEW_BOX}

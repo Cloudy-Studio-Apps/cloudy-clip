@@ -14,7 +14,7 @@ import type {
   ValueScale,
 } from "../keyframe.graph.types";
 import type { KeySide, OwnerOf } from "../keyframe.types";
-import { keyPoint } from "./graph";
+import { keyPoint, numeric } from "./graph";
 import { findKey, refId } from "./picking";
 import { forwardBezier } from "./sides";
 
@@ -30,9 +30,6 @@ function bezierOf(ease: KeyEase | undefined): Bezier {
 }
 
 /** The value of a key, when it is a number. */
-function numberOf(key: Keyframe): number | undefined {
-  return typeof key.value === "number" && Number.isFinite(key.value) ? key.value : undefined;
-}
 
 /**
  * Where the handles of the segment from `left` to `right` sit, in content time and value: `out`
@@ -94,7 +91,7 @@ export function handleSpots(
   });
   const shape = (left: Keyframe, right: Keyframe) => ({
     dt: owner.toTimeline(right.t) - owner.toTimeline(left.t),
-    dv: (numberOf(right) ?? 0) - (numberOf(left) ?? 0),
+    dv: (numeric(right.value) ?? 0) - (numeric(left.value) ?? 0),
     ease: left.ease ?? bezierOf(undefined),
   });
   const spots: HandleSpot[] = [];
@@ -110,8 +107,8 @@ export function handleSpots(
         : undefined;
     const edit = (side: KeySide, left: Keyframe, right: Keyframe, follow: Keyframe | undefined) => {
       if (left.ease?.kind !== "bezier") return;
-      const from = numberOf(left);
-      const to = numberOf(right);
+      const from = numeric(left.value);
+      const to = numeric(right.value);
       if (from === undefined || to === undefined) return;
       const point = px(handlePoints(left, right)[side]);
       spots.push({

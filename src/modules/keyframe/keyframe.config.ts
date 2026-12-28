@@ -63,6 +63,16 @@ export const keyframeConfig = {
     flatRange: 1e-9,
     /** The tokens curves are drawn in, by row order. */
     colors: ["--mark", "--primary", "--foreground", "--muted-foreground"],
+    /** Widths of the lines drawn, in px: the grid and center line, a handle's arm, the outline of its
+     * knob and of a key, and a curve, the primary one stronger. */
+    gridWidth: 1,
+    handleWidth: 1,
+    knobWidth: 1.5,
+    keyWidth: 1.5,
+    curveWidth: 1.25,
+    primaryWidth: 2,
+    /** How opaque a curve that isn't the primary one is. */
+    curveAlpha: 0.6,
   },
   diamond: {
     /** How far a handle may sit off the straight line and its side still count as straight. */
@@ -71,8 +81,12 @@ export const keyframeConfig = {
     outline: 1.5,
     /** Corners sharper than this allows are cut flat, so two unlike halves grow no spike where they meet. */
     miterLimit: 2,
-    /** Side of the box the shapes are drawn in, centered on the key's time, in the units of `halves`. */
-    box: 10,
+    /** Side of a key's diamond before it is turned, in px, and of the box `halves` are drawn in. */
+    size: 10,
+    /** Side of the smaller diamond of an owner's summary row, in px. */
+    summarySize: 8,
+    /** The summary diamond sits this far under its row's middle, in px: level with a key's. */
+    summaryDrop: 1,
     /** The right half of each shape, top to bottom (the left half is the same, turned around). The
      * outline reaches half its width further out. */
     halves: {
@@ -84,6 +98,10 @@ export const keyframeConfig = {
   motionPath: {
     /** Points the path is drawn with. */
     samples: 120,
+    /** Width of the path's line, in screen px. */
+    lineWidth: 1.5,
+    /** Its dashes and gaps, in screen px. */
+    dash: "6 4",
   },
   thumb: {
     /** Samples of the ease a thumbnail's path is drawn from. */
@@ -98,6 +116,10 @@ export const keyframeConfig = {
     /** The two control points of the Custom drawing (x, y, x, y), in the box: a lopsided S that is
      * none of the presets. */
     customControls: "4 6 26 26",
+    /** Width of the drawings' line, in px. */
+    lineWidth: 1.5,
+    /** Dashes and gaps of the Custom drawing, in px. */
+    customDash: "3 2",
   },
   stretch: {
     /** Smallest factor a stretch drag shows, so the keys never fold onto one point on screen. */

@@ -9,7 +9,7 @@ import { refId } from "./picking";
 import { ownerEnd, spanEnd } from "./range";
 
 /** The number a key holds, or undefined for a key that isn't one. */
-function numeric(value: unknown): number | undefined {
+export function numeric(value: unknown): number | undefined {
   return typeof value === "number" && Number.isFinite(value) ? value : undefined;
 }
 

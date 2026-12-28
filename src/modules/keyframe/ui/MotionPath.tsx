@@ -89,8 +89,8 @@ export function MotionPath() {
           points={shape.points.map((p) => `${p.x},${p.y}`).join(" ")}
           fill="none"
           className="stroke-primary"
-          strokeWidth={1.5}
-          strokeDasharray="6 4"
+          strokeWidth={keyframeConfig.motionPath.lineWidth}
+          strokeDasharray={keyframeConfig.motionPath.dash}
           vectorEffect="non-scaling-stroke"
         />
       </svg>

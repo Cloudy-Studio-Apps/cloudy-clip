@@ -1,3 +1,4 @@
+import { projectConfig } from "./project.config";
 import type {
   Clip,
   Junction,
@@ -39,7 +40,7 @@ export function seedProject(seed: ProjectSeed = {}): ProjectState {
       c1: {
         id: "c1",
         name: "Main",
-        format: seed.format ?? { width: 1080, height: 1920, fps: 30 },
+        format: seed.format ?? projectConfig.format,
         background: "#000000",
         duration: 10_000_000,
         extendToFit: false,

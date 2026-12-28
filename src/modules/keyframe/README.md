@@ -80,7 +80,7 @@ keyframe.view.store.ts  # createKeyframeView: The panel's state, per kernel and 
 logic/
   diamond.ts  # The nine outlines of a key's diamond, by how the value arrives and then how it leaves.
   format.ts  # formatValue: A value as a row shows it, like the inspector: "240 px", "85 %", "90°", "1.5x", "1.2×", "-50 L", "On", "#ff8800", an enum's label; plain objects and… Also actionShortcut.
-  graph.ts  # valueScale: How a track's values sit in a plane `height` px tall with `padding` above and below. Also withScales, keyPoint, keyBoxes, dragPreview, curveSources, dragKeys.
+  graph.ts  # numeric: The number a key holds, or undefined for a key that isn't one. Also valueScale, withScales, keyPoint, keyBoxes, dragPreview, curveSources, dragKeys.
   handles.ts  # handleSpots: The handles of the primary curve's selected keys, on the plane in px: one on the right of a key when its own segment is a bezier, one on the left whe… Also handlePoints, alignedEase, handleEases, handleDrag, withEases, allSmooth, smoothChanges.
   motion.ts  # The path a clip's position follows through its span (`samples` points, frame center plus `transform.x` / `transform.y`), and a diamond at each distin…
   moves.ts  # Limits a move of keys, in timeline time.

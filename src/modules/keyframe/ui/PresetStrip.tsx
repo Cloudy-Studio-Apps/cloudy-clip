@@ -78,8 +78,8 @@ export function PresetStrip() {
             d={`M0 ${keyframeConfig.thumb.baseline}C${keyframeConfig.thumb.customControls} ${keyframeConfig.thumb.width} ${keyframeConfig.thumb.baseline - keyframeConfig.thumb.rise}`}
             fill="none"
             stroke="currentColor"
-            strokeWidth={1.5}
-            strokeDasharray="3 2"
+            strokeWidth={keyframeConfig.thumb.lineWidth}
+            strokeDasharray={keyframeConfig.thumb.customDash}
           />
         </svg>
         <span className="text-2xs leading-3">Custom</span>
