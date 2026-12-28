@@ -2,6 +2,7 @@ import { z } from "zod";
 import { CommandFailure, formatTimecode, type CommandContext, type Micros } from "@/core";
 import type { MediaApi } from "@/modules/media";
 import {
+  clipName,
   compositionOf,
   findLayoutConflict,
   projectRef,
@@ -73,7 +74,7 @@ export function overlapError(state: ProjectState, other: Clip): CommandFailure {
   const end = other.start + other.duration;
   return new CommandFailure(
     "timeline.overlap",
-    `That spot overlaps clip "${other.id}" (${formatTimecode(other.start)}–${formatTimecode(end)}) on track "${state.tracks[other.trackId]?.name}". Pick a free spot or another track.`,
+    `That spot overlaps ${clipName(state, other)} (${formatTimecode(other.start)}–${formatTimecode(end)}) on track "${state.tracks[other.trackId]?.name}". Pick a free spot or another track.`,
     { clipId: other.id, start: other.start, end },
   );
 }

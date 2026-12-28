@@ -92,6 +92,16 @@ value }] }`, y devuelve los ids de las claves que escribió.
 
 ### Corregido
 
+- Las cortinillas, Disolver, los círculos y Dividir muestran la imagen nueva entera. Con vídeos y fotos
+  dibujaban solo una parte, en pantalla y al exportar.
+- Una foto soltada en una pista cae en esa pista, no en la de más arriba.
+- Ctrl+V pega las claves copiadas en otro clip, también después de hacer clic en él. Decía "Nothing has
+  been copied".
+- Las claves seleccionadas se estiran arrastrando cualquiera de los extremos de su corchete, sin
+  mantener Alt.
+- Los atajos como S y Espacio funcionan después de mover un deslizador.
+- El deslizador de zoom de la línea de tiempo mantiene a la vista el cabezal en lugar de perder tu sitio.
+- Un clip soltado donde no cabe dice por qué, y nombra por su archivo al clip que estorba.
 - En Linux sin carpeta de Documentos o de Vídeos configurada, los proyectos y las exportaciones van a
   una carpeta Cloudy Clip en tu carpeta personal. Antes no se podía guardar nada y Guardar como no
   hacía nada.

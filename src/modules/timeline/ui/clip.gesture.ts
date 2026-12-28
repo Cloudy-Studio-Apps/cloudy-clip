@@ -118,15 +118,14 @@ export function startClipGesture(options: {
         partner.style.transform = `translate(${offsetX}px, 0)`;
         partner.dataset.invalid = element.dataset.invalid;
       }
-      pending = valid
-        ? () =>
-            void bus.run(moveClip, {
-              clipId: clip.id,
-              start,
-              trackId: targetTrackId === clip.trackId ? undefined : targetTrackId,
-              ...(soundOnly && { soundOnly }),
-            })
-        : null;
+      // Sent also where it doesn't fit: the command refuses it and says why.
+      pending = () =>
+        void bus.run(moveClip, {
+          clipId: clip.id,
+          start,
+          trackId: targetTrackId === clip.trackId ? undefined : targetTrackId,
+          ...(soundOnly && { soundOnly }),
+        });
       return;
     }
 

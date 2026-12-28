@@ -3,7 +3,11 @@ import type { DragOptions } from "./drag.types";
 /** How far the pointer goes before a press is a drag, in px. */
 export const DRAG_PX = 3;
 
-/** Follows a press on `window` until release or cancel; Escape cancels and goes no further. */
+/**
+ * Follows a press on `window` until release or cancel; Escape cancels and goes no further. Until the
+ * button is let go, also after Escape, the press selects no text and starts no drag of the webview's
+ * own, which would keep the release to itself.
+ */
 export function startDrag({
   event,
   threshold = DRAG_PX,
@@ -17,6 +21,7 @@ export function startDrag({
   let dragged = false;
   let frame = 0;
   let pending: PointerEvent | undefined;
+  const held = new AbortController();
 
   const flush = () => {
     cancelAnimationFrame(frame);
@@ -52,6 +57,12 @@ export function startDrag({
     if (e.key !== "Escape") return;
     e.stopPropagation();
     cancel();
+  }
+  for (const type of ["selectstart", "dragstart"]) {
+    window.addEventListener(type, (e) => e.preventDefault(), { signal: held.signal });
+  }
+  for (const type of ["pointerup", "pointercancel"]) {
+    window.addEventListener(type, () => held.abort(), { signal: held.signal });
   }
   window.addEventListener("pointermove", move);
   window.addEventListener("pointerup", up);

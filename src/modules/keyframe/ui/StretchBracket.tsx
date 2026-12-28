@@ -18,9 +18,8 @@ interface StretchBracketProps {
 
 /**
  * A thin bracket around two or more selected keys, in the plane's coordinates (it follows the
- * panel's scroll like the keys). Alt-dragging an end stretches the keys from the other end; the
- * diamonds and the bracket move in the DOM, and release sends one `keyframe.scale`. A drag without
- * Alt does nothing.
+ * panel's scroll like the keys). Dragging an end stretches the keys from the other end; the
+ * diamonds and the bracket move in the DOM, and release sends one `keyframe.scale`.
  */
 export function StretchBracket({ pxPerSecond, root }: StretchBracketProps) {
   const { bus } = useKernel();
@@ -36,7 +35,7 @@ export function StretchBracket({ pxPerSecond, root }: StretchBracketProps) {
 
   const grab = (side: "start" | "end") => (down: React.PointerEvent) => {
     down.stopPropagation();
-    if (!down.altKey || down.button !== 0) return;
+    if (down.button !== 0) return;
     down.preventDefault();
     const panel = root.current;
     const bracket = box.current;
@@ -89,12 +88,12 @@ export function StretchBracket({ pxPerSecond, root }: StretchBracketProps) {
           }}
         >
           <i
-            title="Alt-drag to stretch"
+            title="Drag to stretch"
             className={`${grip} -left-1 border-l`}
             onPointerDown={grab("start")}
           />
           <i
-            title="Alt-drag to stretch"
+            title="Drag to stretch"
             className={`${grip} -right-1 border-r`}
             onPointerDown={grab("end")}
           />

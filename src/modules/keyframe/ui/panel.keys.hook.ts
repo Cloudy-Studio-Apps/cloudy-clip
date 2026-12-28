@@ -108,7 +108,8 @@ export function usePanelKeys(root: RefObject<HTMLElement | null>, actions: Panel
     };
 
     // A press anywhere else (a track, the preview) hands the shortcuts back to the clips, but not
-    // one in the keys' own menu, nor on the ruler: it chooses where Ctrl+V pastes.
+    // one in the keys' own menu, nor on the ruler. Ctrl+V doesn't mind: a press chooses the clip or the
+    // time to paste the keys at.
     const onAnyDown = (e: PointerEvent) => {
       // The editor's panel stays mounted under a page with its own, where every press is outside it.
       if (timeline.activeScope() !== scope) return;
@@ -117,10 +118,11 @@ export function usePanelKeys(root: RefObject<HTMLElement | null>, actions: Panel
     };
 
     // The last thing copied is what Ctrl+V pastes; only the editor's timeline pastes clips.
-    const pastesClips = () =>
-      scope === "all" &&
-      (clipboard.get(LOCAL_ACTOR)?.copiedAt ?? 0) <=
-        (timeline.clipboard.get(LOCAL_ACTOR)?.copiedAt ?? 0);
+    const pastesKeys = () => {
+      const keys = clipboard.get(LOCAL_ACTOR)?.copiedAt;
+      if (keys === undefined) return false;
+      return scope !== "all" || keys > (timeline.clipboard.get(LOCAL_ACTOR)?.copiedAt ?? 0);
+    };
 
     const entries: readonly KeyActionSpec[] = Object.values(KEY_ACTIONS);
     // The easing keys are the app's: they work with the last press outside the panel too.
@@ -137,10 +139,10 @@ export function usePanelKeys(root: RefObject<HTMLElement | null>, actions: Panel
 
     const onKey = (e: KeyboardEvent) => {
       // The editor's panel stays mounted under a page with its own: only the one in view answers.
-      const state = view.getState();
-      if (!isOwn(e) || !state.focused || state.selection.length === 0) return;
-      const action = actionOf(e);
-      if (!action || (action === KEY_ACTIONS.paste && pastesClips())) return;
+      const action = isOwn(e) ? actionOf(e) : undefined;
+      const { focused, selection } = view.getState();
+      const answers = action === KEY_ACTIONS.paste ? pastesKeys() : focused && selection.length > 0;
+      if (!action || !answers) return;
       e.preventDefault();
       e.stopImmediatePropagation();
       action.run(actions);

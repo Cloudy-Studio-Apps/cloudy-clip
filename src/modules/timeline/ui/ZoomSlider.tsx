@@ -2,6 +2,7 @@ import type { CSSProperties } from "react";
 import { ZoomIn, ZoomOut } from "lucide-react";
 import { useStore } from "zustand";
 import { useModule } from "@/core";
+import { previewRef } from "@/modules/preview";
 import { timelineRef } from "../timeline.ref";
 import { MAX_PX_PER_SECOND, MIN_PX_PER_SECOND } from "../timeline.store";
 
@@ -10,9 +11,10 @@ const RANGE = Math.log(MAX_PX_PER_SECOND / MIN_PX_PER_SECOND);
 const toSlider = (pps: number) => Math.log(pps / MIN_PX_PER_SECOND) / RANGE;
 const fromSlider = (v: number) => MIN_PX_PER_SECOND * Math.exp(v * RANGE);
 
-/** Timeline zoom (Ctrl + wheel zooms too). */
+/** Timeline zoom, around the playhead (Ctrl + wheel zooms too, around the pointer). */
 export function ZoomSlider() {
   const timeline = useModule(timelineRef);
+  const { playback } = useModule(previewRef);
   const pxPerSecond = useStore(timeline.view, (s) => s.pxPerSecond);
 
   return (
@@ -28,7 +30,9 @@ export function ZoomSlider() {
         step={0.001}
         aria-label="Zoom"
         value={toSlider(pxPerSecond)}
-        onChange={(e) => timeline.setZoom(fromSlider(Number(e.currentTarget.value)))}
+        onChange={(e) =>
+          timeline.zoomOn(playback.getTime(), fromSlider(Number(e.currentTarget.value)))
+        }
         className="w-[90px]"
         style={{ "--v": `${toSlider(pxPerSecond) * 100}%` } as CSSProperties}
       />

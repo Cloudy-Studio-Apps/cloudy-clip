@@ -169,7 +169,7 @@ describe("junction commands", () => {
     const before = structuredClone(doc());
     const result = await add();
     expect(!result.ok && result.error.code).toBe("junction.overlap");
-    expect(!result.ok && result.error.message).toContain('"X"');
+    expect(!result.ok && result.error.details).toMatchObject({ movedClipId: "X" });
     expect(doc()).toEqual(before);
   });
 

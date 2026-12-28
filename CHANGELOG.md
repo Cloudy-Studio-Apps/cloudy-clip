@@ -81,6 +81,15 @@ Leer en [español](CHANGELOG.es.md).
 
 ### Fixed
 
+- Wipes, Dissolve, the circles and Split show the whole new picture. With videos and photos they drew
+  only a part of it, on screen and in exports.
+- A photo dropped on a track lands on that track, not on the top one.
+- Ctrl+V pastes the keys you copied onto another clip, also after you click it. It said "Nothing has been
+  copied".
+- Selected keys stretch by dragging either end of their bracket, without holding Alt.
+- Shortcuts like S and Space work after you move a slider.
+- The timeline's zoom slider keeps the playhead in view instead of losing your place.
+- A clip dropped where it doesn't fit says why, and names the clip in the way by its file.
 - On Linux without a Documents or Videos folder set up, projects and exports go to a Cloudy Clip folder
   in your home. Before, nothing could be saved and Save As did nothing.
 - A save that fails says why, once.

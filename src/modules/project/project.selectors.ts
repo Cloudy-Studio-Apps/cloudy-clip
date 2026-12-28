@@ -109,3 +109,9 @@ export function compositionMarkers(
     .filter((marker) => marker.compositionId === compositionId)
     .sort((a, b) => a.time - b.time || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
 }
+
+/** What a message calls a clip: its file's name in quotes, or "a clip" when it has none. */
+export function clipName(state: Pick<ProjectState, "media">, clip: Pick<Clip, "mediaId">): string {
+  const name = clip.mediaId === undefined ? undefined : state.media[clip.mediaId]?.name;
+  return name === undefined ? "a clip" : `"${name}"`;
+}

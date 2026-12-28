@@ -8,6 +8,7 @@ export { createEmptyProject } from "./project.store";
 /** Reading the document: clips, tracks, compositions and their formats. */
 export {
   clipEnd,
+  clipName,
   compositionClips,
   compositionContent,
   compositionMarkers,

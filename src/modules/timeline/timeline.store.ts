@@ -1,5 +1,5 @@
 import { createStore } from "zustand/vanilla";
-import type { ActorId, TimelineScopeName } from "@/core";
+import type { ActorId, Micros, TimelineScopeName } from "@/core";
 import type { ClipId, CompositionId, ProjectState } from "@/modules/project";
 import { cutAtX } from "./logic/cut";
 import { laneDropTarget } from "./logic/drop";
@@ -41,6 +41,20 @@ export function createTimelineView(
   const setZoom = (pxPerSecond: number) => {
     const clamped = Math.min(MAX_PX_PER_SECOND, Math.max(MIN_PX_PER_SECOND, pxPerSecond));
     view.setState({ pxPerSecond: clamped });
+  };
+  const header = () => headerWidthFor(activeScope() ?? "all", view.getState().headerWidth);
+  /** Zooms with `time` (default the one there now) at `xOf` px from the start of the lanes. */
+  const zoomKeeping = (
+    xOf: (scroller: HTMLElement) => number,
+    pxPerSecond: number,
+    time?: Micros,
+  ) => {
+    const scroller = current();
+    if (!scroller) return setZoom(pxPerSecond);
+    const x = xOf(scroller);
+    const kept = time ?? pxToTime(scroller.scrollLeft + x, view.getState().pxPerSecond);
+    setZoom(pxPerSecond);
+    scroller.scrollLeft = Math.max(0, timeToPx(kept, view.getState().pxPerSecond) - x);
   };
   return {
     view,
@@ -134,20 +148,19 @@ export function createTimelineView(
       if (scroller) scroller.scrollLeft = Math.max(0, px);
     },
     zoomAt(clientX, pxPerSecond) {
-      const scroller = current();
-      if (!scroller) {
-        setZoom(pxPerSecond);
-        return;
-      }
-      const { pxPerSecond: before, headerWidth } = view.getState();
-      const pointerX =
-        clientX -
-        scroller.getBoundingClientRect().left -
-        headerWidthFor(activeScope() ?? "all", headerWidth);
-      const anchor = pxToTime(scroller.scrollLeft + pointerX, before);
-      setZoom(pxPerSecond);
-      const after = view.getState().pxPerSecond;
-      scroller.scrollLeft = Math.max(0, timeToPx(anchor, after) - pointerX);
+      const x = clientX - (current()?.getBoundingClientRect().left ?? 0) - header();
+      zoomKeeping(() => x, pxPerSecond);
+    },
+    zoomOn(time, pxPerSecond) {
+      zoomKeeping(
+        (scroller) => {
+          const x = timeToPx(time, view.getState().pxPerSecond) - scroller.scrollLeft;
+          const width = scroller.clientWidth - header();
+          return x >= 0 && x <= width ? x : width / 2;
+        },
+        pxPerSecond,
+        time,
+      );
     },
     dropTarget(clientX, clientY) {
       return laneDropTarget(lanes(), clientX, clientY, view.getState().pxPerSecond);

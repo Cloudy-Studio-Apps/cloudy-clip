@@ -1,6 +1,7 @@
 import { CommandFailure, formatTimecode, type Micros } from "@/core";
 import { mergeProps, minimizeProps, resolveProps } from "@/modules/element";
 import {
+  clipName,
   formatOfTrack,
   frameDuration,
   type Junction,
@@ -162,14 +163,14 @@ export function overlapError(state: ProjectState, conflict: LayoutConflict): Com
   if (clip === other) {
     return new CommandFailure(
       "junction.overlap",
-      `That change would move clip "${clip.id}" before the start of the timeline.`,
+      `That change would move ${clipName(state, clip)} before the start of the timeline.`,
       { clipId: clip.id },
     );
   }
   const end = other.start + other.duration;
   return new CommandFailure(
     "junction.overlap",
-    `That change would make clip "${clip.id}" overlap clip "${other.id}" (${formatTimecode(other.start)}–${formatTimecode(end)}) on track "${state.tracks[other.trackId]?.name}". Move or remove "${other.id}" first.`,
-    { clipId: other.id, start: other.start, end },
+    `That change would make ${clipName(state, clip)} overlap ${clipName(state, other)} (${formatTimecode(other.start)}–${formatTimecode(end)}) on track "${state.tracks[other.trackId]?.name}". Move or remove that one first.`,
+    { clipId: other.id, movedClipId: clip.id, start: other.start, end },
   );
 }

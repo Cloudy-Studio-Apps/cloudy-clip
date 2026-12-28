@@ -197,6 +197,8 @@ export interface TimelineApi {
    * Zooms to `pxPerSecond` (clamped like `setZoom`) keeping the time under a screen x where it is.
    */
   zoomAt(clientX: number, pxPerSecond: number): void;
+  /** Zooms keeping a time where it is on screen, or bringing it to the middle when it is out of view. */
+  zoomOn(time: Micros, pxPerSecond: number): void;
   /** What each actor copied. */
   readonly clipboard: TimelineClipboard;
 }

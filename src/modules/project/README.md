@@ -101,7 +101,7 @@ project.grade.types.ts  # Types: GradeNodeId, GradeGroupId, LutId, StillId, Inpu
 project.mcp.ts  # MCP tools.
 project.module.ts  # createProjectModule: Creates the project module: the document (compositions, media, tracks and clips). Also projectModule.
 project.ref.ts  # Handle of the project module: pass it to `require` / `useModule`.
-project.selectors.ts  # clipEnd: End time of a clip on the timeline. Also frameDuration, compositionOf, requireComposition, formatOfTrack, formatOf, compositionClips, compositionContent, placementsOf, +5.
+project.selectors.ts  # clipEnd: End time of a clip on the timeline. Also frameDuration, compositionOf, requireComposition, formatOfTrack, formatOf, compositionClips, compositionContent, placementsOf, +6.
 project.store.ts  # createEmptyProject: A fresh project: nothing yet. Also createProjectStore.
 project.testing.ts  # ProjectSeed: What a fixture gives: tracks without their composition, which `seedProject` fills in. Also seedProject.
 project.types.ts  # Types: MediaId, TrackId, ClipId, CompositionId, BinId, SolidId, MediaKind, MediaAsset, +98.
