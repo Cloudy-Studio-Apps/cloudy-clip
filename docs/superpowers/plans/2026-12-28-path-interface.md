@@ -32,7 +32,7 @@
 
 | Exists                                                                                 | Becomes                                                                          |
 | -------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
-| `keyframe.move`, `keyframe.scale`                                                      | what dragging or stretching a bar sends. No new command to retime                |
+| `seat` and `fitTrip` (Task 3)                                                          | `path.retime`, what dragging or stretching a bar sends                           |
 | The `curve` kind of ease, `deepEqual`                                                  | how Leaves and Arrives are stored and read back. No new kind                     |
 | `followShift`, the one place a follower is moved                                       | reads laps too, so preview, export, masks and canvas tools follow at once        |
 | `scalePath` (`project`)                                                                | its math moves to `warpPoints` (scale, turn, move), which the box uses too       |
@@ -380,12 +380,12 @@ interface TimelineApi {
 
 **Files:** `path` as marked for 5.
 
-**Interfaces — consumes:** `clipStrips`, `snapLine`, `followersOf`, `tripOf`, `moveKeys`, `scaleKeys`.
+**Interfaces — consumes:** `clipStrips`, `snapLine`, `followersOf`, `tripOf`, `seat`.
 **Produces:** `PathUiState.selected: { pathId: PathId; clipId: ClipId } | null` (replaces `selectedPathId`) and `selectedMark: string | null` (a key's id).
 
 - [ ] **Step 1:** `logic/bar.ts`: `barOf(clip, owner)` gives the span on the timeline cut to the clip, whether each end is inside it, the marks between, `samples` points of the drawing (height is `placeOf`, room above for Overshoot) and the times at which each lap after the first starts.
 - [ ] **Step 2:** `PathBar`: the thin line over the clip's whole width; the bar with the drawing, the path's name and `4.9 s`, or `3 × 1.6 s` with laps; a diamond at each end that is inside and at each mark; a line at each lap. A clip without two Progress keys shows the thin line and the name.
-- [ ] **Step 3:** `bar.gesture.ts`, on `startDrag`. An end sends `keyframe.scale` around the other end. The middle sends `keyframe.move` with every key. A mark sends `keyframe.move` for its key, kept a frame from its neighbors. All stay inside the clip and no shorter than `bar.least` (or the clip, when that is shorter). Ends snap with `snapTime` and the middle with `snapSpan`; Ctrl turns snapping off, as for keys. While dragging, the bar moves in the DOM and the picture shows where the clip would be at the playhead (`previewProps` with `follow.progress`). Release sends one command with the keys of every part of the follower, so a split clip stays one trip. Escape puts back.
+- [ ] **Step 3:** `bar.gesture.ts`, on `startDrag`. An end and the middle send `path.retime` (new here: `clipId`, `leaves`, `arrives`; tool `path_retime`), which seats every part of the follower. A mark sends `path.mark` with its `keyId` (new here: moves that mark, keeping its place unless one is given), kept a frame from its neighbors. All stay inside the clip and no shorter than `bar.least` (or the clip, when that is shorter). Ends snap with `snapTime` and the middle with `snapSpan`; Ctrl turns snapping off, as for keys. While dragging, the bar moves in the DOM and the picture shows where the clip would be at the playhead (`previewProps` with `follow.progress`). Release sends one command, which acts on every part of the follower, so a split clip stays one trip. Escape puts back.
 - [ ] **Step 4:** A press on the bar selects the clip and sets `ui.selected`; on a mark it also sets `selectedMark`. The module clears both when the timeline's selection becomes anything else. A right click offers Stop following and Delete path, at the playhead.
 - [ ] **Step 5:** `path.keys.hook.ts` takes over the Delete listener of `PathOverlay` (capture phase, `useOwnShortcut`): a selected point goes, else a selected mark (`path.unmark`), else, with a bar selected, the clip stops following (`path.detach`). It always stops the event then, so the timeline never deletes the clip.
 - [ ] **Step 6:** Contribute `clipStrips` `path.bar` and `timelineSnapTargets` `path.trips` (both ends of every trip, without ignored clips). Remove `PathBadge.tsx`, `PathsSection.tsx`, `PathRow.tsx`, their contributions and `media` from `requires`: the bar shows and picks a path now, and until Task 7 a new one is drawn from the inspector.

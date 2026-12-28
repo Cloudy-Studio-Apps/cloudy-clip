@@ -49,8 +49,9 @@ it without being told how.
 ## How it works underneath
 
 - **The trip is ordinary keys.** `follow.progress` keeps its track: a mark is a key, the bar is the span of
-  the track, and moving or stretching the bar is `keyframe.move` or `keyframe.scale`. The Keyframes panel,
-  copy and paste, and agents keep working on it.
+  the track. The Keyframes panel, copy and paste, and agents keep working on it. The bar has its own
+  command to change when a trip starts and ends (`path.retime`): `keyframe.move` keeps keys inside their
+  own clip, which would break the trip of a split clip.
 - **Leaves and Arrives are ordinary curves** of the kind `curve`, made from a table: a parabola to speed up,
   a straight line, a parabola to slow down, and what comes after landing. The app reads the choice back by
   comparing the curve with the table's. A curve made by hand matches none, so no choice is lit, and it stays
