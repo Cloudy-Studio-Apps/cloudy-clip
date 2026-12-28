@@ -12,12 +12,12 @@ import { previewRef } from "@/modules/preview";
 import { projectRef } from "@/modules/project";
 import { Button, Popover } from "@/ui";
 import { followersOf, tripSpan } from "../logic/followers";
-import { updatePath } from "../path.commands";
 import { pathConfig } from "../path.config";
 import { detachPath } from "../path.follow.commands";
 import { pathRef } from "../path.ref";
 import { DelayRow } from "./DelayRow";
 import { PathMenu } from "./PathMenu";
+import { PathName } from "./PathName";
 import { RepeatRow } from "./RepeatRow";
 import { TripChoices } from "./TripChoices";
 import { WhoFollows } from "./WhoFollows";
@@ -52,12 +52,6 @@ export function PathSection({ section, clip: subject, renderItem, foldKey }: Sec
     ? `${((trip.arrives - trip.leaves) / MICROS_PER_SECOND).toFixed(pathConfig.section.decimals)} s`
     : "—";
 
-  const rename = (input: HTMLInputElement) => {
-    const name = input.value.trim();
-    if (path && name && name !== path.name) void bus.run(updatePath, { pathId: path.id, name });
-    else input.value = path?.name ?? "";
-  };
-
   return (
     <div ref={root}>
       <InspectorSection title={section.title} foldKey={foldKey}>
@@ -80,18 +74,7 @@ export function PathSection({ section, clip: subject, renderItem, foldKey }: Sec
           </>
         ) : (
           <>
-            <FieldRow label="Name">
-              <input
-                key={`${path.id}:${path.name}`}
-                aria-label="Name"
-                defaultValue={path.name}
-                onBlur={(e) => rename(e.currentTarget)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") e.currentTarget.blur();
-                }}
-                className="h-7 w-full min-w-0 rounded-sm border border-border bg-surface-sunken px-2 text-xs text-foreground outline-none focus:border-ring"
-              />
-            </FieldRow>
+            <PathName key={path.id} pathId={path.id} name={path.name} />
             <WhoFollows clipId={clip.id} pathId={path.id} />
             {followersOf(state, path.id).length > 1 && <DelayRow key={path.id} pathId={path.id} />}
             <FieldRow label="Lasts">

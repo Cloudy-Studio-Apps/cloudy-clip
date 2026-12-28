@@ -42,7 +42,7 @@ function PickFrame() {
 
   return (
     <div
-      className="absolute inset-0 cursor-copy"
+      className="pointer-events-auto absolute inset-0 cursor-copy"
       onPointerDown={(e) => {
         e.preventDefault();
         e.stopPropagation();

@@ -39,18 +39,22 @@ export function barsPreview(
   const bars = parts.map(({ clip }) => [
     ...root.querySelectorAll<HTMLElement>(`[data-path-bar="${clip.id}"]`),
   ]);
-  const paint = (tracks: readonly BarPart["track"][]) =>
-    parts.forEach(({ clip }, i) => {
-      const animation = { ...clip.animation, [KEY_PATHS.progress]: tracks[i]! };
-      const bar = barOf({ ...clip, animation });
+  const paint = (clips: readonly (Clip | undefined)[]) =>
+    clips.forEach((clip, i) => {
+      const bar = clip && barOf(clip);
       if (bar) bars[i]!.forEach((el) => paintBar(el, clip, bar));
     });
   return {
     show(tracks) {
-      paint(tracks);
+      paint(
+        parts.map(({ clip }, i) => ({
+          ...clip,
+          animation: { ...clip.animation, [KEY_PATHS.progress]: tracks[i]! },
+        })),
+      );
       parts.forEach((part, i) => preview(part, tracks[i]!));
     },
-    putBack: () => paint(parts.map(({ track }) => track)),
+    putBack: (now) => paint(parts.map(({ clip }) => (now ? now[clip.id] : clip))),
     clear: () => parts.forEach((part) => preview(part, null)),
   };
 }

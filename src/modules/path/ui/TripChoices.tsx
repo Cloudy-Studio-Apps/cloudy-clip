@@ -18,15 +18,15 @@ const SIDES = {
     choices: LEAVES.map(({ id, label }) => ({
       id,
       label,
-      drawing: choiceDrawing(tripEase(id, "stop", 1)),
+      drawing: choiceDrawing(tripEase(id, "stop", 1), 1),
     })),
   },
   arrive: {
     label: "Arrives",
-    choices: ARRIVES.map(({ id, label }) => ({
+    choices: ARRIVES.map(({ id, label, lands }) => ({
       id,
       label,
-      drawing: choiceDrawing(tripEase("now", id, 1)),
+      drawing: choiceDrawing(tripEase("now", id, 1), lands),
     })),
   },
 };
@@ -64,7 +64,7 @@ export function TripChoices({ clipId, side }: { clipId: string; side: keyof type
               aria-hidden
               viewBox={`0 ${-margin} ${width} ${height + 2 * margin}`}
               width={width}
-              height={height}
+              height={height + 2 * margin}
               className="overflow-visible"
             >
               <path d={choice.drawing} fill="none" stroke="currentColor" strokeWidth={lineWidth} />

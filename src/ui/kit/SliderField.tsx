@@ -22,7 +22,10 @@ interface SliderFieldProps {
   resetTo?: number;
   /** The most that can be typed, when it is more than the line goes to. */
   most?: number;
-  /** With it, Escape or losing the pointer mid-drag puts the value back and calls this, not `onCommit`. */
+  /**
+   * With it, Escape or losing the pointer mid-drag puts the value back and calls this, not
+   * `onCommit`, and a drag that changed nothing commits nothing.
+   */
   onCancel?(): void;
 }
 
@@ -53,7 +56,9 @@ export function SliderField({
   const range = useRef<HTMLInputElement>(null);
   const box = useRef<HTMLDivElement>(null);
   const dragging = useRef(false);
-  /** Cancelled, the thumb still held: what it says until the release is ignored. */
+  /** The thumb has moved since it was pressed. */
+  const moved = useRef(false);
+  /** Escaped, the thumb still held: what it says until the release is ignored. */
   const cancelled = useRef(false);
   const unlisten = useRef<(() => void) | null>(null);
 
@@ -81,7 +86,6 @@ export function SliderField({
   const cancel = () => {
     if (!dragging.current) return;
     dragging.current = false;
-    cancelled.current = true;
     unlisten.current?.();
     putBack();
     onCancel?.();
@@ -94,17 +98,21 @@ export function SliderField({
     }
     if (!dragging.current) return;
     dragging.current = false;
+    // The range shows a value past its end or between steps as another one.
+    if (onCancel && !moved.current) return putBack();
     show(next);
     onCommit(next);
   };
   const press = () => {
     dragging.current = true;
+    moved.current = false;
     cancelled.current = false;
     if (!onCancel) return;
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== "Escape") return;
       event.preventDefault();
       event.stopPropagation();
+      cancelled.current = true;
       cancel();
     };
     window.addEventListener("keydown", onKey, true);
@@ -112,8 +120,10 @@ export function SliderField({
   };
   useEffect(() => () => unlisten.current?.(), []);
   const lose = (event: { currentTarget: HTMLInputElement }) => {
-    if (onCancel) cancel();
-    else finish(fromLine(Number(event.currentTarget.value)));
+    if (!onCancel) return finish(fromLine(Number(event.currentTarget.value)));
+    cancel();
+    // No release follows a lost pointer.
+    cancelled.current = false;
   };
 
   return (
@@ -145,6 +155,7 @@ export function SliderField({
         onPointerDown={press}
         onChange={(event) => {
           if (cancelled.current) return putBack();
+          moved.current = true;
           const next = fromLine(Number(event.target.value));
           show(next);
           onInput(next);

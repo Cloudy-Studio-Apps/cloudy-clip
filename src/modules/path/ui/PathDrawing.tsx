@@ -60,7 +60,13 @@ export function PathDrawing() {
 
   const active = drawing !== null;
   useEffect(() => {
-    if (active) void bus.run(pause, {});
+    if (!active) return;
+    void bus.run(pause, {});
+    // Also when something else ended the drawing (Add clips): the next one starts empty.
+    return () => {
+      pen.current = [];
+      setCount(0);
+    };
   }, [active, bus]);
 
   useEffect(() => {
@@ -119,7 +125,7 @@ export function PathDrawing() {
 
   return (
     <div
-      className="absolute inset-0 cursor-crosshair"
+      className="pointer-events-auto absolute inset-0 cursor-crosshair"
       onPointerDown={onDown}
       onDoubleClick={() => drawing.mode === "pen" && finishPen()}
     >

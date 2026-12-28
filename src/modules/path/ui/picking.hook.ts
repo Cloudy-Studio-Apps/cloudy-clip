@@ -19,7 +19,7 @@ export function usePicking() {
     return {
       start(pathId: PathId) {
         void bus.run(pause, {});
-        ui.setState({ picking: { pathId, clipIds: [] } });
+        ui.setState({ picking: { pathId, clipIds: [] }, drawing: null });
       },
       toggle(clipId: ClipId) {
         const { picking } = ui.getState();

@@ -1,6 +1,6 @@
 import type { Micros } from "@/core";
 import type { KeyOwner } from "@/modules/animation";
-import type { Clip, KeyTrack } from "@/modules/project";
+import type { Clip, KeyTrack, ProjectState } from "@/modules/project";
 import type { TimelineApi } from "@/modules/timeline";
 import type { TripSpan } from "./path.types";
 
@@ -59,8 +59,11 @@ export interface BarStep {
 export interface BarsPreview {
   /** Paints the bars and pictures for these keys, in the order of the parts. */
   show(tracks: readonly KeyTrack[]): void;
-  /** Puts the bars back; the pictures stay until `clear`, which a command's end is the time for. */
-  putBack(): void;
+  /**
+   * Puts the bars back, as the clips are in `now` when the project changed meanwhile; the pictures
+   * stay until `clear`, which a command's end is the time for.
+   */
+  putBack(now?: ProjectState["clips"]): void;
   clear(): void;
 }
 

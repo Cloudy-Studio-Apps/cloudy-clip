@@ -37,6 +37,8 @@ export function PathBar({ clip }: { clip: Clip }) {
   const press = (grip: BarGrip) => (e: React.PointerEvent) => {
     if (e.button !== 0) return;
     e.stopPropagation();
+    // While clips are being added to a path, the bars only show.
+    if (ui.getState().picking) return;
     selectBar(clip.id, typeof grip === "object" ? grip.mark : null);
     startDrag(e.nativeEvent, clip, grip);
   };
@@ -54,6 +56,7 @@ export function PathBar({ clip }: { clip: Clip }) {
   return (
     <ContextMenu
       items={() => {
+        if (ui.getState().picking) return [];
         selectBar(clip.id);
         const at = () => playback.getTime();
         return [
@@ -88,7 +91,7 @@ export function PathBar({ clip }: { clip: Clip }) {
             onPointerDown={(e) => {
               if (e.button !== 0) return;
               e.stopPropagation();
-              selectBar(clip.id);
+              if (!ui.getState().picking) selectBar(clip.id);
             }}
           >
             <Spline aria-hidden className="size-3 shrink-0" />

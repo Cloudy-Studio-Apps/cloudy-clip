@@ -25,7 +25,16 @@ export const pathConfig = {
     order: 910,
     /** The small drawing of a choice: its size, the room over the path's end and how far the end is
      * over the start, in px, and the points of its line. */
-    choice: { width: 38, height: 26, margin: 4, rise: 21, samples: 48, lineWidth: 1.6 },
+    choice: {
+      width: 38,
+      height: 26,
+      margin: 4,
+      rise: 21,
+      samples: 48,
+      lineWidth: 1.6,
+      /** What an arrival does after landing is drawn this much larger than life, so it can be seen. */
+      bump: 6.5,
+    },
     /** Decimals of the seconds: how long a trip lasts, and when a follower leaves. */
     decimals: 2,
   },

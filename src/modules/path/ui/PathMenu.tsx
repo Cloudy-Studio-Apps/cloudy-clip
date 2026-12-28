@@ -97,7 +97,7 @@ export function PathMenu({ clipId, onClose }: { clipId: string; onClose(): void 
         label="Draw it yourself"
         onClick={() => {
           onClose();
-          ui.setState({ drawing: { mode: "freehand", attach: [clipId] } });
+          ui.setState({ drawing: { mode: "freehand", attach: [clipId] }, picking: null });
         }}
       />
       {listed.length > 0 && (

@@ -23,7 +23,7 @@ export function WhoFollows({ clipId, pathId }: { clipId: string; pathId: string 
   const { playback } = useModule(previewRef);
   const elements = useModule(elementRef);
   const state = useStore(useModule(projectRef).store.api);
-  const picking = useStore(ui, (s) => s.picking !== null);
+  const picking = useStore(ui, (s) => s.picking?.pathId === pathId);
   const { start, done } = usePicking();
   const followers = followersOf(state, pathId);
 
