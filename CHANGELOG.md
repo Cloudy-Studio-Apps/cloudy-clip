@@ -23,50 +23,6 @@ Leer en [español](CHANGELOG.es.md).
   space the tracked masks take on disk (with Clear) and the model licenses.
 - Agents get `automask_add`, `automask_set_prompt`, `automask_set_options`, `automask_track`,
   `automask_cancel`, `automask_status`, `automask_look` and `automask_to_path`.
-- **More transitions, 33 tiles in the Transitions tab (up from 7).** Basic adds Clock wipe, Circle
-  open, Circle close, Split, Split vertical, Dip to white and Top to bottom; Motion adds Push in
-  four directions, Slide left and Slide up; Camera adds Zoom in, Zoom out, Spin, Spin left and
-  Shake; Light adds Blink, Light leak and Film burn; Blur adds Woosh up; Distort adds Pixelate,
-  Luma fade and Ripple; Glitch adds RGB split. Where they apply, they take the shared options: ease,
-  direction, intensity, softness and color. Zoom, spin, shake and push need the graphics card for
-  their blur, and luma fade and ripple need it outright. Without one the live preview shows them
-  plainer, once, with a notice, and an export stops with a message rather than writing the plainer
-  look. Agents see every tile through `transition_list_presets`.
-- **Follow path:** draw a path on the frame, freehand (one stroke, smoothed into a few points) or
-  with the pen (click for corners, drag for curves), and any number of clips follow it. Progress
-  (0–100 %, keyed for you from the clip's start to its end) moves a clip along the path at an even
-  speed, so ease presets and loops shape its motion; Position becomes an offset from the path, so
-  clips can travel side by side, and Orient along path turns a clip with the curve. Reshape the
-  path on the canvas (drag points and handles, double-click to add a point, Delete to remove one)
-  and every clip on it follows. Stopping or deleting a path leaves clips where they are.
-- A **Paths** section in the Library lists the open composition's paths with how many clips follow
-  each, and a **Follow path** section in the inspector picks a clip's path or draws a new one.
-- A clip that follows a path shows the path's name on the timeline; click it to edit the path on
-  the canvas, stop following it, or delete it.
-- Agents have `path_create`, `path_update`, `path_remove`, `path_attach`, `path_detach` and
-  `path_list`. Projects with paths are saved as version 5.
-- **Pivot, stretch and flip in Transform**, the After Effects way. Each picture has a pivot
-  (Pivot X/Y) that scale, stretch and rotation turn about; Position places the pivot. Stretch
-  sets Width and Height on their own for squash and stretch, and a negative value flips that
-  axis, so a turn can animate smoothly through zero. Flip Horizontal and Flip Vertical (in the
-  Transform section and the clip menu) mirror the clip and every key of that value in one step.
-  All of it can hold keys.
-- On the canvas, side handles stretch one axis (dragging past the pivot flips it) and Alt+drag on the
-  crosshair moves the pivot without moving the picture; corners and the rotate handle now work about the
-  pivot.
-- Agents get `transform_flip`, and `element_set_props` takes `scaleX`, `scaleY`, `pivotX` and
-  `pivotY` under `transform`.
-- **Subtitles:** mark text clips as subtitles, each with a style (Classic, Punchy, Intense, Whisper
-  or your own) that sets its look and position. Change a style and every subtitle that followed it
-  changes; a subtitle you changed by hand keeps its own values (shown with a diamond, with a
-  Reset to style action).
-- A **Subtitles** page lists every cue with editable words and times, adds, splits and merges cues,
-  nudges times with the `[`, `]` and Alt+arrow keys, and shows the picture and sound under the
-  timeline. Import and export `.srt` (and read `.vtt`).
-- Agents get `subtitle_add_style`, `subtitle_update_style`, `subtitle_rename_style`,
-  `subtitle_remove_style`, `subtitle_reorder_styles`, `subtitle_mark`, `subtitle_unmark`,
-  `subtitle_reset_to_style`, `subtitle_add_cue`, `subtitle_split_cue`, `subtitle_merge_cues`,
-  `subtitle_import` and `subtitle_to_srt`.
 - **Keys on volume lines:** track and Master volume lines with keys are listed in the Keyframes
   panel when it shows all animated, where their points can be edited like any other keys.
 - **Animate one mask point on its own:** right-click a point on the canvas to give it its own keys,
@@ -146,6 +102,9 @@ Leer en [español](CHANGELOG.es.md).
 - A sound whose pan moves keeps its place in an export. Before, it turned to mono while it crossed the
   center, and one that stayed on the right came out with left and right swapped.
 - Very slow volume fades end at their own level in an export.
+- A sudden volume or pan change stays sudden in repeats (at the turn of a loop, on the way back of a
+  ping-pong) and on clips with another speed. It could turn into a fade of up to 0.1 s, in the preview
+  and in exports, so those projects can export a little differently.
 - The previous and next keyframe arrows now work, in the inspector and in the keyframe panel.
 - A dragged or stretched key moves straight along its row instead of sliding diagonally.
 - A failed action in the Keyframes panel shows its message once, not twice.
@@ -163,6 +122,55 @@ Leer en [español](CHANGELOG.es.md).
 - On the Tint page, Delete no longer deletes the clip and its sound, and S and F9 no longer change
   clips you can't see there.
 - Agents that give `keyframe_set_ease` a wrong curve are told what is wrong with it.
+
+## [0.2.0] - 2026-12-21
+
+### Added
+
+- **More transitions, 33 tiles in the Transitions tab (up from 7).** Basic adds Clock wipe, Circle
+  open, Circle close, Split, Split vertical, Dip to white and Top to bottom; Motion adds Push in
+  four directions, Slide left and Slide up; Camera adds Zoom in, Zoom out, Spin, Spin left and
+  Shake; Light adds Blink, Light leak and Film burn; Blur adds Woosh up; Distort adds Pixelate,
+  Luma fade and Ripple; Glitch adds RGB split. Where they apply, they take the shared options: ease,
+  direction, intensity, softness and color. Zoom, spin, shake and push need the graphics card for
+  their blur, and luma fade and ripple need it outright. Without one the live preview shows them
+  plainer, once, with a notice, and an export stops with a message rather than writing the plainer
+  look. Agents see every tile through `transition_list_presets`.
+- **Follow path:** draw a path on the frame, freehand (one stroke, smoothed into a few points) or
+  with the pen (click for corners, drag for curves), and any number of clips follow it. Progress
+  (0–100 %, keyed for you from the clip's start to its end) moves a clip along the path at an even
+  speed, so ease presets and loops shape its motion; Position becomes an offset from the path, so
+  clips can travel side by side, and Orient along path turns a clip with the curve. Reshape the
+  path on the canvas (drag points and handles, double-click to add a point, Delete to remove one)
+  and every clip on it follows. Stopping or deleting a path leaves clips where they are.
+- A **Paths** section in the Library lists the open composition's paths with how many clips follow
+  each, and a **Follow path** section in the inspector picks a clip's path or draws a new one.
+- A clip that follows a path shows the path's name on the timeline; click it to edit the path on
+  the canvas, stop following it, or delete it.
+- Agents have `path_create`, `path_update`, `path_remove`, `path_attach`, `path_detach` and
+  `path_list`. Projects with paths are saved as version 5.
+- **Pivot, stretch and flip in Transform**, the After Effects way. Each picture has a pivot
+  (Pivot X/Y) that scale, stretch and rotation turn about; Position places the pivot. Stretch
+  sets Width and Height on their own for squash and stretch, and a negative value flips that
+  axis, so a turn can animate smoothly through zero. Flip Horizontal and Flip Vertical (in the
+  Transform section and the clip menu) mirror the clip and every key of that value in one step.
+  All of it can hold keys.
+- On the canvas, side handles stretch one axis (dragging past the pivot flips it) and Alt+drag on the
+  crosshair moves the pivot without moving the picture; corners and the rotate handle now work about the
+  pivot.
+- Agents get `transform_flip`, and `element_set_props` takes `scaleX`, `scaleY`, `pivotX` and
+  `pivotY` under `transform`.
+- **Subtitles:** mark text clips as subtitles, each with a style (Classic, Punchy, Intense, Whisper
+  or your own) that sets its look and position. Change a style and every subtitle that followed it
+  changes; a subtitle you changed by hand keeps its own values (shown with a diamond, with a
+  Reset to style action).
+- A **Subtitles** page lists every cue with editable words and times, adds, splits and merges cues,
+  nudges times with the `[`, `]` and Alt+arrow keys, and shows the picture and sound under the
+  timeline. Import and export `.srt` (and read `.vtt`).
+- Agents get `subtitle_add_style`, `subtitle_update_style`, `subtitle_rename_style`,
+  `subtitle_remove_style`, `subtitle_reorder_styles`, `subtitle_mark`, `subtitle_unmark`,
+  `subtitle_reset_to_style`, `subtitle_add_cue`, `subtitle_split_cue`, `subtitle_merge_cues`,
+  `subtitle_import` and `subtitle_to_srt`.
 
 ## [0.1.0] - 2026-11-17
 

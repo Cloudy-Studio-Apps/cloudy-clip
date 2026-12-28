@@ -25,61 +25,6 @@ Read in [English](CHANGELOG.md).
   licencias del modelo.
 - Los agentes tienen `automask_add`, `automask_set_prompt`, `automask_set_options`,
   `automask_track`, `automask_cancel`, `automask_status`, `automask_look` y `automask_to_path`.
-- **Más transiciones: 33 mosaicos en la pestaña Transitions (transiciones), antes eran 7.**
-  **Basic** (básicas) añade **Clock wipe** (barrido de reloj), **Circle open** (círculo que se
-  abre), **Circle close** (círculo que se cierra), **Split** (partir), **Split vertical** (partir en
-  vertical), **Dip to white** (fundido a blanco) y **Top to bottom** (de arriba abajo); **Motion**
-  (movimiento) añade **Push left**, **Push right**, **Push up** y **Push down** (empujar a la
-  izquierda, a la derecha, arriba y abajo), **Slide left** (deslizar a la izquierda) y **Slide up**
-  (deslizar hacia arriba); **Camera** (cámara) añade **Zoom in** (acercar), **Zoom out** (alejar),
-  **Spin** (giro), **Spin left** (giro a la izquierda) y **Shake** (sacudida); **Light** (luz) añade
-  **Blink** (parpadeo), **Light leak** (fuga de luz) y **Film burn** (quemadura de película);
-  **Blur** (desenfoque) añade **Woosh up** (silbido hacia arriba); **Distort** (distorsión) añade
-  **Pixelate** (pixelado), **Luma fade** (fundido por luminancia) y **Ripple** (onda); **Glitch**
-  (fallo visual) añade **RGB split** (separación RGB). Donde aplican, usan las opciones comunes:
-  suavizado, dirección, intensidad, suavidad y color. **Zoom**, **Spin**, **Shake** y **Push**
-  necesitan la tarjeta gráfica para su desenfoque, y **Luma fade** y **Ripple** la necesitan del
-  todo. Sin ella, la vista previa los muestra más simples, una sola vez, con un aviso, y una
-  exportación se detiene con un mensaje en lugar de escribir la versión simple. Los agentes ven
-  todos los mosaicos con `transition_list_presets`.
-- **Seguir trayectoria:** dibuja una trayectoria sobre el fotograma, a mano alzada (un trazo que se
-  suaviza en pocos puntos) o con la pluma (clic para esquinas, arrastrar para curvas), y cualquier
-  número de clips la siguen. Progreso (0–100 %, con claves puestas por ti del inicio al final del
-  clip) mueve el clip por la trayectoria a velocidad uniforme, así que los preajustes de curva y
-  los bucles dan forma al movimiento; Posición pasa a ser un desplazamiento respecto a la
-  trayectoria, para que varios clips viajen lado a lado, y Orientar según la trayectoria gira el
-  clip con la curva. Cambia la forma en el lienzo (arrastra puntos y asas, doble clic para añadir
-  un punto, Supr para quitarlo) y todos los clips la siguen. Dejar de seguirla o borrarla deja los
-  clips donde están.
-- Una sección **Trayectorias** en la Biblioteca muestra las de la composición abierta y cuántos
-  clips siguen cada una, y una sección **Seguir trayectoria** en el inspector elige la de un clip o
-  dibuja una nueva.
-- Un clip que sigue una trayectoria muestra su nombre en la línea de tiempo; haz clic para editarla
-  en el lienzo, dejar de seguirla o borrarla.
-- Los agentes tienen `path_create`, `path_update`, `path_remove`, `path_attach`, `path_detach` y
-  `path_list`. Los proyectos con trayectorias se guardan en la versión 5.
-- **Pivote, estirar y voltear en Transformar**, como en After Effects. Cada imagen tiene un pivote
-  (Pivote X/Y) sobre el que giran la escala, el estiramiento y la rotación; Posición coloca el
-  pivote. Estirar ajusta Ancho y Alto por separado para aplastar y estirar, y un valor negativo
-  voltea ese eje, así que un giro se puede animar suave pasando por cero. Voltear horizontal y
-  Voltear vertical (en la sección Transformar y en el menú del clip) reflejan el clip y todas las
-  claves de ese valor en un solo paso. Todo admite claves.
-- En el lienzo, las asas laterales estiran un eje (arrastrar más allá del pivote lo voltea) y Alt+arrastrar
-  la cruz mueve el pivote sin mover la imagen; las esquinas y el asa de rotación ahora trabajan
-  sobre el pivote.
-- Los agentes tienen `transform_flip`, y `element_set_props` acepta `scaleX`, `scaleY`, `pivotX`
-  y `pivotY` dentro de `transform`.
-- **Subtítulos:** marca clips de texto como subtítulos, cada uno con un estilo (Classic, Punchy,
-  Intense, Whisper o uno tuyo) que fija su aspecto y posición. Si cambias un estilo, cambian todos
-  los subtítulos que lo seguían; uno que cambiaste a mano conserva sus valores (se muestra con un
-  rombo, con la acción Restablecer al estilo).
-- Una página **Subtítulos** lista cada cue con palabras y tiempos editables, añade, divide y une
-  cues, ajusta tiempos con las teclas `[`, `]` y Alt+flechas, y muestra la imagen y el sonido bajo
-  la línea de tiempo. Importa y exporta `.srt` (y lee `.vtt`).
-- Los agentes tienen `subtitle_add_style`, `subtitle_update_style`, `subtitle_rename_style`,
-  `subtitle_remove_style`, `subtitle_reorder_styles`, `subtitle_mark`, `subtitle_unmark`,
-  `subtitle_reset_to_style`, `subtitle_add_cue`, `subtitle_split_cue`, `subtitle_merge_cues`,
-  `subtitle_import` y `subtitle_to_srt`.
 - **Claves en las líneas de volumen:** las líneas de volumen de pista y Master que tienen claves
   aparecen en el panel de fotogramas clave, cuando muestra todo lo animado, donde sus puntos se editan como
   cualquier otra clave.
@@ -172,6 +117,10 @@ value }] }`, y devuelve los ids de las claves que escribió.
 - Un sonido cuyo paneo se mueve conserva su lugar al exportar. Antes se volvía mono mientras cruzaba
   el centro, y uno que se quedaba a la derecha salía con los lados cambiados.
 - Los fundidos de volumen muy lentos terminan en su propio nivel al exportar.
+- Un cambio brusco de volumen o de paneo sigue siendo brusco en las repeticiones (al dar la vuelta un
+  bucle, en el regreso de un ping-pong) y en los clips con otra velocidad. Podía convertirse en un
+  fundido de hasta 0,1 s, en la vista previa y al exportar, así que esos proyectos pueden exportarse
+  un poco distintos.
 - Las flechas de clave anterior y siguiente ya funcionan, en el inspector y en el panel de claves.
 - Una clave arrastrada o estirada se mueve en línea recta por su fila en lugar de irse en diagonal.
 - Una acción que falla en el panel de fotogramas clave muestra su mensaje una vez, no dos.
@@ -191,6 +140,66 @@ value }] }`, y devuelve los ids de las claves que escribió.
 - En la página Tinte, Supr ya no borra el clip ni su sonido, y S y F9 ya no cambian clips que ahí no
   se ven.
 - A los agentes que dan una curva incorrecta a `keyframe_set_ease` se les dice qué está mal.
+
+## [0.2.0] - 2026-12-21
+
+### Añadido
+
+- **Más transiciones: 33 mosaicos en la pestaña Transitions (transiciones), antes eran 7.**
+  **Basic** (básicas) añade **Clock wipe** (barrido de reloj), **Circle open** (círculo que se
+  abre), **Circle close** (círculo que se cierra), **Split** (partir), **Split vertical** (partir en
+  vertical), **Dip to white** (fundido a blanco) y **Top to bottom** (de arriba abajo); **Motion**
+  (movimiento) añade **Push left**, **Push right**, **Push up** y **Push down** (empujar a la
+  izquierda, a la derecha, arriba y abajo), **Slide left** (deslizar a la izquierda) y **Slide up**
+  (deslizar hacia arriba); **Camera** (cámara) añade **Zoom in** (acercar), **Zoom out** (alejar),
+  **Spin** (giro), **Spin left** (giro a la izquierda) y **Shake** (sacudida); **Light** (luz) añade
+  **Blink** (parpadeo), **Light leak** (fuga de luz) y **Film burn** (quemadura de película);
+  **Blur** (desenfoque) añade **Woosh up** (silbido hacia arriba); **Distort** (distorsión) añade
+  **Pixelate** (pixelado), **Luma fade** (fundido por luminancia) y **Ripple** (onda); **Glitch**
+  (fallo visual) añade **RGB split** (separación RGB). Donde aplican, usan las opciones comunes:
+  suavizado, dirección, intensidad, suavidad y color. **Zoom**, **Spin**, **Shake** y **Push**
+  necesitan la tarjeta gráfica para su desenfoque, y **Luma fade** y **Ripple** la necesitan del
+  todo. Sin ella, la vista previa los muestra más simples, una sola vez, con un aviso, y una
+  exportación se detiene con un mensaje en lugar de escribir la versión simple. Los agentes ven
+  todos los mosaicos con `transition_list_presets`.
+- **Seguir trayectoria:** dibuja una trayectoria sobre el fotograma, a mano alzada (un trazo que se
+  suaviza en pocos puntos) o con la pluma (clic para esquinas, arrastrar para curvas), y cualquier
+  número de clips la siguen. Progreso (0–100 %, con claves puestas por ti del inicio al final del
+  clip) mueve el clip por la trayectoria a velocidad uniforme, así que los preajustes de curva y
+  los bucles dan forma al movimiento; Posición pasa a ser un desplazamiento respecto a la
+  trayectoria, para que varios clips viajen lado a lado, y Orientar según la trayectoria gira el
+  clip con la curva. Cambia la forma en el lienzo (arrastra puntos y asas, doble clic para añadir
+  un punto, Supr para quitarlo) y todos los clips la siguen. Dejar de seguirla o borrarla deja los
+  clips donde están.
+- Una sección **Trayectorias** en la Biblioteca muestra las de la composición abierta y cuántos
+  clips siguen cada una, y una sección **Seguir trayectoria** en el inspector elige la de un clip o
+  dibuja una nueva.
+- Un clip que sigue una trayectoria muestra su nombre en la línea de tiempo; haz clic para editarla
+  en el lienzo, dejar de seguirla o borrarla.
+- Los agentes tienen `path_create`, `path_update`, `path_remove`, `path_attach`, `path_detach` y
+  `path_list`. Los proyectos con trayectorias se guardan en la versión 5.
+- **Pivote, estirar y voltear en Transformar**, como en After Effects. Cada imagen tiene un pivote
+  (Pivote X/Y) sobre el que giran la escala, el estiramiento y la rotación; Posición coloca el
+  pivote. Estirar ajusta Ancho y Alto por separado para aplastar y estirar, y un valor negativo
+  voltea ese eje, así que un giro se puede animar suave pasando por cero. Voltear horizontal y
+  Voltear vertical (en la sección Transformar y en el menú del clip) reflejan el clip y todas las
+  claves de ese valor en un solo paso. Todo admite claves.
+- En el lienzo, las asas laterales estiran un eje (arrastrar más allá del pivote lo voltea) y Alt+arrastrar
+  la cruz mueve el pivote sin mover la imagen; las esquinas y el asa de rotación ahora trabajan
+  sobre el pivote.
+- Los agentes tienen `transform_flip`, y `element_set_props` acepta `scaleX`, `scaleY`, `pivotX`
+  y `pivotY` dentro de `transform`.
+- **Subtítulos:** marca clips de texto como subtítulos, cada uno con un estilo (Classic, Punchy,
+  Intense, Whisper o uno tuyo) que fija su aspecto y posición. Si cambias un estilo, cambian todos
+  los subtítulos que lo seguían; uno que cambiaste a mano conserva sus valores (se muestra con un
+  rombo, con la acción Restablecer al estilo).
+- Una página **Subtítulos** lista cada cue con palabras y tiempos editables, añade, divide y une
+  cues, ajusta tiempos con las teclas `[`, `]` y Alt+flechas, y muestra la imagen y el sonido bajo
+  la línea de tiempo. Importa y exporta `.srt` (y lee `.vtt`).
+- Los agentes tienen `subtitle_add_style`, `subtitle_update_style`, `subtitle_rename_style`,
+  `subtitle_remove_style`, `subtitle_reorder_styles`, `subtitle_mark`, `subtitle_unmark`,
+  `subtitle_reset_to_style`, `subtitle_add_cue`, `subtitle_split_cue`, `subtitle_merge_cues`,
+  `subtitle_import` y `subtitle_to_srt`.
 
 ## [0.1.0] - 2026-11-17
 
