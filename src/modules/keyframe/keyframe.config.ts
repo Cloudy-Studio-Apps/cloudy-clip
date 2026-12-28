@@ -25,8 +25,6 @@ export const keyframeConfig = {
     pickedSegmentHeight: 4,
     /** Room left around the clips when Fit zooms to them, in px. */
     fitMargin: 24,
-    /** Wheel steps that zoom by this much per pixel of `deltaY` (the timeline's own factor). */
-    zoomPerPixel: 0.002,
     /** Width of a page of keys until the panel is measured, in px. */
     pageWidth: 1200,
     /** The narrowest a page of keys gets, in px, so a squeezed panel doesn't make a page of every step. */

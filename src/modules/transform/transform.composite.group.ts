@@ -1,5 +1,6 @@
 import { defineSharedGroup, prop } from "@/modules/element";
 import { BLEND_MODES, IDENTITY_COMPOSITE } from "@/modules/project";
+import { transformConfig } from "./transform.config";
 
 /**
  * How a picture lands on what's under it: a blend mode and an opacity. Stored at `clip.composite`;
@@ -36,7 +37,7 @@ export const compositeGroup = defineSharedGroup({
     opacity: prop.number({
       min: 0,
       max: 1,
-      step: 0.01,
+      step: transformConfig.opacity.step,
       control: "slider",
       display: { scale: 100, unit: "%" },
     }),

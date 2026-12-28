@@ -1,7 +1,7 @@
 import { useEffect, useState, type RefObject } from "react";
 import { useStore } from "zustand";
 import { useModule } from "@/core";
-import { timelineRef, useHeaderWidth } from "@/modules/timeline";
+import { timelineConfig, timelineRef, useHeaderWidth } from "@/modules/timeline";
 import { keyframeConfig } from "../keyframe.config";
 import type { PanelWindow } from "../keyframe.types";
 import { pagesSpan } from "../logic/range";
@@ -28,7 +28,7 @@ export function usePanelScroll(ref: RefObject<HTMLElement | null>): void {
         const before = timeline.view.getState().pxPerSecond;
         timeline.zoomAt(
           e.clientX,
-          before * Math.exp(-e.deltaY * keyframeConfig.panel.zoomPerPixel),
+          before * Math.exp(-e.deltaY * timelineConfig.zoom.perWheelPixel),
         );
       } else if (e.target instanceof Element && e.target.closest("[data-own-wheel]")) {
         return; // the toolbar scrolls itself

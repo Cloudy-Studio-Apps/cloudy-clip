@@ -15,8 +15,9 @@ export const transformConfig = {
   stretch: {
     /** Largest Width or Height either way: a side drag and the property accept the same. */
     max: 20,
-    /** Where the slider ends, either way. */
+    /** Where the slider ends either way, and its step. */
     slider: 4,
+    step: 0.01,
     /** Closer to the pivot than this (output px), a side drag does nothing: the ratio would explode. */
     deadZone: 4,
   },
@@ -34,6 +35,10 @@ export const transformConfig = {
     shiftStep: 15,
     /** Degrees in a turn: a keyed rotation past its range goes on by whole turns. */
     fullTurn: 360,
+  },
+  opacity: {
+    /** The slider's step, of 1. */
+    step: 0.01,
   },
   snap: {
     /** Snap distance to the frame's center lines, in screen px. */

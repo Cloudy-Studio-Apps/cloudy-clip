@@ -9,7 +9,7 @@ const stretchRange = {
   min: -stretch.max,
   max: stretch.max,
   control: "slider",
-  ui: { min: -stretch.slider, max: stretch.slider, step: scale.step },
+  ui: { min: -stretch.slider, max: stretch.slider, step: stretch.step },
   display: percent,
 } as const;
 const pivotRange = { min: -pivot.max, max: pivot.max, display: percent } as const;
