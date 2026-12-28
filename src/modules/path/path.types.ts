@@ -86,7 +86,7 @@ export interface SpacedFollower {
   length: Micros;
   /** It has no room to leave when the delay says. */
   short: boolean;
-  /** Its room makes it leave earlier than that: the next one isn't counted from it. */
+  /** It leaves earlier than that, for lack of room or because it stays: the next one isn't counted from it. */
   early: boolean;
 }
 

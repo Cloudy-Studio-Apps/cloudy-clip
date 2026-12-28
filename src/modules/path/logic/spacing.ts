@@ -60,7 +60,7 @@ export function travels(state: ProjectState, follower: Follower, frame: Micros):
 }
 
 /**
- * Whether a trip stays where it is, and the next ones count from it: its start was cut off, or it goes on
+ * Whether a trip stays where it is, whatever the delay: its start was cut off, or it goes on
  * in a freeze behind it. Moving either would make the picture jump at the cut.
  */
 function stays(state: ProjectState, follower: Follower, frame: Micros): boolean {
@@ -78,9 +78,9 @@ export function travelersOf(state: ProjectState, path: MotionPath): Follower[] {
 /**
  * Where a delay puts every follower of a path after the first, each counted from the one before. Only
  * those that travel count (`travels`), one that has to stay (`stays`) is left where it is, and one that
- * had to leave early doesn't move the count on. A trip keeps its length, but one that ends with its room
- * and is shorter than the one before wanted to be was cut there by a longer delay: it wants that length
- * again.
+ * leaves early, for lack of room or because it stays, doesn't move the count on. A trip keeps its length,
+ * but one that ends with its room and is shorter than the one before wanted to be was cut there by a
+ * longer delay: it wants that length again.
  */
 export function spaced(state: ProjectState, path: MotionPath, delay: Micros): SpacedFollower[] {
   const [first, ...others] = travelersOf(state, path);
@@ -92,9 +92,12 @@ export function spaced(state: ProjectState, path: MotionPath, delay: Micros): Sp
     const { leaves, arrives } = follower;
     const own = arrives - leaves;
     if (stays(state, follower, frame)) {
-      before = leaves;
-      length = own;
-      return { follower, trip: { leaves, arrives }, length, early: false, short: false };
+      const early = leftEarly(follower, before + delay, frame);
+      if (!early) {
+        before = leaves;
+        length = own;
+      }
+      return { follower, trip: { leaves, arrives }, length, early, short: false };
     }
     const cut = near(arrives, follower.room.to, frame) && own < length;
     if (!cut) length = own;

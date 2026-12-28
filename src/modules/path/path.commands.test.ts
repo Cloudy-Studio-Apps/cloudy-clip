@@ -346,6 +346,26 @@ describe("trips", () => {
       await ok(kernel.bus.run(attachPath, { clipIds: [id], pathId: other }));
     }
     expect(leaves(other)).toEqual(spread);
+
+    // One trimmed at its start stays, and doesn't take the others back with it.
+    const third = await newPath();
+    await ok(
+      kernel.bus.run(edit, (draft: ProjectState) => void (draft.clips.C!.duration = 10 * S)),
+    );
+    await ok(kernel.bus.run(attachPath, { clipIds, pathId: third }));
+    await ok(kernel.bus.run(spacePath, { pathId: third, delay: pathConfig.delay.first }));
+    const stayed = leaves(third).C!;
+    await ok(
+      kernel.bus.run(edit, (draft: ProjectState) => {
+        Object.assign(draft.clips.C!, { start: S, duration: 9 * S, animationOrigin: S });
+      }),
+    );
+    await ok(kernel.bus.run(spacePath, { pathId: third, delay: 2 * S }));
+    expect(leaves(third)).toEqual({ A: 0, B: 2 * S, C: stayed, D: 4 * S });
+    expect(outOfPlace(doc(), third)).toEqual([]);
+    const spacedOnce = doc();
+    await ok(kernel.bus.run(spacePath, { pathId: third, delay: 2 * S }));
+    expect(doc()).toEqual(spacedOnce);
   });
 
   it("a freeze on a path stays still when the others are spaced", async () => {
@@ -367,9 +387,8 @@ describe("trips", () => {
     const delay = S / 2;
     const { short } = await ok<{ short: string[] }>(kernel.bus.run(spacePath, { pathId, delay }));
     expect(frozen()).toEqual(before);
-    // The next one still counts from where the frozen one left.
-    const next = pathConfig.delay.first + delay;
-    expect(followers(pathId).find((one) => one.clips[0]!.id === "last")?.leaves).toBe(next);
+    // It leaves too early for the next one to count from it.
+    expect(followers(pathId).find((one) => one.clips[0]!.id === "last")?.leaves).toBe(delay);
     expect([short, outOfPlace(doc(), pathId)]).toEqual([[], []]);
     const once = doc();
     await ok(kernel.bus.run(spacePath, { pathId, delay }));
