@@ -1,5 +1,12 @@
 import { clamp, type Micros } from "@/core";
-import { frameDuration, type MotionPath, type PathId, type ProjectState } from "@/modules/project";
+import {
+  clipEnd,
+  frameDuration,
+  trackClips,
+  type MotionPath,
+  type PathId,
+  type ProjectState,
+} from "@/modules/project";
 import { pathConfig } from "../path.config";
 import type { Follower, OutOfPlace, SpacedFollower, TripSpan } from "../path.types";
 import { followersOf, near, tripSpan } from "./followers";
@@ -23,30 +30,57 @@ export function fitTrip({ room }: Follower, leaves: Micros, length: Micros): Tri
 export const frameOf = (state: ProjectState, path: MotionPath): Micros =>
   frameDuration(state.compositions[path.compositionId]!.format);
 
-/**
- * Whether a delay places this follower. One without a trip stands still, and one whose trip began
- * before its clip is the rest of it after a freeze or a cut: moving either would make the picture jump.
- */
-export function travels({ clips, leaves, room }: Follower, frame: Micros): boolean {
-  const inside = leaves >= room.from || near(leaves, room.from, frame);
-  return inside && tripSpan(clips[0]!) !== null;
-}
-
-/** The followers of a path that its delay places, in the order they leave. */
-export function travelersOf(state: ProjectState, path: MotionPath): Follower[] {
-  const frame = frameOf(state, path);
-  return followersOf(state, path.id).filter((follower) => travels(follower, frame));
-}
-
-/** Whether a trip had to leave earlier than wanted, for lack of room. */
+/** Whether a trip leaves earlier than a time, by more than half a frame. */
 export const leftEarly = ({ leaves }: TripSpan, wanted: Micros, frame: Micros) =>
   leaves < wanted && !near(leaves, wanted, frame);
 
+/** Whether a trip began before its clip: a cut or a freeze took its start. */
+const beganBefore = (follower: Follower, frame: Micros) =>
+  leftEarly(follower, follower.room.from, frame);
+
+/** Whether a still clip of the same path, one without a trip, is right before or right after a follower. */
+function besideStill(state: ProjectState, { clips }: Follower, side: "before" | "after"): boolean {
+  const [first, last] = [clips[0]!, clips.at(-1)!];
+  const pathId = first.follow?.pathId;
+  if (!pathId) return false;
+  return trackClips(state, state.tracks[first.trackId]!).some((clip) => {
+    const touches =
+      side === "before" ? clipEnd(clip) === first.start : clip.start === clipEnd(last);
+    return touches && clip.follow?.pathId === pathId && tripSpan(clip) === null;
+  });
+}
+
+/**
+ * Whether a follower counts for the delay. One without a trip stands still, and the right half of a
+ * freeze is the rest of a trip that the left half already counts for.
+ */
+export function travels(state: ProjectState, follower: Follower, frame: Micros): boolean {
+  if (tripSpan(follower.clips[0]!) === null) return false;
+  return !(beganBefore(follower, frame) && besideStill(state, follower, "before"));
+}
+
+/**
+ * Whether a trip stays where it is, and the next ones count from it: its start was cut off, or it goes on
+ * in a freeze behind it. Moving either would make the picture jump at the cut.
+ */
+function stays(state: ProjectState, follower: Follower, frame: Micros): boolean {
+  const { arrives, room } = follower;
+  const runsOn = arrives > room.to && !near(arrives, room.to, frame);
+  return beganBefore(follower, frame) || (runsOn && besideStill(state, follower, "after"));
+}
+
+/** The followers of a path that count for its delay, in the order they leave. */
+export function travelersOf(state: ProjectState, path: MotionPath): Follower[] {
+  const frame = frameOf(state, path);
+  return followersOf(state, path.id).filter((follower) => travels(state, follower, frame));
+}
+
 /**
  * Where a delay puts every follower of a path after the first, each counted from the one before. Only
- * those it places (`travels`) count, and one that had to leave early doesn't move the count on. A trip
- * keeps its length, but one that ends with its room and is shorter than the one before wanted to be was
- * cut there by a longer delay: it wants that length again.
+ * those that travel count (`travels`), one that has to stay (`stays`) is left where it is, and one that
+ * had to leave early doesn't move the count on. A trip keeps its length, but one that ends with its room
+ * and is shorter than the one before wanted to be was cut there by a longer delay: it wants that length
+ * again.
  */
 export function spaced(state: ProjectState, path: MotionPath, delay: Micros): SpacedFollower[] {
   const [first, ...others] = travelersOf(state, path);
@@ -55,8 +89,14 @@ export function spaced(state: ProjectState, path: MotionPath, delay: Micros): Sp
   let before = first.leaves;
   let length = first.arrives - first.leaves;
   return others.map((follower) => {
-    const own = follower.arrives - follower.leaves;
-    const cut = near(follower.arrives, follower.room.to, frame) && own < length;
+    const { leaves, arrives } = follower;
+    const own = arrives - leaves;
+    if (stays(state, follower, frame)) {
+      before = leaves;
+      length = own;
+      return { follower, trip: { leaves, arrives }, length, early: false, short: false };
+    }
+    const cut = near(arrives, follower.room.to, frame) && own < length;
     if (!cut) length = own;
     const wanted = before + delay;
     const trip = fitTrip(follower, wanted, length);
@@ -68,7 +108,7 @@ export function spaced(state: ProjectState, path: MotionPath, delay: Micros): Sp
 
 /**
  * Who a clip joining a path goes behind, and how long that one would last with room for it: the last to
- * leave of those the delay counts from. Undefined when it places none.
+ * leave of those the delay counts from. Undefined when none counts.
  */
 export function lastOf(
   state: ProjectState,

@@ -14,8 +14,9 @@ import { pathRef } from "../path.ref";
 import { usePicking } from "./picking.hook";
 
 /**
- * Who follows a path, in the order they leave, with when; a split clip is one row, and one without a trip stands still. A click selects
- * it, ✕ takes it off the path, and Add clips starts picking more (then it is Done).
+ * Who follows a path, in the order they leave, with when; a split clip is one row, and one without a
+ * trip stands still. A click selects it, ✕ takes it off the path, and Add clips starts picking more
+ * (then it is Done).
  */
 export function WhoFollows({ clipId, pathId }: { clipId: string; pathId: string }) {
   const { bus } = useKernel();

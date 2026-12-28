@@ -353,20 +353,27 @@ describe("trips", () => {
       kernel.bus.run(edit, (draft: ProjectState) => {
         draft.media.m = { id: "m", name: "a.mp4", path: "/a.mp4", kind: "video", size: 1 };
         draft.clips.a!.mediaId = "m";
+        draft.clips.last = pictureClip("last", "v3");
+        draft.tracks.v3 = { ...draft.tracks.v1!, id: "v3", clipIds: ["last"] };
+        draft.compositions.c1!.trackOrder.push("v3");
       }),
     );
     const pathId = await newPath();
-    await ok(kernel.bus.run(attachPath, { clipIds: ["a"], pathId }));
+    await ok(kernel.bus.run(attachPath, { clipIds: ["above", "a", "last"], pathId }));
     await ok(kernel.bus.run(freezeFrame, { clipId: "a", at: S }));
-    await ok(kernel.bus.run(attachPath, { clipIds: ["above"], pathId }));
-    const still = () => doc().tracks.v1!.clipIds.map((id) => doc().clips[id]!);
-    const before = still();
+    const frozen = () => doc().tracks.v1!.clipIds.map((id) => doc().clips[id]!);
+    const before = frozen();
     expect(before.map((clip) => clip.follow?.pathId)).toEqual([pathId, pathId, pathId, undefined]);
     const delay = S / 2;
     const { short } = await ok<{ short: string[] }>(kernel.bus.run(spacePath, { pathId, delay }));
-    expect(still()).toEqual(before);
-    expect(followers(pathId).find((one) => one.clips[0]!.id === "above")?.leaves).toBe(delay);
+    expect(frozen()).toEqual(before);
+    // The next one still counts from where the frozen one left.
+    const next = pathConfig.delay.first + delay;
+    expect(followers(pathId).find((one) => one.clips[0]!.id === "last")?.leaves).toBe(next);
     expect([short, outOfPlace(doc(), pathId)]).toEqual([[], []]);
+    const once = doc();
+    await ok(kernel.bus.run(spacePath, { pathId, delay }));
+    expect(doc()).toEqual(once);
   });
 
   it("the parts of a split clip stay one trip", async () => {
