@@ -77,6 +77,10 @@ export const projectConfig = {
     softShare: 0.22,
     /** The most laps in one trip. */
     maxLaps: 9,
+    /** How far before its end, as a share of the lap, a place at the end of a lap stays: on it, the next
+     * lap starts, and a loop is back at the path's start. Too little to see, and more than the trip
+     * moves in the µs that times are rounded to. */
+    lapEdge: 0.0001,
     /** How strongly a dragged clip keeps to its branch of the path: extra distance per share of the
      * path moved, in path lengths. */
     stay: 0.25,

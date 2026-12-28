@@ -26,6 +26,11 @@ it("passes the end by the same share, however many laps", () => {
 it("a place in a lap reads back", () => {
   for (const repeat of ["loop", "pingpong"] as const) {
     const f = loop(repeat, 3);
-    for (const lap of [0, 1, 2]) expect(placeOf(f, progressAt(f, lap, 0.3))).toBeCloseTo(0.3);
+    for (const lap of [0, 1, 2]) {
+      // The ends too: one lap's end is the next one's start.
+      for (const place of [0, 0.3, 1]) {
+        expect(placeOf(f, progressAt(f, lap, place))).toBeCloseTo(place);
+      }
+    }
   }
 });

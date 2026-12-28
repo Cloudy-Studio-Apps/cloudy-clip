@@ -69,7 +69,12 @@ export function placeOf(follow: ClipFollow, progress: number): number {
   return over > 0 && place < 0.5 ? place - over : place + over;
 }
 
-/** The moment of the whole trip when lap `lap`, from 0, is at `place` on the path. */
+/**
+ * The moment of the whole trip when lap `lap`, from 0, is at `place` on the path. Always in that lap: the
+ * end of one that isn't the last is just before the next starts.
+ */
 export function progressAt({ repeat, laps }: ClipFollow, lap: number, place: number): number {
-  return (lap + LAPS[repeat].solve(place, lap, laps)) / laps;
+  const passed = LAPS[repeat].solve(place, lap, laps);
+  const most = lap < laps - 1 ? 1 - projectConfig.path.lapEdge : 1;
+  return (lap + Math.min(passed, most)) / laps;
 }

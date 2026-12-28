@@ -59,7 +59,7 @@ export const markPath = defineCommand({
 export const unmarkPath = defineCommand({
   id: "path.unmark",
   label: "Remove mark from path",
-  description: `Removes marks of a clip's trip: keys of follow.progress between the first and the last, by id (path_mark returns it, and project_get_state shows the clip's keys). The way the trip leaves and arrives stays, and the speed between is even again. ${PARTS_HELP} Fails with path.clip_not_found, path.not_following and path.nothing when a key isn't a mark, changing nothing.`,
+  description: `Removes marks of a clip's trip: keys of follow.progress between the first and the last, by id (path_mark returns it, and project_get_state shows the clip's keys). The way the trip leaves and arrives stays, and the speed between is even again. Without marks a trip is one curve, so when the last one goes and only one side was made by hand (null in path_list), that side becomes the usual one; with both by hand the curve of the first stretch stays. ${PARTS_HELP} Fails with path.clip_not_found, path.not_following and path.nothing when a key isn't a mark, changing nothing.`,
   undoable: true,
   input: z.object({ clipId: z.string(), keyIds: z.array(z.string()).min(1) }),
   async run(ctx, { clipId, keyIds }) {

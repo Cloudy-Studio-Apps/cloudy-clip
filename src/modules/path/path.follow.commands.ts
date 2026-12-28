@@ -21,7 +21,7 @@ import {
   offPath,
   tripsOf,
 } from "./logic/followers";
-import { choicesOf } from "./logic/trip";
+import { choicesOf, tripOf } from "./logic/trip";
 import { pathConfig } from "./path.config";
 import type { Follower, Trip } from "./path.types";
 
@@ -49,7 +49,7 @@ function leadOf(follower: Follower) {
 export const attachPath = defineCommand({
   id: "path.attach",
   label: "Follow path",
-  description: `Makes picture clips follow a path of their own composition, in one step, joining in the order given. Their position (transform.x/y) becomes an offset from the path and is set to 0 (X/Y keys are kept, as offsets). On a path nobody follows, the first clip keeps its Progress keys (follow.progress), or without any gets a trip: a key 0 at its first frame and 1 (100 %, the end of the trip) at its last, leaving "${pathConfig.trip.first.leave}" and arriving "${pathConfig.trip.first.arrive}". Every other clip goes behind the last to leave: it leaves the path's delay after it and lasts as long, with its way to leave and arrive, its laps and its orient, in place of any Progress keys it had; a clip without room for that arrives earlier, or else leaves earlier. Change trips with path_trip, path_mark and path_space, or the keyframe tools. A clip already on this path isn't touched; one on another path switches to this one. Fails with path.clip_not_found, path.not_picture (not on a video track), path.not_found and path.other_composition. Returns { clipIds }.`,
+  description: `Makes picture clips follow a path of their own composition, in one step, joining in the order given. Their position (transform.x/y) becomes an offset from the path and is set to 0 (X/Y keys are kept, as offsets). On a path nobody follows, the first clip keeps its Progress keys (follow.progress), or without any gets a trip: a key 0 at its first frame and 1 (100 %, the end of the trip) at its last, leaving "${pathConfig.trip.first.leave}" and arriving "${pathConfig.trip.first.arrive}". Every other clip goes behind the last to leave: it leaves the path's delay after it and lasts as long, with its way to leave and arrive, its laps and its orient, in place of any Progress keys it had (its marks aren't copied, and a side it has made by hand, null in path_list, gives the usual choice); a clip without room for that arrives earlier, or else leaves earlier. Change trips with path_trip, path_mark and path_space, or the keyframe tools. A clip already on this path isn't touched; one on another path switches to this one. Fails with path.clip_not_found, path.not_picture (not on a video track), path.not_found and path.other_composition. Returns { clipIds }.`,
   undoable: true,
   input: z.object({ clipIds: z.array(z.string()).min(1), pathId: z.string() }),
   async run(ctx, { clipIds, pathId }) {
@@ -83,7 +83,9 @@ export const attachPath = defineCommand({
       const span = lead
         ? fitTrip(joiner, lead.leaves + delayOf(state, path), lead.arrives - lead.leaves)
         : joiner;
-      const trip: Trip = lead?.trip ?? choicesOf(first!);
+      const kept = first!.animation?.[KEY_PATHS.progress];
+      // Not `choicesOf`: a clip can have Progress keys before it follows anything.
+      const trip: Trip = lead?.trip ?? (kept ? tripOf(kept, follow.laps) : pathConfig.trip.first);
       for (const clip of joiner.clips) {
         follows.set(clip.id, follow);
         if (!lead && clip.animation?.[KEY_PATHS.progress]) continue;

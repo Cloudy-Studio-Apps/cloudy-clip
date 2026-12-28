@@ -116,7 +116,7 @@ export function spaced(state: ProjectState, path: MotionPath, delay: Micros): Sp
     const wanted = before + delay;
     const trip = fitTrip(follower, wanted, length);
     before = trip.leaves;
-    return { follower, trip, short: trip.leaves !== wanted };
+    return { follower, trip, short: !near(trip.leaves, wanted, frame) };
   });
 }
 
