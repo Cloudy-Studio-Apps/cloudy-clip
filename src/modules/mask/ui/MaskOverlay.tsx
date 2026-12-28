@@ -117,6 +117,8 @@ function MaskCanvas({ clip, layer, selectedId }: MaskCanvasProps) {
   const select = (e: React.PointerEvent, maskId: MaskId | null) => {
     if (e.button !== 0) return;
     e.stopPropagation();
+    // Prevented: on empty space it only closed the menu of a point (`MaskPointMarks`).
+    if (maskId === null && e.defaultPrevented) return;
     ui.setState({ selectedMaskId: maskId, selectedPointId: null });
   };
   const { width, height } = format;

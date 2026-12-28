@@ -149,6 +149,8 @@ value }] }`, y devuelve los ids de las claves que escribió.
   todas.
 - Las líneas de volumen de las pistas y del máster se dibujan sobre sus puntos y no se salen de su
   carril.
+- Una esquina seleccionada de una máscara dibujada o de una trayectoria se puede volver a arrastrar.
+  Ctrl+arrastrar saca de una esquina un asa de curva.
 - En la página Sonido, la barra del panel de claves ya no se mete encima del mezclador.
 - Ctrl+V pega las claves copiadas después de hacer clic en la regla para elegir dónde.
 - A los agentes que dan una curva incorrecta a `keyframe_set_ease` se les dice qué está mal.

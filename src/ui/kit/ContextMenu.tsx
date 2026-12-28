@@ -6,6 +6,8 @@ import { MenuList } from "./MenuList";
 interface ContextMenuProps {
   /** A list, or a function asked when the menu opens, with where the click landed. */
   items: readonly MenuItem[] | ((point: MenuPoint) => readonly MenuItem[]);
+  /** A press outside is closing the menu. It runs before what is under the press, which still gets it. */
+  onPressOutside?(event: PointerEvent): void;
   /** The element that is right-clicked. */
   children: ReactElement;
 }
@@ -14,7 +16,7 @@ interface ContextMenuProps {
 const EDGE = 6;
 
 /** A menu at the pointer, opened by a right click on its child. It stays inside the window. */
-export function ContextMenu({ items, children }: ContextMenuProps) {
+export function ContextMenu({ items, onPressOutside, children }: ContextMenuProps) {
   const [open, setOpen] = useState<{ x: number; y: number; items: readonly MenuItem[] } | null>(
     null,
   );
@@ -31,7 +33,9 @@ export function ContextMenu({ items, children }: ContextMenuProps) {
   useEffect(() => {
     if (!open) return;
     const onDown = (event: PointerEvent) => {
-      if (!panel.current?.contains(event.target as Node)) setOpen(null);
+      if (panel.current?.contains(event.target as Node)) return;
+      onPressOutside?.(event);
+      setOpen(null);
     };
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== "Escape") return;
@@ -45,7 +49,7 @@ export function ContextMenu({ items, children }: ContextMenuProps) {
       document.removeEventListener("pointerdown", onDown, true);
       document.removeEventListener("keydown", onKey);
     };
-  }, [open]);
+  }, [open, onPressOutside]);
 
   return (
     <>

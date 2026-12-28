@@ -104,9 +104,10 @@ export function MaskPathPoints({ clip, mask, mapping, format, edit }: MaskPathPo
   const move = (e: React.PointerEvent<SVGPathElement>) => {
     const frame = overlayOf(e.currentTarget);
     if (e.button !== 0 || !frame) return;
+    // Prevented: it closed the point's menu, and the point stays selected.
+    if (!e.defaultPrevented) ui.setState({ selectedPointId: null });
     e.preventDefault();
     e.stopPropagation();
-    ui.setState({ selectedPointId: null });
     const restore = () => paintPath(frame, points, true, format);
     startMaskDrag({
       event: e.nativeEvent,

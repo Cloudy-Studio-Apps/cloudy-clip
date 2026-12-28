@@ -18,7 +18,7 @@ import { cn } from "@/ui";
 import { updatePath } from "../path.commands";
 import { pathRef } from "../path.ref";
 import { startPathEdit } from "./path.edit.gesture";
-import { framePoint, spot } from "./path.paint";
+import { framePoint, hasHandle, spot } from "./path.paint";
 
 /** How near the line a double-click adds a point, in output px. */
 const ADD_REACH = 24;
@@ -48,8 +48,9 @@ function useShownPath(): MotionPath | null {
 
 /**
  * The shown motion path over the frame (DOM only, never in a capture or export): its line, its
- * points, and the selected point's handles. Drag a point or a handle (Alt breaks the pair),
- * double-click the line to add a point, Delete removes the selected point.
+ * points, and the selected point's handles. Drag a point or a handle (Alt breaks the pair; Ctrl on
+ * a point pulls out a handle it doesn't have), double-click the line to add a point, Delete removes
+ * the selected point.
  */
 export function PathOverlay() {
   const { bus } = useKernel();
@@ -175,7 +176,7 @@ export function PathOverlay() {
         <i
           key={i}
           data-point={i}
-          title="Drag to move this point"
+          title="Drag to move this point (Ctrl pulls a handle out of a corner)"
           className={cn(
             "pointer-events-auto absolute -ml-1 -mt-1 block size-2 cursor-move border border-primary shadow-[0_0_0_1px_var(--background)]",
             i === selected ? "bg-primary" : "bg-background",
@@ -190,7 +191,10 @@ export function PathOverlay() {
             key={side}
             data-handle={`${selected}:${side}`}
             title="Drag to bend the curve (Alt moves this handle alone)"
-            className="pointer-events-auto absolute -ml-1 -mt-1 block size-2 cursor-move rounded-full bg-primary shadow-[0_0_0_1px_var(--background)]"
+            className={cn(
+              "absolute -ml-1 -mt-1 block size-2 cursor-move rounded-full bg-primary shadow-[0_0_0_1px_var(--background)]",
+              hasHandle(shown, side) ? "pointer-events-auto" : "pointer-events-none",
+            )}
             style={spot(shown.x + shown[`${side}X`], shown.y + shown[`${side}Y`], format)}
             onPointerDown={(e) => grab(e, selected!, side)}
           />

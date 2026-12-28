@@ -1,6 +1,6 @@
 import { movePart } from "@/modules/project";
 import type { PathEditOptions } from "../path.types";
-import { paintPath } from "./path.paint";
+import { hasHandle, paintPath } from "./path.paint";
 
 /** How far the pointer goes before a press is a drag, in px. */
 const DRAG_THRESHOLD = 3;
@@ -8,7 +8,8 @@ const DRAG_THRESHOLD = 3;
 /**
  * Drags a point or one of its handles: the overlay is redrawn in the DOM as it moves (Alt moves a
  * handle alone, breaking it from the other), and release hands the new points to `onDrop`, which
- * sends one `path.update`. A press that barely moves does nothing. Escape cancels.
+ * sends one `path.update`. With Ctrl (Cmd) a press on a point pulls out a handle it doesn't have yet,
+ * the one after it first. A press that barely moves does nothing. Escape cancels.
  */
 export function startPathEdit({
   event,
@@ -17,13 +18,17 @@ export function startPathEdit({
   points,
   closed,
   index,
-  part,
+  part: pressed,
   onDrop,
 }: PathEditOptions): void {
   const box = frame.getBoundingClientRect();
   if (box.width === 0 || box.height === 0) return;
   const scaleX = size.width / box.width;
   const scaleY = size.height / box.height;
+  const point = points[index]!;
+  const missing = (["out", "in"] as const).find((side) => !hasHandle(point, side));
+  const pulls = pressed === "point" && (event.ctrlKey || event.metaKey);
+  const part = (pulls && missing) || pressed;
   let current = points;
   let dragging = false;
 

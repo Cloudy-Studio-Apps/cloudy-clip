@@ -19,6 +19,8 @@ export { startFreehand } from "./ui/draw.gesture";
 export { startPenPoint } from "./ui/draw.gesture";
 /** Redraws a path overlay on the DOM for given points while a drag runs (no React renders). */
 export { paintPath } from "./ui/path.paint";
+/** Whether a point's handle has any length; one without lies on the point and must take no press. */
+export { hasHandle } from "./ui/path.paint";
 /** A pointer position as a point in the frame (output px from its center). */
 export { framePoint } from "./ui/path.paint";
 /** Draw, reshape and delete paths. */

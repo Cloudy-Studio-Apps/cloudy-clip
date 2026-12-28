@@ -1,5 +1,9 @@
 import { pathData, type PathPoint } from "@/modules/project";
 
+/** Whether a point's handle has any length. One that has none lies on the point and takes no press. */
+export const hasHandle = (p: PathPoint, side: "in" | "out") =>
+  p[`${side}X`] !== 0 || p[`${side}Y`] !== 0;
+
 /** A spot in the frame (output px from its center) as CSS `left`/`top` percentages. */
 export function spot(x: number, y: number, size: { width: number; height: number }) {
   return {

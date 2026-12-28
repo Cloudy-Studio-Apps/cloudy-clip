@@ -125,6 +125,8 @@ Leer en [español](CHANGELOG.es.md).
 - The previous and next keyframe arrows work again, in the inspector and in the keyframe panel.
 - Clicking one of several selected keys selects only that key, so Delete no longer removes them all.
 - Volume lines of tracks and the master are drawn through their points and stay inside their lane.
+- A selected corner of a drawn mask or motion path can be dragged again. Ctrl+drag pulls a curve
+  handle out of a corner.
 - On the Sound page, the keyframe panel's toolbar no longer runs over the mixer.
 - Ctrl+V pastes copied keys after you click the ruler to choose where.
 - Agents that give `keyframe_set_ease` a wrong curve are told what is wrong with it.
