@@ -1,0 +1,89 @@
+import { z } from "zod";
+import { clamp, CommandFailure, defineCommand } from "@/core";
+import { animationRef, requireOwner, trackAt } from "@/modules/animation";
+import {
+  KEY_PATHS,
+  keyNear,
+  keyTolerance,
+  lapAt,
+  progressAt,
+  projectRef,
+  trackValue,
+  withoutKeys,
+  writeKey,
+} from "@/modules/project";
+import { tripOf, withTrip } from "./logic/trip";
+import { PARTS_HELP, requireFollower, tripEdits } from "./path.trip.commands";
+
+/** Makes a clip be at a place of its path at a time. */
+export const markPath = defineCommand({
+  id: "path.mark",
+  label: "Mark place on path",
+  description: `Makes a clip be at "place" on its path (0 its start, 1 its end) at "at" (timeline microseconds, brought into the clip's trip), in the lap playing then. That is a mark, a key of follow.progress between the first and the last; on the frame of a key it changes that key, the first and the last included. The way the trip leaves and arrives stays, and what comes between is even. ${PARTS_HELP} Fails with path.clip_not_found and path.not_following. Returns { keyId }, the clip's key (for path_unmark).`,
+  undoable: true,
+  input: z.object({
+    clipId: z.string(),
+    at: z.number().int().min(0),
+    place: z.number().min(0).max(1),
+  }),
+  async run(ctx, { clipId, at, place }) {
+    const { store } = ctx.require(projectRef);
+    const animation = ctx.require(animationRef);
+    const state = store.getState();
+    const follower = requireFollower(state, clipId);
+    const when = clamp(at, follower.leaves, follower.arrives);
+    let keyId = "";
+    const edits = tripEdits(animation, state, follower, (track, owner, clip) => {
+      const follow = clip.follow!;
+      const t = owner.toKeyTime(when);
+      const lap = lapAt(follow, Number(trackValue(track, t)));
+      const trip = tripOf(track, follow.laps);
+      // Straight first where a choice made the curve, so the mark cuts an even stretch and not that curve.
+      const even = withTrip(
+        track,
+        { leave: trip.leave && "now", arrive: trip.arrive && "stop" },
+        follow.laps,
+      );
+      const value = progressAt(follow, lap, place);
+      // Not `keyAt`: it brings the time into the owner, and another part's trip goes on outside it.
+      const marked = writeKey(even, t, value, keyTolerance(owner.frame));
+      if (clip.id === clipId) keyId = keyNear(marked, t, keyTolerance(owner.frame))!.id;
+      return withTrip(marked, trip, follow.laps);
+    });
+    await animation.write(ctx, edits);
+    return { keyId };
+  },
+});
+
+/** Removes marks of a clip's trip. */
+export const unmarkPath = defineCommand({
+  id: "path.unmark",
+  label: "Remove mark from path",
+  description: `Removes marks of a clip's trip: keys of follow.progress between the first and the last, by id (path_mark returns it, and project_get_state shows the clip's keys). The way the trip leaves and arrives stays, and the speed between is even again. ${PARTS_HELP} Fails with path.clip_not_found, path.not_following and path.nothing when a key isn't a mark, changing nothing.`,
+  undoable: true,
+  input: z.object({ clipId: z.string(), keyIds: z.array(z.string()).min(1) }),
+  async run(ctx, { clipId, keyIds }) {
+    const { store } = ctx.require(projectRef);
+    const animation = ctx.require(animationRef);
+    const state = store.getState();
+    const follower = requireFollower(state, clipId);
+    const own = requireOwner(animation, state, clipId);
+    const marks = trackAt(own, KEY_PATHS.progress)?.keys.slice(1, -1) ?? [];
+    const times = keyIds.map((id) => {
+      const mark = marks.find((key) => key.id === id);
+      if (mark) return own.toTimeline(mark.t);
+      throw new CommandFailure("path.nothing", `Key "${id}" is no mark of clip "${clipId}".`);
+    });
+    const edits = tripEdits(animation, state, follower, (track, owner, clip) => {
+      const { laps } = clip.follow!;
+      // By time: a mark added after the split has another id in each part.
+      const gone = track.keys.slice(1, -1).filter(({ t }) => {
+        const at = owner.toTimeline(t);
+        return times.some((time) => Math.abs(time - at) <= keyTolerance(owner.frame));
+      });
+      const rest = withoutKeys(track, new Set(gone.map(({ id }) => id)))!;
+      return withTrip(rest, tripOf(track, laps), laps);
+    });
+    await animation.write(ctx, edits);
+  },
+});

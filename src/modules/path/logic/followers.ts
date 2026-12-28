@@ -1,6 +1,7 @@
 import { clamp, createId, type Micros } from "@/core";
 import { emptyTrack, type KeyField, type KeyOwner } from "@/modules/animation";
 import {
+  bakeFollow,
   clipEnd,
   formatOf,
   frameDuration,
@@ -93,12 +94,27 @@ export function fitTrip({ room }: Follower, leaves: Micros, length: Micros): Tri
   return { leaves: at, arrives: Math.min(at + length, room.to) };
 }
 
-/** Where a delay puts every follower after the first, each counted from the one before. */
-export function spaced(followers: readonly Follower[], delay: Micros): SpacedFollower[] {
-  let before = followers[0]?.leaves ?? 0;
-  return followers.slice(1).map((follower) => {
+/** One frame of a path's composition. */
+const frameOf = (state: ProjectState, path: MotionPath): Micros =>
+  frameDuration(state.compositions[path.compositionId]!.format);
+
+/**
+ * Where a delay puts every follower of a path after the first, each counted from the one before. A trip
+ * keeps its length, but one that ends with its room and is shorter than the one before wanted to be was
+ * cut there by a longer delay: it wants that length again.
+ */
+export function spaced(state: ProjectState, path: MotionPath, delay: Micros): SpacedFollower[] {
+  const [first, ...others] = followersOf(state, path.id);
+  if (!first) return [];
+  const frame = frameOf(state, path);
+  let before = first.leaves;
+  let length = first.arrives - first.leaves;
+  return others.map((follower) => {
+    const own = follower.arrives - follower.leaves;
+    const cut = near(follower.arrives, follower.room.to, frame) && own < length;
+    if (!cut) length = own;
     const wanted = before + delay;
-    const trip = fitTrip(follower, wanted, follower.arrives - follower.leaves);
+    const trip = fitTrip(follower, wanted, length);
     before = trip.leaves;
     return { follower, trip, short: trip.leaves !== wanted };
   });
@@ -107,13 +123,21 @@ export function spaced(followers: readonly Follower[], delay: Micros): SpacedFol
 /** The followers that don't leave when the path's delay says. */
 export function outOfPlace(state: ProjectState, pathId: PathId): OutOfPlace[] {
   const path = state.paths?.[pathId];
-  const composition = path && state.compositions[path.compositionId];
-  if (!composition) return [];
-  const frame = frameDuration(composition.format);
-  return spaced(followersOf(state, pathId), path.delay).flatMap(({ follower, trip, short }) => {
+  if (!path) return [];
+  const frame = frameOf(state, path);
+  return spaced(state, path, path.delay).flatMap(({ follower, trip, short }) => {
     const placed = near(follower.leaves, trip.leaves, frame);
     return placed && !short ? [] : [{ clipId: follower.clips[0]!.id, short: placed }];
   });
+}
+
+/**
+ * A follower's parts off their path, left where it was at a timeline time (brought into it): all by the
+ * shift of the part that is there, so the picture doesn't jump at a cut.
+ */
+export function offPath({ clips }: Follower, paths: ProjectState["paths"], at: Micros): Clip[] {
+  const there = clips.filter(({ start }) => start <= at).at(-1) ?? clips[0]!;
+  return clips.map((clip) => bakeFollow(clip, paths, at, there));
 }
 
 /** A trip of two keys for one clip, over a span of the timeline. A null choice is the usual one (`trip.first`). */

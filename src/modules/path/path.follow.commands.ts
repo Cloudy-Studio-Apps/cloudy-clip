@@ -3,7 +3,6 @@ import { CommandFailure, defineCommand } from "@/core";
 import { animationRef, requireField, requireOwner, type KeyEdit } from "@/modules/animation";
 import { previewRef } from "@/modules/preview";
 import {
-  bakeFollow,
   clipTransform,
   KEY_PATHS,
   NO_FOLLOW,
@@ -13,7 +12,15 @@ import {
   type ClipId,
   type ProjectState,
 } from "@/modules/project";
-import { delayOf, fitTrip, followerOf, followersOf, newTrip, tripsOf } from "./logic/followers";
+import {
+  delayOf,
+  fitTrip,
+  followerOf,
+  followersOf,
+  newTrip,
+  offPath,
+  tripsOf,
+} from "./logic/followers";
 import { choicesOf } from "./logic/trip";
 import { pathConfig } from "./path.config";
 import type { Follower, Trip } from "./path.types";
@@ -109,19 +116,19 @@ export const detachPath = defineCommand({
   id: "path.detach",
   label: "Stop following path",
   description:
-    'Makes clips stop following their path, in one step, the other parts of a split clip with them: each stays where it was at "at" (timeline microseconds, default your playhead, brought into the clip). The path\'s position (and direction, with orient) there is added to its position and rotation and to every key of them, and its Progress keys go. Clips that follow no path are skipped. Fails with path.clip_not_found.',
+    'Makes clips stop following their path, in one step, the other parts of a split clip with them, as one: each stays where it was at "at" (timeline microseconds, default your playhead, brought into the clip). The path\'s position (and direction, with orient) there is added to its position and rotation and to every key of them, and its Progress keys go. Clips that follow no path are skipped. Fails with path.clip_not_found.',
   undoable: true,
   input: z.object({ clipIds: z.array(z.string()).min(1), at: z.number().int().min(0).optional() }),
   run(ctx, { clipIds, at }) {
     const { store } = ctx.require(projectRef);
     const state = store.getState();
-    const clips = new Set(
-      clipIds.flatMap((id) => followerOf(state, requireClip(state, id).id)?.clips ?? []),
-    );
-    if (clips.size === 0) return;
+    const followers = clipIds.flatMap((id) => followerOf(state, requireClip(state, id).id) ?? []);
+    if (followers.length === 0) return;
     const when = at ?? ctx.require(previewRef).clockFor(ctx.actor).getTime();
     ctx.mutate(store, (draft) => {
-      for (const clip of clips) draft.clips[clip.id] = bakeFollow(clip, state.paths, when);
+      for (const follower of followers) {
+        for (const clip of offPath(follower, state.paths, when)) draft.clips[clip.id] = clip;
+      }
     });
   },
 });

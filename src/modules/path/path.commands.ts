@@ -1,8 +1,8 @@
 import { z } from "zod";
 import { CommandFailure, createId, defineCommand } from "@/core";
 import { previewRef } from "@/modules/preview";
-import { bakeFollow, projectRef, type MotionPath, type ProjectState } from "@/modules/project";
-import { delayOf } from "./logic/followers";
+import { projectRef, type MotionPath, type ProjectState } from "@/modules/project";
+import { delayOf, followersOf, offPath } from "./logic/followers";
 import { PATH_SHAPES, shapeIn } from "./logic/shapes";
 import { attachPath } from "./path.follow.commands";
 import { framePlace, pathPoints, shapeId } from "./path.schema";
@@ -101,7 +101,7 @@ export const removePaths = defineCommand({
   id: "path.remove",
   label: "Delete path",
   description:
-    'Deletes paths, all or none. Clips following one stop following it and stay where they were at "at" (timeline microseconds, default your playhead, brought into each clip): the path\'s position (and direction, with orient) there is added to their position and rotation and to every key of them, and their Progress keys go. Fails with path.not_found.',
+    'Deletes paths, all or none. Clips following one stop following it and stay where they were at "at" (timeline microseconds, default your playhead, brought into each clip, the parts of a split one counting as one): the path\'s position (and direction, with orient) there is added to their position and rotation and to every key of them, and their Progress keys go. Fails with path.not_found.',
   undoable: true,
   input: z.object({ pathIds: z.array(z.string()).min(1), at: z.number().int().min(0).optional() }),
   run(ctx, { pathIds, at }) {
@@ -111,12 +111,12 @@ export const removePaths = defineCommand({
     const when = at ?? ctx.require(previewRef).clockFor(ctx.actor).getTime();
     const gone = new Set(pathIds);
     ctx.mutate(store, (draft) => {
-      for (const clip of Object.values(state.clips)) {
-        if (clip.follow && gone.has(clip.follow.pathId)) {
-          draft.clips[clip.id] = bakeFollow(clip, state.paths, when);
+      for (const id of gone) {
+        for (const follower of followersOf(state, id)) {
+          for (const clip of offPath(follower, state.paths, when)) draft.clips[clip.id] = clip;
         }
+        delete draft.paths![id];
       }
-      for (const id of gone) delete draft.paths![id];
       if (Object.keys(draft.paths!).length === 0) delete draft.paths;
     });
   },

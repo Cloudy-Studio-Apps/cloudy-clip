@@ -42,9 +42,10 @@ import { followersOf } from "./logic/followers";
 import { ARRIVES, choicesOf, LEAVES, tripEase, tripOf } from "./logic/trip";
 import { createPath, removePaths } from "./path.commands";
 import { pathConfig } from "./path.config";
-import { attachPath } from "./path.follow.commands";
+import { attachPath, detachPath } from "./path.follow.commands";
 import { pathModule } from "./path.module";
-import { markPath, setTrip, spacePath, unmarkPath } from "./path.trip.commands";
+import { markPath, unmarkPath } from "./path.mark.commands";
+import { setTrip, spacePath } from "./path.trip.commands";
 
 const S = 1_000_000;
 
@@ -296,6 +297,9 @@ describe("trips", () => {
     expect(second.arrives).toBeLessThanOrEqual(lastFrame);
     const [first, last] = keysOf("above");
     expect(last!.t).toBeGreaterThan(first!.t);
+    // With room again it lasts as long as the first.
+    await ok(kernel.bus.run(spacePath, { pathId, delay: 0 }));
+    expect(followers(pathId)[1]).toMatchObject({ leaves: 0, arrives: S });
   });
 
   it("the parts of a split clip stay one trip", async () => {
@@ -311,6 +315,15 @@ describe("trips", () => {
     expect(followers(pathId)[1]!.clips.map((clip) => clip.id)).toEqual(parts);
     for (const id of parts) {
       expect(choicesOf(doc().clips[id]!)).toEqual({ leave: "now", arrive: "bounce" });
+    }
+    const at = S + S / 5;
+    const { x, y, rotation } = clipTransform(
+      followedClip(doc().clips[parts[1]!]!, at, doc().paths),
+    );
+    await ok(kernel.bus.run(detachPath, { clipIds: ["above"], at }));
+    for (const id of parts) {
+      expect(doc().clips[id]!.follow).toBeUndefined();
+      expect(clipTransform(doc().clips[id]!)).toMatchObject({ x, y, rotation });
     }
   });
 

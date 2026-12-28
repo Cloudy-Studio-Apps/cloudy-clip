@@ -80,10 +80,16 @@ const SHIFTED = {
 /**
  * The clip no longer following its path, left where it was at `at` (timeline time, brought into
  * the clip): the path's shift there is added to its static position and rotation and to every
- * key of them, and its follow and Progress keys are dropped.
+ * key of them, and its follow and Progress keys are dropped. `from` is the clip whose shift is taken,
+ * for the parts of a split clip, which all take the one of the part at `at`.
  */
-export function bakeFollow(clip: Clip, paths: ProjectState["paths"], at: Micros): Clip {
-  const shift = followShift(clipShownAt(clip, at), paths);
+export function bakeFollow(
+  clip: Clip,
+  paths: ProjectState["paths"],
+  at: Micros,
+  from: Clip = clip,
+): Clip {
+  const shift = followShift(clipShownAt(from, at), paths);
   const animation: Record<string, KeyTrack> = {};
   for (const [path, track] of Object.entries(clip.animation ?? {})) {
     if (isUnder(path, "follow")) continue;

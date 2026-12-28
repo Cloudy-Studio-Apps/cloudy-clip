@@ -5,7 +5,8 @@ import { followersOf } from "./logic/followers";
 import { choicesOf } from "./logic/trip";
 import { createPath, removePaths, updatePath } from "./path.commands";
 import { attachPath, detachPath } from "./path.follow.commands";
-import { markPath, setTrip, spacePath, unmarkPath } from "./path.trip.commands";
+import { markPath, unmarkPath } from "./path.mark.commands";
+import { setTrip, spacePath } from "./path.trip.commands";
 
 /** Reads the motion paths of a composition with the clips that follow each. */
 const listPaths = defineMcpTool({

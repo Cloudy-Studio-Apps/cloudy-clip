@@ -9,7 +9,8 @@ import { attachPath, detachPath } from "./path.follow.commands";
 import { followGroup } from "./path.group";
 import { pathMcpTools } from "./path.mcp";
 import { pathRef } from "./path.ref";
-import { markPath, setTrip, spacePath, unmarkPath } from "./path.trip.commands";
+import { markPath, unmarkPath } from "./path.mark.commands";
+import { setTrip, spacePath } from "./path.trip.commands";
 import { createPathUi } from "./path.store";
 import { PathBadge, PathDrawing, PathOverlay, PathPicker, PathsSection } from "./ui";
 
