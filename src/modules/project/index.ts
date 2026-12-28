@@ -416,7 +416,7 @@ export {
 /**
  * A clip's content time (where its keys sit) and timeline time, both ways, and its rate; the
  * content time at a timeline time brought into the clip (`keyTimeAt`) and how close two keys
- * merge (`keyTolerance`).
+ * merge on the timeline (`keyTolerance`; `animation`'s `toleranceAt` says it in their own time).
  */
 export {
   clampToClip,

@@ -65,7 +65,7 @@ describe("keys", () => {
     expect(next.keys[1]!.ease).toEqual({ kind: "hold" });
   });
   it("replaces a key a moved key lands on", () => {
-    const next = moveTrackKeys(base, new Map([["a", S]]), 100);
+    const next = moveTrackKeys(base, new Map([["a", S]]), () => 100);
     expect(next.keys.map((k) => k.id)).toEqual(["a"]);
   });
   it("drops an empty track", () => expect(withoutKeys(base, new Set(["a", "b"]))).toBeUndefined());

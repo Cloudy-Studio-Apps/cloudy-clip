@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { clamp, CommandFailure, defineCommand } from "@/core";
-import { animationRef, requireOwner, trackAt } from "@/modules/animation";
+import { animationRef, requireOwner, toleranceAt, trackAt } from "@/modules/animation";
 import {
   KEY_PATHS,
   keyNear,
@@ -46,8 +46,9 @@ export const markPath = defineCommand({
       );
       const value = progressAt(follow, lap, place);
       // Not `keyAt`: it brings the time into the owner, and another part's trip goes on outside it.
-      const marked = writeKey(even, t, value, keyTolerance(owner.frame));
-      if (clip.id === clipId) keyId = keyNear(marked, t, keyTolerance(owner.frame))!.id;
+      const tolerance = toleranceAt(owner, t);
+      const marked = writeKey(even, t, value, tolerance);
+      if (clip.id === clipId) keyId = keyNear(marked, t, tolerance)!.id;
       return withTrip(marked, trip, follow.laps);
     });
     await animation.write(ctx, edits);

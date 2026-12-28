@@ -47,7 +47,7 @@ export function keyTimeAt(clip: Clip, at: Micros): Micros {
   return contentTime(clip, clampToClip(clip, at));
 }
 
-/** How close two keys merge: half of a frame, whole microseconds. */
+/** How close on the timeline two keys merge: half of a frame, whole microseconds. */
 export function keyTolerance(frame: Micros): Micros {
   return Math.floor(frame / 2);
 }

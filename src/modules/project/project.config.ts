@@ -78,9 +78,9 @@ export const projectConfig = {
     /** The most laps in one trip. */
     maxLaps: 9,
     /** How far before its end, as a share of the lap, a place at the end of a lap stays: on it, the next
-     * lap starts, and a loop is back at the path's start. Too little to see, and more than the trip
-     * moves in the µs that times are rounded to. */
-    lapEdge: 0.0001,
+     * lap starts, and a loop is back at the path's start. Hardly seen, and more than a trip moves while
+     * times round: a key's to 1 µs of its clip's own time, 1/rate µs on the timeline. */
+    lapEdge: 0.001,
     /** How strongly a dragged clip keeps to its branch of the path: extra distance per share of the
      * path moved, in path lengths. */
     stay: 0.25,

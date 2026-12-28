@@ -1,13 +1,7 @@
 import { z } from "zod";
 import { CommandFailure, defineCommand } from "@/core";
-import {
-  formatOf,
-  frameDuration,
-  keyTimeAt,
-  keyTolerance,
-  projectRef,
-  setAnimation,
-} from "@/modules/project";
+import { animationRef, requireOwner, toleranceAt } from "@/modules/animation";
+import { keyTimeAt, projectRef, setAnimation } from "@/modules/project";
 import { keyInto, POINT_COORDS, pointPath, pointsAt, shapeTrackOf } from "./logic/keys";
 import { withOwnPoint } from "./logic/point.edits";
 import { requireMask, requirePictureClip } from "./mask.guards";
@@ -50,7 +44,7 @@ export const animatePoint = defineCommand({
         throw invalid('The path has no shape keys: pass "at" (a timeline time) to key the point.');
       }
       const t = keyTimeAt(clip, at);
-      const tolerance = keyTolerance(frameDuration(formatOf(state, clip)));
+      const tolerance = toleranceAt(requireOwner(ctx.require(animationRef), state, clipId), t);
       const point = pointsAt(clip.animation, maskId, { [pointId]: stored }, t)[pointId]!;
       for (const c of POINT_COORDS) {
         const path = pointPath(maskId, pointId, c);

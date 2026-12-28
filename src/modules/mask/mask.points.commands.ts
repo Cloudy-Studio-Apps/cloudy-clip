@@ -1,15 +1,13 @@
 import { z } from "zod";
 import { CommandFailure, createId, deepEqual, defineCommand } from "@/core";
+import { animationRef, requireOwner, toleranceAt } from "@/modules/animation";
 import {
-  formatOf,
-  frameDuration,
   isUnder,
   projectRef,
   withoutTracks,
   type PathPoint,
   type PointId,
   keyTimeAt,
-  keyTolerance,
   setAnimation,
 } from "@/modules/project";
 import { requireMask, requirePictureClip } from "./mask.guards";
@@ -101,7 +99,7 @@ export const setPoints = defineCommand({
     );
     if (changes.length === 0 && deepEqual(order, shape.pointOrder)) return { pointIds: order };
     if (t !== undefined && animated) {
-      const tolerance = keyTolerance(frameDuration(formatOf(state, clip)));
+      const tolerance = toleranceAt(requireOwner(ctx.require(animationRef), state, clipId), t);
       animation = withPointKeys(animation, maskId, next, changes, t, tolerance);
     }
     const keyed = changes

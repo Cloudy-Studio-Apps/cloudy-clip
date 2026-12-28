@@ -9,10 +9,10 @@ import {
   keyAt,
   requireField,
   requireOwner,
+  toleranceAt,
   trackAt,
 } from "@/modules/animation";
 import {
-  keyTolerance,
   moveTrackKeys,
   projectRef,
   withValues,
@@ -132,7 +132,7 @@ export const moveKeys = defineCommand({
         if (value === undefined) continue;
         values.set(keyId, checkKeyValue(requireField(animation, owner, path), value, place));
       }
-      return moveTrackKeys(track, moves, keyTolerance(owner.frame), values);
+      return moveTrackKeys(track, moves, (t) => toleranceAt(owner, t), values);
     });
     return { moved: keys.length };
   },

@@ -1,5 +1,5 @@
 import { MICROS_PER_SECOND } from "@/core";
-import { clampToOwner, type KeyOwner, type KeyRef } from "@/modules/animation";
+import { clampToOwner, toleranceAt, type KeyOwner, type KeyRef } from "@/modules/animation";
 import { moveTrackKeys, trackValue } from "@/modules/project";
 import type { Keyframe, KeyTrack } from "@/modules/project";
 import { keyframeConfig } from "../keyframe.config";
@@ -132,7 +132,7 @@ export function keyBoxes(
 
 /**
  * The sources as a drag shows them, which is what `keyframe.move` writes on release: each dragged
- * key at its new time and value, a key it lands on (within `tolerance`) gone. `dragged` holds the
+ * key at its new time and value, a key it lands on gone. `dragged` holds the
  * `ownerId|path|keyId` of the keys that move.
  */
 export function dragPreview(
@@ -140,22 +140,22 @@ export function dragPreview(
   dragged: ReadonlySet<string>,
   delta: number,
   values: ReadonlyMap<string, number>,
-  tolerance: number,
 ): CurveSource[] {
   return sources.map((source) => {
     const id = (key: Keyframe) =>
       refId({ ownerId: source.owner.id, path: source.path, keyId: key.id });
     if (!source.track.keys.some((key) => dragged.has(id(key)))) return source;
+    const { owner } = source;
     const moves = new Map<string, number>();
     const next = new Map<string, number>();
     for (const key of source.track.keys) {
       if (!dragged.has(id(key))) continue;
-      const { owner } = source;
       moves.set(key.id, owner.toKeyTime(clampToOwner(owner, owner.toTimeline(key.t) + delta)));
       const value = values.get(id(key));
       if (value !== undefined) next.set(key.id, value);
     }
-    return { ...source, track: moveTrackKeys(source.track, moves, tolerance, next) };
+    const track = moveTrackKeys(source.track, moves, (t) => toleranceAt(owner, t), next);
+    return { ...source, track };
   });
 }
 

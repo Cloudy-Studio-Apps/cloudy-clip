@@ -115,20 +115,22 @@ export function withKeyAt(track: KeyTrack, t: Micros): KeyTrack {
 
 /**
  * Sets the new time of each key in `moves` (by id), and its new value when `values` has one. A key
- * that was not moved and sits within `tolerance` of where a moved key lands is removed, so the
- * moved key replaces it. Tall curves between keys that are neighbors now keep their size.
+ * that was not moved and sits within `toleranceAt` of where a moved key lands is removed, so the
+ * moved key replaces it: asked for each landing, since on a speed ramp it isn't the same everywhere. Tall curves between keys that are neighbors now keep their size.
  */
 export function moveTrackKeys(
   track: KeyTrack,
   moves: ReadonlyMap<string, Micros>,
-  tolerance: Micros,
+  toleranceAt: (t: Micros) => Micros,
   values?: ReadonlyMap<string, KeyValue>,
 ): KeyTrack {
   const landings = [...moves.entries()]
     .filter(([id]) => track.keys.some((key) => key.id === id))
-    .map(([, t]) => t);
+    .map(([, t]) => ({ t, tolerance: toleranceAt(t) }));
+  const replaced = (key: Keyframe) =>
+    landings.some(({ t, tolerance }) => Math.abs(t - key.t) <= tolerance);
   const keys = track.keys
-    .filter((key) => moves.has(key.id) || !landings.some((t) => Math.abs(t - key.t) <= tolerance))
+    .filter((key) => moves.has(key.id) || !replaced(key))
     .map((key) => {
       const t = moves.get(key.id);
       return t === undefined ? key : { ...key, t, value: values?.get(key.id) ?? key.value };

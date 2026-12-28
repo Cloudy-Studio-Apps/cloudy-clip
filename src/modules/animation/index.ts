@@ -23,9 +23,10 @@ export {
 /**
  * Building the track to write: a timeline time brought into the owner (`clampToOwner`), a field's
  * track still without keys (`emptyTrack`), and its track with a key at a time (`keyAt`). `trackAt`
- * finds the track an owner has at a path, whatever text that path is.
+ * finds the track an owner has at a path, whatever text that path is, and `toleranceAt` says how close
+ * two of its keys merge.
  */
-export { clampToOwner, emptyTrack, keyAt, trackAt } from "./logic/track";
+export { clampToOwner, emptyTrack, keyAt, toleranceAt, trackAt } from "./logic/track";
 /** Changes the tracks some keys are on, all in one step: what a command over chosen keys runs. */
 export { editKeys } from "./animation.edit";
 export type {

@@ -1,8 +1,8 @@
 import { z } from "zod";
 import { CommandFailure, defineCommand } from "@/core";
+import { animationRef, requireOwner, toleranceAt } from "@/modules/animation";
 import {
   formatOf,
-  frameDuration,
   isUnder,
   normalizeRotation,
   projectRef,
@@ -10,7 +10,6 @@ import {
   type ClipMask,
   type KeyValue,
   keyTimeAt,
-  keyTolerance,
   setAnimation,
   withoutTracks,
 } from "@/modules/project";
@@ -97,9 +96,8 @@ export const updateMask = defineCommand({
         `"${keyed[0]![0]}" is animated: pass "at" (a timeline time) to key it, or use keyframe_set`,
       );
     }
-    const format = formatOf(state, clip);
     const t = at === undefined ? 0 : keyTimeAt(clip, at);
-    const tolerance = keyTolerance(frameDuration(format));
+    const tolerance = toleranceAt(requireOwner(ctx.require(animationRef), state, clipId), t);
     ctx.mutate(store, (draft) => {
       const target = draft.clips[clipId]!;
       const next = target.masks![maskId]! as ClipMask & Record<string, unknown>;

@@ -26,6 +26,7 @@ import { animationRef } from "./animation.ref";
 import type { KeyEdit, KeyOwner } from "./animation.types";
 import { defineKeyOwner, defineKeyTarget } from "./logic/define";
 import { keyField } from "./logic/field";
+import { keyAt } from "./logic/track";
 
 const S = 1_000_000;
 const AMOUNT = "glow.amount";
@@ -221,6 +222,26 @@ beforeEach(async () => {
     animationModule,
     fixtures,
   ]);
+});
+
+describe("keyAt", () => {
+  it("on a slowed clip a key takes over only the one on its frame", async () => {
+    await run(async (ctx) =>
+      ctx.mutate(ctx.require(projectRef).store, (draft) => {
+        draft.clips.plain!.speed = { rate: 0.1, pitchCorrection: true, reversed: false };
+      }),
+    );
+    const set = async (frames: number, value: number) => {
+      const owner = api().owner(doc(), "plain")!;
+      const at = S + frames * owner.frame;
+      const { track } = keyAt(owner, api().field(owner, AMOUNT)!, at, value);
+      await write({ ownerId: "plain", tracks: { [AMOUNT]: track } });
+      return doc().clips.plain!.animation![AMOUNT]!.keys.map((key) => key.value);
+    };
+    expect(await set(0, 0.2)).toEqual([0.2]);
+    expect(await set(2, 0.5)).toEqual([0.2, 0.5]);
+    expect(await set(2, 0.8)).toEqual([0.2, 0.8]);
+  });
 });
 
 describe("animation.write", () => {
