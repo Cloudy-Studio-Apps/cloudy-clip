@@ -858,7 +858,7 @@ passing and its READMEs updated.
 | Stage | What                                                                                                                                                                                               | The user sees                                                            |
 | ----- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
 | 1     | **Core.** Data, blending, the four curves, splitting, loops, the fast reader, file version 8, the `animation` module, `ownerId` everywhere, volume lines as owners, mask shape tracks, clear names | Adding a key keeps the motion. Clear row names. Fast masks               |
-| 2     | **Easing.** `easeKeys`, F9 keys, first curves, the strip on segments, diamonds that show their curves                                                                                              | Easing works on both sides, and new animations look right from the start |
+| 2     | **Easing (done).** `easeKeys`, F9 keys, first curves, the strip on segments, diamonds that show their curves                                                                                       | Easing works on both sides, and new animations look right from the start |
 | 3     | **Panel.** Add, editing in place, the key popover, nudge, cut, duplicate, paste on another field, loops menu                                                                                       | A whole animation can be made without leaving the panel                  |
 | 4     | **Graph.** Zoom, axis, readout, all handles, `value` curves, speed view, progress curves                                                                                                           | Curves with real control                                                 |
 | 5     | **Curves and gradients.** `easePresets`, Spring and Steps, saved curves, gradient keys                                                                                                             | Your own curves, animated gradients                                      |
@@ -872,7 +872,6 @@ masks.
 
 Stage 1 is done. What it settled or left for later, so the next stages don't have to find it again:
 
-- **Stage 2:** `keyframe.set` takes preset ids too.
 - **Stage 3:** Reverse on two of three keys leaves the last one without its curve to the third. A key that
   is dragged drifts slightly from whole frames far into a long timeline, because `frameDuration` rounds up.
 - **Stage 4:** a half that is nearly flat gets very tall handles when its curve is cut.
@@ -882,6 +881,28 @@ Stage 1 is done. What it settled or left for later, so the next stages don't hav
 - **Offered, not built:** Escape while dragging a clip, its edge or the playhead.
 - A speed key that is dragged lands elsewhere than where it is let go, since the ramp changes under it.
 - Steps on segments of over 20 minutes played backwards can slope instead of jumping.
+
+Stage 2 is done. Where it differs from this document, and what it left:
+
+- The buttons are **Ease**, **Ease into key** and **Ease out of key**: the strip's Ease in and Ease out
+  are whole curves and mean the opposite.
+- The first and last key have one side, and both halves of their diamond take its shape.
+- Easing writes `bezier` curves made from `projectConfig.ease`, so it never raises the file's version.
+  A `value` curve keeps its other side, and stays `value` between equal values unless both handles end
+  up level. A curve between equal values shows eased although nothing moves.
+- One side of a key's shape is `keyShapes` / `KeyShapes` (`KeySides` is `in`, `out` or `both`).
+- The easing keys do nothing on a page whose timeline has no keyframe panel (Subtitles).
+- A path's Progress keyed by hand after its keys were cleared, and the first key of a mask's whole
+  shape made by `mask.setPoints`, ease.
+- Only `keyframe` and `project` have a config file. The other modules get one when next changed
+  (`composition`'s defaults, written twice, go with its own).
+- **Stage 3:** choosing the shared preset gets slow with thousands of keys selected. In a timeline near
+  140 px, a maximized panel cuts the strip and dragging the divider can store a height of 75. On Sound
+  a few tooltips repeat a word.
+- **Stage 4:** the graph keeps its own handle code until then. A smooth key after a replaced hold can
+  lose `smooth` although its handles are in line (rare).
+- **No stage, its own piece of work:** `sound`, `subtitle`, `media` and others still show a failed
+  command twice (`.then(report)`, about 45 places).
 - Masks named "Sky", "Sky" and "Sky (2)" give two rows that read alike.
 
 ## Tests

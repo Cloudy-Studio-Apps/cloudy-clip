@@ -28,18 +28,18 @@ An estimate of how much of the feature a user has today, in five steps:
 
 ## Animation
 
-| Feature                 | Description                                        | We have it? | % done | What is missing                                                                                                                                           |
-| ----------------------- | -------------------------------------------------- | ----------- | ------ | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Keyframes               | Change a value over time                           | Yes         | 50     | Adding a property, typing values and nudging keys in the panel; keys on gradients, on a solid's size and on words                                         |
-| Easing and curves       | Control how a move speeds up and settles           | Yes         | 50     | Easing into a key, not only out of it; a speed graph; zoom in the graph; curves between equal values, spring and steps in the app; saving your own curves |
-| Looping keys            | Repeat an animation without copying keys           | Yes         | 75     | Looping before the first key and loops that keep adding up, in the app (agents have both)                                                                 |
-| Motion paths            | Move a clip along a drawn curve                    | Yes         | 75     | Paths that animate; drawing the path itself into the picture                                                                                              |
-| Transitions             | Animated change between two clips                  | Yes         | 75     | Using one at the start or end of a single clip                                                                                                            |
-| Timing to music         | Land moves on the beat                             | Yes         | 100    | —                                                                                                                                                         |
-| In / Out / Loop presets | One click makes a clip enter, leave or keep moving | Partly      | 25     | The presets, their panel and their data. Keyframes and curves exist; the prototype has a mockup                                                           |
-| Stagger                 | Start many clips or keys one after another         | No          | 0      | A command that offsets the selected clips or keys by a set time and order                                                                                 |
-| Automatic motion        | Wiggle, spring, sway and spin without keys         | No          | 0      | Everything                                                                                                                                                |
-| Sound-driven motion     | A value follows the volume of the music            | No          | 0      | Everything                                                                                                                                                |
+| Feature                 | Description                                        | We have it? | % done | What is missing                                                                                                    |
+| ----------------------- | -------------------------------------------------- | ----------- | ------ | ------------------------------------------------------------------------------------------------------------------ |
+| Keyframes               | Change a value over time                           | Yes         | 50     | Adding a property, typing values and nudging keys in the panel; keys on gradients, on a solid's size and on words  |
+| Easing and curves       | Control how a move speeds up and settles           | Yes         | 75     | A speed graph; zoom in the graph; curves between equal values, spring and steps in the app; saving your own curves |
+| Looping keys            | Repeat an animation without copying keys           | Yes         | 75     | Looping before the first key and loops that keep adding up, in the app (agents have both)                          |
+| Motion paths            | Move a clip along a drawn curve                    | Yes         | 75     | Paths that animate; drawing the path itself into the picture                                                       |
+| Transitions             | Animated change between two clips                  | Yes         | 75     | Using one at the start or end of a single clip                                                                     |
+| Timing to music         | Land moves on the beat                             | Yes         | 100    | —                                                                                                                  |
+| In / Out / Loop presets | One click makes a clip enter, leave or keep moving | Partly      | 25     | The presets, their panel and their data. Keyframes and curves exist; the prototype has a mockup                    |
+| Stagger                 | Start many clips or keys one after another         | No          | 0      | A command that offsets the selected clips or keys by a set time and order                                          |
+| Automatic motion        | Wiggle, spring, sway and spin without keys         | No          | 0      | Everything                                                                                                         |
+| Sound-driven motion     | A value follows the volume of the music            | No          | 0      | Everything                                                                                                         |
 
 ## Text
 
@@ -103,17 +103,17 @@ An estimate of how much of the feature a user has today, in five steps:
 
 Each stage is useful on its own and gets its own design and plan. Keyframes have five stages of their own, in `docs/superpowers/specs/2026-12-27-keyframes-core-design.md`.
 
-| Stage | What                                                                                                          | Why here                                                                    |
-| ----- | ------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
-| First | Keyframes: a new core (done), easing (being built), then the panel, the graph, and saved curves and gradients | Everything below moves with keys and curves, so they come first             |
-| 1     | In / Out / Loop presets, stagger                                                                              | Most visible gain, on top of keyframes and curves we already have           |
-| 2     | Text animators and text animation presets                                                                     | The core of motion graphics. Uses the same presets, by letter, word or line |
-| 3     | Shape clips, strokes, self-drawing lines                                                                      | Opens logos, callouts, underlines and arrows                                |
-| 4     | Linking, control layer, motion blur                                                                           | Lets many parts move as one, and makes moves look finished                  |
-| 5     | Clip effects, adjustment layer                                                                                | Glow, blur and shadow                                                       |
-| 6     | Templates, animated titles, Lottie, transparent export                                                        | Reuses everything before it                                                 |
-| Later | Repeater, SVG as shapes, counters, captions word by word, align tools, tracking, brand kit                    | Pull any of these forward when a real video needs it                        |
-| Last  | 3D and camera, particles, sound-driven and data-driven motion                                                 | Big work, and few short videos need it                                      |
+| Stage | What                                                                                               | Why here                                                                    |
+| ----- | -------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| First | Keyframes: a new core and easing (done), then the panel, the graph, and saved curves and gradients | Everything below moves with keys and curves, so they come first             |
+| 1     | In / Out / Loop presets, stagger                                                                   | Most visible gain, on top of keyframes and curves we already have           |
+| 2     | Text animators and text animation presets                                                          | The core of motion graphics. Uses the same presets, by letter, word or line |
+| 3     | Shape clips, strokes, self-drawing lines                                                           | Opens logos, callouts, underlines and arrows                                |
+| 4     | Linking, control layer, motion blur                                                                | Lets many parts move as one, and makes moves look finished                  |
+| 5     | Clip effects, adjustment layer                                                                     | Glow, blur and shadow                                                       |
+| 6     | Templates, animated titles, Lottie, transparent export                                             | Reuses everything before it                                                 |
+| Later | Repeater, SVG as shapes, counters, captions word by word, align tools, tracking, brand kit         | Pull any of these forward when a real video needs it                        |
+| Last  | 3D and camera, particles, sound-driven and data-driven motion                                      | Big work, and few short videos need it                                      |
 
 ## Things to know before designing
 

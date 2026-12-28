@@ -85,6 +85,10 @@ Read in [English](CHANGELOG.md).
   cualquier otra clave.
 - **Animar un solo punto de una máscara:** clic derecho en un punto del lienzo para darle sus
   propias claves, sin mover nada.
+- **Suavizado a ambos lados de una clave:** **Ease** (F9) frena al llegar a las claves
+  seleccionadas y arranca suave al salir; **Ease into key** (Shift+F9) solo al llegar y **Ease out of
+  key** (Ctrl+Shift+F9) solo al salir. Los tres son botones del panel de fotogramas clave.
+- Los agentes tienen `keyframe_ease_keys`.
 
 ### Cambiado
 
@@ -93,6 +97,20 @@ Read in [English](CHANGELOG.md).
   carga. Ciérrala (o pulsa Esc) para empezar en un editor vacío.
 - Añadir una clave entre otras dos conserva el movimiento: la curva se parte en dos en lugar de
   copiarse a las dos mitades. Bounce y Elastic no se pueden partir, así que ahí sí cambia.
+- F9 ahora suaviza los dos lados de cada clave seleccionada. Antes solo suavizaba el camino de ella a
+  la siguiente.
+- Las animaciones nuevas salen suavizadas. El volumen, el paneo, las líneas de volumen, la velocidad
+  y el progreso de una trayectoria recién asignada empiezan uniformes. Lo que ya está animado no
+  cambia.
+- La tira de curvas y el menú de claves actúan sobre el tramo entre claves, que se dibuja más grueso:
+  entre claves vecinas seleccionadas, después de una seleccionada sola, o antes de la última cuando es
+  la única seleccionada en su fila. **Curve after this key** del menú ahora es **Curve between
+  keys**.
+- Los rombos de las claves muestran cómo llega el valor (mitad izquierda) y cómo sale (mitad
+  derecha): en punta si es uniforme, curvado hacia dentro si es suave, cuadrado si se mantiene. Los
+  puntos de las líneas de volumen también.
+- El panel de fotogramas clave deja sitio para una pista al abrirse por primera vez, y un clic en su
+  divisor no cambia nada.
 - El panel de fotogramas clave nombra cada fila por completo («Posición X») y muestra los valores como
   el inspector.
 - Las máscaras de trayectoria animadas son mucho más rápidas, y la forma entera tiene sus claves en
@@ -102,6 +120,9 @@ Read in [English](CHANGELOG.md).
   anteriores de Cloudy Clip no pueden abrir: una trayectoria de máscara animada, la rotación con
   claves puestas desde ahora, una clave añadida en medio de una curva fuerte y las nuevas curvas y
   repeticiones que pueden poner los agentes.
+- Para los agentes, `keyframe_set` admite también el id de un preajuste como `ease`, y la primera
+  clave de un valor añadida sin `ease` (también con `keyframe_set_many`) ahora sale suavizada, salvo
+  en volumen, paneo y velocidad.
 - Para los agentes, las claves pertenecen a un dueño (un clip, una pista de audio, o una composición
   para su Master): `clipId` pasa a ser `ownerId` en todas las herramientas `keyframe_*`, y
   `keyframe_paste` usa `ownerIds` en lugar de `clipIds`. Los errores sobre claves son ahora
@@ -148,6 +169,8 @@ value }] }`, y devuelve los ids de las claves que escribió.
   el centro, y uno que se quedaba a la derecha salía con los lados cambiados.
 - Los fundidos de volumen muy lentos terminan en su propio nivel al exportar.
 - Las flechas de clave anterior y siguiente ya funcionan, en el inspector y en el panel de claves.
+- Una clave arrastrada o estirada se mueve en línea recta por su fila en lugar de irse en diagonal.
+- Una acción que falla en el panel de fotogramas clave muestra su mensaje una vez, no dos.
 - Al hacer clic en una de varias claves seleccionadas queda solo esa, así que Supr ya no las borra
   todas.
 - Las líneas de volumen de las pistas y del máster se dibujan sobre sus puntos y no se salen de su

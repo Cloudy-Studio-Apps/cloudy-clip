@@ -71,6 +71,10 @@ Leer en [español](CHANGELOG.es.md).
   panel when it shows all animated, where their points can be edited like any other keys.
 - **Animate one mask point on its own:** right-click a point on the canvas to give it its own keys,
   without moving anything.
+- **Easing on both sides of a key:** **Ease** (F9) slows down into and out of the selected keys,
+  **Ease into key** (Shift+F9) only on the way in and **Ease out of key** (Ctrl+Shift+F9) only on the
+  way out. All three are buttons in the Keyframes panel.
+- Agents get `keyframe_ease_keys`.
 
 ### Changed
 
@@ -79,12 +83,24 @@ Leer en [español](CHANGELOG.es.md).
   an empty editor.
 - Adding a key between two others keeps the motion: the curve is cut in two instead of being
   copied to both halves. Bounce and Elastic can't be cut, so they still change.
+- F9 now eases both sides of each selected key. Before, it only eased the way from it to the next key.
+- New animations ease by themselves. Volume, pan, volume lines, speed and the progress of a newly
+  attached path start even. What is animated already doesn't change.
+- The curve strip and the key menu work on the stretch between keys, drawn thicker: between
+  neighboring selected keys, after a selected key on its own, or before the last key when it is the
+  only one selected in its row. The menu's **Curve after this key** is now **Curve between keys**.
+- Key diamonds show how the value arrives (left half) and leaves (right half): pointed when even,
+  curved in when eased, square when it holds. Points on volume lines show it too.
+- The Keyframes panel leaves room for a track when it first opens, and a click on its divider changes
+  nothing.
 - The Keyframes panel names each row in full ("Position X") and shows values as the inspector does.
 - Animated path masks are much faster, and the whole shape is keyed as one "Shape" row.
 - Dragging a volume point up or down no longer removes the points right next to it.
 - A project that uses the new kinds of keys is saved as version 8, which older versions of Cloudy
   Clip can't open: an animated mask path, rotation keyed from now on, a key added in the middle of
   a strong curve, and the new curves and repeats agents can set.
+- For agents, `keyframe_set` also takes a preset's id as `ease`, and the first key of a value added
+  without `ease` (also with `keyframe_set_many`) now eases, except for volume, pan and speed.
 - For agents, keys belong to an owner (a clip, an audio track, or a composition for its Master):
   `clipId` is now `ownerId` in every `keyframe_*` tool, and `keyframe_paste` takes `ownerIds`
   instead of `clipIds`. Errors about keys are now `animation.*`.
@@ -126,6 +142,8 @@ Leer en [español](CHANGELOG.es.md).
   center, and one that stayed on the right came out with left and right swapped.
 - Very slow volume fades end at their own level in an export.
 - The previous and next keyframe arrows now work, in the inspector and in the keyframe panel.
+- A dragged or stretched key moves straight along its row instead of sliding diagonally.
+- A failed action in the Keyframes panel shows its message once, not twice.
 - Clicking one of several selected keys selects only that key, so Delete no longer removes them all.
 - Volume lines of tracks and the master are drawn through their points and stay inside their lane.
 - A selected corner of a drawn mask or motion path can be dragged again. Ctrl+drag pulls a curve
