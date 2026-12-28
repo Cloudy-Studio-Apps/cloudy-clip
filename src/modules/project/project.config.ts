@@ -61,8 +61,8 @@ export const projectConfig = {
     levelSampling: {
       /** How often a value is read between its keys. */
       step: 100_000 as Micros,
-      /** How long before a key it is read too, so a jump stays one; FFmpeg's expressions keep time
-       * to 10 µs, so it is longer than that. */
+      /** How long before and after a key it is read too, so a jump stays one; FFmpeg's expressions
+       * keep time to 10 µs, so it is longer than that. */
       edge: 1_000 as Micros,
     },
   },

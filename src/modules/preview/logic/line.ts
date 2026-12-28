@@ -16,7 +16,7 @@ export function lineLevel(lines: readonly LineAt[], offsetDb: number, time: Micr
 
 /**
  * The levels to ramp through, straight from one to the next, so a gain follows the lines over
- * `from..to` of the playhead (`from` left out, `to` kept): at each key (and 1 ms before it) and
+ * `from..to` of the playhead (`from` left out, `to` kept): at each key (and 1 ms to each side) and
  * every 100 ms, the times the export reads them at, since a straight dB line is a curve in gain.
  */
 export function lineSchedule(
@@ -29,10 +29,8 @@ export function lineSchedule(
   const times = new Set<Micros>([to]);
   for (let at = (Math.floor(from / step) + 1) * step; at < to; at += step) times.add(at);
   for (const { line, shift } of lines) {
-    for (const moment of keyMoments(line, from + shift, to + shift)) {
-      const key = moment - shift;
-      if (key > from) times.add(key);
-      if (key - edge > from) times.add(key - edge);
+    for (const moment of keyMoments(line, from + shift - edge, to + shift + edge)) {
+      for (const at of [moment - edge, moment, moment + edge]) times.add(at - shift);
     }
   }
   return [...times]

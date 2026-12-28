@@ -444,9 +444,35 @@ describe("mixdown", () => {
     expect(points[0]!.at).toBe(0);
     expect(points[0]!.value).toBeCloseTo(dbToLinear(-16), 6);
     // The key at 3 s is 1 s into the export; the line holds after it.
-    expect(points.find((point) => point.at === 1_000_000)!.value).toBeCloseTo(dbToLinear(-26), 6);
+    expect(points.find((point) => point.at >= 1_000_000)!.value).toBeCloseTo(dbToLinear(-26), 6);
     expect(points.at(-1)).toMatchObject({ at: 2_000_000 });
     expect(points.at(-1)!.value).toBeCloseTo(dbToLinear(-26), 6);
+  });
+
+  it("keeps a jump a jump where a line loops, and on the way back of a ping-pong", () => {
+    const levels = (after: "loop" | "pingpong", keys: [number, number][], at: number) => {
+      const state = project([clip("a", "a1")]);
+      state.tracks.a1!.mix = {
+        volumeDb: 0,
+        pan: 0,
+        volumeLine: {
+          blend: "number",
+          after,
+          keys: keys.map(([t, value], i) => ({ id: `l${i}`, t, value, ease: { kind: "hold" } })),
+        },
+      };
+      const { mix } = mixdownWithMix(state, "c1", { start: 0, duration: 4_000_000 }, sounds);
+      const points = mix.tracks[0]!.gainEnvelope!;
+      const next = points.findIndex((point) => point.at > at);
+      // The stretch with the jump: how long it lasts, and the level it ends on.
+      return [points[next]!.at - points[next - 1]!.at, points[next]!.value];
+    };
+    const turn = levels("loop", [[0, 0], [1_000_000, -20]], 1_000_000); // prettier-ignore
+    expect(turn[0]).toBeLessThanOrEqual(2_000);
+    expect(turn[1]).toBeCloseTo(1, 6);
+    const back = levels("pingpong", [[0, 0], [600_000, -20], [1_000_000, -20]], 1_400_000); // prettier-ignore
+    expect(back[0]).toBeLessThanOrEqual(2_000);
+    expect(back[1]).toBeCloseTo(1, 6);
   });
 
   it("sounds an inner clip through the outer track, with the inner track's mix folded in", () => {
