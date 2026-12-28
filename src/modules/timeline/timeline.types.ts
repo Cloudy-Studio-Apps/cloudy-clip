@@ -120,8 +120,25 @@ export interface TimelineOverlay extends Scoped {
 export interface TimelineSnapTarget {
   /** Unique id, `<module>.<name>`. */
   id: string;
-  /** The times to snap to on a composition's timeline. */
-  times(state: ProjectState, compositionId: CompositionId): readonly Micros[];
+  /** The times to snap to on a composition's timeline; `ignore` are the clips being dragged. */
+  times(
+    state: ProjectState,
+    compositionId: CompositionId,
+    ignore?: ReadonlySet<ClipId>,
+  ): readonly Micros[];
+}
+
+/** A row under a clip, in a lane that is that much taller while one of its clips has it. */
+export interface ClipStrip extends Scoped {
+  /** Unique id, `<module>.<name>`. */
+  id: string;
+  /** Lowest first, from the lane down. */
+  order: number;
+  /** In px. */
+  height: number;
+  appliesTo(clip: Clip): boolean;
+  /** Drawn in a box as wide as the clip. */
+  component: ComponentType<{ clip: Clip; selected: boolean; pxPerSecond: number }>;
 }
 
 /** Everything a drag snaps to on a composition: clip edges, cuts, the playhead and targets. */
@@ -136,6 +153,8 @@ export type SnapCandidates = (
 export interface TimelineApi {
   /** Zoom and selection. Read with `useStore(api.view, selector)`. */
   readonly view: StoreApi<TimelineViewState>;
+  /** Where the line of a snapping drag stands (null hides it). Never in history. */
+  readonly snapLine: StoreApi<{ at: Micros | null }>;
   /** Sets the zoom, clamped to 2..400 px per second. */
   setZoom(pxPerSecond: number): void;
   /**

@@ -35,6 +35,7 @@ import { Playhead } from "./Playhead";
 import { TimelineScopeProvider } from "./scope.hook";
 import { TrackFocusProvider } from "./track.focus.hook";
 import { Ruler } from "./Ruler";
+import { SnapLine } from "./SnapLine";
 import { TimelineToolbar } from "./TimelineToolbar";
 import { TrackInsert } from "./TrackInsert";
 import { TimelineLanes } from "./TimelineLanes";
@@ -189,6 +190,7 @@ export function TimelinePanel({
                     Drag media from the library onto a track to start editing.
                   </p>
                 )}
+                <SnapLine />
                 <Playhead scrollRef={scrollRef} />
                 {overlays.map(({ id, component: Overlay }) => (
                   <ErrorBoundary key={id} name={id}>

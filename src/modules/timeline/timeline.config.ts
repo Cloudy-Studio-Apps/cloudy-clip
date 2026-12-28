@@ -21,6 +21,8 @@ export const timelineConfig = {
     px: 8,
     /** Pointer distance (px) within which something dragged over a lane snaps to a cut. */
     cutPx: 24,
+    /** Width of the line where a drag snaps, in px. */
+    lineWidth: 2,
   },
   clip: {
     /** Distance (px) from a clip edge that grabs the trim handle instead of moving the clip. */

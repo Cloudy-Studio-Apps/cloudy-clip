@@ -50,6 +50,7 @@ export { editSoundOnly } from "./timeline.sound";
 /** Layers over the lanes; contribute with `ctx.contribute(timelineOverlays, …)`. */
 export {
   clipActions,
+  clipStrips,
   timelineDropHandlers,
   timelineMenuItems,
   timelineDocks,
@@ -131,6 +132,7 @@ export { selectionSubject } from "./logic/links";
 export type {
   ClipActions,
   ClipboardEntry,
+  ClipStrip,
   FlagRow,
   ClipMenuEntry,
   ClipMenuGroup,

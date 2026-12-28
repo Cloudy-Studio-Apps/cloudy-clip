@@ -20,8 +20,11 @@ import { useTrackFocus } from "./track.focus.hook";
 export const TrackHeader = memo(function TrackHeader({
   track,
   code,
+  extraHeight,
 }: {
   track: Track;
+  /** Height the track's clip strips add under its lane, in px. */
+  extraHeight: number;
   /** The track's code on the sound scope (`A1`, by its place among the listed lanes). */
   code?: string;
 }) {
@@ -45,7 +48,7 @@ export const TrackHeader = memo(function TrackHeader({
         scope === "sound" ? "px-2" : "pl-2.5 pr-1.5",
         focused && "bg-surface shadow-[inset_2px_0_0_var(--mark)]",
       )}
-      style={{ width: headerWidth, height: trackHeight(track.kind) }}
+      style={{ width: headerWidth, height: trackHeight(track.kind) + extraHeight }}
       onClick={
         focus
           ? (e) => {

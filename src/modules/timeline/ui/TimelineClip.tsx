@@ -137,6 +137,7 @@ export const TimelineClip = memo(function TimelineClip({
             project,
             kindOf: (kind) => junctions.get(kind)?.definition,
             soundOnly: scope === "sound",
+            snapLine: timeline.snapLine,
             snapCandidates,
           });
         }}

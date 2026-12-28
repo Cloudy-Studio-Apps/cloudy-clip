@@ -13,6 +13,7 @@ import type {
   ClipGestureMode,
   JunctionKindOf,
   SnapCandidates,
+  TimelineApi,
   TimelineViewState,
 } from "../timeline.types";
 
@@ -56,21 +57,28 @@ export function startClipGesture(options: {
   kindOf: JunctionKindOf;
   /** Edit the sound alone: a linked sound is unlinked first and the picture stays (sound scope). */
   soundOnly?: boolean;
+  /** Where the line at the snapped edge is shown (`timeline.snapLine`). */
+  snapLine: TimelineApi["snapLine"];
   /** What the clip's edges snap to (`useSnapCandidates()`). */
   snapCandidates: SnapCandidates;
 }): void {
-  const { bus, clip, element, root, down, view, playback, media, project, kindOf, snapCandidates } =
-    options;
+  const { bus, clip, element, root, down, view, playback, media, project, kindOf } = options;
+  const { snapCandidates, snapLine } = options;
   const soundOnly = options.soundOnly === true;
   const pxPerSecond = view.getState().pxPerSecond;
   const mode = gestureMode(down.offsetX, element.offsetWidth);
   const state = project.getState();
   const threshold = pxToTime(timelineConfig.snap.px, pxPerSecond);
+  const stripsOfClip = (id: string) => [
+    ...root.querySelectorAll<HTMLElement>(`[data-strip-of="${id}"]`),
+  ];
   // Linked clips (a video's picture and sound) follow the dragged one, unless only the sound edits.
   const partners = (soundOnly ? [] : partnersOf(state, clip.id)).map((partner) => ({
     clip: partner,
     element: root.querySelector<HTMLElement>(`[data-clip-id="${partner.id}"]`),
+    strips: stripsOfClip(partner.id),
   }));
+  const strips = stripsOfClip(clip.id);
   const group = [clip, ...partners.map((p) => p.clip)];
   const groupIds = new Set(group.map((c) => c.id));
   const durationOf = (id: string) =>
@@ -89,6 +97,12 @@ export function startClipGesture(options: {
 
   element.setPointerCapture(down.pointerId);
   element.style.zIndex = "10";
+  for (const strip of strips) strip.style.zIndex = "10";
+
+  /** Shows the line at the first of the edges that sits on a candidate, else hides it. */
+  function showSnap(...edges: Micros[]): void {
+    snapLine.setState({ at: edges.find((edge) => candidates.includes(edge)) ?? null });
+  }
 
   function onMove(dx: number, _dy: number, e: PointerEvent): void {
     const delta: Micros = pxToTime(dx, pxPerSecond);
@@ -113,7 +127,10 @@ export function startClipGesture(options: {
       const offsetY = (targetLane?.getBoundingClientRect().top ?? homeTop) - homeTop;
       element.style.transform = `translate(${offsetX}px, ${offsetY}px)`;
       element.dataset.invalid = valid ? "false" : "true";
-      for (const { element: partner } of partners) {
+      for (const strip of strips) strip.style.transform = element.style.transform;
+      showSnap(start, start + clip.duration);
+      for (const { element: partner, strips: partnerStrips } of partners) {
+        for (const strip of partnerStrips) strip.style.transform = `translate(${offsetX}px, 0)`;
         if (!partner) continue;
         partner.style.transform = `translate(${offsetX}px, 0)`;
         partner.dataset.invalid = element.dataset.invalid;
@@ -138,6 +155,8 @@ export function startClipGesture(options: {
       const next = clampTrim(c, edge, shared, trimLimits(state, c, durationOf, edge));
       el.style.left = `${timeToPx(next.start, pxPerSecond)}px`;
       el.style.width = `${timeToPx(next.duration, pxPerSecond)}px`;
+      // The line follows the dragged clip's edge as clamped, not where the pointer asked.
+      if (c === clip) showSnap(edge === "start" ? next.start : next.start + next.duration);
     };
     show(clip, element);
     for (const partner of partners) show(partner.clip, partner.element);
@@ -149,6 +168,11 @@ export function startClipGesture(options: {
     if (element.hasPointerCapture(down.pointerId)) element.releasePointerCapture(down.pointerId);
     // Restore the committed geometry; the command (if any) re-renders the clip.
     element.style.zIndex = "";
+    snapLine.setState({ at: null });
+    for (const strip of [...strips, ...partners.flatMap((p) => p.strips)]) {
+      strip.style.transform = "";
+      strip.style.zIndex = "";
+    }
     for (const [c, el] of [
       [clip, element] as const,
       ...partners.map((p) => [p.clip, p.element] as const),

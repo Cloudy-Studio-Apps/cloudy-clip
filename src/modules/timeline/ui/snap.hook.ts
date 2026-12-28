@@ -20,7 +20,7 @@ export function useSnapCandidates(): SnapCandidates {
       snaps
         ? [
             ...snapCandidates(state, compositionId, playhead, ignore),
-            ...targets.flatMap((target) => target.times(state, compositionId)),
+            ...targets.flatMap((target) => target.times(state, compositionId, ignore)),
           ]
         : [],
     [targets, snaps],

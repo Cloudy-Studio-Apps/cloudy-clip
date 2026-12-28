@@ -56,8 +56,10 @@ export function createTimelineView(
     setZoom(pxPerSecond);
     scroller.scrollLeft = Math.max(0, timeToPx(kept, view.getState().pxPerSecond) - x);
   };
+  const snapLine = createStore<{ at: Micros | null }>()(() => ({ at: null }));
   return {
     view,
+    snapLine,
     clipboard: {
       get: (actor) => copied.get(actor),
       set: (actor, entry) => void copied.set(actor, { ...entry, copiedAt: performance.now() }),

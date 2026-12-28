@@ -1,6 +1,7 @@
 import { definePoint } from "@/core";
 import type {
   ClipActions,
+  ClipStrip,
   TimelineDropHandler,
   TimelineMenuItems,
   TimelineDock,
@@ -34,6 +35,11 @@ export const timelineDropHandlers = definePoint<TimelineDropHandler>("timeline.d
 /** What modules do with a clip: double-click and right-click. Each clip reads them. */
 export const clipActions = definePoint<ClipActions>("timeline.clipActions", {
   keyOf: (actions) => actions.id,
+});
+
+/** Rows under the clips they apply to, by `order`. The timeline's lanes read them. */
+export const clipStrips = definePoint<ClipStrip>("timeline.clipStrips", {
+  keyOf: (strip) => strip.id,
 });
 
 /** Tools in the timeline's toolbar, by `slot` and `order`. The toolbar reads them. */
