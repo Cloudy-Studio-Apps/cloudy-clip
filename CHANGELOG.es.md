@@ -140,6 +140,9 @@ value }] }`, y devuelve los ids de las claves que escribió.
 - Una exportación ya no salta al último nivel de una línea de volumen, ni se queda en silencio, desde
   el momento en que termina uno de los clips de la mezcla. Solo pasaba en algunos proyectos, según
   dónde terminaba el clip.
+- Una línea de volumen grabada con el fader (Touch o Latch) o dibujada a mano conserva su forma: un
+  nivel que se mantiene tras un movimiento ya no se escribe como una sola pendiente larga. Los
+  cambios lentos de volumen y de paneo también salen bien al exportar.
 
 ## [0.1.0] - 2026-11-17
 

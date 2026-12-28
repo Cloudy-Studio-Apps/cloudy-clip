@@ -139,23 +139,42 @@ export function keyMoments(track: KeyTrack, from: Micros, to: Micros): Micros[] 
 }
 
 /**
- * Thins points to draw straight lines between: a point within `tolerance` of the line from the last
- * kept point to its next neighbour is dropped. The first and last points are always kept, and so is
- * every corner.
+ * Thins points in time order to draw straight lines between: none of the dropped ones is farther
+ * than `tolerance` from the line drawn between the kept ones on its two sides. The first and last
+ * points are always kept, and so are both sides of a jump (points sharing a time). One look at each
+ * point, however long the stretch.
  */
 export function simplify<P extends { at: Micros; value: number }>(
   points: readonly P[],
   tolerance: number,
 ): P[] {
-  if (points.length === 0) return [];
-  const kept: P[] = [points[0]!];
-  for (let i = 1; i < points.length - 1; i++) {
-    const a = kept[kept.length - 1]!;
-    const here = points[i]!;
-    const b = points[i + 1]!;
-    const online = a.value + ((b.value - a.value) * (here.at - a.at)) / (b.at - a.at);
-    if (Math.abs(here.value - online) > tolerance) kept.push(here);
+  const first = points[0];
+  if (!first) return [];
+  const kept: P[] = [first];
+  let from = first;
+  let before = first;
+  // The slopes of the lines from `from` that pass every point since within the tolerance.
+  let low = -Infinity;
+  let high = Infinity;
+  const keep = (point: P) => {
+    if (point !== from) kept.push(point);
+    from = point;
+    low = -Infinity;
+    high = Infinity;
+  };
+  for (const here of points.slice(1)) {
+    if (here.at === before.at) {
+      keep(before);
+      keep(here);
+    } else {
+      const slope = (here.value - from.value) / (here.at - from.at);
+      if (slope < low || slope > high) keep(before);
+      const span = here.at - from.at;
+      low = Math.max(low, (here.value - tolerance - from.value) / span);
+      high = Math.min(high, (here.value + tolerance - from.value) / span);
+    }
+    before = here;
   }
-  if (points.length > 1) kept.push(points[points.length - 1]!);
+  keep(before);
   return kept;
 }

@@ -119,6 +119,9 @@ Leer en [español](CHANGELOG.es.md).
   its own keys at other times or with another curve, the shape can still change a little there.
 - An export no longer jumps to a volume line's last level, or goes silent, from the moment one of
   the clips in the mix ends. It happened only in some projects, depending on where the clip ended.
+- A volume line recorded with the fader (Touch or Latch) or drawn by hand keeps its shape: a level
+  held after a move is no longer written as one long slope. Slow volume and pan
+  changes come out right in an export too.
 
 ## [0.1.0] - 2026-11-17
 

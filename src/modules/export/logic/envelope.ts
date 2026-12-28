@@ -2,15 +2,15 @@ import type { Micros } from "@/core";
 import { simplify, LEVEL_SAMPLING } from "@/modules/project";
 import type { EnvelopePoint } from "../export.types";
 
-/** How far a point may sit off the straight line between its neighbours and still be dropped. */
+/** How far a dropped point may sit off the straight line drawn in its place. */
 const TOLERANCE = 0.001;
 
 /**
  * A value that changes over a stretch, as points to draw straight lines between. Sampled at each
  * time in `breaks` (timeline times, and 1 ms before each, so a Hold step stays a step) and every
- * 100 ms; a point on the line between its neighbours, within 0.001, is dropped. There is no cap,
- * so no key is lost on a long stretch. `at` counts from `from`; the first and last points are
- * always kept, and so is every break that bends the line.
+ * 100 ms; points are dropped where the line drawn without them passes within 0.001 of each. There is
+ * no cap, so no key is lost on a long stretch. `at` counts from `from`; the first and last points
+ * are always kept.
  */
 export function envelope(
   value: (time: Micros) => number,

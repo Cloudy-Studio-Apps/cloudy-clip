@@ -14,7 +14,7 @@ import {
 } from "@/modules/project";
 import type { AutomationMode, LevelAt, LineTarget, PassSpan } from "../sound.line.types";
 
-/** How far, in dB, a written point may sit off the straight line and still be dropped. */
+/** How far, in dB, a dropped point may sit off the straight line written in its place. */
 export const THIN_DB = 0.5;
 
 /** The modes in the order a click goes through them. */
@@ -70,8 +70,8 @@ export function clampDb(db: number): number {
 }
 
 /**
- * Levels in time order, one per time (a later one wins), thinned to the points within 0.5 dB of
- * the line through them: a stroke or a pass sends tens of points, not thousands.
+ * Levels in time order, one per time (a later one wins), thinned so the line through the points left
+ * passes within 0.5 dB of every one dropped: a stroke or a pass sends tens of points, not thousands.
  */
 export function thinLevels(levels: readonly LevelAt[]): LevelAt[] {
   const byTime = new Map<Micros, number>();
