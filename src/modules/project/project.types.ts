@@ -508,6 +508,30 @@ export interface MotionPath {
   closed: boolean;
   /** At least two. */
   points: PathPoint[];
+  /** How long after the one before each clip on it leaves; 0 is all together. */
+  delay: Micros;
+}
+
+/** How a trip repeats along its path: not at all, from the start again, or back and forth. */
+export type PathRepeat = "once" | "loop" | "pingpong";
+
+/** What a way of repeating a trip does inside one lap. All of them are in `LAPS`. */
+export interface LapKind {
+  /** The place on the path (0 to 1) when `u` (0 to 1) of lap `lap` (from 0) has passed. */
+  place(u: number, lap: number, laps: number): number;
+  /** The other way round: how much of the lap has passed at `place`. */
+  solve(place: number, lap: number, laps: number): number;
+}
+
+/** A path's points scaled and turned about `anchor`, then moved by `dx`, `dy`. */
+export interface PathWarp {
+  anchor: Vec2;
+  scaleX: number;
+  scaleY: number;
+  /** Degrees clockwise. */
+  rotation: number;
+  dx: number;
+  dy: number;
 }
 
 /**
@@ -517,10 +541,16 @@ export interface MotionPath {
 export interface ClipFollow {
   /** The path followed; empty means none. */
   pathId: PathId;
-  /** Where on the path, by distance: 0 its start, 1 its end. A closed path wraps, an open one holds. */
+  /**
+   * How much of the whole trip has passed, laps included: 0 leaves, 1 has arrived. `placeOf` gives the
+   * place on the path. Under 0 or over 1 a closed path wraps and an open one goes straight on.
+   */
   progress: number;
   /** Adds the path's direction to the rotation. */
   orient: boolean;
+  repeat: PathRepeat;
+  /** Laps in the whole trip: 1 when it goes once. */
+  laps: number;
 }
 
 /** A place on a path: the point (output px from the frame's center) and its direction (degrees clockwise, 0 = right). */
@@ -840,6 +870,8 @@ export interface ProjectState {
   stills?: Record<StillId, Still>;
   /** Motion paths clips can follow, each in one composition. Missing in projects without any. */
   paths?: Record<PathId, MotionPath>;
+  /** The last delay a path was given, for the next new one. Missing until one is set. */
+  pathDelay?: Micros;
   /** Order of the stills. */
   stillOrder?: StillId[];
   /** Looks for subtitle cues, each in one composition. Missing in projects without any. */

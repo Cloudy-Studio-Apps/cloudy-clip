@@ -13,6 +13,7 @@ import { previewModule } from "@/modules/preview";
 import {
   KEY_PATHS,
   createProjectModule,
+  NO_FOLLOW,
   projectRef,
   seedProject,
   sourceSpan,
@@ -325,7 +326,7 @@ describe("speed.freezeFrame", () => {
   });
 
   it("a frozen follower stays on its path", async () => {
-    const follow = { pathId: "p", progress: 0.25, orient: false };
+    const follow = { ...NO_FOLLOW, pathId: "p", progress: 0.25 };
     kernel.modules.require(projectRef).store.api.setState((s) => ({
       clips: { ...s.clips, A: { ...s.clips.A!, follow } },
     }));

@@ -13,6 +13,7 @@ import {
   createProjectModule,
   orderedTracks,
   placementsOf,
+  NO_FOLLOW,
   projectRef,
   type Clip,
   type ProjectState,
@@ -643,11 +644,11 @@ describe("composition commands", () => {
       const [v] = state().compositions[compositionId]!.trackOrder as [string, string];
       write((draft) => {
         draft.paths = {
-          p: { id: "p", compositionId, name: "Path 1", closed: false, points: LINE },
+          p: { id: "p", compositionId, name: "Path 1", delay: 0, closed: false, points: LINE },
         };
         draft.clips.a = text("a", v, 0, {
           duration: 2 * S,
-          follow: { pathId: "p", progress: 0.5, orient: false },
+          follow: { ...NO_FOLLOW, pathId: "p", progress: 0.5 },
         });
         draft.tracks[v]!.clipIds = ["a"];
       });

@@ -22,6 +22,7 @@ import {
   contentTime,
   createProjectModule,
   partnersOf,
+  NO_FOLLOW,
   projectRef,
   seedProject,
   trackClips,
@@ -384,7 +385,7 @@ describe("keys on a clip", () => {
 
   it("splitting a follower keeps both halves on the path", async () => {
     const id = await keyed();
-    const follow = { pathId: "p", progress: 0.5, orient: true };
+    const follow = { ...NO_FOLLOW, pathId: "p", progress: 0.5, orient: true };
     kernel.modules.require(projectRef).store.api.setState((s) => ({
       clips: { ...s.clips, [id]: { ...s.clips[id]!, follow } },
     }));

@@ -1,3 +1,4 @@
+import { clamp01 } from "@/core";
 import type {
   BezierSegment as Segment,
   MotionPath,
@@ -85,20 +86,57 @@ function locate(table: LengthTable, distance: number): { segment: Segment; t: nu
 
 /**
  * Where a path is at `progress`, by distance along it (so equal steps cover equal length): its
- * point and its direction. An open path holds its ends outside 0..1; a closed one wraps. A path
- * of no length gives its first point, pointing right.
+ * point and its direction. Outside 0..1 an open path goes straight on from its end, by the distance
+ * over; a closed one wraps. A path of no length gives its first point, pointing right.
  */
 export function pathPointAt(path: MotionPath, progress: number): PathSample {
   const table = tableOf(path);
   const first = path.points[0];
   if (!first || table.total === 0) return { x: first?.x ?? 0, y: first?.y ?? 0, angle: 0 };
-  const p = path.closed ? ((progress % 1) + 1) % 1 : Math.min(1, Math.max(0, progress));
+  const p = path.closed ? ((progress % 1) + 1) % 1 : clamp01(progress);
   const { segment, t } = locate(table, p * table.total);
   const at = bezier(segment, t);
   // A difference rather than the derivative, which vanishes at a corner with no handles.
   const step = projectConfig.path.tangentStep;
   const ahead = bezier(segment, Math.min(1, t + step));
   const behind = bezier(segment, Math.max(0, t - step));
-  const angle = (Math.atan2(ahead.y - behind.y, ahead.x - behind.x) * 180) / Math.PI;
-  return { x: at.x, y: at.y, angle };
+  const turn = Math.atan2(ahead.y - behind.y, ahead.x - behind.x);
+  const over = path.closed ? 0 : (progress - p) * table.total;
+  return {
+    x: at.x + Math.cos(turn) * over,
+    y: at.y + Math.sin(turn) * over,
+    angle: (turn * 180) / Math.PI,
+  };
+}
+
+/**
+ * The place on a path (0 to 1) nearest to a point, keeping to the branch around `from`: where the path
+ * crosses itself, a place farther along it counts as farther away. A path of no length gives 0.
+ */
+export function nearestPlace(path: MotionPath, at: Vec, from: number): number {
+  const { segments, lengths, total } = tableOf(path);
+  const { lengthSteps: steps, stay } = projectConfig.path;
+  let best = 0;
+  let least = Infinity;
+  if (total === 0) return best;
+  segments.forEach((segment, s) => {
+    const row = lengths[s]!;
+    let a = segment[0];
+    for (let i = 1; i <= steps; i++) {
+      const b = bezier(segment, i / steps);
+      const dx = b.x - a.x;
+      const dy = b.y - a.y;
+      const square = dx * dx + dy * dy;
+      const along = square > 0 ? clamp01(((at.x - a.x) * dx + (at.y - a.y) * dy) / square) : 0;
+      const place = (row[i - 1]! + along * (row[i]! - row[i - 1]!)) / total;
+      const distance = Math.hypot(a.x + along * dx - at.x, a.y + along * dy - at.y);
+      const cost = distance + Math.abs(place - from) * stay * total;
+      if (cost < least) {
+        least = cost;
+        best = place;
+      }
+      a = b;
+    }
+  });
+  return best;
 }

@@ -2,7 +2,13 @@ import { Film } from "lucide-react";
 import { beforeEach, describe, expect, it } from "vitest";
 import { createKernel, defineModule, defineModuleRef, type Kernel } from "@/core";
 import { animationModule, defineKeyTarget, keyField, keyTargets } from "@/modules/animation";
-import { createProjectModule, projectRef, seedProject, type Clip } from "@/modules/project";
+import {
+  createProjectModule,
+  NO_FOLLOW,
+  projectRef,
+  seedProject,
+  type Clip,
+} from "@/modules/project";
 import { resetProps, setProps } from "./element.commands";
 import { elementModule } from "./element.module";
 import { elements, sharedGroups } from "./element.points";
@@ -182,7 +188,7 @@ describe("element.resetProps of a group", () => {
     kernel.modules.require(projectRef).store.api.setState((s) => ({
       clips: {
         ...s.clips,
-        [id]: { ...s.clips[id]!, follow: { pathId: "p", progress: 0.7, orient: false } },
+        [id]: { ...s.clips[id]!, follow: { ...NO_FOLLOW, pathId: "p", progress: 0.7 } },
       },
     }));
     await run(kernel.bus.run(resetProps, { clipIds: [id], paths: ["follow"] }));

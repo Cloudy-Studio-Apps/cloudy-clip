@@ -17,6 +17,7 @@ const open = (points: PathPoint[], closed = false): MotionPath => ({
   name: "Path 1",
   closed,
   points,
+  delay: 0,
 });
 const line = open([corner(0, 0), corner(100, 0)]);
 const arc = open([corner(0, 0, { outY: -100 }), corner(100, 0, { inY: -100 })]);
@@ -47,9 +48,15 @@ describe("pathPointAt", () => {
     expect(Math.abs(first - second) / first).toBeLessThan(0.01);
   });
 
-  it("an open path holds its ends", () => {
-    expect(pathPointAt(line, 1.5)).toMatchObject({ x: 100, y: 0 });
-    expect(pathPointAt(line, -1)).toMatchObject({ x: 0, y: 0 });
+  it("an open path goes straight on past its ends", () => {
+    const after = pathPointAt(line, 1.1);
+    expect(after.x).toBeCloseTo(110);
+    expect(after.y).toBeCloseTo(0);
+    expect(after.angle).toBeCloseTo(0);
+    const before = pathPointAt(line, -0.1);
+    expect(before.x).toBeCloseTo(-10);
+    expect(before.y).toBeCloseTo(0);
+    expect(before.angle).toBeCloseTo(0);
   });
 
   it("a closed path wraps", () => {

@@ -1,4 +1,4 @@
-import type { BezierSegment, PathPoint, PointPart, Vec2 as Vec } from "../project.types";
+import type { BezierSegment, PathPoint, PathWarp, PointPart, Vec2 as Vec } from "../project.types";
 import { projectConfig } from "../project.config";
 
 const lerp = (a: Vec, b: Vec, t: number): Vec => ({
@@ -106,6 +106,31 @@ export function insertPoint(points: readonly PathPoint[], i: number, t: number):
 /** The points without point `i`; unchanged when that would leave fewer than two. */
 export function removePoint(points: readonly PathPoint[], i: number): PathPoint[] {
   return points.length <= 2 ? [...points] : points.filter((_, j) => j !== i);
+}
+
+/** Points and handles scaled and turned about `anchor`, then moved. */
+export function warpPoints(points: readonly PathPoint[], warp: PathWarp): PathPoint[] {
+  const { anchor, scaleX, scaleY, dx, dy } = warp;
+  const turn = (warp.rotation * Math.PI) / 180;
+  const cos = Math.cos(turn);
+  const sin = Math.sin(turn);
+  const turned = (x: number, y: number): Vec => ({
+    x: x * scaleX * cos - y * scaleY * sin,
+    y: x * scaleX * sin + y * scaleY * cos,
+  });
+  return points.map((p) => {
+    const at = turned(p.x - anchor.x, p.y - anchor.y);
+    const into = turned(p.inX, p.inY);
+    const out = turned(p.outX, p.outY);
+    return {
+      x: anchor.x + at.x + dx,
+      y: anchor.y + at.y + dy,
+      inX: into.x,
+      inY: into.y,
+      outX: out.x,
+      outY: out.y,
+    };
+  });
 }
 
 /** The place on the path nearest to `to`: its segment, `t` on it and how far it is. */

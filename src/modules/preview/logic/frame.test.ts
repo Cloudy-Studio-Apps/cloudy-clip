@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import type { Clip, Composition, ProjectState, Track } from "@/modules/project";
+import {
+  NO_FOLLOW,
+  type Clip,
+  type Composition,
+  type ProjectState,
+  type Track,
+} from "@/modules/project";
 import type { ResolvedClip, ResolvedFrame } from "../engine/engine.types";
 import { resolveFrame } from "./frame";
 
@@ -137,7 +143,7 @@ describe("resolveFrame", () => {
             pivotX: 0,
             pivotY: 0,
           },
-          follow: { pathId: "p", progress: 0.5, orient: false },
+          follow: { ...NO_FOLLOW, pathId: "p", progress: 0.5 },
         }),
       ],
     );
@@ -146,6 +152,7 @@ describe("resolveFrame", () => {
         id: "p",
         compositionId: "outer",
         name: "Path 1",
+        delay: 0,
         closed: false,
         points: [
           { x: 0, y: 0, inX: 0, inY: 0, outX: 0, outY: 0 },

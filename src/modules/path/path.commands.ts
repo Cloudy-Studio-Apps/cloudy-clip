@@ -2,6 +2,7 @@ import { z } from "zod";
 import { CommandFailure, createId, defineCommand } from "@/core";
 import { previewRef } from "@/modules/preview";
 import { bakeFollow, projectRef, type MotionPath, type ProjectState } from "@/modules/project";
+import { pathConfig } from "./path.config";
 import { attachPath } from "./path.follow.commands";
 import { pathPoints } from "./path.schema";
 
@@ -50,6 +51,7 @@ export const createPath = defineCommand({
         name: input.name ?? `Path ${count + 1}`,
         closed: input.closed,
         points: input.points,
+        delay: pathConfig.delay.first,
       };
     });
     if (input.attach?.length) await ctx.execute(attachPath, { clipIds: input.attach, pathId: id });

@@ -1,13 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { clipTransform, IDENTITY_TRANSFORM } from "../project.geometry";
 import type { Clip, MotionPath, PathPoint } from "../project.types";
-import { bakeFollow, followedClip } from "./follow";
+import { bakeFollow, followedClip, NO_FOLLOW } from "./follow";
 
 const corner = (x: number, y: number): PathPoint => ({ x, y, inX: 0, inY: 0, outX: 0, outY: 0 });
 const pathTo = (x: number, y: number): MotionPath => ({
   id: "p",
   compositionId: "c1",
   name: "Path 1",
+  delay: 0,
   closed: false,
   points: [corner(0, 0), corner(x, y)],
 });
@@ -24,7 +25,7 @@ function follower(extra: Partial<Clip> = {}): Clip {
     duration: 1_000_000,
     props: {},
     transform: { ...IDENTITY_TRANSFORM, x: 10 },
-    follow: { pathId: "p", progress: 0.5, orient: false },
+    follow: { ...NO_FOLLOW, pathId: "p", progress: 0.5 },
     ...extra,
   };
 }
@@ -37,7 +38,7 @@ describe("followedClip", () => {
   it("orient adds the direction to rotation", () => {
     const clip = follower({
       transform: { ...IDENTITY_TRANSFORM, rotation: 5 },
-      follow: { pathId: "p", progress: 0.5, orient: true },
+      follow: { ...NO_FOLLOW, pathId: "p", progress: 0.5, orient: true },
     });
     expect(clipTransform(followedClip(clip, 0, down)).rotation).toBeCloseTo(95);
   });
@@ -56,7 +57,7 @@ describe("followedClip", () => {
 describe("bakeFollow", () => {
   it("bake keeps the clip where it was", () => {
     const clip = follower({
-      follow: { pathId: "p", progress: 0, orient: false },
+      follow: { ...NO_FOLLOW, pathId: "p" },
       animation: {
         "follow.progress": {
           blend: "number",

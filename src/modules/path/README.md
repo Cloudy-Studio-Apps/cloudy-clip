@@ -1,6 +1,6 @@
 # path
 
-Motion paths: a curve drawn on a composition's frame that picture clips travel along over time. One path can carry any number of clips (three birds on one arc); reshaping it moves them all. A clip's Progress (keyable, 0 → 100 %) says where on the path it is, by distance, so it moves at an even speed and eases only as its Progress keys do. While following, the clip's Position is an offset from the path, so followers can sit side by side, and Orient along path adds the path's direction to its rotation. After Effects' motion path / GSAP's MotionPath, shared like Blender's Follow Path.
+Motion paths: a curve drawn on a composition's frame that picture clips travel along over time. One path can carry any number of clips (three birds on one arc); reshaping it moves them all. A clip's Progress (keyable, 0 → 100 %) says how much of its trip has passed, laps included, by distance, so it moves at an even speed and eases only as its Progress keys do (and, going back and forth, at its turns). While following, the clip's Position is an offset from the path, so followers can sit side by side, and Orient along path adds the path's direction to its rotation. After Effects' motion path / GSAP's MotionPath, shared like Blender's Follow Path.
 
 - **Tier:** feature
 - **Requires:** `project` (the paths, `followedClip`, `bakeFollow`), `element` (`sharedGroups`), `keyframe` (`setKey`, for the Progress keys), `preview` (the actor's playhead, as the default `at`), `inspector` (`propertyControls`, `FieldRow`), `media` (`librarySections`), `timeline` (the clip selection, `clipActions`)
@@ -8,8 +8,8 @@ Motion paths: a curve drawn on a composition's frame that picture clips travel a
 - **Points it owns:** —
 - **API** (`useModule(pathRef)`): `ui` (`PathUiState`, per kernel, never in history: `selectedPathId`, the path shown on the canvas; `selectedPoint`; `drawing`, `{ mode: "freehand" | "pen", attach }` while a path is being drawn)
 - **Files:**
-  - `path.config.ts`: `pathConfig`, the numbers of the line on the canvas, drawing and Progress.
-  - `path.group.ts`: `followGroup` at `clip.follow` (`ClipFollow`: `pathId`, `progress`, `orient`; default `NO_FOLLOW`), only on video tracks. `pathId` is `hidden` and `readOnly`, so `element.setProps` refuses it (`element.read_only`): a clip joins or leaves a path only through `path.attach` / `path.detach`, which key Progress and bake, so no route makes it jump. `progress` is a number from −10 to 10 (slider 0–100 %), keyable as `follow.progress`; `orient` a boolean.
+  - `path.config.ts`: `pathConfig`, the numbers of the line on the canvas, drawing, Progress and the delay a new path gets (`delay.first`, which is `projectConfig.path.firstDelay`, since the project file gives it too).
+  - `path.group.ts`: `followGroup` at `clip.follow` (`ClipFollow`: `pathId`, `progress`, `orient`, `repeat`, `laps`; default `NO_FOLLOW`), only on video tracks. `pathId` is `hidden` and `readOnly`, so `element.setProps` refuses it (`element.read_only`): a clip joins or leaves a path only through `path.attach` / `path.detach`, which key Progress and bake, so no route makes it jump. `progress` is a number from −10 to 10 (slider 0–100 %), keyable as `follow.progress`; `orient` a boolean. `repeat` (`once`, `loop`, `pingpong`) and `laps` (1 to `projectConfig.path.maxLaps`) are `hidden` and `readOnly` too; no command sets them yet.
   - `path.commands.ts`: create, update, remove; `requirePath`. `path.follow.commands.ts`: attach, detach. `path.schema.ts`: `pathPoints` (two or more, handles default to 0).
   - `path.mcp.ts`: the tools, and `path_list`. `path.store.ts`: `createPathUi()`.
   - `index.ts` also exports the canvas gestures and their helpers for other callers, all in frame px from the frame's center: `startPathEdit` (drag a point or handle, `onDrop` on release), `startFreehand` (a stroke, `onDone`), `startPenPoint` (a pen click), `paintPath` (redraw an overlay on the DOM), `hasHandle` (whether a point's handle has any length), `framePoint` (a pointer as a frame point), with `PathEditOptions`, `FreehandOptions`, `PenOptions` and `PointPart`.
@@ -39,7 +39,7 @@ Motion paths: a curve drawn on a composition's frame that picture clips travel a
 ```text
 index.ts  # What this folder exports.
 path.commands.ts  # requirePath: The path, or `path.not_found`. Also createPath, updatePath, removePaths.
-path.config.ts  # The numbers of the path module: its line on the canvas and drawing a new path.
+path.config.ts  # The numbers of the path module: its line on the canvas, drawing a new path and the delay between clips.
 path.follow.commands.ts  # attachPath: Makes clips follow a path, with Progress keyed from its start to its end. Also detachPath.
 path.group.ts  # How a picture follows a motion path, stored at `clip.follow`; missing means it follows none.
 path.mcp.ts  # Agents draw, edit and follow paths with the same commands as the user.

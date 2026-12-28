@@ -14,12 +14,20 @@ import type {
   ProjectState,
 } from "../project.types";
 import { animatedClip, clipShownAt } from "./animate";
+import { warpPoints } from "./bezier";
+import { placeOf } from "./laps";
 import { pathPointAt } from "./path";
 import { KEY_PATHS, isUnder } from "./key.paths";
 import { setAnimation } from "./keys";
 
 /** A clip that follows no path: what the `follow` group holds by default. */
-export const NO_FOLLOW: ClipFollow = { pathId: "", progress: 0, orient: false };
+export const NO_FOLLOW: ClipFollow = {
+  pathId: "",
+  progress: 0,
+  orient: false,
+  repeat: "once",
+  laps: 1,
+};
 
 /**
  * What following its path adds to a clip's transform, read from the clip as it is (pass an
@@ -29,7 +37,7 @@ export function followShift(clip: Clip, paths: ProjectState["paths"]): FollowShi
   const follow = clip.follow;
   const path = follow?.pathId ? paths?.[follow.pathId] : undefined;
   if (!follow || !path) return null;
-  const at = pathPointAt(path, Number(follow.progress ?? 0));
+  const at = pathPointAt(path, placeOf(follow, Number(follow.progress ?? 0)));
   return { x: at.x, y: at.y, rotation: follow.orient ? at.angle : 0 };
 }
 
@@ -135,15 +143,6 @@ export function copyFollowedPaths(
 
 /** A path stretched like a composition being resized: points and handles scaled by `kx`, `ky`. */
 export function scalePath(path: MotionPath, kx: number, ky: number): MotionPath {
-  return {
-    ...path,
-    points: path.points.map((p) => ({
-      x: p.x * kx,
-      y: p.y * ky,
-      inX: p.inX * kx,
-      inY: p.inY * ky,
-      outX: p.outX * kx,
-      outY: p.outY * ky,
-    })),
-  };
+  const warp = { anchor: { x: 0, y: 0 }, scaleX: kx, scaleY: ky, rotation: 0, dx: 0, dy: 0 };
+  return { ...path, points: warpPoints(path.points, warp) };
 }

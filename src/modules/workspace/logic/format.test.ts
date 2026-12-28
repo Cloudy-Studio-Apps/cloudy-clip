@@ -159,7 +159,7 @@ describe("project file", () => {
         sourceIn: 0,
         duration: 1,
         props: {},
-        follow: { pathId: "p", progress: 0, orient: false },
+        follow: { pathId: "p", progress: 0, orient: false, repeat: "pingpong", laps: 4 },
       },
     },
     paths: {
@@ -172,11 +172,13 @@ describe("project file", () => {
           { x: 0, y: 0, inX: 0, inY: 0, outX: 0, outY: 0 },
           { x: 1, y: 1, inX: 0, inY: 0, outX: 0, outY: 0 },
         ],
+        delay: 250_000,
       },
     },
+    pathDelay: 450_000,
   };
 
-  it("a project with paths round-trips at version 5", () => {
+  it("a project with paths, their delays and laps round-trips at version 5", () => {
     const text = encodeProject(followed, "1.0.0", new Date(0));
     expect(JSON.parse(text).version).toBe(5);
     expect(decodeProject(text)).toEqual(followed);

@@ -1,4 +1,6 @@
-/** The numbers of the path module: its line on the canvas and drawing a new path. */
+import { projectConfig } from "@/modules/project";
+
+/** The numbers of the path module: its line on the canvas, drawing a new path and the delay between clips. */
 export const pathConfig = {
   line: {
     /** Width of the band along the line that takes a press, in screen px. */
@@ -21,11 +23,15 @@ export const pathConfig = {
     /** Width of the line being drawn, in screen px. */
     lineWidth: 2,
   },
+  delay: {
+    /** What a project's first path has (µs). The project file gives it to a path without one, too. */
+    first: projectConfig.path.firstDelay,
+  },
   progress: {
-    /** The farthest Progress takes a clip before and past the path, as a share of it. */
+    /** The farthest Progress goes before and past the trip, as a share of it. */
     min: -10,
     max: 10,
-    /** A step of its slider, which runs over the path (0 to 1). */
+    /** A step of its slider, which runs over the trip (0 to 1). */
     step: 0.001,
   },
 } as const;

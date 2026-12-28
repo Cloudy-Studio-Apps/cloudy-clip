@@ -8,6 +8,7 @@ import {
   type Kernel,
   type PatchableStore,
 } from "@/core";
+import { NO_FOLLOW } from "./logic/follow";
 import { createProjectStore } from "./project.store";
 import { seedProject } from "./project.testing";
 import type { Clip, ProjectState } from "./project.types";
@@ -173,6 +174,7 @@ describe("per-actor undo", () => {
           id: "p",
           compositionId: "c1",
           name: "Path 1",
+          delay: 0,
           closed: false,
           points: [
             { x: 0, y: 0, inX: 0, inY: 0, outX: 0, outY: 0 },
@@ -182,7 +184,7 @@ describe("per-actor undo", () => {
       };
     });
     await t.edit(LOCAL_ACTOR, (d) => {
-      d.clips.a!.follow = { pathId: "p", progress: 0, orient: false };
+      d.clips.a!.follow = { ...NO_FOLLOW, pathId: "p" };
     });
     const before = t.state();
     expect(() => t.history.undo(AGENT)).toThrow(/Can't undo: a clip would follow a missing path/);

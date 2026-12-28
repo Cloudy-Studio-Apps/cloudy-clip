@@ -73,6 +73,15 @@ export const projectConfig = {
     tangentStep: 0.001,
     /** Places tried per segment to find the point of a path nearest to another. */
     nearestSteps: 64,
+    /** Share of a stretch spent speeding up or slowing down, for a soft start or end and for turning back. */
+    softShare: 0.22,
+    /** The most laps in one trip. */
+    maxLaps: 9,
+    /** How strongly a dragged clip keeps to its branch of the path: extra distance per share of the
+     * path moved, in path lengths. */
+    stay: 0.25,
+    /** How long after the one before each follower of a project's first path leaves. */
+    firstDelay: 300_000 as Micros,
     /** A freehand stroke's points closer than this to the one before are dropped, in px. */
     strokeSpacing: 0.5,
     /** The most rounds that improve a fitted curve before the stroke is split there. */

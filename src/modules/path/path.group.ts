@@ -1,13 +1,14 @@
 import { defineSharedGroup, prop } from "@/modules/element";
-import { NO_FOLLOW } from "@/modules/project";
+import { NO_FOLLOW, projectConfig } from "@/modules/project";
 import { pathConfig } from "./path.config";
 
 /**
  * How a picture follows a motion path, stored at `clip.follow`; missing means it follows none.
  * `pathId` changes only through `path.attach` / `path.detach` (read-only here, so nothing else
- * can make a clip jump). `progress` is where on the path, by distance (keyable; a closed path
- * wraps past 100 %), `orient` adds the path's direction to the rotation. While following,
- * `transform.x` / `transform.y` are an offset from the path. Only for clips on video tracks.
+ * can make a clip jump). `progress` is how much of the whole trip has passed (keyable; past 100 % a
+ * closed path wraps and an open one goes straight on), `repeat` and `laps` how the trip repeats,
+ * `orient` adds the path's direction to the rotation. While following, `transform.x` / `transform.y`
+ * are an offset from the path. Only for clips on video tracks.
  */
 export const followGroup = defineSharedGroup({
   id: "follow",
@@ -26,6 +27,19 @@ export const followGroup = defineSharedGroup({
       name: "Path progress",
     }),
     orient: prop.boolean({ label: "Orient along path" }),
+    repeat: prop.enum(["once", "loop", "pingpong"], {
+      hidden: true,
+      readOnly: true,
+      label: "Repeat",
+    }),
+    laps: prop.number({
+      min: 1,
+      max: projectConfig.path.maxLaps,
+      step: 1,
+      hidden: true,
+      readOnly: true,
+      label: "Laps",
+    }),
   },
   defaults: () => ({ ...NO_FOLLOW }),
   appliesTo: (_clip, track) => track.kind === "video",

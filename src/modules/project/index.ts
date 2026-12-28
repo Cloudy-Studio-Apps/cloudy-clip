@@ -88,9 +88,12 @@ export type {
   FollowLive,
   FollowShift,
   MotionPath,
+  LapKind,
   PathId,
   PathPoint,
+  PathRepeat,
   PathSample,
+  PathWarp,
   PointPart,
   BezierSegment,
   Vec2,
@@ -347,13 +350,23 @@ export { easeOfHandles } from "./logic/handles";
 export type { SegmentHandles } from "./logic/ease/ease.types";
 /** Whether time never goes back on a curve with its handles at `x1` and `x2`: what a key accepts. */
 export { goesForward } from "./logic/ease/cubic";
-/** Motion paths: a place on a path by distance (`pathPointAt`) and its length. */
-export { pathLength, pathPointAt } from "./logic/path";
+/**
+ * Motion paths: a place on a path by distance (`pathPointAt`), its length, and the place nearest to a
+ * point without jumping to another branch (`nearestPlace`).
+ */
+export { nearestPlace, pathLength, pathPointAt } from "./logic/path";
+/**
+ * Trips along a path: the ways to repeat (`LAPS`), which lap a moment of the whole trip is in
+ * (`lapAt`), its place on the path (`placeOf`) and the moment a lap is at a place (`progressAt`).
+ */
+export { LAPS, lapAt, placeOf, progressAt } from "./logic/laps";
+/** Speeding up, an even stretch and slowing down, as the parts of a `curve`. */
+export { glideParts } from "./logic/glide";
 /**
  * Bézier editing of a path's points, all in frame px: a segment at `t` (`segmentAt`) and how many
  * there are (`segmentCount`), moving a point or a handle (`movePart`), inserting a point at `t`
- * (`insertPoint`) and removing one (`removePoint`), the nearest point on the curve (`nearestOnPath`)
- * and the SVG `d` of the outline (`pathData`).
+ * (`insertPoint`) and removing one (`removePoint`), scaling, turning and moving them all
+ * (`warpPoints`), the nearest point on the curve (`nearestOnPath`) and the SVG `d` of the outline (`pathData`).
  */
 export {
   insertPoint,
@@ -363,6 +376,7 @@ export {
   removePoint,
   segmentAt,
   segmentCount,
+  warpPoints,
 } from "./logic/bezier";
 /** Fits a freehand stroke into a few smooth points: least-squares cubic Béziers within a tolerance. */
 export { fitStroke } from "./logic/fit";
