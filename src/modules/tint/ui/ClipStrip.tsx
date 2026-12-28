@@ -16,7 +16,6 @@ import { HeaderGap } from "./HeaderGap";
 import { HeaderRule } from "./HeaderRule";
 import { LevelSwitch } from "./LevelSwitch";
 import { useMatch } from "./match.hook";
-import { settle } from "./settle";
 import { useGradeSubject } from "./subject.hook";
 import { PanelNote } from "./PanelNote";
 import { PastePartMenu } from "./PastePartMenu";
@@ -57,10 +56,10 @@ export function ClipStrip() {
   // Paste goes to those clips, or to the group's or the timeline's grade at those levels.
   const targets: GradeTarget[] =
     level === "clip" ? chosen.map((clipId) => ({ clipId })) : subject ? [subject.target] : [];
-  const paste = (to: GradeTarget[]) => void settle(bus.run(pasteGrade, { targets: to }));
+  const paste = (to: GradeTarget[]) => void bus.run(pasteGrade, { targets: to });
   const makeGroup = async () => {
     const name = `Shot group ${Object.keys(groups ?? {}).length + 1}`;
-    const result = await settle(bus.run(setShotGroup, { clipIds: chosen, group: { name } }));
+    const result = await bus.run(setShotGroup, { clipIds: chosen, group: { name } });
     if (result.ok) set({ level: "group", selected: null });
   };
   // Ctrl or Shift selects (shared with Edit); a plain click grades the clip and goes there.
@@ -83,7 +82,7 @@ export function ClipStrip() {
           <IconButton
             label="Copy grade"
             disabled={!subject}
-            onClick={() => subject && void settle(bus.run(copyGrade, { target: subject.target }))}
+            onClick={() => subject && void bus.run(copyGrade, { target: subject.target })}
           >
             <Copy />
           </IconButton>

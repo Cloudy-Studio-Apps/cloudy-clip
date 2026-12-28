@@ -1,4 +1,4 @@
-import { notify, type CommandBus, type Micros } from "@/core";
+import { type CommandBus, type Micros } from "@/core";
 import type { KeyRef } from "@/modules/animation";
 import { moveKeys, setKeyValues } from "@/modules/keyframe";
 import type { LineDrag } from "../../sound.line.types";
@@ -63,6 +63,5 @@ export async function sendPoint(
   const result = await (delta !== 0
     ? bus.run(moveKeys, { keys, delta })
     : bus.run(setKeyValues, { keys }));
-  if (!result.ok) notify("error", result.error.message);
   return result.ok;
 }

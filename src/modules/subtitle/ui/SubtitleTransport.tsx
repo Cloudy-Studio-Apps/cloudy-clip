@@ -4,7 +4,6 @@ import { PlayButton, previewRef, seek, Timecode } from "@/modules/preview";
 import { IconButton, ToolbarButton, ToolbarSeparator } from "@/ui";
 import { addCue } from "../subtitle.cue.commands";
 import { subtitleRef } from "../subtitle.ref";
-import { report } from "@/core";
 import { exportFile, importFile } from "./subtitle.files";
 
 /** How long a cue added with Add cue is: 2 s. */
@@ -23,8 +22,8 @@ export function SubtitleTransport({ count }: { count: number }) {
 
   const add = async () => {
     const start = playback.getTime();
-    const made = report(await bus.run(addCue, { start, duration: NEW_CUE, text: "New cue" }));
-    if (made) view.setState({ focus: { clipId: made.clipId, caret: "all" } });
+    const made = await bus.run(addCue, { start, duration: NEW_CUE, text: "New cue" });
+    if (made.ok) view.setState({ focus: { clipId: made.value.clipId, caret: "all" } });
   };
 
   return (

@@ -45,7 +45,7 @@ written: their keys win.
     speed).
   - `ui/`: `SubtitlePage`, `SubtitleTransport`, `CueList` (+ `now.row.hook.ts`), `CueRow` (+
     `cue.edit.hook.ts`), `TimeField`, `SubtitleStage` (+ `CuePicker`), `ContextBand` (+
-    `SoundRow`, `timeline.window.hook.ts`), `subtitle.files.ts` (Import and Export). Failures are told with `report` (`@/core`).
+    `SoundRow`, `timeline.window.hook.ts`), `subtitle.files.ts` (Import and Export). The shell toasts a refused command; `importFile` and `exportFile` tell of a file that can't be read or saved.
   - Side panel: `SubtitleSide` (tabs), `StyleTab` (+ `StyleList`, `NewStyleMenu`, `StyleEditor`,
     `style.live.hook.ts`), `CueTab` (+ `cues.live.hook.ts`), `style.source.ts` (the panels'
     property trees), `styles.hook.ts` (the open composition's styles).

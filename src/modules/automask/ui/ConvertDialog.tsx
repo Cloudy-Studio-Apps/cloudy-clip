@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Spline } from "lucide-react";
-import { formatTimecode, notify, useKernel, useModule } from "@/core";
+import { formatTimecode, useKernel, useModule } from "@/core";
 import { mediaRef } from "@/modules/media";
 import { previewRef } from "@/modules/preview";
 import {
@@ -95,7 +95,6 @@ export function ConvertDialog({
     const result = await bus.run(toPath, { clipId: clip.id, maskId: mask.id, points, smoothness });
     setWorking(false);
     if (result.ok) onClose();
-    else notify("error", result.error.message);
   };
 
   return (

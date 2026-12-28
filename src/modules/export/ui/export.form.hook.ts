@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useStore } from "zustand";
-import { notify, useKernel, useModule } from "@/core";
+import { useKernel, useModule } from "@/core";
 import { previewRef } from "@/modules/preview";
 import { workspaceRef } from "@/modules/workspace";
 import { enqueue } from "../export.commands";
@@ -130,7 +130,7 @@ export function useExportForm() {
       if (taken.length > 0 && !(await confirmReplace(taken.join(", ")))) return;
       ifExists = "replace";
     }
-    const result = await bus.run(enqueue, {
+    await bus.run(enqueue, {
       name,
       folder: values.folder,
       compositionId: composition.id,
@@ -147,7 +147,6 @@ export function useExportForm() {
       reveal: values.reveal,
       ...(!values.whole && { range: { start: from, duration: length } }),
     });
-    if (!result.ok) notify("error", result.error.message);
   }
 
   return {

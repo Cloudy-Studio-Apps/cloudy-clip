@@ -1,4 +1,3 @@
-import { notify } from "@/core";
 import { writeKeySpan } from "@/modules/keyframe";
 import { KEY_PATHS } from "@/modules/project";
 import { thinLevels } from "../../logic/automation";
@@ -14,10 +13,7 @@ export function sendStroke(points: readonly StrokePoint[], target: StrokeTarget)
   const { inFront } = target;
   const first = points[0];
   if (!first) return;
-  const run = inFront ? onLine(points, target) : onClip(points, first, target);
-  void run?.then((result) => {
-    if (!result.ok) notify("error", result.error.message);
-  });
+  void (inFront ? onLine(points, target) : onClip(points, first, target));
 }
 
 /** The stroke on the track's line. */

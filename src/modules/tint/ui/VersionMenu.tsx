@@ -8,7 +8,6 @@ import { activeVersion, versionNames } from "../logic/versions";
 import { setVersion } from "../tint.shot.commands";
 import type { VersionAction } from "../tint.types";
 import { useCurrentClip } from "./current.hook";
-import { settle } from "./settle";
 import { useTintView } from "./view.hook";
 
 /**
@@ -28,7 +27,7 @@ export function VersionMenu() {
   const active = activeVersion(clip);
   const names = versionNames(clip);
   const run = (input: { action: VersionAction; name: string; to?: string }) =>
-    void settle(bus.run(setVersion, { clipIds: [clip.id], ...input }));
+    void bus.run(setVersion, { clipIds: [clip.id], ...input });
   const free = (from: number) => {
     let n = from;
     while (names.includes(String.fromCharCode(64 + n))) n++;

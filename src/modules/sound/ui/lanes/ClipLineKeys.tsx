@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { notify, useKernel, useModule } from "@/core";
+import { useKernel, useModule } from "@/core";
 import { keyframeRef, removeKeys } from "@/modules/keyframe";
 import { useOwnShortcut } from "@/modules/timeline";
 import { inMenu } from "@/ui";
@@ -21,9 +21,7 @@ export function ClipLineKeys() {
       if (mode !== "normal" || !focused || selection.length === 0 || !isOwn(e)) return;
       e.preventDefault();
       e.stopImmediatePropagation();
-      void bus.run(removeKeys, { keys: selection }).then((result) => {
-        if (!result.ok) notify("error", result.error.message);
-      });
+      void bus.run(removeKeys, { keys: selection });
     };
     const onDown = (e: PointerEvent) => {
       const { mode, focused } = view.getState();

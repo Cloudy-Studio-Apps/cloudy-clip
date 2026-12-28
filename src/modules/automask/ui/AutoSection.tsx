@@ -1,6 +1,6 @@
 import { useStore } from "zustand";
 import { Spline, Wand2, Waypoints } from "lucide-react";
-import { formatTimecode, notify, useKernel, useModule } from "@/core";
+import { formatTimecode, useKernel, useModule } from "@/core";
 import { InspectorSection, type InspectorContext } from "@/modules/inspector";
 import { maskRef } from "@/modules/mask";
 import { orderedMasks } from "@/modules/project";
@@ -63,9 +63,6 @@ export function AutoSection({ context }: { context: InspectorContext }) {
       ? [timelineTime(clip, matte.from), timelineTime(clip, matte.to)].sort((a, b) => a - b)
       : null;
   const rangeText = range ? `${formatTimecode(range[0]!)} – ${formatTimecode(range[1]!)}` : null;
-  const fail = (result: { ok: boolean; error?: { message: string } }) => {
-    if (!result.ok) notify("error", result.error?.message ?? "That didn't work.");
-  };
 
   return (
     <InspectorSection title="Auto mask">
@@ -137,7 +134,7 @@ export function AutoSection({ context }: { context: InspectorContext }) {
           value={shape.quality}
           onChange={(quality) =>
             quality !== shape.quality &&
-            void bus.run(setAutoOptions, { clipId: clip.id, maskId, quality }).then(fail)
+            void bus.run(setAutoOptions, { clipId: clip.id, maskId, quality })
           }
         />
         <RefineFields clip={clip} maskId={maskId} shape={shape} />

@@ -6,7 +6,6 @@ import { addCorrection, setCorrection } from "../tint.node.commands";
 import { tintRef } from "../tint.ref";
 import { selectNode } from "../tint.view.commands";
 import type { LiveNode } from "../tint.types";
-import { settle } from "./settle";
 import type { EditPatch, GradeSubject, LiveEdit } from "./ui.types";
 
 /**
@@ -56,27 +55,27 @@ export function useLiveEdit(
         const { target } = subject;
         if (nodeId && group) {
           const { opacity, on, blends } = patch;
-          const result = await settle(
-            bus.run(setGroup, { target, joinId: nodeId, patch: { opacity, on, blends } }),
-          );
+          const result = await bus.run(setGroup, {
+            target,
+            joinId: nodeId,
+            patch: { opacity, on, blends },
+          });
           clear();
           if (!result.ok) setRev((n) => n + 1);
         } else if (nodeId) {
           // A clip's keyed numbers take a key at the playhead, in the same step.
           const at = subject.level === "clip" ? playback.getTime() : undefined;
-          const result = await settle(bus.run(setCorrection, { target, at, nodeId, patch }));
+          const result = await bus.run(setCorrection, { target, at, nodeId, patch });
           clear();
           if (!result.ok) setRev((n) => n + 1);
         } else if (patch.values || patch.limit || patch.lut) {
           const { values, limit, lut } = patch;
-          const result = await settle(
-            bus.run(addCorrection, {
-              target,
-              values,
-              limit: limit ?? undefined,
-              lut: lut ?? undefined,
-            }),
-          );
+          const result = await bus.run(addCorrection, {
+            target,
+            values,
+            limit: limit ?? undefined,
+            lut: lut ?? undefined,
+          });
           clear();
           if (result.ok) void bus.run(selectNode, { nodeId: result.value.nodeId });
           else setRev((n) => n + 1);

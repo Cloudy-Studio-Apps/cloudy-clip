@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { useStore } from "zustand";
-import { notify, useKernel, useModule } from "@/core";
+import { useKernel, useModule } from "@/core";
 import {
   projectRef,
   useOpenComposition,
@@ -63,9 +63,7 @@ export function PathOverlay() {
 
   const save = (points: PathPoint[]) => {
     if (!path) return;
-    void bus.run(updatePath, { pathId: path.id, points }).then((result) => {
-      if (!result.ok) notify("error", result.error.message);
-    });
+    void bus.run(updatePath, { pathId: path.id, points });
   };
 
   const pathId = path?.id;

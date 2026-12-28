@@ -4,7 +4,6 @@ import { useKernel } from "@/core";
 import { Button, IconButton, Popover, Switch } from "@/ui";
 import { pasteGrade } from "../tint.clipboard.commands";
 import type { GradeTarget, ToolId } from "../tint.types";
-import { settle } from "./settle";
 
 const PARTS: { label: string; tools: ToolId[] }[] = [
   { label: "Basics", tools: ["basics"] },
@@ -29,7 +28,7 @@ export function PastePartMenu({ targets }: { targets: GradeTarget[] }) {
   const tools = PARTS.filter((part) => chosen.has(part.label)).flatMap((part) => part.tools);
   const paste = () => {
     setOpen(false);
-    void settle(bus.run(pasteGrade, { targets, tools }));
+    void bus.run(pasteGrade, { targets, tools });
   };
   return (
     <Popover

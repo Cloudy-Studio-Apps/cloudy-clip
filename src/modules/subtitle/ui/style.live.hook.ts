@@ -1,5 +1,5 @@
 import { useEffect, useMemo } from "react";
-import { report, useKernel, useModule } from "@/core";
+import { useKernel, useModule } from "@/core";
 import { elementRef, mergeProps } from "@/modules/element";
 import { createPropsLive, type PropsLive } from "@/modules/inspector";
 import { previewRef } from "@/modules/preview";
@@ -53,7 +53,7 @@ export function useStyleLive(styleId: SubtitleStyleId): PropsLive {
         const style = project.getState().subtitleStyles?.[styleId];
         return style ? { ...style.props, position: style.position } : null;
       },
-      commit: (patch) => bus.run(updateStyle, { styleId, ...split(patch) }).then(report),
+      commit: (patch) => bus.run(updateStyle, { styleId, ...split(patch) }),
     });
   }, [bus, elements, preview, project, styleId]);
   useEffect(() => () => live.dispose(), [live]);

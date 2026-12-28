@@ -6,7 +6,6 @@ import { tintRef } from "../tint.ref";
 import { match } from "../tint.match.commands";
 import type { FramePoint, StripClip } from "../tint.types";
 import { useEditTarget } from "./edit.target.hook";
-import { settle } from "./settle";
 import { useStrip } from "./strip.hook";
 import { useTintView } from "./view.hook";
 import { useTintSet } from "./view.set.hook";
@@ -32,14 +31,12 @@ export function useMatch() {
   const balance = useCallback(
     (kind: "auto" | "white" | "gray", point?: FramePoint) => {
       if (!clipId) return;
-      void settle(
-        bus.run(match, {
-          clipIds: [clipId],
-          kind,
-          ...(point ? { point } : {}),
-          ...(nodeId ? { nodeId } : {}),
-        }),
-      );
+      void bus.run(match, {
+        clipIds: [clipId],
+        kind,
+        ...(point ? { point } : {}),
+        ...(nodeId ? { nodeId } : {}),
+      });
     },
     [bus, clipId, nodeId],
   );
@@ -58,7 +55,7 @@ export function useMatch() {
     },
     /** Matches `clipIds` to `from`. */
     shot(clipIds: string[], from: string) {
-      void settle(bus.run(match, { clipIds, kind: "shot", from }));
+      void bus.run(match, { clipIds, kind: "shot", from });
     },
   };
 }

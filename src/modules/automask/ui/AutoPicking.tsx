@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef } from "react";
 import { useStore } from "zustand";
-import { notify, useKernel, useModule } from "@/core";
+import { useKernel, useModule } from "@/core";
 import { maskRef } from "@/modules/mask";
 import { previewRef } from "@/modules/preview";
 import { projectRef, useOpenFormat } from "@/modules/project";
@@ -99,7 +99,7 @@ function PickingLayer({ subject, picking }: { subject: PickingSubject; picking: 
             ? bus.run(addAutoMask, { clipId, at, points: point ? [point] : [], box })
             : bus.run(setAutoPrompt, { clipId, maskId, at, add: { point, box } });
         void done.then((outcome) => {
-          if (!outcome.ok) return notify("error", outcome.error.message);
+          if (!outcome.ok) return;
           if (maskId !== null) return;
           const created = (outcome.value as { maskId: string }).maskId;
           ui.setState({ picking: { clipId, maskId: created } });

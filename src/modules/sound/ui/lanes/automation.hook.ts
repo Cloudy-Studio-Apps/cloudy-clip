@@ -6,7 +6,6 @@ import { lineFader } from "../../logic/automation";
 import { setMaster, setTrackMix } from "../../sound.mix.commands";
 import { soundRef } from "../../sound.ref";
 import type { LineTarget } from "../../sound.line.types";
-import { report } from "@/core";
 
 /**
  * The fader of a track, or of the master of `compositionId`, with automation: a press while
@@ -47,9 +46,9 @@ export function useAutomationFader(target: LineTarget, compositionId?: Compositi
     async onCommit(volumeDb: number) {
       if (writing.current) return;
       if (target === "master") {
-        report(await bus.run(setMaster, { ...(compositionId && { compositionId }), volumeDb }));
+        await bus.run(setMaster, { ...(compositionId && { compositionId }), volumeDb });
       } else {
-        report(await bus.run(setTrackMix, { trackId: target, volumeDb }));
+        await bus.run(setTrackMix, { trackId: target, volumeDb });
       }
     },
   };

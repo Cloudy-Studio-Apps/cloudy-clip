@@ -1,6 +1,6 @@
 import { Plus } from "lucide-react";
 import { useState } from "react";
-import { report, useKernel } from "@/core";
+import { useKernel } from "@/core";
 import type { SubtitleStyle } from "@/modules/project";
 import { Button, MenuList, Popover } from "@/ui";
 import { PRESET_NAMES } from "../logic/presets";
@@ -20,8 +20,8 @@ export function NewStyleMenu({ compositionId, current, onMade }: NewStyleMenuPro
   const { bus } = useKernel();
   const [open, setOpen] = useState(false);
   const add = async (input: { preset?: SubtitlePresetId; fromStyleId?: string }) => {
-    const made = report(await bus.run(addStyle, { compositionId, ...input }));
-    if (made) onMade(made.styleId);
+    const made = await bus.run(addStyle, { compositionId, ...input });
+    if (made.ok) onMade(made.value.styleId);
   };
   const presets = Object.entries(PRESET_NAMES) as [SubtitlePresetId, string][];
 

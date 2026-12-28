@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef } from "react";
 import { useStore } from "zustand";
-import { notify, useKernel, useModule } from "@/core";
+import { useKernel, useModule } from "@/core";
 import { KeyDiamond, keyframeRef, setKey } from "@/modules/keyframe";
 import { formatDb, type CompositionId, type KeyTrack } from "@/modules/project";
 import { pxToTime, TIMELINE_CONTENT } from "@/modules/timeline";
@@ -111,9 +111,7 @@ export function TrackLineLane(props: TrackLineLaneProps) {
       0,
       pxToTime(clientX - box.current.getBoundingClientRect().left, pxPerSecond),
     );
-    void bus.run(setKey, { ownerId, path, at }).then((result) => {
-      if (!result.ok) notify("error", result.error.message);
-    });
+    void bus.run(setKey, { ownerId, path, at });
   };
   const shown = line !== undefined || inFront;
   const polyline = polylineOf(points);

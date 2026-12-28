@@ -7,7 +7,6 @@ import { CHART_REFERENCE } from "../../logic/chart";
 import { match } from "../../tint.match.commands";
 import type { ChartCorners } from "../../tint.types";
 import { useMatchTool } from "../match.hook";
-import { settle } from "../settle";
 import { useToolEdit } from "../tool.edit.hook";
 import { useTintView } from "../view.hook";
 import { useTintSet } from "../view.set.hook";
@@ -41,9 +40,7 @@ export function MatchTool() {
   const from = m.others[0];
   const calibrate = async () => {
     if (!m.clipId || !chart) return;
-    const done = await settle(
-      bus.run(match, { clipIds: [m.clipId], kind: "chart", corners: chart }),
-    );
+    const done = await bus.run(match, { clipIds: [m.clipId], kind: "chart", corners: chart });
     if (done.ok) set({ chart: null });
   };
   return (

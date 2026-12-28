@@ -8,7 +8,6 @@ import type { DuckOwner, EffectEdit } from "../../sound.effects.types";
 import { useDenoiseRendering } from "./denoise.hook";
 import { EffectRow } from "./EffectRow";
 import { EffectSection } from "./EffectSection";
-import { report } from "@/core";
 
 const REST = defaultSpec("denoise");
 
@@ -43,7 +42,7 @@ export function DenoiseSection({ effect, owner, edit }: DenoiseSectionProps) {
     if (!owner) return;
     setMeasuring(true);
     try {
-      report(await bus.run(measureFloor, { trackId: owner.id }));
+      await bus.run(measureFloor, { trackId: owner.id });
     } finally {
       if (mounted.current) setMeasuring(false);
     }

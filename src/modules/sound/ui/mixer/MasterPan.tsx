@@ -5,7 +5,6 @@ import { compositionMixOf, projectRef, type CompositionId } from "@/modules/proj
 import { formatPan, panAt, panPosition } from "../../logic/fader";
 import { setMaster } from "../../sound.mix.commands";
 import { LineSlider } from "../controls";
-import { report } from "@/core";
 
 /**
  * The master's pan, a balance of the stereo mix, −1 (left) to 1 (right), drawn as a track's
@@ -32,9 +31,9 @@ export function MasterPan({ compositionId }: { compositionId: CompositionId | un
       format={formatPan}
       centred
       onInput={(pan) => preview.sound.previewMix("master", pan === null ? null : { pan })}
-      onCommit={async (pan) =>
-        report(await bus.run(setMaster, { ...(compositionId && { compositionId }), pan }))
-      }
+      onCommit={async (pan) => {
+        await bus.run(setMaster, { ...(compositionId && { compositionId }), pan });
+      }}
       read={read}
     />
   );

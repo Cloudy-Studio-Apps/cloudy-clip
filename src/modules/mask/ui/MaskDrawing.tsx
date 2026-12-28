@@ -79,7 +79,7 @@ function DrawingLayer() {
     const clipId = clip.id;
     const mapped = pointsToMask(mapping, ORIGIN, 1, kept);
     void bus.run(addMask, { clipIds: [clipId], points: mapped }).then((result) => {
-      if (!result.ok) return notify("error", result.error.message);
+      if (!result.ok) return;
       const { maskIds } = result.value as { maskIds: Record<string, string> };
       const maskId = maskIds[clipId];
       if (maskId) ui.setState({ selectedMaskId: maskId, selectedPointId: null });

@@ -1,4 +1,4 @@
-import { notify, useKernel, useModule } from "@/core";
+import { useKernel, useModule } from "@/core";
 import { previewRef } from "@/modules/preview";
 import { projectRef, sourceSpan, speedOf } from "@/modules/project";
 import { setAutoPrompt, trackAutoMask } from "../automask.commands";
@@ -13,10 +13,6 @@ export function usePickingActions() {
   const project = useModule(projectRef).store;
   const { playback } = useModule(previewRef);
 
-  const fail = (result: { ok: boolean; error?: { message: string } }) => {
-    if (!result.ok) notify("error", result.error?.message ?? "That didn't work.");
-  };
-
   return {
     /** Leaves picking: the follower then wants the mask again (tracking starts if it has a range). */
     done: () => ui.setState({ picking: null }),
@@ -24,14 +20,12 @@ export function usePickingActions() {
     clear() {
       const picking = ui.getState().picking;
       if (!picking?.maskId) return;
-      void bus
-        .run(setAutoPrompt, {
-          clipId: picking.clipId,
-          maskId: picking.maskId,
-          at: playback.getTime(),
-          points: [],
-        })
-        .then(fail);
+      void bus.run(setAutoPrompt, {
+        clipId: picking.clipId,
+        maskId: picking.maskId,
+        at: playback.getTime(),
+        points: [],
+      });
     },
     /** Moves the playhead to the previous (-1) or next (1) problem frame of the picked mask, or of `subject`. */
     problem(dir: 1 | -1, subject = ui.getState().picking) {
@@ -62,7 +56,6 @@ export function usePickingActions() {
       void bus
         .run(trackAutoMask, { clipId: picking.clipId, maskId: picking.maskId, ...range })
         .then((result) => {
-          fail(result);
           if (result.ok) ui.setState({ picking: null, follow: true });
         });
     },

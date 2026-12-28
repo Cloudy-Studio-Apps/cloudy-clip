@@ -1,6 +1,6 @@
 import { Trash2 } from "lucide-react";
 import { useStore } from "zustand";
-import { report, useKernel, useModule } from "@/core";
+import { useKernel, useModule } from "@/core";
 import { Button } from "@/ui";
 import { removeStyle } from "../subtitle.style.commands";
 import { subtitleRef } from "../subtitle.ref";
@@ -36,7 +36,7 @@ export function StyleTab() {
           onClick={() =>
             style &&
             void bus.run(removeStyle, { styleId: style.id }).then((result) => {
-              if (report(result)) view.setState({ styleId: null });
+              if (result.ok) view.setState({ styleId: null });
             })
           }
         >

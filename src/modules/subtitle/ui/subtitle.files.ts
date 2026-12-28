@@ -3,7 +3,6 @@ import { projectRef } from "@/modules/project";
 import { toSrt } from "../logic/srt";
 import { importSubtitles } from "../subtitle.import.command";
 import { pickSubtitleFile, readSubtitleFile, saveSrt } from "../subtitle.service";
-import { report } from "@/core";
 
 /** The file's name without folder or extension, for the new tracks (at most 50 characters). */
 const baseName = (path: string) =>
@@ -16,12 +15,10 @@ export async function importFile(kernel: Kernel): Promise<void> {
     if (!path) return;
     const text = await readSubtitleFile(path);
     const format = path.toLowerCase().endsWith(".vtt") ? "vtt" : "srt";
-    const done = report(
-      await kernel.bus.run(importSubtitles, { text, format, name: baseName(path) }),
-    );
-    if (!done) return;
-    const skipped = done.skipped > 0 ? `, ${done.skipped} skipped` : "";
-    notify("success", `Imported ${done.clipIds.length} cues${skipped}`);
+    const done = await kernel.bus.run(importSubtitles, { text, format, name: baseName(path) });
+    if (!done.ok) return;
+    const skipped = done.value.skipped > 0 ? `, ${done.value.skipped} skipped` : "";
+    notify("success", `Imported ${done.value.clipIds.length} cues${skipped}`);
   } catch (error) {
     notify("error", `Couldn't read the file: ${String(error)}`);
   }

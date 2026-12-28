@@ -1,6 +1,6 @@
 import { RotateCcw } from "lucide-react";
 import { useStore } from "zustand";
-import { report, useKernel, useModule } from "@/core";
+import { useKernel, useModule } from "@/core";
 import type { FieldAction, FieldActionProps } from "@/modules/inspector";
 import { projectRef } from "@/modules/project";
 import { timelineRef } from "@/modules/timeline";
@@ -31,7 +31,7 @@ function OwnValue({ clip: subject, paths, values, disabled }: FieldActionProps) 
     const clipIds = (selection.includes(clip.id) ? selection : [clip.id]).filter(
       (id) => clips[id]?.subtitle !== undefined,
     );
-    void bus.run(resetToStyle, { clipIds, paths: own }).then(report);
+    void bus.run(resetToStyle, { clipIds, paths: own });
   };
 
   return (

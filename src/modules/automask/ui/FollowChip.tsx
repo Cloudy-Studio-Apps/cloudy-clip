@@ -1,7 +1,7 @@
 import { X } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { useStore } from "zustand";
-import { notify, useKernel, useModule } from "@/core";
+import { useKernel, useModule } from "@/core";
 import { Button } from "@/ui";
 import { cancelAutoMask } from "../automask.commands";
 import { automaskRef } from "../automask.ref";
@@ -42,14 +42,7 @@ export function FollowChip({ clipId, maskId }: { clipId: string; maskId: string 
       >
         Follow
       </Button>
-      <Button
-        size="sm"
-        onClick={() =>
-          void bus.run(cancelAutoMask, { clipId, maskId }).then((result) => {
-            if (!result.ok) notify("error", result.error.message);
-          })
-        }
-      >
+      <Button size="sm" onClick={() => void bus.run(cancelAutoMask, { clipId, maskId })}>
         <X /> Cancel
       </Button>
     </div>

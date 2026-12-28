@@ -4,7 +4,6 @@ import { IconButton, SegmentedControl } from "@/ui";
 import { resetGrade } from "../tint.commands";
 import type { GradeTab } from "../tint.types";
 import { CurrentNote } from "./CurrentNote";
-import { settle } from "./settle";
 import { HeaderGap } from "./HeaderGap";
 import { LayerList } from "./LayerList";
 import { LooksTab } from "./looks/LooksTab";
@@ -57,7 +56,7 @@ export function GradePanel() {
           <IconButton
             label="Reset grade: remove every correction from this grade"
             disabled={!subject}
-            onClick={() => subject && void settle(bus.run(resetGrade, { target: subject.target }))}
+            onClick={() => subject && void bus.run(resetGrade, { target: subject.target })}
           >
             <RotateCcw />
           </IconButton>

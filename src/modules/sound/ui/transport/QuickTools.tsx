@@ -4,7 +4,6 @@ import { projectRef } from "@/modules/project";
 import { timelineRef } from "@/modules/timeline";
 import { cancelBeats, findBeats } from "../../sound.beats.commands";
 import { soundRef } from "../../sound.ref";
-import { report } from "@/core";
 import { TransportTool } from "./TransportTool";
 
 /**
@@ -20,7 +19,7 @@ export function QuickTools() {
   const { openSilence, openMatch } = useModule(soundRef);
   const find = () => {
     const selection = view.getState().selection;
-    void bus.run(findBeats, selection.length > 0 ? { clipIds: selection } : {}).then(report);
+    void bus.run(findBeats, selection.length > 0 ? { clipIds: selection } : {});
   };
   const strip = () => {
     const state = project.getState();
@@ -45,7 +44,7 @@ export function QuickTools() {
         <TransportTool
           pressed
           title="Stop finding beats"
-          onClick={() => void bus.run(cancelBeats, {}).then(report)}
+          onClick={() => void bus.run(cancelBeats, {})}
         >
           Beats {Math.round(running.progress * 100)}%
         </TransportTool>

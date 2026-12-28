@@ -6,7 +6,6 @@ import { projectRef, type ClipId } from "@/modules/project";
 import { timelineRef } from "@/modules/timeline";
 import { mergeCues, splitCue } from "../subtitle.cue.commands";
 import { subtitleRef } from "../subtitle.ref";
-import { report } from "@/core";
 
 const wordsOf = (props: Record<string, unknown> | undefined) => String(props?.text ?? "");
 
@@ -29,12 +28,12 @@ export function useCueEditing() {
     const save = async (clipId: ClipId, text: string) => {
       const clip = project.getState().clips[clipId];
       if (!clip || wordsOf(clip.props) === text) return;
-      report(await bus.run(setProps, { clipIds: [clipId], patch: { text } }));
+      await bus.run(setProps, { clipIds: [clipId], patch: { text } });
     };
 
     const split = async (clipId: ClipId, at: number, text: string) => {
-      const done = report(await bus.run(splitCue, { clipId, at, text }));
-      if (done) focusRow(done.clipIds[1], 0);
+      const done = await bus.run(splitCue, { clipId, at, text });
+      if (done.ok) focusRow(done.value.clipIds[1], 0);
     };
 
     const merge = async (clipId: ClipId, text: string) => {
@@ -46,10 +45,11 @@ export function useCueEditing() {
         .find((c) => c?.subtitle && Math.abs(c.start + c.duration - clip.start) <= 1);
       if (!before) return;
       const head = wordsOf(before.props);
-      const done = report(
-        await bus.run(mergeCues, { clipIds: [before.id, clipId], text: `${head} ${text}` }),
-      );
-      if (done) focusRow(done.clipId, head.length + 1);
+      const done = await bus.run(mergeCues, {
+        clipIds: [before.id, clipId],
+        text: `${head} ${text}`,
+      });
+      if (done.ok) focusRow(done.value.clipId, head.length + 1);
     };
 
     return {

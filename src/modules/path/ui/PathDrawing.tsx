@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useStore } from "zustand";
-import { notify, useKernel, useModule } from "@/core";
+import { useKernel, useModule } from "@/core";
 import { fitStroke, useOpenFormat, type PathPoint } from "@/modules/project";
 import { Button, SegmentedControl } from "@/ui";
 import { createPath } from "../path.commands";
@@ -50,7 +50,7 @@ export function PathDrawing() {
     stop();
     if (points.length < 2) return;
     void bus.run(createPath, { points, closed, attach }).then((result) => {
-      if (!result.ok) return notify("error", result.error.message);
+      if (!result.ok) return;
       const { pathId } = result.value as { pathId: string };
       ui.setState({ selectedPathId: pathId, selectedPoint: null });
     });

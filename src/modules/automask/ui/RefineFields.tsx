@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { notify, useKernel, useModule } from "@/core";
+import { useKernel, useModule } from "@/core";
 import { mediaRef } from "@/modules/media";
 import { previewRef } from "@/modules/preview";
 import { projectRef, type AutoRefine, type Clip, type MaskId } from "@/modules/project";
@@ -75,11 +75,7 @@ export function RefineFields({
 
   const commit = (key: keyof AutoRefine, value: number) => {
     hide();
-    void bus
-      .run(setAutoOptions, { clipId: clip.id, maskId, refine: { [key]: value } })
-      .then((result) => {
-        if (!result.ok) notify("error", result.error.message);
-      });
+    void bus.run(setAutoOptions, { clipId: clip.id, maskId, refine: { [key]: value } });
   };
 
   return (

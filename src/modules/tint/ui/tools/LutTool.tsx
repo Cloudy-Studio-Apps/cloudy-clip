@@ -10,7 +10,6 @@ import { useCurrentEntry } from "../current.hook";
 import { useEditTarget } from "../edit.target.hook";
 import { useLiveEdit } from "../live.edit.hook";
 import { usePickLut } from "../lut.pick.hook";
-import { settle } from "../settle";
 import { SPACE_NAMES } from "../space.names";
 import { ToolColumn } from "./ToolColumn";
 import { ToolColumns } from "./ToolColumns";
@@ -38,8 +37,7 @@ export function LutTool() {
   // A composition's picture is Rec.709 already (`tint.setInput` refuses a camera space there).
   const nested = useCurrentEntry()?.clip.compositionRef !== undefined;
   const setSpace = (input: string) => {
-    if (clipId)
-      void settle(bus.run(setInput, { clipIds: [clipId], input: input as InputColorSpace }));
+    if (clipId) void bus.run(setInput, { clipIds: [clipId], input: input as InputColorSpace });
   };
   const row = (selected: boolean) =>
     cn(

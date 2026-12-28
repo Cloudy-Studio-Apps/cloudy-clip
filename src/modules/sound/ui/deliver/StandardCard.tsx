@@ -4,7 +4,6 @@ import { NumberField, SelectField } from "@/ui";
 import { STANDARDS, standardOf } from "../../logic/standards";
 import { setDelivery } from "../../sound.delivery.commands";
 import { PanelCard, PanelRow } from "../card";
-import { report } from "@/core";
 import { AnalysisResult } from "./AnalysisResult";
 import { AnalyzeRow } from "./AnalyzeRow";
 import { useDeliver } from "./deliver.hook";
@@ -22,7 +21,7 @@ export function StandardCard() {
   const { compositionId, delivery } = view;
   const standard = standardOf(delivery.standard);
   const change = (patch: { standard?: StandardId; loudnessLufs?: number; peakDbtp?: number }) =>
-    void bus.run(setDelivery, { ...(compositionId && { compositionId }), ...patch }).then(report);
+    void bus.run(setDelivery, { ...(compositionId && { compositionId }), ...patch });
   return (
     <PanelCard title="Delivery standard" className="row-span-2">
       <PanelRow label="Preset">

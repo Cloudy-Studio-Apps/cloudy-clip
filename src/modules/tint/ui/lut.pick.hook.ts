@@ -3,7 +3,6 @@ import { useKernel } from "@/core";
 import type { Lut } from "@/modules/project";
 import { importLut, relinkLut } from "../tint.color.commands";
 import { askLutFile } from "../tint.service";
-import { settle } from "./settle";
 
 /**
  * The LUT file pickers, ready to call from a component: `pick` asks for a `.cube` file and imports
@@ -20,12 +19,12 @@ export function usePickLut(): {
       async pick() {
         const path = await askLutFile("Import a .cube LUT");
         if (!path) return null;
-        const result = await settle(bus.run(importLut, { path }));
+        const result = await bus.run(importLut, { path });
         return result.ok ? result.value.lutId : null;
       },
       async locate(lut) {
         const path = await askLutFile(`Locate ${lut.name}`);
-        if (path) await settle(bus.run(relinkLut, { lutId: lut.id, path }));
+        if (path) await bus.run(relinkLut, { lutId: lut.id, path });
       },
     }),
     [bus],

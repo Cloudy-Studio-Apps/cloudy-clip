@@ -1,6 +1,6 @@
 import { useEffect, useMemo } from "react";
 import { useStore } from "zustand";
-import { notify, useKernel, useModule, isTyping } from "@/core";
+import { useKernel, useModule, isTyping } from "@/core";
 import { inspectorRef, useClipAtPlayhead } from "@/modules/inspector";
 import {
   MARKER_HEX,
@@ -66,9 +66,7 @@ export function MaskOverlay() {
   useCanvasDelete(selected !== null, () => {
     if (!selected || clipId === undefined || onPoint) return;
     ui.setState({ selectedMaskId: null, selectedPointId: null });
-    void bus.run(removeMasks, { clipId, maskIds: [selected] }).then((result) => {
-      if (!result.ok) notify("error", result.error.message);
-    });
+    void bus.run(removeMasks, { clipId, maskIds: [selected] });
   });
 
   if (!clip || drawing || (tab !== "mask" && !selected)) return null;

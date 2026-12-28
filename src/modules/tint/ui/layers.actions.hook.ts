@@ -3,7 +3,6 @@ import { useKernel } from "@/core";
 import { group, setGroup, ungroup } from "../tint.group.commands";
 import { addCorrection, moveLayer, removeNodes, setCorrection } from "../tint.node.commands";
 import { selectNode } from "../tint.view.commands";
-import { settle } from "./settle";
 import type { GradeTarget } from "../tint.types";
 import type { LayerActions } from "./ui.types";
 
@@ -13,20 +12,18 @@ export function useLayerActions(target: GradeTarget): LayerActions {
   return useMemo(() => {
     return {
       async add(at) {
-        const result = await settle(bus.run(addCorrection, { target, at }));
+        const result = await bus.run(addCorrection, { target, at });
         if (result.ok) void bus.run(selectNode, { nodeId: result.value.nodeId });
       },
       async group(nodeIds, kind) {
-        const result = await settle(bus.run(group, { target, nodeIds, kind }));
+        const result = await bus.run(group, { target, nodeIds, kind });
         if (result.ok) void bus.run(selectNode, { nodeId: result.value.joinId });
       },
-      ungroup: (joinId) => void settle(bus.run(ungroup, { target, joinId })),
-      changeGroup: async (joinId, patch) =>
-        (await settle(bus.run(setGroup, { target, joinId, patch }))).ok,
-      change: async (nodeId, patch) =>
-        (await settle(bus.run(setCorrection, { target, nodeId, patch }))).ok,
-      remove: (nodeId) => void settle(bus.run(removeNodes, { target, nodeIds: [nodeId] })),
-      move: (nodeId, to) => void settle(bus.run(moveLayer, { target, nodeId, to })),
+      ungroup: (joinId) => void bus.run(ungroup, { target, joinId }),
+      changeGroup: async (joinId, patch) => (await bus.run(setGroup, { target, joinId, patch })).ok,
+      change: async (nodeId, patch) => (await bus.run(setCorrection, { target, nodeId, patch })).ok,
+      remove: (nodeId) => void bus.run(removeNodes, { target, nodeIds: [nodeId] }),
+      move: (nodeId, to) => void bus.run(moveLayer, { target, nodeId, to }),
     };
   }, [bus, target]);
 }

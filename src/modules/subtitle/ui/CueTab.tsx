@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { useStore } from "zustand";
-import { report, useKernel, useModule } from "@/core";
+import { useKernel, useModule } from "@/core";
 import { elementRef } from "@/modules/element";
 import { PropertyPanel } from "@/modules/inspector";
 import { formatOf, projectRef } from "@/modules/project";
@@ -56,7 +56,7 @@ export function CueTab() {
           label="Style"
           value={styleId}
           options={styles.map((s) => ({ value: s.id, label: s.name }))}
-          onChange={(id) => void bus.run(mark, { clipIds: ids, styleId: id }).then(report)}
+          onChange={(id) => void bus.run(mark, { clipIds: ids, styleId: id })}
         />
       </label>
       <p className="border-b border-dashed border-border-strong px-3 pb-2 pt-1.5 text-xs text-subtle-foreground">
@@ -70,19 +70,19 @@ export function CueTab() {
         live={live}
       />
       <div className="flex flex-wrap gap-1.5 px-3 py-2">
-        <Button size="sm" onClick={() => void bus.run(resetToStyle, { clipIds: ids }).then(report)}>
+        <Button size="sm" onClick={() => void bus.run(resetToStyle, { clipIds: ids })}>
           Reset all to style
         </Button>
         <Button
           size="sm"
           onClick={async () => {
-            const made = report(await bus.run(addStyle, { fromClipId: first.id }));
-            if (made) view.setState({ styleId: made.styleId, tab: "style" });
+            const made = await bus.run(addStyle, { fromClipId: first.id });
+            if (made.ok) view.setState({ styleId: made.value.styleId, tab: "style" });
           }}
         >
           New style from this cue
         </Button>
-        <Button size="sm" onClick={() => void bus.run(unmark, { clipIds: ids }).then(report)}>
+        <Button size="sm" onClick={() => void bus.run(unmark, { clipIds: ids })}>
           Remove from subtitles
         </Button>
       </div>

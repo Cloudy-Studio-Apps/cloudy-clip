@@ -10,7 +10,6 @@ import { tintLooks } from "../../tint.points";
 import { grabStill, removeStill } from "../../tint.still.commands";
 import type { GradeTarget } from "../../tint.types";
 import { useCurrentClip } from "../current.hook";
-import { settle } from "../settle";
 import { useStrip } from "../strip.hook";
 import { useGradeSubject } from "../subject.hook";
 import { LookCard } from "./LookCard";
@@ -85,9 +84,7 @@ export function LooksTab() {
             fallback={c.image}
             chosen={c.key === chosen}
             onChoose={() => setChosen(c.key)}
-            onRemove={
-              c.remove ? () => void settle(bus.run(removeStill, { stillId: c.remove })) : undefined
-            }
+            onRemove={c.remove ? () => void bus.run(removeStill, { stillId: c.remove }) : undefined}
           />
         ))}
       </div>
@@ -97,7 +94,7 @@ export function LooksTab() {
           variant="primary"
           disabled={!clipId}
           title="Grab still: save this frame and its grade as a look"
-          onClick={() => void settle(bus.run(grabStill, {}))}
+          onClick={() => void bus.run(grabStill, {})}
         >
           Grab still
         </Button>
@@ -105,7 +102,7 @@ export function LooksTab() {
           size="sm"
           disabled={!card || to.length === 0}
           title="Apply the chosen look to every selected clip (else the clip being graded), or to the shot group's or whole timeline's grade at those levels"
-          onClick={() => card && void settle(bus.run(applyLook, { targets: to, ...card.apply }))}
+          onClick={() => card && void bus.run(applyLook, { targets: to, ...card.apply })}
         >
           Apply to selected
         </Button>

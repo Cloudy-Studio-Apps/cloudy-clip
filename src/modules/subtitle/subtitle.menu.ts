@@ -1,6 +1,6 @@
 import { Captions, CaptionsOff } from "lucide-react";
 import type { StoreApi } from "zustand/vanilla";
-import { report, type ModuleContext } from "@/core";
+import type { ModuleContext } from "@/core";
 import { projectRef, stylesOf, type Clip } from "@/modules/project";
 import { isTextClip } from "@/modules/text";
 import type { ClipActions, ClipMenuEntry, TimelineViewState } from "@/modules/timeline";
@@ -13,7 +13,6 @@ const scopes = ["all", "subtitle"] as const;
  * and Remove from subtitles (marked). Each acts on the selected clips of the same kind.
  */
 export function subtitleMenu(ctx: ModuleContext, view: StoreApi<TimelineViewState>): ClipActions {
-  const run = (promise: Promise<Parameters<typeof report>[0]>) => void promise.then(report);
   return {
     id: "subtitle.clip",
     scopes,
@@ -32,7 +31,7 @@ export function subtitleMenu(ctx: ModuleContext, view: StoreApi<TimelineViewStat
             scopes,
             icon: Captions,
             label: "Mark as subtitle",
-            onSelect: () => run(ctx.bus.run(mark, { clipIds })),
+            onSelect: () => void ctx.bus.run(mark, { clipIds }),
           },
         ];
       }
@@ -46,7 +45,7 @@ export function subtitleMenu(ctx: ModuleContext, view: StoreApi<TimelineViewStat
           label: "Subtitle style",
           items: styles.map((style) => ({
             label: style.id === clip.subtitle?.styleId ? `${style.name}  ✓` : style.name,
-            onSelect: () => run(ctx.bus.run(mark, { clipIds, styleId: style.id })),
+            onSelect: () => void ctx.bus.run(mark, { clipIds, styleId: style.id }),
           })),
         },
         {
@@ -54,7 +53,7 @@ export function subtitleMenu(ctx: ModuleContext, view: StoreApi<TimelineViewStat
           scopes,
           icon: CaptionsOff,
           label: "Remove from subtitles",
-          onSelect: () => run(ctx.bus.run(unmark, { clipIds })),
+          onSelect: () => void ctx.bus.run(unmark, { clipIds }),
         },
       ];
       return entries;

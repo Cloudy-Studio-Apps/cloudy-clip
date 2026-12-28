@@ -4,7 +4,6 @@ import { Button, ProgressBar } from "@/ui";
 import { formatTrim } from "../../logic/fader";
 import { cancelAnalysis, startMatch } from "../../sound.delivery.commands";
 import type { DeliverView, MatchRun } from "../../sound.delivery.types";
-import { report } from "@/core";
 
 const STEPS: Record<MatchRun["step"], string> = {
   measuring: "Measuring the mix",
@@ -30,7 +29,7 @@ export function MatchRow({ view }: { view: DeliverView }) {
           <span>
             {STEPS[matching.step]}… {Math.round(matching.progress * 100)}%
           </span>
-          <Button size="sm" onClick={() => void bus.run(cancelAnalysis, id).then(report)}>
+          <Button size="sm" onClick={() => void bus.run(cancelAnalysis, id)}>
             Cancel
           </Button>
         </div>
@@ -43,7 +42,7 @@ export function MatchRow({ view }: { view: DeliverView }) {
         className="mt-1.5 w-full"
         disabled={!compositionId || Boolean(running)}
         title="Moves Master's trim to the target and guards the peak limit with a limiter."
-        onClick={() => void bus.run(startMatch, id).then(report)}
+        onClick={() => void bus.run(startMatch, id)}
       >
         Match target
       </Button>

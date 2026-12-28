@@ -1,4 +1,3 @@
-import { notify } from "@/core";
 import { setSound, startFadeGesture } from "@/modules/audio";
 import { soundOf } from "@/modules/project";
 import { timeToPx } from "@/modules/timeline";
@@ -39,9 +38,7 @@ export function startFadeDrag({ down, bus, clip, box, pxPerSecond, show }: FadeD
     onPreview: shown,
     onDrop(fade) {
       const patch = edge === "in" ? { fadeIn: fade } : { fadeOut: fade };
-      void bus.run(setSound, { clipIds: [clip.id], patch }).then((result) => {
-        if (!result.ok) notify("error", result.error.message);
-      });
+      void bus.run(setSound, { clipIds: [clip.id], patch });
     },
   });
 }

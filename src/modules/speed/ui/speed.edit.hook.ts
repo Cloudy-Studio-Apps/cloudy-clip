@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useStore } from "zustand";
-import { notify, useKernel, useModule } from "@/core";
+import { useKernel, useModule } from "@/core";
 import { setKey } from "@/modules/keyframe";
 import { previewRef } from "@/modules/preview";
 import {
@@ -65,7 +65,6 @@ export function useSpeedEdit(clipId: ClipId) {
         });
         clear();
         if (result.ok) return;
-        notify("error", result.error.message);
         setRefused((count) => count + 1);
       },
       /** On a ramped clip, the rate at the playhead as a key of its ramp. */
@@ -77,15 +76,13 @@ export function useSpeedEdit(clipId: ClipId) {
           value: rate,
         });
         if (result.ok) return;
-        notify("error", result.error.message);
         setRefused((count) => count + 1);
       },
       async reset() {
-        const result = await bus.run(resetSpeed, {
+        await bus.run(resetSpeed, {
           clipIds: [clipId],
           ripple: view.getState().ripple,
         });
-        if (!result.ok) notify("error", result.error.message);
       },
       setRipple(next: boolean) {
         view.setState({ ripple: next });

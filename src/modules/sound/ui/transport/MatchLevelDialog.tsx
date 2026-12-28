@@ -7,7 +7,6 @@ import { levelPlan } from "../../logic/level";
 import { soundRef } from "../../sound.ref";
 import { matchLevel } from "../../sound.tools.commands";
 import type { ClipLoudness, MatchDialog } from "../../sound.tools.types";
-import { report } from "@/core";
 
 const db = (value: number) => `${value > 0 ? "+" : ""}${value.toFixed(1)} dB`;
 
@@ -52,7 +51,6 @@ export function MatchLevelDialog({ target }: { target: MatchDialog }) {
   const close = () => openMatch(null);
   const apply = async () => {
     const result = await bus.run(matchLevel, { clipIds });
-    report(result);
     if (result.ok) close();
   };
 

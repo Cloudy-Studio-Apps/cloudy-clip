@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from "react";
 import { useStore } from "zustand";
-import { report, useKernel, useModule } from "@/core";
+import { useKernel, useModule } from "@/core";
 import { MARKER_HEX, projectRef, type SubtitleStyle } from "@/modules/project";
 import { cn } from "@/ui";
 import { renameStyle, reorderStyles } from "../subtitle.style.commands";
@@ -34,7 +34,7 @@ export function StyleList({ compositionId, styles, selectedId, onSelect }: Style
     setRenaming(null);
     const trimmed = name.trim();
     if (trimmed && trimmed !== style.name) {
-      void bus.run(renameStyle, { styleId: style.id, name: trimmed }).then(report);
+      void bus.run(renameStyle, { styleId: style.id, name: trimmed });
     }
   };
   const drop = (target: string) => {
@@ -45,7 +45,7 @@ export function StyleList({ compositionId, styles, selectedId, onSelect }: Style
     const to = ids.indexOf(target);
     ids.splice(ids.indexOf(from), 1);
     ids.splice(to, 0, from);
-    void bus.run(reorderStyles, { compositionId, styleIds: ids }).then(report);
+    void bus.run(reorderStyles, { compositionId, styleIds: ids });
   };
 
   return (

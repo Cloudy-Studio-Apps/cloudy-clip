@@ -1,6 +1,6 @@
 import { RefreshCw, Spline, Wand2 } from "lucide-react";
 import type { StoreApi } from "zustand/vanilla";
-import { notify, type CommandBus } from "@/core";
+import type { CommandBus } from "@/core";
 import type { MaskRowAction } from "@/modules/mask";
 import { trackAutoMask } from "./automask.commands";
 import { AutoRowTag } from "./ui/AutoRowTag";
@@ -17,8 +17,7 @@ export async function trackAgain(
   maskId: string,
 ) {
   const result = await bus.run(trackAutoMask, { clipId, maskId });
-  if (!result.ok) notify("error", result.error.message);
-  else jobs.retry(clipId, maskId);
+  if (result.ok) jobs.retry(clipId, maskId);
 }
 
 /** The auto mask's row menu entries (Edit clicks, Track again) and its state tag. */

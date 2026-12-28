@@ -1,6 +1,6 @@
 import { useRef } from "react";
 import { useStore } from "zustand";
-import { notify, useKernel, useModule } from "@/core";
+import { useKernel, useModule } from "@/core";
 import { KeyDiamond, keyframeRef, setKey } from "@/modules/keyframe";
 import { formatDb, projectRef, type Clip, KEY_PATHS } from "@/modules/project";
 import { pxToTime, timelineRef, timeToPx, useTimelineScope } from "@/modules/timeline";
@@ -80,9 +80,7 @@ export function ClipVolumeLine({ clip, selected }: { clip: Clip; selected: boole
     if (!area.current) return;
     const at =
       clip.start + pxToTime(clientX - area.current.getBoundingClientRect().left, pxPerSecond);
-    void bus.run(setKey, { ownerId: clip.id, path: KEY_PATHS.volume, at }).then((result) => {
-      if (!result.ok) notify("error", result.error.message);
-    });
+    void bus.run(setKey, { ownerId: clip.id, path: KEY_PATHS.volume, at });
   };
 
   const polyline = polylineOf(points);

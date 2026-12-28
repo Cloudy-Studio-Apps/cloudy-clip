@@ -12,7 +12,6 @@ import { useCurrentEntry } from "./current.hook";
 import { useEditTarget } from "./edit.target.hook";
 import { HeaderGap } from "./HeaderGap";
 import { PanelNote } from "./PanelNote";
-import { settle } from "./settle";
 import { useTintView } from "./view.hook";
 
 const GROUP_NAMES = { parallel: "side by side", layer: "stacked", channels: "per channel" };
@@ -63,7 +62,7 @@ export function ToolHeader({ id, name }: { id: ToolId; name: string }) {
         disabled={!subject || !resetId || !page}
         onClick={() => {
           if (subject && resetId && page) {
-            void settle(bus.run(resetGrade, { target: subject.target, nodeId: resetId, ...page }));
+            void bus.run(resetGrade, { target: subject.target, nodeId: resetId, ...page });
           }
         }}
       >

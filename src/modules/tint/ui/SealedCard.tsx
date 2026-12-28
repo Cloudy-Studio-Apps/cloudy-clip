@@ -9,7 +9,6 @@ import type { StackItem } from "../tint.types";
 import { LayerRow } from "./LayerRow";
 import { useLayers } from "./layers.context";
 import { SealedOpacity } from "./SealedOpacity";
-import { settle } from "./settle";
 import { useTintView } from "./view.hook";
 import { CHANNEL_COLORS } from "./tools/channel.colors";
 
@@ -31,13 +30,11 @@ export function SealedCard({ card }: { card: Extract<StackItem, { type: "sealed"
     void bus.run(selectNode, { nodeId: card.nodes[0] ?? null });
   };
   const toggle = () =>
-    void settle(
-      bus.run(setCorrections, {
-        target: subject.target,
-        nodeIds: corrections,
-        patch: { on: !on },
-      }),
-    );
+    void bus.run(setCorrections, {
+      target: subject.target,
+      nodeIds: corrections,
+      patch: { on: !on },
+    });
   return (
     <div
       className={cn(

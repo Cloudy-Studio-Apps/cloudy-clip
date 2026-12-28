@@ -1,5 +1,5 @@
 import { useEffect, useMemo } from "react";
-import { notify, useKernel, useModule } from "@/core";
+import { useKernel, useModule } from "@/core";
 import { previewRef } from "@/modules/preview";
 import { projectRef, type ClipId, type MaskId } from "@/modules/project";
 import { timelineRef } from "@/modules/timeline";
@@ -14,7 +14,6 @@ export function useMaskEdit(clipId: ClipId) {
   const edit = useMemo(() => {
     const run = async (id: string, input: unknown) => {
       const result = await bus.execute(id, input);
-      if (!result.ok) notify("error", result.error.message);
       return result.ok ? { value: result.value } : undefined;
     };
     return {

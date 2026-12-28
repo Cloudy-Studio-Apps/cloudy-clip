@@ -1,5 +1,5 @@
 import { useEffect, useMemo } from "react";
-import { report, useKernel, useModule } from "@/core";
+import { useKernel, useModule } from "@/core";
 import { elementRef, setProps } from "@/modules/element";
 import { createPropsLive, type PropsLive } from "@/modules/inspector";
 import { previewRef } from "@/modules/preview";
@@ -27,8 +27,7 @@ export function useCuesLive(clipIds: readonly ClipId[]): PropsLive {
         if (ids.length > 1) return {};
         return first ? elements.resolve(first, formatOf(state, first)) : null;
       },
-      commit: (patch) =>
-        bus.run(setProps, { clipIds: ids, patch, at: preview.playback.getTime() }).then(report),
+      commit: (patch) => bus.run(setProps, { clipIds: ids, patch, at: preview.playback.getTime() }),
     });
   }, [bus, elements, preview, project, key]);
   useEffect(() => () => live.dispose(), [live]);

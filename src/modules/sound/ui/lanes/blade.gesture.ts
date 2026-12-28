@@ -14,7 +14,5 @@ export function sendCut({ bus, clips, hit, at, every }: BladeCut): void {
     notify("info", every ? "No clip to cut there." : "Click a clip to cut it.");
     return;
   }
-  void bus.run(splitAt, { at, clipIds }).then((result) => {
-    if (!result.ok) notify("error", result.error.message);
-  });
+  void bus.run(splitAt, { at, clipIds });
 }

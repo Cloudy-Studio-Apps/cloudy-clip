@@ -2,7 +2,6 @@ import { useKernel } from "@/core";
 import { Button, ProgressBar } from "@/ui";
 import { analyzeMix, cancelAnalysis } from "../../sound.delivery.commands";
 import type { DeliverView } from "../../sound.delivery.types";
-import { report } from "@/core";
 
 /**
  * "Analyze whole mix": measures the mix without playing it, in the background. While it runs, a
@@ -19,7 +18,7 @@ export function AnalyzeRow({ view }: { view: DeliverView }) {
         <ProgressBar value={running.progress} />
         <div className="flex items-center justify-between text-sm text-muted-foreground">
           <span>Analyzing… {Math.round(running.progress * 100)}%</span>
-          <Button size="sm" onClick={() => void bus.run(cancelAnalysis, id).then(report)}>
+          <Button size="sm" onClick={() => void bus.run(cancelAnalysis, id)}>
             Cancel
           </Button>
         </div>
@@ -32,7 +31,7 @@ export function AnalyzeRow({ view }: { view: DeliverView }) {
         variant="primary"
         className="mt-1.5 w-full"
         disabled={!compositionId || Boolean(matching)}
-        onClick={() => void bus.run(analyzeMix, id).then(report)}
+        onClick={() => void bus.run(analyzeMix, id)}
       >
         {stored ? "Analyze again" : "Analyze whole mix"}
       </Button>

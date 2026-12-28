@@ -1,7 +1,7 @@
 import { Pencil, Spline, Trash2, Unlink } from "lucide-react";
 import { useState } from "react";
 import { useStore } from "zustand";
-import { notify, useKernel, useModule, type AppError, type Result } from "@/core";
+import { useKernel, useModule } from "@/core";
 import { previewRef } from "@/modules/preview";
 import { projectRef, type Clip } from "@/modules/project";
 import { MenuList, Popover } from "@/ui";
@@ -24,9 +24,6 @@ export function PathBadge({ clip }: { clip: Clip; selected: boolean }) {
   const [open, setOpen] = useState(false);
   if (!path) return null;
 
-  const tell = (result: Result<unknown, AppError>) => {
-    if (!result.ok) notify("error", result.error.message);
-  };
   const at = () => preview.playback.getTime();
 
   return (
@@ -63,15 +60,14 @@ export function PathBadge({ clip }: { clip: Clip; selected: boolean }) {
             {
               label: "Stop following",
               icon: Unlink,
-              onSelect: () => void bus.run(detachPath, { clipIds: [clip.id], at: at() }).then(tell),
+              onSelect: () => void bus.run(detachPath, { clipIds: [clip.id], at: at() }),
             },
             {
               label: "Delete path",
               icon: Trash2,
               group: "delete",
               destructive: true,
-              onSelect: () =>
-                void bus.run(removePaths, { pathIds: [path.id], at: at() }).then(tell),
+              onSelect: () => void bus.run(removePaths, { pathIds: [path.id], at: at() }),
             },
           ]}
         />

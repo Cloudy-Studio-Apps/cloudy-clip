@@ -5,7 +5,6 @@ import { compositionMixOf, projectRef, type CompositionId } from "@/modules/proj
 import { formatTrim, trimAt, trimPosition } from "../../logic/fader";
 import { setMaster } from "../../sound.mix.commands";
 import { LineSlider } from "../controls";
-import { report } from "@/core";
 
 /**
  * The master's input trim, -24 to 24 dB on the sum before its fader (what Match target sets), as
@@ -35,9 +34,9 @@ export function MasterTrim({ compositionId }: { compositionId: CompositionId | u
         onInput={(trimDb) =>
           preview.sound.previewMix("master", trimDb === null ? null : { trimDb })
         }
-        onCommit={async (trimDb) =>
-          report(await bus.run(setMaster, { ...(compositionId && { compositionId }), trimDb }))
-        }
+        onCommit={async (trimDb) => {
+          await bus.run(setMaster, { ...(compositionId && { compositionId }), trimDb });
+        }}
         read={read}
         className="min-w-0 flex-1"
       />

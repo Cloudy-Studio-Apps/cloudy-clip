@@ -2,7 +2,6 @@ import { useEffect, useRef } from "react";
 import { useKernel, useModule } from "@/core";
 import { setCorrections } from "../tint.node.commands";
 import { tintRef } from "../tint.ref";
-import { settle } from "./settle";
 import type { GradeSubject } from "./ui.types";
 
 interface SealedOpacityProps {
@@ -34,7 +33,7 @@ export function SealedOpacity({ subject, ids, opacity }: SealedOpacityProps) {
     tint.live.set(subject.id, null);
     if (!save || at.last === opacity) return show(opacity);
     const patch = { opacity: at.last };
-    void settle(bus.run(setCorrections, { target: subject.target, nodeIds: [...ids], patch }));
+    void bus.run(setCorrections, { target: subject.target, nodeIds: [...ids], patch });
   };
   return (
     <span
