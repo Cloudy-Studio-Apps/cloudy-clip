@@ -36,6 +36,7 @@ function lineOwner({ kind, ids, path, find, line, store }: LineKind): KeyOwnerKi
       range: { min: VOLUME_DB_MIN, max: VOLUME_DB_MAX },
       display: { unit: "dB" },
       loops: false,
+      firstEase: "linear",
       read: () => 0,
       // Without a line the fader's own volume is what sounds: there is nothing to keep.
       commitStatic: async () => {},

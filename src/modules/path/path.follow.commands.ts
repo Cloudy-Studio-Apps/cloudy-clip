@@ -26,7 +26,7 @@ export const attachPath = defineCommand({
   id: "path.attach",
   label: "Follow path",
   description:
-    "Makes picture clips follow a path of their own composition, in one step. Their position (transform.x/y) becomes an offset from the path and is set to 0 (X/Y keys are kept, as offsets). A clip without Progress keys gets two: 0 at its first frame and 1 (100 %) at its last, so it travels the whole path over its length; move or ease them with the keyframe tools (path follow.progress). A clip already on another path switches to this one and keeps its keys. Fails with path.clip_not_found, path.not_picture (not on a video track), path.not_found and path.other_composition. Returns { clipIds }.",
+    "Makes picture clips follow a path of their own composition, in one step. Their position (transform.x/y) becomes an offset from the path and is set to 0 (X/Y keys are kept, as offsets). A clip without Progress keys gets two: 0 at its first frame and 1 (100 %) at its last, linear, so it travels the whole path over its length at an even speed; move or ease them with the keyframe tools (path follow.progress). A clip already on another path switches to this one and keeps its keys. Fails with path.clip_not_found, path.not_picture (not on a video track), path.not_found and path.other_composition. Returns { clipIds }.",
   undoable: true,
   input: z.object({ clipIds: z.array(z.string()).min(1), pathId: z.string() }),
   async run(ctx, { clipIds, pathId }) {
@@ -63,6 +63,8 @@ export const attachPath = defineCommand({
         path: KEY_PATHS.progress,
         at: clip.start,
         value: 0,
+        // The second key takes it too, so the speed along the path is even.
+        ease: { kind: "linear" },
       });
       await ctx.execute(setKey, { ownerId: clip.id, path: KEY_PATHS.progress, at: last, value: 1 });
     }

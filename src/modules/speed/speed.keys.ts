@@ -113,6 +113,7 @@ export function speedKeys(
     range: RATE,
     display: { unit: "x" },
     loops: false,
+    firstEase: "linear",
     read: (clip) => speedOf(clip).rate,
     // The length needs the ramp that just went, so `afterWrite` settles it.
     commitStatic: async (run: CommandContext, ownerId, value) =>

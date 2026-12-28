@@ -1,5 +1,6 @@
 import { clamp, type Micros } from "@/core";
 import {
+  firstEase,
   keyTolerance,
   writeKey,
   type Keyframe,
@@ -35,7 +36,8 @@ export function emptyTrack(field: KeyField): KeyTrack {
 
 /**
  * The field's track with a key at a timeline time (brought into the owner), and that key: the one on
- * that frame updated, or a new one that keeps the motion (`writeKey`). Nothing is stored.
+ * that frame updated, or a new one that keeps the motion (`writeKey`). A track's first key takes
+ * `ease`, or else the field's `firstEase`. Nothing is stored.
  */
 export function keyAt(
   owner: KeyOwner,
@@ -46,7 +48,8 @@ export function keyAt(
 ): { track: KeyTrack; key: Keyframe } {
   const t = owner.toKeyTime(clampToOwner(owner, time));
   const base = trackAt(owner, field.path) ?? emptyTrack(field);
-  const track = writeKey(base, t, value, keyTolerance(owner.frame), ease);
+  const curve = ease ?? firstEase(base, field.firstEase);
+  const track = writeKey(base, t, value, keyTolerance(owner.frame), curve);
   const key = track.keys.reduce((a, b) => (Math.abs(b.t - t) < Math.abs(a.t - t) ? b : a));
   return { track, key };
 }

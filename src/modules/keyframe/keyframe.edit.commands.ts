@@ -20,14 +20,22 @@ import {
   type KeyTrack,
   type KeyValue,
 } from "@/modules/project";
-import { OWNER_HELP, EASE_HELP, keyRef, keyValue, ownerId, time } from "./keyframe.guards";
+import {
+  OWNER_HELP,
+  EASE_HELP,
+  FIRST_EASE_HELP,
+  keyRef,
+  keyValue,
+  ownerId,
+  time,
+} from "./keyframe.guards";
 import { refId } from "./logic/picking";
 
 /** Adds a key, or updates the one on that frame. */
 export const setKey = defineCommand({
   id: "keyframe.set",
   label: "Set keyframe",
-  description: `Adds a key to a field ("path") of an owner (${OWNER_HELP}) at a timeline time ("at", microseconds; brought into the owner's span), or updates the one on that frame. "value" is a number, a color like "#ff8800", one of the field's values, true or false, or plain data (a list or an object), as the field's "blend" asks; it defaults to the value the field has there. A field without keys becomes animated. "ease" is how the value moves to the next key: ${EASE_HELP}. Without it a new key takes its part of the curve it lands on, and an updated one keeps its own. keyframe_list_fields lists the paths an owner can key, e.g. "transform.x", "sound.volumeDb", "sound.pan" or "speed.rate" on a clip. A path mask's shape, "masks.<maskId>.shape.points", takes the whole shape at once: every point of the mask by its id, each { x, y, inX, inY, outX, outY } (mask_list gives the ids and numbers); to move some points, mask_set_points is shorter. A track's or the master's volume line sits on the timeline from 0 with no end, stays when clips move, and adds to the fader (0 dB without keys). Keying "speed.rate" makes a speed ramp: the clip keeps its part of the file, so its length changes and what follows moves with the last Ripple choice. Fails with animation.owner_not_found, animation.not_keyable or animation.invalid_value, changing nothing. Returns { key }, the key's id.`,
+  description: `Adds a key to a field ("path") of an owner (${OWNER_HELP}) at a timeline time ("at", microseconds; brought into the owner's span), or updates the one on that frame. "value" is a number, a color like "#ff8800", one of the field's values, true or false, or plain data (a list or an object), as the field's "blend" asks; it defaults to the value the field has there. A field without keys becomes animated. "ease" is how the value moves to the next key: ${EASE_HELP}. Without it a new key takes its part of the curve it lands on, and an updated one keeps its own. ${FIRST_EASE_HELP}: for an even move give the first key {kind:"linear"}. keyframe_list_fields lists the paths an owner can key, e.g. "transform.x", "sound.volumeDb", "sound.pan" or "speed.rate" on a clip. A path mask's shape, "masks.<maskId>.shape.points", takes the whole shape at once: every point of the mask by its id, each { x, y, inX, inY, outX, outY } (mask_list gives the ids and numbers); to move some points, mask_set_points is shorter. A track's or the master's volume line sits on the timeline from 0 with no end, stays when clips move, and adds to the fader (0 dB without keys). Keying "speed.rate" makes a speed ramp: the clip keeps its part of the file, so its length changes and what follows moves with the last Ripple choice. Fails with animation.owner_not_found, animation.not_keyable or animation.invalid_value, changing nothing. Returns { key }, the key's id.`,
   undoable: true,
   input: z.object({
     ownerId,
@@ -55,7 +63,7 @@ export const setKey = defineCommand({
 export const setKeys = defineCommand({
   id: "keyframe.setMany",
   label: "Set keyframes",
-  description: `Adds a key to each of an owner's fields (owner: ${OWNER_HELP}; "paths") at a timeline time ("at", microseconds; brought into the owner's span), or updates the one on that frame, each with the value the field has there. It is one step: if any path can't be keyed, nothing changes. Use it to key a row together, like "transform.x" and "transform.y". Fails with animation.owner_not_found or animation.not_keyable. Returns { keys }, the keys' ids by path.`,
+  description: `Adds a key to each of an owner's fields (owner: ${OWNER_HELP}; "paths") at a timeline time ("at", microseconds; brought into the owner's span), or updates the one on that frame, each with the value the field has there. ${FIRST_EASE_HELP}: for an even move set those keys to "linear" with keyframe_set_ease. It is one step: if any path can't be keyed, nothing changes. Use it to key a row together, like "transform.x" and "transform.y". Fails with animation.owner_not_found or animation.not_keyable. Returns { keys }, the keys' ids by path.`,
   undoable: true,
   input: z.object({ ownerId, paths: z.array(z.string()).min(1), at: time }),
   async run(ctx, input) {

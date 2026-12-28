@@ -34,6 +34,8 @@ export const audioKeys = defineKeyTarget({
         section: "Sound",
         shared: true,
         range: { min, max },
+        // A fade is expected to be even.
+        firstEase: "linear",
         display,
         read: (clip) => soundOf(clip)[key],
         commitStatic: (run, ownerId, value) =>

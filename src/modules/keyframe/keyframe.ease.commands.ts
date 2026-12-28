@@ -1,7 +1,14 @@
 import { z } from "zod";
 import { CommandFailure, defineCommand } from "@/core";
 import { animationRef, editKeys, invalidValue, requireOwner, trackAt } from "@/modules/animation";
-import { EASE_PRESETS, keyEase, projectRef, type KeyEase, type KeyTrack } from "@/modules/project";
+import {
+  EASE_PRESETS,
+  keyEase,
+  presetEase,
+  projectRef,
+  type KeyEase,
+  type KeyTrack,
+} from "@/modules/project";
 import { OWNER_HELP, EASE_HELP, keyRef, ownerId } from "./keyframe.guards";
 import { refId } from "./logic/picking";
 
@@ -18,9 +25,10 @@ const presetOrEase = z.union([presetId, keyEase], {
       : undefined,
 });
 
-function presetEase(id: string): KeyEase {
+/** The curve of the preset a caller named, or the failure that says where they are listed. */
+function namedEase(id: string): KeyEase {
   const preset = EASE_PRESETS.find((p) => p.id === id);
-  if (preset) return preset.ease;
+  if (preset) return presetEase(preset.id);
   throw new CommandFailure(
     "keyframe.unknown_curve",
     `There is no curve "${id}": keyframe_list_eases lists them`,
@@ -59,7 +67,7 @@ export const setEase = defineCommand({
         }
         const smooth = change.smooth ?? key.smooth;
         const ease =
-          typeof change.ease === "string" ? presetEase(change.ease) : (change.ease ?? key.ease);
+          typeof change.ease === "string" ? namedEase(change.ease) : (change.ease ?? key.ease);
         return {
           id: key.id,
           t: key.t,

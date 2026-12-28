@@ -31,6 +31,7 @@ import {
   seedProject,
   soundOf,
   type Clip,
+  type KeyEase,
   type KeyTrack,
   type ProjectState,
   type KeyValue,
@@ -256,6 +257,18 @@ describe("keyframe.setMany", () => {
 });
 
 describe("keyframe.set", () => {
+  it("a new animation eases, and a sound's starts even", async () => {
+    const curves = async (ownerId: string, path: string, ease?: KeyEase) => {
+      await run(bus().run(setKey, { ownerId, path, at: 3 * S, value: 0, ease }));
+      await run(bus().run(setKey, { ownerId, path, at: 4 * S, value: -10 }));
+      return trackOf(ownerId, path).keys.map((key) => key.ease && presetOf(key.ease));
+    };
+    expect(await curves("plain", "transform.x")).toEqual(["ease", "ease"]);
+    // No curve at all, so a project with only sound keys saves the same text.
+    expect(await curves("snd", "sound.volumeDb")).toEqual([undefined, undefined]);
+    expect(await curves("plain", "transform.y", { kind: "hold" })).toEqual(["hold", "hold"]);
+  });
+
   it("adds a key with the current value at a timeline time", async () => {
     const { key } = await run(
       bus().run(setKey, { ownerId: "plain", path: "transform.x", at: 3 * S }),
@@ -487,7 +500,8 @@ describe("a plain object as a value", () => {
       { size: 30, points: [1, 1] },
     ];
     const at = { ownerId: "plain", path: "glow.shape" };
-    const { key: k1 } = await run(bus().run(setKey, { ...at, at: 2 * S, value: small }));
+    const ease = { kind: "linear" } as const;
+    const { key: k1 } = await run(bus().run(setKey, { ...at, at: 2 * S, value: small, ease }));
     const { key: k2 } = await run(bus().run(setKey, { ...at, at: 4 * S, value: big }));
     expect(glowOf(animatedClip(clipOf("plain"), 3 * S))!.shape).toEqual({
       size: 15,

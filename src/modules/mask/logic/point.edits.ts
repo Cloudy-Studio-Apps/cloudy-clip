@@ -1,6 +1,7 @@
 /** What an edit of a path mask's points makes of its key tracks. */
 import { createId, isPlainObject, type Micros } from "@/core";
 import {
+  firstEase,
   insertPoint,
   keyNear,
   scaleTrack,
@@ -130,8 +131,8 @@ export function withPointsOf(
 
 /**
  * The tracks with the changed coordinates keyed at content time `t`: each on its own track where it
- * has one, all others in one key of the whole shape (whose track is made if needed). Past the ends
- * of a track that repeats, the key goes to the time of its keys that shows at `t`.
+ * has one, all others in one key of the whole shape (whose track is made if needed, eased). Past the
+ * ends of a track that repeats, the key goes to the time of its keys that shows at `t`.
  */
 export function withPointKeys(
   animation: Record<string, KeyTrack>,
@@ -164,7 +165,8 @@ export function withPointKeys(
   // An insert may have made the track with these values in every key already.
   if (known && shared.every(({ pid, coord, value }) => shape[pid]![coord] === value)) return next;
   for (const { pid, coord, value } of shared) shape[pid]![coord] = value;
-  next[shapePath(maskId)] = writeKey(track, at, shape as unknown as KeyValue, tolerance);
+  const value = shape as unknown as KeyValue;
+  next[shapePath(maskId)] = writeKey(track, at, value, tolerance, firstEase(track));
   return next;
 }
 

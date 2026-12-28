@@ -1,6 +1,7 @@
 /** The key tracks of a mask's shape: their paths and times, reading them at a time and making them. */
 import { createId, isPlainObject, type Micros } from "@/core";
 import {
+  firstEase,
   isShapeTrack,
   isUnder,
   sharedMotion,
@@ -149,7 +150,7 @@ export function shapeAt(animation: Clip["animation"], mask: ClipMask, t: Micros)
   return shape as MaskShape;
 }
 
-/** Writes a key of `value` at content time `t` on `path` in `animation`, making the track if needed. */
+/** Writes a key of `value` at content time `t` on `path` in `animation`, making the track if needed: it starts eased. */
 export function keyInto(
   animation: Record<string, KeyTrack>,
   path: string,
@@ -157,6 +158,6 @@ export function keyInto(
   value: number,
   tolerance: Micros,
 ): void {
-  const track = animation[path] ?? { shared: true, blend: "number", keys: [] };
-  animation[path] = writeKey(track, t, value, tolerance);
+  const track: KeyTrack = animation[path] ?? { shared: true, blend: "number", keys: [] };
+  animation[path] = writeKey(track, t, value, tolerance, firstEase(track));
 }

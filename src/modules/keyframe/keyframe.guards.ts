@@ -38,5 +38,8 @@ const ranges = (kind: KeyEase["kind"]) =>
     .map(([name, { min, max }]) => `${name} ${min} to ${max}`)
     .join(", ");
 
+/** How a field that gets its first key moves, for the descriptions of the commands that add keys. */
+export const FIRST_EASE_HELP = `A field's first key eases (the preset "${projectConfig.ease.first}": it starts and stops softly), or moves evenly for volume, pan and speed, and keys added after it carry its curve on`;
+
 /** Every curve a key can take, for the descriptions of the commands that set one. */
 export const EASE_HELP = `{kind:"linear"}, {kind:"hold"}, {kind:"bezier",x1,y1,x2,y2} (x from 0 to 1, y free), {kind:"named",name:"bounce"|"elastic"}, {kind:"spring",bounces,decay} (${ranges("spring")}; swings past the value and settles on it), {kind:"steps",count} (${ranges("steps")}, whole; equal jumps), {kind:"curve",parts:[{x1,y1,x2,y2,x,y}]} (at most ${projectConfig.ease.maxParts} beziers end to end from (0,0), each ending at its x,y and the last at (1,1)) or, on number fields only, {kind:"value",x1,v1,x2,v2} (a bezier, x1 and x2 from 0 to 1, whose v1 and v2 are in the field's own units, measured from this key's value and from the next key's)`;

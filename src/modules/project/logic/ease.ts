@@ -1,5 +1,5 @@
 import { clamp01, lerp, roundTo } from "@/core";
-import type { EasePresetId, KeyEase } from "../project.types";
+import type { EasePresetId, KeyEase, KeyTrack } from "../project.types";
 import type { EaseKind } from "./ease/ease.types";
 import { projectConfig } from "../project.config";
 import { EASE_KINDS } from "./ease/kinds";
@@ -29,6 +29,23 @@ export const EASE_PRESETS: readonly { id: EasePresetId; label: string; ease: Key
   { id: "elastic", label: "Elastic", ease: { kind: "named", name: "elastic" } },
   { id: "hold", label: "Hold", ease: { kind: "hold" } },
 ];
+
+/** The curve of a preset. */
+export function presetEase(id: EasePresetId): KeyEase {
+  return EASE_PRESETS.find((preset) => preset.id === id)!.ease;
+}
+
+/**
+ * The curve to give the first key of a track still without any, from its field's preset. None once it
+ * has keys (a new one goes on with their curves), where values jump, and for linear, stored as no curve.
+ */
+export function firstEase(
+  { blend, keys }: KeyTrack,
+  preset: EasePresetId = projectConfig.ease.first,
+): KeyEase | undefined {
+  const none = keys.length > 0 || blend === "step" || preset === "linear";
+  return none ? undefined : presetEase(preset);
+}
 
 /** The table's entry for a curve, which takes that same curve. */
 export function kindOf(ease: KeyEase): EaseKind<KeyEase> {

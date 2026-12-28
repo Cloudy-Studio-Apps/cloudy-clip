@@ -23,7 +23,8 @@ the tracks themselves are `project`'s, so a project plays without it.
 - **Exported for commands:** `editKeys(ctx, keys, change)` runs `change` once per track the keys are on
   and writes the result (`field` is undefined where nothing declares the path any more, so those keys can
   still go, move and ease; a command that sets values asks `requireField`);
-  `keyAt(owner, field, time, value, ease?)` gives the field's track with a key there;
+  `keyAt(owner, field, time, value, ease?)` gives the field's track with a key there, the first one
+  with the field's first curve (see Adding values and owners);
   `trackAt(owner, path)` finds a track by a path from outside, where `owner.animation[path]` would also
   find what every object has (`constructor`); `emptyTrack`, `clampToOwner`, `checkKeyValue`,
   `requireOwner`, `requireField`, `requireKey` and `invalidValue`.
@@ -78,6 +79,10 @@ An owner deleted by step 3 or 4 is skipped from there on.
 
 `keyField` makes a complete field by kind of value: `number` (`range`, `wrap`, `display`), `color`, `step`
 (`values` and `labels`, or true and false without them) and `mix`, plain data that needs its `schema`.
+
+A field's first key eases (`projectConfig.ease.first`), and the keys added after it carry its curve on. A
+field whose moves should be even says `firstEase: "linear"` (any preset's id works), as volume, pan, the
+volume lines and speed do; `step` fields jump, so they get none. A field whose keys all went counts as new.
 
 ```ts
 // A value of a clip, stored under its own key (`clip.glow`), as `sound` is.

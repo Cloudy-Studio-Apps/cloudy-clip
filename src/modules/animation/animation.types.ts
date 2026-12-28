@@ -3,6 +3,7 @@ import type { CommandContext, Micros } from "@/core";
 import type {
   Clip,
   CompositionId,
+  EasePresetId,
   Keyframe,
   KeyTrack,
   KeyValue,
@@ -33,6 +34,8 @@ interface KeyFieldBase {
   shared?: true;
   /** False where a track can't loop (speed). */
   loops?: false;
+  /** The preset its first key gets. Missing means `projectConfig.ease.first`. */
+  firstEase?: EasePresetId;
   /** A set of fields listed as one until asked for: those of a mask, of a grade's correction. */
   group?: { prefix: string; label: string };
   /** The value now, with `clip` already at the time wanted. Not called for owners that aren't clips. */
