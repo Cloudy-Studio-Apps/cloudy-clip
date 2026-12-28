@@ -513,7 +513,10 @@ export interface MotionPath {
 }
 
 /** How a trip repeats along its path: not at all, from the start again, or back and forth. */
-export type PathRepeat = "once" | "loop" | "pingpong";
+export const PATH_REPEATS = ["once", "loop", "pingpong"] as const;
+
+/** One of {@link PATH_REPEATS}. */
+export type PathRepeat = (typeof PATH_REPEATS)[number];
 
 /** What a way of repeating a trip does inside one lap. All of them are in `LAPS`. */
 export interface LapKind {

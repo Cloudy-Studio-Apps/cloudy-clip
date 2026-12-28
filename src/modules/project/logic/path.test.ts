@@ -57,6 +57,9 @@ describe("pathPointAt", () => {
     expect(before.x).toBeCloseTo(-10);
     expect(before.y).toBeCloseTo(0);
     expect(before.angle).toBeCloseTo(0);
+    // Two points on one spot give no direction: the next piece does.
+    const doubled = open([corner(0, 0), corner(0, 0), corner(0, 100)]);
+    expect(pathPointAt(doubled, -0.1).y).toBeCloseTo(-10);
   });
 
   it("a closed path wraps", () => {

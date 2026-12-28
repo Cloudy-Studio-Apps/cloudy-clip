@@ -104,7 +104,7 @@ project.ref.ts  # Handle of the project module: pass it to `require` / `useModul
 project.selectors.ts  # clipEnd: End time of a clip on the timeline. Also frameDuration, compositionOf, requireComposition, formatOfTrack, formatOf, compositionClips, compositionContent, placementsOf, +6.
 project.store.ts  # createEmptyProject: A fresh project: nothing yet. Also createProjectStore.
 project.testing.ts  # ProjectSeed: What a fixture gives: tracks without their composition, which `seedProject` fills in. Also seedProject.
-project.types.ts  # Types: MediaId, TrackId, ClipId, CompositionId, BinId, SolidId, MediaKind, MediaAsset, +101.
+project.types.ts  # Types: MediaId, TrackId, ClipId, CompositionId, BinId, SolidId, MediaKind, MediaAsset, +102.
 project.view.follow.ts  # Calls `onSwitch` with the newly open composition (or null) each time the user opens another one.
 project.view.hook.ts  # useOpenComposition: The composition the user has open, or null. Also useOpenFormat.
 project.view.ts  # Who has which composition open.

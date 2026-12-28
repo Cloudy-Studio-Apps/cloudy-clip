@@ -5,6 +5,7 @@ import {
   MARKER_COLORS,
   MASK_RANGES,
   NO_FOLLOW,
+  PATH_REPEATS,
   projectConfig,
   validateGrade,
   type ClipGrade,
@@ -111,7 +112,7 @@ const clipMatte = z.strictObject({
 
 // Files from before laps and delays: a trip goes once, a path has the first delay.
 const clipFollow = z.looseObject({
-  repeat: z.enum(["once", "loop", "pingpong"]).default(NO_FOLLOW.repeat),
+  repeat: z.enum(PATH_REPEATS).default(NO_FOLLOW.repeat),
   laps: z.number().int().min(1).max(projectConfig.path.maxLaps).default(NO_FOLLOW.laps),
 });
 

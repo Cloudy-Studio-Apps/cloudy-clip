@@ -65,8 +65,8 @@ export function placeOf(follow: ClipFollow, progress: number): number {
   const lap = lapAt(follow, inside);
   const place = LAPS[repeat].place(inside * laps - lap, lap, laps);
   const over = progress - inside;
-  // A last lap that runs backwards leaves by the path's start.
-  return over > 0 && place === 0 ? place - over : place + over;
+  // A last lap that runs backwards ends at the path's start (0, or next to it by rounding).
+  return over > 0 && place < 0.5 ? place - over : place + over;
 }
 
 /** The moment of the whole trip when lap `lap`, from 0, is at `place` on the path. */

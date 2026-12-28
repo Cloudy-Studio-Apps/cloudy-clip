@@ -40,11 +40,11 @@ function bezier([p0, p1, p2, p3]: Segment, t: number): Vec {
 function tableOf(path: MotionPath): LengthTable {
   const cached = tables.get(path);
   if (cached) return cached;
-  const segments = segmentsOf(path);
+  const segments: Segment[] = [];
   const lengths: number[][] = [];
   const steps = projectConfig.path.lengthSteps;
   let total = 0;
-  for (const segment of segments) {
+  for (const segment of segmentsOf(path)) {
     const row = [total];
     let last = segment[0];
     for (let i = 1; i <= steps; i++) {
@@ -53,6 +53,9 @@ function tableOf(path: MotionPath): LengthTable {
       row.push(total);
       last = here;
     }
+    // One of no length (two points on one spot) has no direction to give.
+    if (total === row[0]) continue;
+    segments.push(segment);
     lengths.push(row);
   }
   const table = { segments, lengths, total };

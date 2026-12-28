@@ -1,5 +1,5 @@
 import { defineSharedGroup, prop } from "@/modules/element";
-import { NO_FOLLOW, projectConfig } from "@/modules/project";
+import { NO_FOLLOW, PATH_REPEATS, projectConfig } from "@/modules/project";
 import { pathConfig } from "./path.config";
 
 /**
@@ -27,7 +27,7 @@ export const followGroup = defineSharedGroup({
       name: "Path progress",
     }),
     orient: prop.boolean({ label: "Orient along path" }),
-    repeat: prop.enum(["once", "loop", "pingpong"], {
+    repeat: prop.enum(PATH_REPEATS, {
       hidden: true,
       readOnly: true,
       label: "Repeat",
