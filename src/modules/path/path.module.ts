@@ -12,7 +12,7 @@ import { followGroup } from "./path.group";
 import { pathMcpTools } from "./path.mcp";
 import { pathRef } from "./path.ref";
 import { markPath, unmarkPath } from "./path.mark.commands";
-import { createPathUi, keepBarSelection } from "./path.store";
+import { createPathApi, keepBarSelection } from "./path.store";
 import { retimePath, setTrip, spacePath } from "./path.trip.commands";
 import { PathBar, PathDrawing, PathOverlay, PathPicker } from "./ui";
 
@@ -36,8 +36,10 @@ export const pathModule = defineModule({
   ],
   mcpTools: pathMcpTools,
   setup(ctx) {
-    const ui = createPathUi();
-    ctx.onDispose(keepBarSelection(ui, ctx.require(timelineRef), ctx.require(projectRef)));
+    const timeline = ctx.require(timelineRef);
+    const project = ctx.require(projectRef);
+    const api = createPathApi(timeline, project);
+    ctx.onDispose(keepBarSelection(api, timeline, project));
     ctx.contribute(sharedGroups, followGroup);
     ctx.contribute(propertyControls, { id: "path-picker", for: "command", component: PathPicker });
     ctx.contribute(previewOverlays, { id: "path.overlay", component: PathOverlay });
@@ -50,6 +52,6 @@ export const pathModule = defineModule({
       component: PathBar,
     });
     ctx.contribute(timelineSnapTargets, { id: "path.trips", times: tripTimes });
-    return { api: { ui } };
+    return { api };
   },
 });

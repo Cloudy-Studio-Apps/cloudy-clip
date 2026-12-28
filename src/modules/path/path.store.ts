@@ -3,14 +3,30 @@ import { KEY_PATHS, type ProjectApi } from "@/modules/project";
 import type { TimelineApi } from "@/modules/timeline";
 import type { PathApi, PathUiState } from "./path.types";
 
-/** The path view state of one kernel: nothing selected, not drawing. */
-export function createPathUi() {
-  return createStore<PathUiState>(() => ({
+/** The path module's API of one kernel: nothing selected, not drawing. */
+export function createPathApi(
+  timeline: Pick<TimelineApi, "selectClip">,
+  { store }: Pick<ProjectApi, "store">,
+): PathApi {
+  const ui = createStore<PathUiState>(() => ({
     selected: null,
     selectedMark: null,
     selectedPoint: null,
     drawing: null,
   }));
+  return {
+    ui,
+    selectBar(clipId, markId = null) {
+      const pathId = store.getState().clips[clipId]?.follow?.pathId;
+      if (!pathId) return;
+      // First: a new selection lets go of the bar (`keepBarSelection`).
+      timeline.selectClip(clipId);
+      ui.setState({ selected: { pathId, clipId }, selectedMark: markId, selectedPoint: null });
+    },
+    letGoOfBar() {
+      if (ui.getState().selected) ui.setState({ selected: null, selectedMark: null });
+    },
+  };
 }
 
 /**
@@ -18,19 +34,18 @@ export function createPathUi() {
  * press on the clip), and of the bar or mark that is gone. Returns the unsubscribe.
  */
 export function keepBarSelection(
-  ui: PathApi["ui"],
+  { ui, letGoOfBar }: PathApi,
   { view }: Pick<TimelineApi, "view">,
   { store }: Pick<ProjectApi, "store">,
 ): () => void {
-  const letGo = () => ui.setState({ selected: null, selectedMark: null });
   const offTimeline = view.subscribe((state, previous) => {
-    if (ui.getState().selected && state.selection !== previous.selection) letGo();
+    if (state.selection !== previous.selection) letGoOfBar();
   });
   const offProject = store.subscribe((state) => {
     const { selected, selectedMark } = ui.getState();
     if (!selected) return;
     const clip = state.clips[selected.clipId];
-    if (clip?.follow?.pathId !== selected.pathId) return letGo();
+    if (clip?.follow?.pathId !== selected.pathId) return letGoOfBar();
     const marks = clip.animation?.[KEY_PATHS.progress]?.keys.slice(1, -1) ?? [];
     if (selectedMark && !marks.some(({ id }) => id === selectedMark)) {
       ui.setState({ selectedMark: null });

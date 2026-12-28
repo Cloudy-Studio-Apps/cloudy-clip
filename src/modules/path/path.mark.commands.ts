@@ -29,7 +29,7 @@ function marksOf(owner: KeyOwner, keyIds: readonly string[]): Micros[] {
 export const markPath = defineCommand({
   id: "path.mark",
   label: "Mark place on path",
-  description: `Makes a clip be at "place" on its path (0 its start, 1 its end) at "at" (timeline microseconds, brought into the clip's trip), in the lap playing then. That is a mark, a key of follow.progress between the first and the last; on the frame of a key it changes that key, the first and the last included. The way the trip leaves and arrives stays, and what comes between is even. With "keyId" it moves that mark to "at" instead, one frame from the keys beside it at the nearest; it stays in its own lap, and at its own place when "place" is left out. ${PARTS_HELP} Fails with path.clip_not_found, path.not_following and path.nothing when "keyId" isn't a mark. Returns { keyId }, the clip's key (for path_unmark).`,
+  description: `Makes a clip be at "place" on its path (0 its start, 1 its end) at "at" (timeline microseconds, brought into the clip's trip), in the lap playing then. That is a mark, a key of follow.progress between the first and the last; on the frame of a key it changes that key, the first and the last included. The way the trip leaves and arrives stays, and what comes between is even. With "keyId" it moves that mark to "at" instead, one frame from the keys beside it at the nearest and never out of the clip; it stays in its own lap, and at its own place when "place" is left out. ${PARTS_HELP} Fails with path.clip_not_found, path.not_following and path.nothing when "keyId" isn't a mark. Returns { keyId }, the clip's key (for path_unmark).`,
   undoable: true,
   input: z
     .object({
@@ -49,7 +49,7 @@ export const markPath = defineCommand({
     if (moved !== undefined) {
       const own = requireOwner(animation, state, clipId);
       const [from] = marksOf(own, [moved]);
-      const to = markTime(own, trackAt(own, KEY_PATHS.progress)!, moved, at);
+      const to = markTime(own, trackAt(own, KEY_PATHS.progress)!, follower, moved, at);
       const moves = tripEdits(animation, state, follower, (track, owner, clip) => {
         const follow = clip.follow!;
         const valueOf = (value: number) => progressAt(follow, lapAt(follow, value), place!);

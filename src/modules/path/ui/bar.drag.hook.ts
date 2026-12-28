@@ -53,7 +53,7 @@ export function useBarDrag(): (event: PointerEvent, clip: Clip, grip: BarGrip) =
       const from = owner.toTimeline(track.keys.find(({ id }) => id === keyId)?.t ?? 0);
       return (by) => {
         const frames = Math.round((from + by) / owner.frame) * owner.frame;
-        const at = markTime(owner, track, keyId, frames);
+        const at = markTime(owner, track, follower, keyId, frames);
         return {
           tracks: parts.map((part) => moveMark(part.owner, part.track, from, at)),
           edges: [],

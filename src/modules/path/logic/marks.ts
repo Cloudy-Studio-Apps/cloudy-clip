@@ -1,6 +1,7 @@
 import { clamp, type Micros } from "@/core";
 import type { KeyOwner } from "@/modules/animation";
 import { keyTolerance, withValues, type Keyframe, type KeyTrack } from "@/modules/project";
+import type { Follower } from "../path.types";
 
 /**
  * Whether a key is at a timeline time, half a frame apart at most. The parts of a split clip find a
@@ -10,17 +11,21 @@ export function isAt(owner: KeyOwner, { t }: Keyframe, time: Micros): boolean {
   return Math.abs(owner.toTimeline(t) - time) <= keyTolerance(owner.frame);
 }
 
-/** Where a mark asked to a time goes: a frame from its neighbors at least, or where it is when they are nearer. */
+/**
+ * Where a mark asked to a time goes: a frame from its neighbors at least, inside the follower's room.
+ * One that is nearer to them already, or outside, goes no further that way.
+ */
 export function markTime(
   owner: KeyOwner,
   { keys }: KeyTrack,
+  { room }: Follower,
   keyId: string,
   wanted: Micros,
 ): Micros {
   const i = keys.findIndex(({ id }) => id === keyId);
   const [before, own, after] = keys.slice(i - 1, i + 2).map(({ t }) => owner.toTimeline(t));
-  const from = Math.min(before! + owner.frame, own!);
-  return clamp(wanted, from, Math.max(after! - owner.frame, own!));
+  const from = Math.min(Math.max(before! + owner.frame, room.from), own!);
+  return clamp(wanted, from, Math.max(Math.min(after! - owner.frame, room.to), own!));
 }
 
 /** The keys with the mark at a time moved to another, and to a new value when `valueOf` is given. */

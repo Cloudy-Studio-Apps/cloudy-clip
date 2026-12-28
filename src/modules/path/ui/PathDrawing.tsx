@@ -31,7 +31,7 @@ const distinct = (points: readonly PathPoint[]) =>
  */
 export function PathDrawing() {
   const { bus } = useKernel();
-  const { ui } = useModule(pathRef);
+  const { ui, selectBar } = useModule(pathRef);
   const drawing = useStore(ui, (s) => s.drawing);
   const format = useOpenFormat();
   const line = useRef<SVGPathElement>(null);
@@ -51,9 +51,7 @@ export function PathDrawing() {
     if (points.length < 2) return;
     void bus.run(createPath, { points, closed, attach }).then((result) => {
       if (!result.ok) return;
-      const { pathId } = result.value as { pathId: string };
-      const [clipId] = attach;
-      ui.setState({ selected: clipId ? { pathId, clipId } : null, selectedPoint: null });
+      if (attach[0]) selectBar(attach[0]);
     });
   };
   const finishPen = (closed = false) => create(distinct(pen.current), closed);

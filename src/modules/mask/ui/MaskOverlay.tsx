@@ -2,6 +2,7 @@ import { useEffect, useMemo } from "react";
 import { useStore } from "zustand";
 import { useKernel, useModule, isTyping } from "@/core";
 import { inspectorRef, useClipAtPlayhead } from "@/modules/inspector";
+import { pathRef } from "@/modules/path";
 import {
   MARKER_HEX,
   maskOutline,
@@ -93,6 +94,7 @@ interface MaskCanvasProps {
 /** The outlines at the playhead in the clip's mapping, and the selected mask's editor. */
 function MaskCanvas({ clip, layer, selectedId }: MaskCanvasProps) {
   const { ui } = useModule(maskRef);
+  const path = useModule(pathRef);
   const format = useOpenFormat();
   const now = useClipAtPlayhead(clip);
   const edit = useMaskEdit(clip.id);
@@ -116,6 +118,8 @@ function MaskCanvas({ clip, layer, selectedId }: MaskCanvasProps) {
     <div
       data-mask-overlay
       className={cn("absolute inset-0", selected ? "pointer-events-auto" : "pointer-events-none")}
+      // Everything in it is part of a mask, also of the one selected already.
+      onPointerDownCapture={(e) => e.target !== e.currentTarget && path.letGoOfBar()}
       onPointerDown={(e) => select(e, null)}
     >
       <svg

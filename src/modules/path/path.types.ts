@@ -23,6 +23,10 @@ export interface PathUiState {
 export interface PathApi {
   /** The selected bar, mark and point, and the drawing in progress. Read with `useStore(api.ui, selector)`. */
   readonly ui: StoreApi<PathUiState>;
+  /** Selects the bar of a clip that follows a path, and the clip with it; `markId` is the key of a mark on it. */
+  selectBar(clipId: ClipId, markId?: string | null): void;
+  /** Lets go of the selected bar and mark, when something else that takes Delete is pressed. */
+  letGoOfBar(): void;
 }
 
 /** How a trip starts. All of them are in `LEAVES`. */

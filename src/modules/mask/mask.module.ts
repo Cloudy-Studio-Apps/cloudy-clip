@@ -2,6 +2,7 @@ import { SquareDashed } from "lucide-react";
 import { defineModule } from "@/core";
 import { inspectorSections, inspectorTabs } from "@/modules/inspector";
 import { keyTargets } from "@/modules/animation";
+import { pathRef } from "@/modules/path";
 import { previewOverlays } from "@/modules/preview";
 import { timelineTrackControls } from "@/modules/timeline";
 import { addMask, removeMasks, reorderMask, updateMask } from "./mask.commands";
@@ -11,7 +12,7 @@ import { maskMcpTools } from "./mask.mcp";
 import { animatePoint } from "./mask.point.command";
 import { convertMask, setPoints } from "./mask.points.commands";
 import { maskRef } from "./mask.ref";
-import { createMaskUi } from "./mask.store";
+import { createMaskUi, holdOverBar } from "./mask.store";
 import { MaskDrawing, MaskOverlay, MatteBadge, maskSections } from "./ui";
 
 /** Masks on picture clips and track mattes. */
@@ -42,6 +43,8 @@ export const maskModule = defineModule({
   ],
   mcpTools: maskMcpTools,
   setup(ctx) {
+    const ui = createMaskUi();
+    ctx.onDispose(holdOverBar(ui, ctx.require(pathRef)));
     ctx.contribute(keyTargets, maskKeys);
     ctx.contribute(inspectorTabs, { id: "mask", label: "Mask", icon: SquareDashed, order: 150 });
     ctx.contribute(inspectorSections, ...maskSections);
@@ -52,6 +55,6 @@ export const maskModule = defineModule({
       order: 100,
       component: MatteBadge,
     });
-    return { api: { ui: createMaskUi() } };
+    return { api: { ui } };
   },
 });

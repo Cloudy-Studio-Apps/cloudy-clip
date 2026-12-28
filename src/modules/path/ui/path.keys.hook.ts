@@ -55,8 +55,9 @@ export function usePathKeys(shown: MotionPath | null, point: number | null): voi
       if (selectedMark) void bus.run(unmarkPath, { clipId, keyIds: [selectedMark] });
       else void bus.run(detachPath, { clipIds: [clipId], at: playback.getTime() });
     };
-    // On its way back up: what was pressed after the bar and takes the key going down (a key of the
-    // panel, a point of a volume line, a mask) has it first. The app's shortcuts come after, on `window`.
+    // On its way back up, after what takes the key going down. A key of the Keyframes panel or a point
+    // of a volume line takes it only when pressed after the bar, and a mask steps back while a bar is
+    // selected (pressing it lets go of the bar). The app's shortcuts come last, on `window`.
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
   }, [bus, ui, playback, timeline, isOwn]);

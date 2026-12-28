@@ -5,7 +5,6 @@ import { useKernel, useModule } from "@/core";
 import { KeyDiamond } from "@/modules/keyframe";
 import { previewRef } from "@/modules/preview";
 import { projectRef, type Clip } from "@/modules/project";
-import { timelineRef } from "@/modules/timeline";
 import { cn, ContextMenu } from "@/ui";
 import { barOf, lastsText } from "../logic/bar";
 import { removePaths } from "../path.commands";
@@ -26,9 +25,8 @@ const { height, endWidth } = pathConfig.bar;
  */
 export function PathBar({ clip }: { clip: Clip }) {
   const { bus } = useKernel();
-  const { ui } = useModule(pathRef);
+  const { ui, selectBar } = useModule(pathRef);
   const { playback } = useModule(previewRef);
-  const timeline = useModule(timelineRef);
   const startDrag = useBarDrag();
   const pathId = clip.follow?.pathId ?? "";
   const name = useStore(useModule(projectRef).store.api, (s) => s.paths?.[pathId]?.name);
@@ -36,15 +34,10 @@ export function PathBar({ clip }: { clip: Clip }) {
   const selectedMark = useStore(ui, (s) => s.selectedMark);
   const bar = useMemo(() => barOf(clip), [clip]);
 
-  const select = (mark: string | null) => {
-    // First: a new selection lets go of the bar (`keepBarSelection`).
-    timeline.selectClip(clip.id);
-    ui.setState({ selected: { pathId, clipId: clip.id }, selectedMark: mark });
-  };
   const press = (grip: BarGrip) => (e: React.PointerEvent) => {
     if (e.button !== 0) return;
     e.stopPropagation();
-    select(typeof grip === "object" ? grip.mark : null);
+    selectBar(clip.id, typeof grip === "object" ? grip.mark : null);
     startDrag(e.nativeEvent, clip, grip);
   };
   const handles = bar && [
@@ -61,20 +54,20 @@ export function PathBar({ clip }: { clip: Clip }) {
   return (
     <ContextMenu
       items={() => {
-        select(null);
-        const at = playback.getTime();
+        selectBar(clip.id);
+        const at = () => playback.getTime();
         return [
           {
             label: "Stop following",
             icon: Unlink,
-            onSelect: () => void bus.run(detachPath, { clipIds: [clip.id], at }),
+            onSelect: () => void bus.run(detachPath, { clipIds: [clip.id], at: at() }),
           },
           {
             label: "Delete path",
             icon: Trash2,
             group: "delete",
             destructive: true,
-            onSelect: () => void bus.run(removePaths, { pathIds: [pathId], at }),
+            onSelect: () => void bus.run(removePaths, { pathIds: [pathId], at: at() }),
           },
         ];
       }}
@@ -95,7 +88,7 @@ export function PathBar({ clip }: { clip: Clip }) {
             onPointerDown={(e) => {
               if (e.button !== 0) return;
               e.stopPropagation();
-              select(null);
+              selectBar(clip.id);
             }}
           >
             <Spline aria-hidden className="size-3 shrink-0" />
