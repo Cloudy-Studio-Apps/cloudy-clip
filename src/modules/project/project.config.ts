@@ -24,7 +24,8 @@ export const projectConfig = {
      * no change to measure its size by, and the shape would throw it far away.
      */
     maxHeight: 1 / FLAT_CHANGE,
-    /** Under this much of the move, a half has no height left to scale its parts by, only rounding. */
+    /** Under this, a change is only rounding: a half has no height left to scale its parts by, and
+     * handles around it make a `value` curve, since the value doesn't change. */
     zeroChange: 1e-9,
     /** Rounding a cut may leave a handle this far past the rule that time never goes back. */
     handleSlack: 1e-9,

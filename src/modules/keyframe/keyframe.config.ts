@@ -72,6 +72,9 @@ export const keyframeConfig = {
      * rest is room for overshoot. */
     baseline: 22,
     rise: 18,
+    /** The two control points of the Custom drawing (x, y, x, y), in the box: a lopsided S that is
+     * none of the presets. */
+    customControls: "4 6 26 26",
   },
   stretch: {
     /** Smallest factor a stretch drag shows, so the keys never fold onto one point on screen. */

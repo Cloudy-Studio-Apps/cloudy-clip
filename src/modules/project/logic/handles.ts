@@ -1,6 +1,7 @@
 import { roundTo } from "@/core";
 import { projectConfig } from "../project.config";
 import type { KeyEase } from "../project.types";
+import { goesForward } from "./ease/cubic";
 import type { SegmentHandles } from "./ease/ease.types";
 
 /**
@@ -30,20 +31,24 @@ export function easeOfHandles(handles: SegmentHandles, change: number): KeyEase 
   // `|| 0`: a flat handle on a falling value would otherwise be saved as -0.
   const round = (n: number) => roundTo(n, decimals) || 0;
   const { out, in: into } = handles;
+  // Rounding can push a pair on the limit past it, and the project file would refuse the curve.
+  let x1 = round(out.x);
+  let x2 = round(into.x);
+  if (!goesForward(x1, x2) && goesForward(out.x, into.x)) [x1, x2] = [out.x, into.x];
   if (Math.abs(change) < zeroChange) {
     return {
       kind: "value",
-      x1: round(out.x),
+      x1,
       v1: round(out.v),
-      x2: round(into.x),
+      x2,
       v2: round(into.v),
     };
   }
   return {
     kind: "bezier",
-    x1: round(out.x),
+    x1,
     y1: round(out.v / change),
-    x2: round(into.x),
+    x2,
     y2: round(1 + into.v / change),
   };
 }

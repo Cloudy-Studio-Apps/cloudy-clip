@@ -141,6 +141,13 @@ describe("ease", () => {
     expect(easeOfHandles(flat, -200)).toEqual({ kind: "bezier", x1: 0.2, y1: 0, x2: 0.8, y2: 1 });
   });
 
+  it("never rounds a curve on the limit into one that goes back in time", () => {
+    const handles = { out: { x: 0.3750985552070817, v: 0 }, in: { x: -0.3316562327984205, v: 0 } };
+    for (const change of [1, 0]) {
+      expect(keyEase.safeParse(easeOfHandles(handles, change)).success).toBe(true);
+    }
+  });
+
   it("keeps the numbers saved projects have for Ease", () => {
     const ease = EASE_PRESETS.find(({ id }) => id === "ease")!.ease;
     expect(ease).toEqual({ kind: "bezier", x1: 0.42, y1: 0, x2: 0.58, y2: 1 });
