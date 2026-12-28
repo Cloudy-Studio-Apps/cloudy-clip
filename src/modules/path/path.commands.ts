@@ -2,8 +2,9 @@ import { z } from "zod";
 import { CommandFailure, createId, defineCommand } from "@/core";
 import { previewRef } from "@/modules/preview";
 import { projectRef, type MotionPath, type ProjectState } from "@/modules/project";
-import { delayOf, followersOf, offPath } from "./logic/followers";
+import { followersOf, offPath } from "./logic/followers";
 import { PATH_SHAPES, shapeIn } from "./logic/shapes";
+import { delayOf } from "./logic/spacing";
 import { attachPath } from "./path.follow.commands";
 import { framePlace, pathPoints, shapeId } from "./path.schema";
 

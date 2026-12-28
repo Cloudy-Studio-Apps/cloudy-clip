@@ -82,8 +82,12 @@ export interface Follower extends TripSpan {
 export interface SpacedFollower {
   follower: Follower;
   trip: TripSpan;
+  /** How long it would last with room for it. */
+  length: Micros;
   /** It has no room to leave when the delay says. */
   short: boolean;
+  /** Its room makes it leave earlier than that: the next one isn't counted from it. */
+  early: boolean;
 }
 
 /** A follower that doesn't leave when its path's delay says, by its first part. */

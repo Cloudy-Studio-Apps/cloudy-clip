@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { commandTool, defineMcpTool, errorResult, textResult } from "@/core";
 import { projectRef } from "@/modules/project";
-import { followersOf } from "./logic/followers";
+import { followersOf, tripSpan } from "./logic/followers";
 import { choicesOf } from "./logic/trip";
 import { createPath, removePaths, updatePath } from "./path.commands";
 import { attachPath, detachPath } from "./path.follow.commands";
@@ -13,7 +13,7 @@ const listPaths = defineMcpTool({
   name: "path_list",
   readOnly: true,
   description:
-    "Returns the motion paths of a composition (yours open when compositionId is left out) as [{ id, name, closed, points, delay, followers }]. Points are in output pixels from the frame's center with their handles (inX/inY, outX/outY) as offsets. delay is how long after the one before each clip leaves (path_space). followers are the clips on the path in the order they leave, each { clipId, leaves, arrives, leave, arrive, repeat, laps }: when its trip starts and ends (timeline microseconds, which a split or trimmed clip may not reach) and its choices as path_trip takes them, leave and arrive null for a curve made by hand. The parts of a split clip are one follower, named by the first.",
+    "Returns the motion paths of a composition (yours open when compositionId is left out) as [{ id, name, closed, points, delay, followers }]. Points are in output pixels from the frame's center with their handles (inX/inY, outX/outY) as offsets. delay is how long after the one before each clip leaves (path_space). followers are the clips on the path in the order they leave, each { clipId, leaves, arrives, leave, arrive, repeat, laps }: when its trip starts and ends (timeline microseconds, which a split or trimmed clip may not reach) and its choices as path_trip takes them, leave and arrive null for a curve made by hand. A clip without a trip (without two Progress keys, like a frozen frame) stands at one place of the path: leaves, arrives, leave and arrive are all null. The parts of a split clip are one follower, named by the first.",
   input: z.object({ compositionId: z.string().optional() }),
   handler(input, ctx) {
     const { store, view } = ctx.require(projectRef);
@@ -34,10 +34,9 @@ const listPaths = defineMcpTool({
           closed,
           points,
           delay,
-          followers: followersOf(state, pathId).map(({ clips: [clip], leaves, arrives }) => ({
+          followers: followersOf(state, pathId).map(({ clips: [clip] }) => ({
             clipId: clip!.id,
-            leaves,
-            arrives,
+            ...(tripSpan(clip!) ?? { leaves: null, arrives: null }),
             ...choicesOf(clip!),
             repeat: clip!.follow!.repeat,
             laps: clip!.follow!.laps,

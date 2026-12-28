@@ -17,6 +17,8 @@ export const pathConfig = {
         { width: 0.4, height: 0.019 },
       ],
     },
+    /** The least time between its two ends, so their keys are apart in a clip of one frame too (µs). */
+    apart: 1 as Micros,
   },
   /** The Path button's place among the timeline's tools. */
   tool: { order: 10 },

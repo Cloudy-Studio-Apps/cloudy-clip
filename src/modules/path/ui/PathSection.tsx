@@ -11,7 +11,8 @@ import {
 import { previewRef } from "@/modules/preview";
 import { projectRef } from "@/modules/project";
 import { Button, Popover } from "@/ui";
-import { followersOf, tripSpan } from "../logic/followers";
+import { tripSpan } from "../logic/followers";
+import { travelersOf } from "../logic/spacing";
 import { pathConfig } from "../path.config";
 import { detachPath } from "../path.follow.commands";
 import { pathRef } from "../path.ref";
@@ -76,7 +77,7 @@ export function PathSection({ section, clip: subject, renderItem, foldKey }: Sec
           <>
             <PathName key={`name:${path.id}`} pathId={path.id} name={path.name} />
             <WhoFollows clipId={clip.id} pathId={path.id} />
-            {followersOf(state, path.id).length > 1 && (
+            {travelersOf(state, path).length > 1 && (
               <DelayRow key={`delay:${path.id}`} pathId={path.id} />
             )}
             <FieldRow label="Lasts">

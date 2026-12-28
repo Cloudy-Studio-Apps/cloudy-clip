@@ -1,4 +1,4 @@
-import { clamp, createId, type Micros } from "@/core";
+import { createId, type Micros } from "@/core";
 import { emptyTrack, type KeyField, type KeyOwner } from "@/modules/animation";
 import {
   bakeFollow,
@@ -11,31 +11,32 @@ import {
   type Clip,
   type ClipId,
   type KeyTrack,
-  type MotionPath,
   type PathId,
   type ProjectState,
 } from "@/modules/project";
 import { pathConfig } from "../path.config";
-import type { Follower, OutOfPlace, SpacedFollower, Trip, TripSpan } from "../path.types";
+import type { Follower, Trip, TripSpan } from "../path.types";
 import { withTrip } from "./trip";
 
 /** Whether two times are the same frame: half of one apart at most. */
-const near = (a: Micros, b: Micros, frame: Micros) => Math.abs(a - b) <= keyTolerance(frame);
+export const near = (a: Micros, b: Micros, frame: Micros) => Math.abs(a - b) <= keyTolerance(frame);
 
-/** When a clip's trip leaves and arrives, which may be outside the clip. Null without two Progress keys. */
+/**
+ * When a clip's trip leaves and arrives, which may be outside the clip. Null without two Progress keys at
+ * two times: it has no trip then, and stands at one place of the path.
+ */
 export function tripSpan(clip: Clip): TripSpan | null {
   const keys = clip.animation?.[KEY_PATHS.progress]?.keys ?? [];
   if (keys.length < 2) return null;
-  return {
-    leaves: timeOfContent(clip, keys[0]!.t),
-    arrives: timeOfContent(clip, keys.at(-1)!.t),
-  };
+  const leaves = timeOfContent(clip, keys[0]!.t);
+  const arrives = timeOfContent(clip, keys.at(-1)!.t);
+  return arrives > leaves ? { leaves, arrives } : null;
 }
 
-/** A clip as a follower by itself. Without two Progress keys it leaves on its first frame and arrives on its last. */
+/** A clip as a follower by itself. Without a trip it leaves on its first frame and arrives on its last. */
 function alone(clip: Clip, frame: Micros): Follower {
-  // At least 1 µs, so the two keys of a trip in a clip of one frame are apart.
-  const room = { from: clip.start, to: Math.max(clipEnd(clip) - frame, clip.start + 1) };
+  const least = clip.start + pathConfig.trip.apart;
+  const room = { from: clip.start, to: Math.max(clipEnd(clip) - frame, least) };
   const trip = tripSpan(clip) ?? { leaves: room.from, arrives: room.to };
   return { clips: [clip], ...trip, room };
 }
@@ -83,58 +84,6 @@ export function followerOf(state: ProjectState, clipId: ClipId): Follower | unde
   const pathId = state.clips[clipId]?.follow?.pathId;
   if (!pathId) return undefined;
   return followersOf(state, pathId).find(({ clips }) => clips.some(({ id }) => id === clipId));
-}
-
-/** How long after the one before each follower leaves: the path's delay, or what a new path gets. */
-export function delayOf(state: ProjectState, path?: MotionPath): Micros {
-  return path?.delay ?? state.pathDelay ?? pathConfig.delay.first;
-}
-
-/**
- * The trip leaving then and lasting that long, kept inside the follower's room: first it arrives
- * earlier, down to `bar.least`, and only then leaves earlier too.
- */
-export function fitTrip({ room }: Follower, leaves: Micros, length: Micros): TripSpan {
-  const least = Math.min(length, pathConfig.bar.least, room.to - room.from);
-  const at = clamp(leaves, room.from, room.to - least);
-  return { leaves: at, arrives: Math.min(at + length, room.to) };
-}
-
-/** One frame of a path's composition. */
-const frameOf = (state: ProjectState, path: MotionPath): Micros =>
-  frameDuration(state.compositions[path.compositionId]!.format);
-
-/**
- * Where a delay puts every follower of a path after the first, each counted from the one before. A trip
- * keeps its length, but one that ends with its room and is shorter than the one before wanted to be was
- * cut there by a longer delay: it wants that length again.
- */
-export function spaced(state: ProjectState, path: MotionPath, delay: Micros): SpacedFollower[] {
-  const [first, ...others] = followersOf(state, path.id);
-  if (!first) return [];
-  const frame = frameOf(state, path);
-  let before = first.leaves;
-  let length = first.arrives - first.leaves;
-  return others.map((follower) => {
-    const own = follower.arrives - follower.leaves;
-    const cut = near(follower.arrives, follower.room.to, frame) && own < length;
-    if (!cut) length = own;
-    const wanted = before + delay;
-    const trip = fitTrip(follower, wanted, length);
-    before = trip.leaves;
-    return { follower, trip, short: !near(trip.leaves, wanted, frame) };
-  });
-}
-
-/** The followers that don't leave when the path's delay says. */
-export function outOfPlace(state: ProjectState, pathId: PathId): OutOfPlace[] {
-  const path = state.paths?.[pathId];
-  if (!path) return [];
-  const frame = frameOf(state, path);
-  return spaced(state, path, path.delay).flatMap(({ follower, trip, short }) => {
-    const placed = near(follower.leaves, trip.leaves, frame);
-    return placed && !short ? [] : [{ clipId: follower.clips[0]!.id, short: placed }];
-  });
 }
 
 /**

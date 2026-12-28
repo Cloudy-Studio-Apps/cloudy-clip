@@ -1,20 +1,20 @@
 import { Plus, X } from "lucide-react";
 import { useStore } from "zustand";
-import { MICROS_PER_SECOND, useKernel, useModule } from "@/core";
+import { useKernel, useModule } from "@/core";
 import { elementRef } from "@/modules/element";
 import { FieldRow } from "@/modules/inspector";
 import { previewRef } from "@/modules/preview";
-import { formatOf, frameDuration, keyTolerance, projectRef } from "@/modules/project";
+import { projectRef } from "@/modules/project";
 import { Button, cn, IconButton } from "@/ui";
 import { clipName } from "../logic/clips";
 import { followersOf } from "../logic/followers";
-import { pathConfig } from "../path.config";
+import { lagText } from "../logic/lag";
 import { detachPath } from "../path.follow.commands";
 import { pathRef } from "../path.ref";
 import { usePicking } from "./picking.hook";
 
 /**
- * Who follows a path, in the order they leave, with when; a split clip is one row. A click selects
+ * Who follows a path, in the order they leave, with when; a split clip is one row, and one without a trip stands still. A click selects
  * it, ✕ takes it off the path, and Add clips starts picking more (then it is Done).
  */
 export function WhoFollows({ clipId, pathId }: { clipId: string; pathId: string }) {
@@ -27,19 +27,13 @@ export function WhoFollows({ clipId, pathId }: { clipId: string; pathId: string 
   const { start, done } = usePicking();
   const followers = followersOf(state, pathId);
 
-  const lag = (leaves: number) => {
-    const first = followers[0]!;
-    const after = leaves - first.leaves;
-    const near = keyTolerance(frameDuration(formatOf(state, first.clips[0]!)));
-    return after <= near
-      ? "first"
-      : `+${(after / MICROS_PER_SECOND).toFixed(pathConfig.section.decimals)} s`;
-  };
+  const path = state.paths?.[pathId];
 
   return (
     <FieldRow label="Who follows">
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-        {followers.map(({ clips, leaves }) => {
+        {followers.map((follower) => {
+          const { clips } = follower;
           const [first] = clips;
           const name = clipName(elements, state, first!);
           return (
@@ -55,7 +49,7 @@ export function WhoFollows({ clipId, pathId }: { clipId: string; pathId: string 
               >
                 <span className="min-w-0 truncate">{name}</span>
                 <span className="ml-auto shrink-0 font-mono text-2xs text-muted-foreground">
-                  {lag(leaves)}
+                  {path && lagText(state, path, follower)}
                 </span>
               </button>
               <IconButton

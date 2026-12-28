@@ -20,7 +20,8 @@ import {
   type PathRepeat,
   type ProjectState,
 } from "@/modules/project";
-import { followerOf, newTrip, seat, spaced } from "./logic/followers";
+import { followerOf, newTrip, seat } from "./logic/followers";
+import { spaced } from "./logic/spacing";
 import { ARRIVES, LEAVES, tripOf, withTrip } from "./logic/trip";
 import { requirePath } from "./path.commands";
 import { pathConfig } from "./path.config";
@@ -143,7 +144,7 @@ export const retimePath = defineCommand({
 export const spacePath = defineCommand({
   id: "path.space",
   label: "Space clips on path",
-  description: `Makes every clip on a path leave "delay" (microseconds, 0 to ${pathConfig.delay.most}; 0 is all together) after the one that leaves before it; the first stays. The path keeps the delay for the clips that join it later, and the project for its next path. A trip lasts as long as before and its marks keep their share of it; one that would end after its clip arrives earlier, and one that still has no room leaves as near to its time as its clip lets it. One that ends with its clip and is shorter than the trip before it counts as cut like that, and grows back to that length when the delay leaves room. A split clip counts as one. Fails with path.not_found. Returns { short }, the clips that had no room to leave on time.`,
+  description: `Makes every clip on a path leave "delay" (microseconds, 0 to ${pathConfig.delay.most}; 0 is all together) after the one that leaves before it; the first stays. A clip without a trip (a frozen frame) and one whose trip began before its clip (what follows a freeze or a cut) stay as they are and aren't counted, and one that has to leave early doesn't move the others. The path keeps the delay for the clips that join it later, and the project for its next path. A trip lasts as long as before and its marks keep their share of it; one that would end after its clip arrives earlier, and one that still has no room leaves as near to its time as its clip lets it. One that ends with its clip and is shorter than the trip before it counts as cut like that, and grows back to that length when the delay leaves room. A split clip counts as one. Fails with path.not_found. Returns { short }, the clips that had no room to leave on time.`,
   undoable: true,
   input: z.object({
     pathId: z.string(),

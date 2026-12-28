@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { CommandFailure, defineCommand } from "@/core";
+import { CommandFailure, defineCommand, type Micros } from "@/core";
 import { animationRef, requireField, requireOwner, type KeyEdit } from "@/modules/animation";
 import { previewRef } from "@/modules/preview";
 import {
@@ -10,17 +10,11 @@ import {
   type Clip,
   type ClipFollow,
   type ClipId,
+  type MotionPath,
   type ProjectState,
 } from "@/modules/project";
-import {
-  delayOf,
-  fitTrip,
-  followerOf,
-  followersOf,
-  newTrip,
-  offPath,
-  tripsOf,
-} from "./logic/followers";
+import { followerOf, newTrip, offPath, tripsOf } from "./logic/followers";
+import { delayOf, fitTrip, frameOf, lastOf, leftEarly, travels } from "./logic/spacing";
 import { choicesOf, tripOf } from "./logic/trip";
 import { pathConfig } from "./path.config";
 import type { Follower, Trip } from "./path.types";
@@ -42,17 +36,21 @@ function joinersOf(state: ProjectState, clips: readonly Clip[]): Follower[] {
 }
 
 /** What a clip joining a path takes from the one it goes behind. */
-function leadOf(follower: Follower) {
+function leadOf(state: ProjectState, path: MotionPath) {
+  const last = lastOf(state, path);
+  if (!last) return undefined;
+  const { follower, length } = last;
   const [clip] = follower.clips;
   const { repeat, laps, orient } = clip!.follow!;
-  return { ...follower, trip: choicesOf(clip!), follow: { repeat, laps, orient } };
+  const { leaves } = follower;
+  return { leaves, length, trip: choicesOf(clip!), follow: { repeat, laps, orient } };
 }
 
 /** Makes clips follow a path, each behind the last one on it. */
 export const attachPath = defineCommand({
   id: "path.attach",
   label: "Follow path",
-  description: `Makes picture clips follow a path of their own composition, in one step, joining in the order given. Their position (transform.x/y) becomes an offset from the path and is set to 0 (X/Y keys are kept, as offsets). On a path nobody follows, the first clip keeps its Progress keys (follow.progress), or without any gets a trip: a key 0 at its first frame and 1 (100 %, the end of the trip) at its last, leaving "${pathConfig.trip.first.leave}" and arriving "${pathConfig.trip.first.arrive}". Every other clip goes behind the last to leave: it leaves the path's delay after it and lasts as long, with its way to leave and arrive, its laps and its orient, in place of any Progress keys it had (its marks aren't copied, and a side it has made by hand, null in path_list, gives the usual choice); a clip without room for that arrives earlier, or else leaves earlier. Change trips with path_retime, path_trip, path_mark and path_space, or the keyframe tools. A clip already on this path isn't touched; one on another path switches to this one. ${PARTS_HELP} Fails with path.clip_not_found, path.not_picture (not on a video track), path.not_found and path.other_composition. Returns { clipIds }, every clip that joined.`,
+  description: `Makes picture clips follow a path of their own composition, in one step, joining in the order given. Their position (transform.x/y) becomes an offset from the path and is set to 0 (X/Y keys are kept, as offsets). On a path nobody follows, the first clip keeps its Progress keys (follow.progress), or without any gets a trip: a key 0 at its first frame and 1 (100 %, the end of the trip) at its last, leaving "${pathConfig.trip.first.leave}" and arriving "${pathConfig.trip.first.arrive}". Every other clip goes behind the last to leave: it leaves the path's delay after it and lasts as long (as long as that one would with room for it), with its way to leave and arrive, its laps and its orient, in place of any Progress keys it had (its marks aren't copied, and a side it has made by hand, null in path_list, gives the usual choice); a clip without room for that arrives earlier, or else leaves earlier, and is then not the one the next goes behind; nor is a clip that path_space leaves alone. Change trips with path_retime, path_trip, path_mark and path_space, or the keyframe tools. A clip already on this path isn't touched; one on another path switches to this one. ${PARTS_HELP} Fails with path.clip_not_found, path.not_picture (not on a video track), path.not_found and path.other_composition. Returns { clipIds }, every clip that joined.`,
   undoable: true,
   input: z.object({ clipIds: z.array(z.string()).min(1), pathId: z.string() }),
   async run(ctx, { clipIds, pathId }) {
@@ -75,8 +73,10 @@ export const attachPath = defineCommand({
       }
     }
 
-    const last = followersOf(state, pathId).at(-1);
-    let lead = last && leadOf(last);
+    // There is one: every clip was checked against it.
+    const line = path!;
+    const frame = frameOf(state, line);
+    let lead = leadOf(state, line);
     const follows = new Map<ClipId, ClipFollow>();
     const edits: KeyEdit[] = [];
     // A split clip moves whole: joining by one part alone would tear its trip apart.
@@ -85,9 +85,8 @@ export const attachPath = defineCommand({
     for (const joiner of joinersOf(state, joining)) {
       const [first] = joiner.clips;
       const follow = { ...NO_FOLLOW, ...first!.follow, ...lead?.follow, pathId };
-      const span = lead
-        ? fitTrip(joiner, lead.leaves + delayOf(state, path), lead.arrives - lead.leaves)
-        : joiner;
+      const wanted = lead ? lead.leaves + delayOf(state, line) : joiner.leaves;
+      const span = lead ? fitTrip(joiner, wanted, lead.length) : joiner;
       const kept = first!.animation?.[KEY_PATHS.progress];
       // Not `choicesOf`: a clip can have Progress keys before it follows anything.
       const trip: Trip = lead?.trip ?? (kept ? tripOf(kept, follow.laps) : pathConfig.trip.first);
@@ -99,10 +98,11 @@ export const attachPath = defineCommand({
         const track = newTrip(owner, field, span, trip, follow.laps);
         edits.push({ ownerId: clip.id, tracks: { [KEY_PATHS.progress]: track } });
       }
-      // One that had to leave earlier isn't the last to leave.
-      if (!lead || span.leaves >= lead.leaves) {
-        const { leaves, arrives } = span;
-        lead = { ...joiner, leaves, arrives, trip, follow };
+      // The next one goes behind it only if the delay counts from it, and lasts as long as it would have.
+      const counts = lead ? !leftEarly(span, wanted, frame) : !kept || travels(joiner, frame);
+      if (counts) {
+        const length: Micros = lead?.length ?? span.arrives - span.leaves;
+        lead = { leaves: span.leaves, length, trip, follow };
       }
     }
     if (follows.size === 0) return { clipIds: [] };

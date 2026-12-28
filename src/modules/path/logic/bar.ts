@@ -21,13 +21,13 @@ import { tripSpan } from "./followers";
 
 /**
  * What the bar under a clip shows: its whole trip, also what a cut leaves outside the clip. Null
- * without two Progress keys.
+ * for a clip without a trip.
  */
 export function barOf(clip: Clip): Bar | null {
   const trip = tripSpan(clip);
   const track = clip.animation?.[KEY_PATHS.progress];
   const { follow } = clip;
-  if (!trip || !track || !follow || trip.arrives <= trip.leaves) return null;
+  if (!trip || !track || !follow) return null;
   const length = trip.arrives - trip.leaves;
   const { samples, height, base, rise } = pathConfig.bar;
   const steps = samples * follow.laps;

@@ -38,8 +38,10 @@ import {
   type PathPoint,
   type ProjectState,
 } from "@/modules/project";
+import { freezeFrame } from "@/modules/speed";
 import { splitAt } from "@/modules/timeline";
 import { followersOf } from "./logic/followers";
+import { outOfPlace } from "./logic/spacing";
 import { ARRIVES, choicesOf, LEAVES, tripEase, tripOf } from "./logic/trip";
 import { createPath, removePaths } from "./path.commands";
 import { pathConfig } from "./path.config";
@@ -186,6 +188,7 @@ beforeEach(async () => {
     stub("timeline", [splitAt as CommandDefinition], {
       view: createStore(() => ({ selection: [] })),
     }),
+    stub("speed", [freezeFrame as CommandDefinition]),
     stub("keyframe"),
     stub("transform"),
     fixtures,
@@ -304,6 +307,66 @@ describe("trips", () => {
     // With room again it lasts as long as the first.
     await ok(kernel.bus.run(spacePath, { pathId, delay: 0 }));
     expect(followers(pathId)[1]).toMatchObject({ leaves: 0, arrives: S });
+    // One joining behind a trip cut again lasts as long as the first too.
+    await ok(kernel.bus.run(spacePath, { pathId, delay: (6 * S) / 5 }));
+    await ok(kernel.bus.run(attachPath, { clipIds: ["b"], pathId }));
+    expect(followers(pathId)[2]).toMatchObject({ leaves: (12 * S) / 5, arrives: (17 * S) / 5 });
+  });
+
+  it("the same delay twice changes nothing", async () => {
+    const lengths = { A: 10 * S, B: 10 * S, C: S, D: 10 * S };
+    const clipIds = Object.keys(lengths);
+    await ok(
+      kernel.bus.run(edit, (draft: ProjectState) => {
+        for (const [id, duration] of Object.entries(lengths)) {
+          const trackId = `track${id}`;
+          draft.tracks[trackId] = { ...draft.tracks.v1!, id: trackId, clipIds: [id] };
+          draft.compositions.c1!.trackOrder.push(trackId);
+          draft.clips[id] = { ...pictureClip(id, trackId), duration };
+        }
+      }),
+    );
+    const leaves = (pathId: string) =>
+      Object.fromEntries(followers(pathId).map((one) => [one.clips[0]!.id, one.leaves]));
+    const early = S - frameDuration(projectConfig.format) - pathConfig.bar.least;
+    const spread = { A: 0, B: 2 * S, C: early, D: 4 * S };
+
+    const pathId = await newPath();
+    await ok(kernel.bus.run(attachPath, { clipIds, pathId }));
+    await ok(kernel.bus.run(spacePath, { pathId, delay: 2 * S }));
+    expect(leaves(pathId)).toEqual(spread);
+    const before = doc();
+    expect(outOfPlace(before, pathId)).toEqual([{ clipId: "C", short: true }]);
+    await ok(kernel.bus.run(spacePath, { pathId, delay: 2 * S }));
+    expect(doc()).toEqual(before);
+
+    // Joining one by one comes to the same, whatever the order.
+    const other = await newPath();
+    for (const id of ["A", "C", "B", "D"]) {
+      await ok(kernel.bus.run(attachPath, { clipIds: [id], pathId: other }));
+    }
+    expect(leaves(other)).toEqual(spread);
+  });
+
+  it("a freeze on a path stays still when the others are spaced", async () => {
+    await ok(
+      kernel.bus.run(edit, (draft: ProjectState) => {
+        draft.media.m = { id: "m", name: "a.mp4", path: "/a.mp4", kind: "video", size: 1 };
+        draft.clips.a!.mediaId = "m";
+      }),
+    );
+    const pathId = await newPath();
+    await ok(kernel.bus.run(attachPath, { clipIds: ["a"], pathId }));
+    await ok(kernel.bus.run(freezeFrame, { clipId: "a", at: S }));
+    await ok(kernel.bus.run(attachPath, { clipIds: ["above"], pathId }));
+    const still = () => doc().tracks.v1!.clipIds.map((id) => doc().clips[id]!);
+    const before = still();
+    expect(before.map((clip) => clip.follow?.pathId)).toEqual([pathId, pathId, pathId, undefined]);
+    const delay = S / 2;
+    const { short } = await ok<{ short: string[] }>(kernel.bus.run(spacePath, { pathId, delay }));
+    expect(still()).toEqual(before);
+    expect(followers(pathId).find((one) => one.clips[0]!.id === "above")?.leaves).toBe(delay);
+    expect([short, outOfPlace(doc(), pathId)]).toEqual([[], []]);
   });
 
   it("the parts of a split clip stay one trip", async () => {
