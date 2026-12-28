@@ -304,7 +304,11 @@ export interface TimelineTrackControl extends Scoped {
   component: ComponentType<{ track: Track }>;
 }
 
-/** A strip under the tracks, inside the timeline panel. */
+/**
+ * A strip under the tracks, inside the timeline panel. One whose element carries `data-dock-yields`
+ * gives way to the lanes: they keep room for the rows above them, a first lane and the scrollbar,
+ * and the dock shrinks as far as its own `min-height` lets it.
+ */
 export interface TimelineDock extends Scoped {
   /** Unique id, `<module>.<name>`. */
   id: string;

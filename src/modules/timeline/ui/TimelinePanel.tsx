@@ -1,4 +1,4 @@
-import { useMemo, useRef } from "react";
+import { useMemo, useRef, type CSSProperties } from "react";
 import { useStore } from "zustand";
 import {
   ErrorBoundary,
@@ -25,7 +25,7 @@ import {
 import { timelineRef } from "../timeline.ref";
 import { pxToTime, timeToPx } from "../logic/geometry";
 import { clipInScope, inScope, trackInScope } from "../logic/scope";
-import { CONTEXT_HEIGHT, rowsAbove, TAIL_SECONDS } from "../timeline.layout";
+import { CONTEXT_HEIGHT, rowsAbove, TAIL_SECONDS, trackHeight } from "../timeline.layout";
 import type { TimelineLane, TrackFocus } from "../timeline.types";
 import { useHeaderWidth } from "./header.width.hook";
 import { usePanelScroller } from "./panel.scroller.hook";
@@ -38,7 +38,7 @@ import { TimelineToolbar } from "./TimelineToolbar";
 import { TrackInsert } from "./TrackInsert";
 import { TimelineLanes } from "./TimelineLanes";
 
-/** Room kept under the rows above the lanes for the scrollbar when the tracks are folded away. */
+/** Room the horizontal scrollbar takes (`data-scroll="wide"`), kept under the rows and lanes. */
 const SCROLLBAR_HEIGHT = 12;
 
 const NO_TRACKS: readonly TrackId[] = [];
@@ -135,9 +135,22 @@ export function TimelinePanel({
               data-timeline-scroller=""
               className={cn(
                 "relative bg-lane",
-                tracksHidden ? "overflow-x-auto overflow-y-hidden" : "min-h-0 flex-1 overflow-auto",
+                tracksHidden
+                  ? "overflow-x-auto overflow-y-hidden"
+                  : // A dock that gives way (`data-dock-yields`) leaves room for a whole first lane.
+                    "min-h-0 flex-1 overflow-auto [section:has(>[data-dock-yields])_&]:basis-(--lane-room)",
               )}
-              style={tracksHidden ? { height: rowsAbove(scope) + SCROLLBAR_HEIGHT } : undefined}
+              style={
+                tracksHidden
+                  ? { height: rowsAbove(scope) + SCROLLBAR_HEIGHT }
+                  : ({
+                      "--lane-room": `${
+                        rowsAbove(scope) +
+                        trackHeight(scope === "sound" ? "audio" : "video") +
+                        SCROLLBAR_HEIGHT
+                      }px`,
+                    } as CSSProperties)
+              }
             >
               <div
                 data-timeline-content=""

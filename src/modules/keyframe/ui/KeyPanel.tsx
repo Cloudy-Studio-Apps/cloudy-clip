@@ -17,10 +17,6 @@ import { usePanelKeys, usePanelSelection } from "./panel.keys.hook";
 import { usePanelRows } from "./panel.rows.hook";
 import { usePanelScroll, usePanelWindow } from "./panel.scroll.hook";
 
-const { minHeight, height: fullHeight, firstRoomAbove } = keyframeConfig.panel;
-/** The height until the divider is dragged: the usual one, less in a timeline too short for it. */
-const FIRST_HEIGHT = `clamp(${minHeight}px, 100% - ${firstRoomAbove}px, ${fullHeight}px)`;
-
 /** The dock under the tracks: every listed owner of keys, with its keys, on the timeline's own scale. Nothing in Normal. */
 export function KeyPanel() {
   const mode = useStore(useModule(keyframeRef).view, (s) => s.mode);
@@ -44,6 +40,14 @@ function OpenPanel() {
   usePanelSelection(rows);
   const selectedIds = useMemo(() => new Set(selection.map(refId)), [selection]);
 
+  const yields = !maximized && panelHeight === null;
+  const { height: firstHeight, firstMinHeight } = keyframeConfig.panel;
+  const style = maximized
+    ? undefined
+    : panelHeight === null
+      ? { height: firstHeight, minHeight: firstMinHeight }
+      : { height: panelHeight };
+
   // The divider moves the panel's height in the DOM and writes it once, on release.
   const drag = (down: React.PointerEvent<HTMLDivElement>) => {
     const panel = root.current;
@@ -56,13 +60,18 @@ function OpenPanel() {
       keyframeConfig.panel.minHeight,
       (panel.parentElement?.clientHeight ?? startHeight) - keyframeConfig.panel.keepAbove,
     );
-    let height = startHeight;
-    const commit = () => view.setState({ panelHeight: height });
+    // Unset until the press moves far enough to be a drag: a click keeps the height as it was.
+    let height: number | undefined;
+    const commit = () => {
+      if (height !== undefined) view.setState({ panelHeight: height });
+    };
     startDrag({
       event: down,
-      threshold: 0,
       onMove(_dx, dy) {
         height = Math.round(clamp(startHeight - dy, keyframeConfig.panel.minHeight, most));
+        // The person sets the height from here on: the lanes stop claiming their room.
+        delete panel.dataset.dockYields;
+        panel.style.minHeight = "";
         panel.style.height = `${height}px`;
       },
       onEnd: commit,
@@ -75,12 +84,16 @@ function OpenPanel() {
     <div
       ref={root}
       data-key-panel
+      // Until dragged it gives way to the lanes (`TimelinePanel`), down to `firstMinHeight`.
+      data-dock-yields={yields ? "" : undefined}
       className={cn(
         "relative flex min-h-0 flex-col border-t border-border-strong bg-surface-sunken",
-        // Not `shrink-0`: in a short timeline the panel gives way instead of being cut.
+        // Not `shrink-0`: in a short timeline the panel gives way instead of being cut. Yielding,
+        // it shrinks long before the lanes' box does.
+        "data-[dock-yields]:shrink-[1000]",
         maximized && "flex-1",
       )}
-      style={maximized ? undefined : { height: panelHeight ?? FIRST_HEIGHT }}
+      style={style}
     >
       {!maximized && (
         <div

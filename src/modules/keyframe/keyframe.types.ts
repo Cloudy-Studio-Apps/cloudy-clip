@@ -125,6 +125,13 @@ export interface WindowKey {
   inside: boolean;
 }
 
+/** A segment as a band draws it: its left key's place in the track, and its ends cut to the window. */
+export interface WindowSpan {
+  index: number;
+  start: Micros;
+  end: Micros;
+}
+
 /** A selected key as the move limits see it: its timeline time and its owner's span. */
 export interface MovedKey {
   time: Micros;

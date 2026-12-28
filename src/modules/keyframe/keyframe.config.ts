@@ -10,10 +10,10 @@ export const keyframeConfig = {
     /** Height of the panel until the divider is dragged, in px, where the timeline has room. */
     height: 240,
     /**
-     * Room the panel leaves above itself until the divider is dragged, in px: the timeline's toolbar
-     * (34), the composition tabs (31), the ruler (28) and a video track (64). `minHeight` wins.
+     * Least it shrinks to until the divider is dragged, giving the lanes their room, in px: the
+     * border (1), the toolbar (30), an owner's row (22), one property row (24) and the strip (46).
      */
-    firstRoomAbove: 157,
+    firstMinHeight: 123,
     /** Least the panel is dragged down to, in px. */
     minHeight: 150,
     /** Room kept for the ruler and the timeline's toolbar when the divider is dragged up, in px. */
