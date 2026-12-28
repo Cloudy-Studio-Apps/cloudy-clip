@@ -15,7 +15,7 @@
 - `CLAUDE.md` binds. Most relevant: 4 (public entry points), 14 and 15 (commands), 18 (tools are thin), 24 (no React state per frame), 27 to 31 (small files, types in `.types.ts`, pure logic in `logic/`, TSDoc), 33 to 35 (kit, tokens, sharp shapes).
 - Tests only where rule 3 allows: the document's integrity and playback. The ones below are all of them. Anything else is tried in a throwaway rig outside the repo.
 - A project saved before this stage opens, plays and exports exactly as before. Nothing here writes file version 8 by itself: easing gives `bezier` curves.
-- **No loose constants.** A number, limit, size, distance or default with a meaning lives in its module's `<name>.config.ts`, in one exported object, and nowhere else. Code and tests read it from there. A reviewer refuses a new `const NAME = 3` in any other file.
+- **No loose constants.** A number, limit, size, distance or default with a meaning lives in its module's `<name>.config.ts`, in one exported object, and nowhere else. Code and tests read it from there. A reviewer refuses a new `const NAME = 3` in any other file. The only things exported as a `const` elsewhere are what the app's own patterns declare (commands, modules, points) and tables of data (`KEY_ACTIONS`, `EASE_PRESETS`).
 - `projectConfig.ease.amount` is 0.42 and `ease.decimals` 4. The preset numbers don't change: `ease` is `0.42, 0, 0.58, 1`.
 - Each task updates the READMEs of what it changes, runs `pnpm docs:tree`, and ends with `pnpm typecheck`, `pnpm lint` and `pnpm test` passing. One commit per task on `master`, by path, never pushed, with no co-author or AI line.
 - Running the app: one copy at a time, on a hidden screen, with copies of projects, only in the last task.
@@ -34,11 +34,10 @@
 | -------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
 | `ease.constants.ts`, `keyframe.constants.ts`, `keyframe.layout.ts` and the numbers loose in both modules | `project.config.ts` and `keyframe.config.ts`                                 |
 | `segmentHandles` (`project/logic/handles.ts`)                                                            | gets its other half, `easeOfHandles`                                         |
-| `LINEAR_BEZIER`, `HANDLE_DECIMALS` in `keyframe/logic/handles.ts`                                        | built from `LINEAR_HANDLES` and `projectConfig.ease.decimals`                |
+| `LINEAR_BEZIER`, `HANDLE_DECIMALS` in `keyframe/logic/handles.ts`                                        | gone: `projectConfig.ease.evenHandles` and `ease.decimals`                   |
 | The presets' own 0.42 and 0.58                                                                           | built from `projectConfig.ease.amount`                                       |
-| `LINEAR` in `project/logic/keys.ts`                                                                      | exported once, used by `audio`, `sound`, `speed`, `path`                     |
 | "Bring handles between the keys when time would go back", inside `handleEases`                           | `forwardBezier`, used by the drag and by easing                              |
-| `presetOrEase`, `presetEase` in `keyframe.ease.commands.ts`                                              | `keyframe.guards.ts`, so `keyframe.set` takes preset ids too                 |
+| `presetOrEase` and the check for an unknown id, in `keyframe.ease.commands.ts`                           | `keyframe.guards.ts`, so `keyframe.set` takes preset ids too                 |
 | `shortcutOf` in `app/top-bar/app.menu.ts`                                                                | `core`, so tooltips and menus of any module print shortcuts from the binding |
 | Actions named by hand in the toolbar, the menu, the keyboard and F9                                      | `KEY_ACTIONS`                                                                |
 
@@ -58,14 +57,13 @@ src/core/
   shell/shell.types.ts                     ~ 6    KeyShortcut, which Keybinding extends
 src/modules/project/
   index.ts, README.md                      ~ 2 3
-  project.config.ts                        + 1 2  projectConfig; ease.amount, ease.decimals (2)
+  project.config.ts                        + 1 2 3  projectConfig; ease.amount, decimals, evenHandles (2); ease.first (3)
   logic/ease/ease.constants.ts             - 1    to project.config.ts
   logic/ease/*.ts, logic/animate.ts, logic/loops.ts,
     logic/ramp.ts, logic/path.ts, logic/sound.ts ~ 1  read it
-  logic/ease.ts                            ~ 2 3  presets built from projectConfig.ease.amount; EASE, LINEAR
-  logic/handles.ts                         ~ 2    easeOfHandles, LINEAR_HANDLES
+  logic/ease.ts                            ~ 2 3  presets built from ease.amount (2); presetEase (3)
+  logic/handles.ts                         ~ 2    easeOfHandles
   logic/ease.test.ts                       ~ 2
-  logic/keys.ts                            ~ 3    uses LINEAR
 src/modules/animation/
   animation.types.ts                       ~ 3    KeyField.firstEase
   logic/track.ts                           ~ 3    keyAt gives the first key its curve
@@ -171,8 +169,8 @@ export const projectConfig = {
 // project.config.ts, in `ease`:
 //   amount: 0.42   how far a key's handle reaches into the segment when it is eased
 //   decimals: 4    what a handle's numbers are rounded to
-/** The handles of a segment that moves evenly, for a change of 1. */
-export const LINEAR_HANDLES: SegmentHandles; // out { x: 1/3, v: 1/3 }, in { x: 2/3, v: -1/3 }
+//   evenHandles    where the handles of an even move sit, for a change of 1:
+//                  out { x: 1/3, v: 1/3 }, in { x: 2/3, v: -1/3 }
 /** The curve these handles make: a `bezier`, or a `value` curve when the value doesn't change. */
 export function easeOfHandles(handles: SegmentHandles, change: number): KeyEase;
 ```
@@ -196,14 +194,18 @@ it("keeps the numbers saved projects have for Ease", () => {
 ```
 
 - [ ] **Step 2:** Write `easeOfHandles`: every number through `roundTo(…, projectConfig.ease.decimals)`, never `-0`; "doesn't change" is `Math.abs(change) < ZERO_CHANGE`. `in.v` counts from the right key, as `segmentHandles` gives it.
-- [ ] **Step 3:** Build `in`, `out` and `ease` in `EASE_PRESETS` from `projectConfig.ease.amount` (`1 - 0.42` needs rounding: `presetOf` compares exactly). In `keyframe/logic/handles.ts`, make `LINEAR_BEZIER` with `easeOfHandles(LINEAR_HANDLES, 1)` and drop `HANDLE_DECIMALS` for `projectConfig.ease.decimals`.
+- [ ] **Step 3:** Build `in`, `out` and `ease` in `EASE_PRESETS` from `projectConfig.ease.amount` (`1 - 0.42` needs rounding: `presetOf` compares exactly). In `keyframe/logic/handles.ts`, `LINEAR_BEZIER` goes: `bezierOf(undefined)` gives that curve, from `easeOfHandles(projectConfig.ease.evenHandles, 1)`. Drop `HANDLE_DECIMALS` for `projectConfig.ease.decimals`.
 - [ ] **Step 4:** Checks, README, commit: `feat(project): a segment's handles can be written as well as read`.
 
 ### Task 3: New animations start smooth
 
-**Files:** `animation/animation.types.ts`, `animation/logic/track.ts`, `project/logic/ease.ts`, `project/logic/keys.ts`, `project/index.ts`, `audio/audio.keys.ts`, `sound/sound.lines.ts`, `speed/speed.keys.ts`, `path/path.follow.commands.ts`, `mask/logic/keys.ts`, `keyframe/keyframe.commands.test.ts`, READMEs of each
+**Files:** `animation/animation.types.ts`, `animation/logic/track.ts`, `project/logic/ease.ts`, `project/project.config.ts`, `project/index.ts`, `audio/audio.keys.ts`, `sound/sound.lines.ts`, `speed/speed.keys.ts`, `path/path.follow.commands.ts`, `mask/logic/keys.ts`, `keyframe/keyframe.commands.test.ts`, READMEs of each
 
-**Interfaces — produces:** `EASE` and `LINEAR` (`KeyEase`) from `@/modules/project`; `KeyFieldBase.firstEase?: KeyEase`, "The curve its first key gets. Missing means Ease."
+**Interfaces — produces:**
+
+- `projectConfig.ease.first`: `"ease"`, the preset a new animation starts with.
+- `KeyFieldBase.firstEase?: EasePresetId`, "The preset its first key gets. Missing means `projectConfig.ease.first`."
+- `presetEase(id: EasePresetId): KeyEase` from `@/modules/project`: the curve of a preset.
 
 - [ ] **Step 1:** In `keyframe.commands.test.ts`, add and see fail:
 
@@ -222,8 +224,8 @@ it("a new animation eases, and a sound's starts even", async () => {
 
 The names of the clips and helpers are the test file's own.
 
-- [ ] **Step 2:** In `keyAt`: a track still without keys, that isn't `step`, gets `ease ?? field.firstEase ?? EASE`. Linear is stored as no curve at all, as today, so sound projects save the same text.
-- [ ] **Step 3:** `firstEase: LINEAR` on clip volume and pan, the track and master volume lines, and speed. `path.attach` passes `ease: LINEAR` on its first key. `keyInto` in `mask` gives a new track's first key `EASE`. Whole shapes from `mask.convert` and `automask.toPath` stay as they are.
+- [ ] **Step 2:** In `keyAt`: a track still without keys, that isn't `step`, gets `ease`, else the curve of `field.firstEase`, else that of `projectConfig.ease.first`. Linear is stored as no curve at all, as today, so sound projects save the same text.
+- [ ] **Step 3:** `firstEase: "linear"` on clip volume and pan, the track and master volume lines, and speed. `path.attach` passes `ease: { kind: "linear" }` on its first key. `keyInto` in `mask` gives a new track's first key the same curve. Whole shapes from `mask.convert` and `automask.toPath` stay as they are.
 - [ ] **Step 4:** Read every other place that makes a first key (`grep -rn 'keyAt(\|emptyTrack(\|writeKey('`): `keyframe.writeSpan` stays linear, and paste keeps the copied curves. Tests that key a new field and expect an even move pass `ease: { kind: "linear" }`; no expected value is changed to fit.
 - [ ] **Step 5:** `keyframe.set`'s and `setMany`'s descriptions say it: a field's first key eases, or moves evenly for volume, pan and speed. Checks, commit: `feat(animation): new animations ease by themselves`.
 
@@ -233,7 +235,7 @@ The names of the clips and helpers are the test file's own.
 
 **Interfaces**
 
-- Consumes: `segmentHandles`, `easeOfHandles`, `LINEAR_HANDLES`, `projectConfig.ease.amount` (Task 2); `editKeys`.
+- Consumes: `segmentHandles`, `easeOfHandles`, `projectConfig.ease.evenHandles`, `projectConfig.ease.amount` (Task 2); `editKeys`.
 - Produces:
 
 ```ts
@@ -261,11 +263,11 @@ describe("keyframe.easeKeys", () => {
 });
 ```
 
-- [ ] **Step 2:** `easeTrack`, by the spec's rules. Out: `out = { x: amount, v: 0 }` on the key's own segment. In: `in = { x: 1 - amount, v: 0 }` on the segment before. The other handle stays. A curve without handles that isn't linear is replaced, from `LINEAR_HANDLES`, only when the key that owns it is picked; otherwise it is skipped and not counted. Handles are read for a change of 1, except a `value` curve, read for its own change (so equal values never make a `value` curve). `step` tracks give 0 segments.
+- [ ] **Step 2:** `easeTrack`, by the spec's rules. Out: `out = { x: amount, v: 0 }` on the key's own segment. In: `in = { x: 1 - amount, v: 0 }` on the segment before. The other handle stays. A curve without handles that isn't linear is replaced, from `projectConfig.ease.evenHandles`, only when the key that owns it is picked; otherwise it is skipped and not counted. Handles are read for a change of 1, except a `value` curve, read for its own change (so equal values never make a `value` curve). `step` tracks give 0 segments.
 - [ ] **Step 3:** Easing only one side of a key between two others drops its `smooth`: its handles aren't in line any more.
 - [ ] **Step 4:** Move the clamping inside `handleEases` to `forwardBezier`, and use it in both.
 - [ ] **Step 5:** The command, undoable, through `editKeys`. It counts segments over every track and fails with `keyframe.nothing_to_ease` when there are none: "Nothing to ease here: a key needs another key beside it, and a hold, bounce or spring changes only with its own key selected." The tool is `commandTool(easeKeys, { name: "keyframe_ease_keys" })`.
-- [ ] **Step 6:** `presetOrEase` and `presetEase` move to `keyframe.guards.ts`; `keyframe.set`'s `ease` takes a preset id too, with `keyframe.unknown_curve` for one that doesn't exist.
+- [ ] **Step 6:** `presetOrEase` moves to `keyframe.guards.ts`, and the failure for an id that doesn't exist with it; `keyframe.set`'s `ease` takes a preset id too, with `keyframe.unknown_curve` for one that doesn't exist.
 - [ ] **Step 7:** Checks, README, commit: `feat(keyframe): keys ease on both sides`.
 
 ### Task 5: The strip changes the stretch between keys
