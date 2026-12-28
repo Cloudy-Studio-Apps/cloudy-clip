@@ -9,12 +9,13 @@ import { timelineRef } from "../timeline.ref";
 import { pxToTime } from "../logic/geometry";
 import { snapTime } from "../logic/placement";
 import { inScope } from "../logic/scope";
-import type { Scoped } from "../timeline.types";
+import type { ClipStrip, Scoped } from "../timeline.types";
 import { trackHeight } from "../timeline.layout";
 import { timelineConfig } from "../timeline.config";
 import { useTrackChips } from "../junction.display";
 import { CutPreviewMark } from "./CutPreviewMark";
 import { JunctionChip } from "./JunctionChip";
+import { StripRow } from "./StripRow";
 import { TimelineClip } from "./TimelineClip";
 import { useTimelineScope } from "./scope.hook";
 import { useSnapCandidates } from "./snap.hook";
@@ -29,6 +30,8 @@ interface TrackLaneProps {
   track: Track;
   /** Clips of this track inside the rendered window. */
   clips: Clip[];
+  /** The clip strips this track has, drawn as rows under the lane. */
+  strips: readonly ClipStrip[];
   pxPerSecond: number;
   /** The rendered window, in microseconds; chips outside it are not drawn. */
   from: Micros;
@@ -41,10 +44,14 @@ function timeAt(lane: HTMLElement, clientX: number, pxPerSecond: number): Micros
   return Math.max(0, pxToTime(clientX - lane.getBoundingClientRect().left, pxPerSecond));
 }
 
-/** A track's lane: holds its clips, accepts media drops, and seeks on empty clicks. */
+/**
+ * A track's lane and the strip rows under it: holds its clips, accepts media drops, and seeks on
+ * empty clicks, on the lane or a row.
+ */
 export const TrackLane = memo(function TrackLane({
   track,
   clips,
+  strips,
   pxPerSecond,
   from,
   to,
@@ -101,25 +108,39 @@ export const TrackLane = memo(function TrackLane({
   return (
     <div
       ref={ref}
-      data-track-id={track.id}
-      className={cn(
-        "relative border-b border-border bg-[repeating-linear-gradient(90deg,var(--border)_0_1px,transparent_1px_64px)]",
-        cutPreview && "bg-primary-soft",
-      )}
-      style={{ height: trackHeight(track.kind) }}
       onPointerDown={(e) => {
-        if (e.button !== 0 || e.target !== e.currentTarget) return;
+        const empty =
+          e.target instanceof Element && e.target.matches("[data-track-id], [data-strip-track]");
+        if (e.button !== 0 || !empty) return;
         timeline.selectClip(null);
         playback.seek(timeAt(e.currentTarget, e.clientX, pxPerSecond));
       }}
     >
-      {clips.map((clip) => (
-        <TimelineClip key={clip.id} clip={clip} pxPerSecond={pxPerSecond} rootRef={rootRef} />
+      <div
+        data-track-id={track.id}
+        className={cn(
+          "relative border-b border-border bg-[repeating-linear-gradient(90deg,var(--border)_0_1px,transparent_1px_64px)]",
+          cutPreview && "bg-primary-soft",
+        )}
+        style={{ height: trackHeight(track.kind) }}
+      >
+        {clips.map((clip) => (
+          <TimelineClip key={clip.id} clip={clip} pxPerSecond={pxPerSecond} rootRef={rootRef} />
+        ))}
+        {chips.map((chip) => (
+          <JunctionChip key={chip.junction.id} chip={chip} pxPerSecond={pxPerSecond} />
+        ))}
+        {cutPreview && <CutPreviewMark preview={cutPreview} pxPerSecond={pxPerSecond} />}
+      </div>
+      {strips.map((strip) => (
+        <StripRow
+          key={strip.id}
+          trackId={track.id}
+          strip={strip}
+          clips={clips}
+          pxPerSecond={pxPerSecond}
+        />
       ))}
-      {chips.map((chip) => (
-        <JunctionChip key={chip.junction.id} chip={chip} pxPerSecond={pxPerSecond} />
-      ))}
-      {cutPreview && <CutPreviewMark preview={cutPreview} pxPerSecond={pxPerSecond} />}
     </div>
   );
 });

@@ -4,6 +4,7 @@ import { partnersOf, type Clip, type ProjectState, compositionOf } from "@/modul
 import type { MediaApi } from "@/modules/media";
 import type { PlaybackClock } from "@/modules/preview";
 import { startDrag } from "@/ui";
+import { laneDropTarget } from "../logic/drop";
 import { pxToTime, timeToPx } from "../logic/geometry";
 import { clampTrim, findOverlap, snapSpan, snapTime } from "../logic/placement";
 import { linkedTrimEdge, trimLimits } from "../logic/trim";
@@ -16,6 +17,7 @@ import type {
   TimelineApi,
   TimelineViewState,
 } from "../timeline.types";
+import { laneBoxes } from "./lane-boxes";
 
 /** Picks the gesture from where the clip was grabbed. */
 export function gestureMode(offsetX: number, width: number): ClipGestureMode {
@@ -23,15 +25,6 @@ export function gestureMode(offsetX: number, width: number): ClipGestureMode {
   if (offsetX <= handle) return "trim-start";
   if (offsetX >= width - handle) return "trim-end";
   return "move";
-}
-
-/** Finds the lane under a screen y coordinate. */
-function laneAt(root: HTMLElement, clientY: number): HTMLElement | null {
-  for (const lane of root.querySelectorAll<HTMLElement>("[data-track-id]")) {
-    const rect = lane.getBoundingClientRect();
-    if (clientY >= rect.top && clientY < rect.bottom) return lane;
-  }
-  return null;
 }
 
 /**
@@ -109,11 +102,9 @@ export function startClipGesture(options: {
 
     if (mode === "move") {
       const start = Math.max(0, snapSpan(clip.start + delta, clip.duration, candidates, threshold));
-      const lane = laneAt(root, e.clientY);
-      const laneTrackId = lane?.dataset.trackId;
-      const targetTrackId =
-        laneTrackId && state.tracks[laneTrackId]?.kind === homeKind ? laneTrackId : clip.trackId;
-      const targetLane = targetTrackId === laneTrackId ? lane : homeLane;
+      const over = laneDropTarget(laneBoxes(root), e.clientX, e.clientY, pxPerSecond)?.trackId;
+      const targetTrackId = over && state.tracks[over]?.kind === homeKind ? over : clip.trackId;
+      const targetLane = root.querySelector<HTMLElement>(`[data-track-id="${targetTrackId}"]`);
       const shift = start - clip.start;
       const valid =
         !findOverlap(state, targetTrackId, start, clip.duration, groupIds, clip, kindOf) &&

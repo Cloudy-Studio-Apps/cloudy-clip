@@ -6,7 +6,6 @@ import { inScope } from "../logic/scope";
 import { stripsOf } from "../logic/strips";
 import { clipStrips } from "../timeline.points";
 import type { TimelineLane } from "../timeline.types";
-import { StripRow } from "./StripRow";
 import { TrackHeader } from "./TrackHeader";
 import { TrackInsert } from "./TrackInsert";
 import { TrackLane } from "./TrackLane";
@@ -56,14 +55,12 @@ export function TimelineLanes({
           <TrackLane
             track={track}
             clips={clips}
+            strips={rows[position]!}
             pxPerSecond={pxPerSecond}
             from={from}
             to={to}
             rootRef={rootRef}
           />
-          {rows[position]!.map((strip) => (
-            <StripRow key={strip.id} strip={strip} clips={clips} pxPerSecond={pxPerSecond} />
-          ))}
         </div>
       </div>
     </Fragment>
