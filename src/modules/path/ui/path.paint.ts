@@ -1,5 +1,5 @@
 import { pathData, type MotionPath, type PathPoint, type ProjectFormat } from "@/modules/project";
-import { applyBox } from "@/modules/transform";
+import { applyBox, toFramePoint } from "@/modules/transform";
 import { boxPlacement } from "../logic/box";
 import { dotsData } from "../logic/dots";
 
@@ -75,9 +75,6 @@ export function framePoint(
   clientX: number,
   clientY: number,
 ) {
-  const box = frame.getBoundingClientRect();
-  return {
-    x: ((clientX - box.left) / box.width) * size.width - size.width / 2,
-    y: ((clientY - box.top) / box.height) * size.height - size.height / 2,
-  };
+  const { x, y } = toFramePoint(frame, size, clientX, clientY);
+  return { x: x - size.width / 2, y: y - size.height / 2 };
 }

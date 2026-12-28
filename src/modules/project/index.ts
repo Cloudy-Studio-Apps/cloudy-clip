@@ -88,7 +88,6 @@ export type {
   FollowLive,
   FollowShift,
   MotionPath,
-  LapKind,
   PathId,
   PathPoint,
   PathRepeat,
@@ -357,10 +356,10 @@ export { goesForward } from "./logic/ease/cubic";
  */
 export { nearestPlace, pathLength, pathPointAt } from "./logic/path";
 /**
- * Trips along a path: the ways to repeat (`LAPS`), which lap a moment of the whole trip is in
- * (`lapAt`), its place on the path (`placeOf`) and the moment a lap is at a place (`progressAt`).
+ * Trips along a path: which lap a moment of the whole trip is in (`lapAt`), its place on the path
+ * (`placeOf`) and the moment a lap is at a place (`progressAt`).
  */
-export { LAPS, lapAt, placeOf, progressAt } from "./logic/laps";
+export { lapAt, placeOf, progressAt } from "./logic/laps";
 /** Speeding up, an even stretch and slowing down, as the parts of a `curve`. */
 export { glideParts } from "./logic/glide";
 /**

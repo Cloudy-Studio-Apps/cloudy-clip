@@ -4,7 +4,7 @@ import type { FramePoint, ScreenRect } from "../transform.types";
 /** A screen point as a point in the frame, in output pixels. */
 export function screenToFrame(
   rect: ScreenRect,
-  format: ProjectFormat,
+  format: Pick<ProjectFormat, "width" | "height">,
   clientX: number,
   clientY: number,
 ): FramePoint {
@@ -17,7 +17,7 @@ export function screenToFrame(
 /** A screen point as a point in the frame element's output pixels. */
 export function toFramePoint(
   frame: Element,
-  format: ProjectFormat,
+  format: Pick<ProjectFormat, "width" | "height">,
   clientX: number,
   clientY: number,
 ): FramePoint {

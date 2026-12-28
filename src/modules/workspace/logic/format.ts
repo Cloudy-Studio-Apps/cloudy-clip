@@ -4,7 +4,6 @@ import {
   gradeSchema,
   MARKER_COLORS,
   MASK_RANGES,
-  NO_FOLLOW,
   PATH_REPEATS,
   projectConfig,
   validateGrade,
@@ -110,10 +109,9 @@ const clipMatte = z.strictObject({
   invert: z.literal(true).optional(),
 });
 
-// Files from before laps and delays: a trip goes once, a path has the first delay.
 const clipFollow = z.looseObject({
-  repeat: z.enum(PATH_REPEATS).default(NO_FOLLOW.repeat),
-  laps: z.number().int().min(1).max(projectConfig.path.maxLaps).default(NO_FOLLOW.laps),
+  repeat: z.enum(PATH_REPEATS),
+  laps: z.number().int().min(1).max(projectConfig.path.maxLaps),
 });
 
 const size = z.object({ width: z.number(), height: z.number(), fps: z.number() });
@@ -243,7 +241,7 @@ const documentSchema = z.looseObject({
             }),
           )
           .min(2),
-        delay: z.number().int().min(0).default(projectConfig.path.firstDelay),
+        delay: z.number().int().min(0),
       }),
     )
     .optional(),

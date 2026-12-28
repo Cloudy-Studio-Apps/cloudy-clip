@@ -9,6 +9,7 @@ import { pathRef } from "../path.ref";
 import type { DrawMode } from "../path.types";
 import { startFreehand, startPenPoint } from "./draw.gesture";
 import { pathConfig } from "../path.config";
+import { FrameSvg } from "./FrameSvg";
 import { useTripPlay } from "./trip.play.hook";
 
 const MODES = [
@@ -129,11 +130,7 @@ export function PathDrawing() {
       onPointerDown={onDown}
       onDoubleClick={() => drawing.mode === "pen" && finishPen()}
     >
-      <svg
-        className="pointer-events-none absolute inset-0 size-full overflow-visible"
-        viewBox={`${-format.width / 2} ${-format.height / 2} ${format.width} ${format.height}`}
-        preserveAspectRatio="none"
-      >
+      <FrameSvg format={format}>
         <path
           ref={line}
           fill="none"
@@ -141,7 +138,7 @@ export function PathDrawing() {
           strokeWidth={pathConfig.draw.lineWidth}
           vectorEffect="non-scaling-stroke"
         />
-      </svg>
+      </FrameSvg>
       <div
         className="absolute left-1/2 top-2 flex -translate-x-1/2 items-center gap-1.5 rounded-md border border-border bg-popover p-1 shadow-md"
         onPointerDown={(e) => e.stopPropagation()}

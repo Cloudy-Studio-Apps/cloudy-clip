@@ -1,4 +1,4 @@
-/** The numbers of the canvas gestures and of the transform properties' ranges. */
+/** The numbers of the canvas gestures and of the transform properties' ranges, and how to find the overlay. */
 export const transformConfig = {
   offset: {
     /** The farthest `x` and `y` take a picture from the frame's center, either way, in output px. */
@@ -43,5 +43,9 @@ export const transformConfig = {
   snap: {
     /** Snap distance to the frame's center lines, in screen px. */
     screenPx: 8,
+  },
+  selectors: {
+    /** The canvas tools' root, which covers the frame. */
+    overlay: "[data-transform-overlay]",
   },
 } as const;

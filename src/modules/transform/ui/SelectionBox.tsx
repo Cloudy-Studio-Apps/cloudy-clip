@@ -37,11 +37,11 @@ interface SelectionBoxProps {
 }
 
 /**
- * The outline of the selected picture (or of anything placed like one): drag inside to move, a corner to scale, a side to stretch
- * (past the pivot flips), the handle on top to rotate (Shift snaps to 15°), Alt+drag the crosshair
- * to move the pivot (a plain drag on it moves the picture). Handles are found by their `data-handle`
- * attribute, those on a corner or a side also by `data-side` (`BoxSide`); a handle whose field the
- * element doesn't support isn't shown.
+ * The outline of the selected picture (or of anything placed like one): drag inside to move, a corner to
+ * scale, a side to stretch (past the pivot flips), the handle on top to rotate (Shift snaps to 15°),
+ * Alt+drag the crosshair to move the pivot (a plain drag on it moves the picture). Handles are found by
+ * their `data-handle` attribute, those on a corner or a side also by `data-side` (`BoxSide`); a handle
+ * whose field the element doesn't support isn't shown.
  */
 export const SelectionBox = forwardRef<HTMLDivElement, SelectionBoxProps>(function SelectionBox(
   { placement, transform, format, handles },

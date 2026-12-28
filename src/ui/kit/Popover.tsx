@@ -23,7 +23,8 @@ const GAP = 6;
 
 /**
  * A floating panel anchored to a trigger. It renders in `document.body`, closes on an outside
- * pointer press or Escape, and returns focus to the trigger, also when its owner closes it. Controlled with `open`, or on its own.
+ * pointer press or Escape, and returns focus to the trigger, also when its owner closes it. Controlled
+ * with `open`, or on its own.
  */
 export function Popover({ trigger, open, onOpenChange, side = "bottom", children }: PopoverProps) {
   const [inner, setInner] = useState(false);

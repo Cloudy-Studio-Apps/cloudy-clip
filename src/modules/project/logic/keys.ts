@@ -79,10 +79,10 @@ export function keyNear(track: KeyTrack, t: Micros, reach: KeyReach): Keyframe |
 /**
  * Writes a value at a time. A key within `reach` (only one right at `t` when left out) is updated in
  * place (it keeps its id, time and ease, and takes `ease` when one is given); otherwise a key is added.
- * Between two keys it cuts the curve there: the key on its left takes the first half and the new one the second, or `ease`
- * when given, so with the value the track had there the motion stays (`named`, `spring` and
- * `steps` can't be cut: both take them whole). It is `smooth` when nothing changed and both halves
- * have handles. Before the first key it takes that key's curve, and after the last that one's.
+ * Between two keys it cuts the curve there: the key on its left takes the first half and the new one the
+ * second, or `ease` when given, so with the value the track had there the motion stays (`named`,
+ * `spring` and `steps` can't be cut: both take them whole). It is `smooth` when nothing changed and both
+ * halves have handles. Before the first key it takes that key's curve, and after the last that one's.
  */
 export function writeKey(
   track: KeyTrack,

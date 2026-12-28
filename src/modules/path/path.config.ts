@@ -1,5 +1,4 @@
 import type { Micros } from "@/core";
-import { projectConfig } from "@/modules/project";
 
 /** The numbers of the path module: trips, their laps and delay, the shapes, the line on the canvas and drawing. */
 export const pathConfig = {
@@ -105,8 +104,8 @@ export const pathConfig = {
     lineWidth: 2,
   },
   delay: {
-    /** What a project's first path has (µs). The project file gives it to a path without one, too. */
-    first: projectConfig.path.firstDelay,
+    /** What a project's first path has (µs). */
+    first: 300_000 as Micros,
     /** Where its slider ends, the longest that can be typed, and a step (µs). */
     slider: 2_000_000 as Micros,
     most: 10_000_000 as Micros,

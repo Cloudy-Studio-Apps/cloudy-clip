@@ -84,8 +84,6 @@ export const projectConfig = {
     /** How strongly a dragged clip keeps to its branch of the path: extra distance per share of the
      * path moved, in path lengths. */
     stay: 0.25,
-    /** How long after the one before each follower of a project's first path leaves. */
-    firstDelay: 300_000 as Micros,
     /** A freehand stroke's points closer than this to the one before are dropped, in px. */
     strokeSpacing: 0.5,
     /** The most rounds that improve a fitted curve before the stroke is split there. */

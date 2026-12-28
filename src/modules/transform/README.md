@@ -69,7 +69,7 @@ pivot. Click empty space to deselect.
 index.ts  # Transform module: canvas tools to move, scale, stretch, rotate and pivot clips in the preview.
 transform.commands.ts  # transformCommands: Commands of the transform module. Also resetTransform, flipTransform.
 transform.composite.group.ts  # How a picture lands on what's under it: a blend mode and an opacity.
-transform.config.ts  # The numbers of the canvas gestures and of the transform properties' ranges.
+transform.config.ts  # The numbers of the canvas gestures and of the transform properties' ranges, and how to find the overlay.
 transform.group.ts  # Where a picture sits in the frame, the After Effects way: its pivot sits at `x`, `y` from the frame's center (output px, y down); scale (1 = fitted),…
 transform.mcp.ts  # Agents reset and flip pictures with the same commands as the inspector.
 transform.menu.ts  # Flip and Reset transform in a clip's menu: for pictures, which are what the transform places.
