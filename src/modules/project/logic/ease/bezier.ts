@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { roundTo } from "@/core";
 import type { BezierSegment, KeyEase } from "../../project.types";
 import {
   BACKWARDS,
@@ -30,6 +31,15 @@ const segmentOf = ({ x1, y1, x2, y2 }: Extract<KeyEase, { kind: "bezier" }>): Be
   { x: 1, y: 1 },
 ];
 
+/**
+ * A number of a handle seen from the other end. One written with `decimals` stays so, or a preset
+ * played backwards wouldn't be one; the longer ones a cut leaves keep what they have.
+ */
+function flip(n: number): number {
+  const { decimals } = projectConfig.ease;
+  return roundTo(n, decimals) === n ? roundTo(1 - n, decimals) : 1 - n;
+}
+
 export const bezier: EaseKind<Extract<KeyEase, { kind: "bezier" }>> = {
   schema: z
     .object({
@@ -52,10 +62,10 @@ export const bezier: EaseKind<Extract<KeyEase, { kind: "bezier" }>> = {
   },
   mirror: ({ x1, y1, x2, y2 }) => ({
     kind: "bezier",
-    x1: 1 - x2,
-    y1: 1 - y2,
-    x2: 1 - x1,
-    y2: 1 - y1,
+    x1: flip(x2),
+    y1: flip(y2),
+    x2: flip(x1),
+    y2: flip(y1),
   }),
   refit: (ease, from, to) =>
     refitSegments(ease, [segmentOf(ease)], from, to, ([segment], change) => half(segment!, change)),

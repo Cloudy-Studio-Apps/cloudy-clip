@@ -891,8 +891,9 @@ Stage 2 is done. Where it differs from this document, and what it left:
 - Easing writes `bezier` curves made from `projectConfig.ease`, so it never raises the file's version.
   A `value` curve keeps its other side, and stays `value` between equal values unless both handles end
   up level. A curve between equal values shows eased although nothing moves.
-- The last key's own curve, which no segment shows, follows the one before it when that changes, if both
-  were the same: a key added after it goes on as the row looks.
+- The last key's own curve, which no segment shows but a key added after it goes on with, takes the new
+  curve when the last key is picked: a preset, or easing out of it, which also softens its own start.
+  Not picked, it follows the one before it when that changes, if both were the same.
 - One side of a key's shape is `keyShapes` / `KeyShapes` (`KeySides` is `in`, `out` or `both`).
 - The easing keys do nothing on a page whose timeline has no keyframe panel (Subtitles).
 - A path's Progress keyed by hand after its keys were cleared, and the first key of a mask's whole
@@ -907,13 +908,23 @@ Stage 2 is done. Where it differs from this document, and what it left:
   only with Shift + wheel, and nothing says so. **Ease in** on the strip and **Ease into key** on the
   toolbar ease opposite ends. At the default height one row of keys is in view. Summary diamonds past
   the clip's end aren't dimmed, while the rows' are.
+- **Stage 3:** **Smooth** beside **Ease** reads alike: look at the names together with **Ease in** and
+  **Ease into key**.
+- **Stage 3:** **Add key** uses the first row when no row's name was pressed, though a key of another row
+  is selected, and nothing says so: it should follow the selected key's row.
+- **Stage 3:** **Smooth** looks the same on and off (no pressed state).
+- **Stage 3:** maximized at 1366 px, **Restore tracks** partly covers **Motion path**.
 - **Stage 4:** the graph keeps its own handle code until then. `setEase` keeps `smooth` on a corner
   while `easeKeys` drops it (they need one shared check), and a smooth key beside a replaced hold can
   lose `smooth` although its handles are in line (rare).
+- **Stage 4:** in Curves, pressing a row's name to highlight it can also hide its curve.
+- **Stage 4:** where two curves cross at a key, a drag takes the other row's key although one is selected.
 - **No stage, older, found on the way:** `speed.set` with the values a clip already has leaves an empty undo step,
   and removing the last `follow.progress` key of a clip that follows no path leaves an empty `follow`.
 - **No stage, its own piece of work:** `sound`, `subtitle`, `media` and others still show a failed
   command twice (`.then(report)`, about 45 places).
+- **No stage:** the message for a failed call reads badly for five tools without a `label`:
+  `automask_status`, `automask_look`, `tint_scopes`, `export_capabilities` and `subtitle_to_srt`.
 
 ## Tests
 

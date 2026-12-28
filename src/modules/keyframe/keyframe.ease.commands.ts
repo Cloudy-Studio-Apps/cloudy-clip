@@ -12,7 +12,7 @@ import {
   presetOrEase,
 } from "./keyframe.guards";
 import type { KeySide } from "./keyframe.types";
-import { withLastCurve } from "./logic/last";
+import { withLastCurve, withLastEased } from "./logic/last";
 import { refId } from "./logic/picking";
 import { easeTrack } from "./logic/sides";
 
@@ -68,7 +68,7 @@ export const setEase = defineCommand({
 export const easeKeys = defineCommand({
   id: "keyframe.easeKeys",
   label: "Ease keyframes",
-  description: `Makes the motion soft at keys, each { ownerId, path, keyId } (owner: ${OWNER_HELP}), on the "side" given: "in" slows down into the key (the end of the way from the key before), "out" starts slowly from it (the beginning of the way to the next key), "both" (the default) does the two. The other key's end of the way stays as it is; an even way eased at both its ends with the default amount is the preset "ease". "amount" is how much of the way the softness reaches over: 0 takes the easing off that side, ${projectConfig.ease.amount} is the usual, 1 is the strongest. The first key has no "in" side and the last no "out". A way that is a hold, bounce, elastic, spring, steps or a curve of several parts is replaced only when the key it starts from is among "keys", so easing into a key never removes the hold or bounce before it. Fields that jump between values ("step") have nothing to ease. A key loses its "smooth" when its handles are no longer in line. ${LAST_EASE_HELP} Easing "speed.rate" can change the clip's length. For a whole curve of your own use keyframe_set_ease. Fails with animation.owner_not_found, animation.key_not_found, or keyframe.nothing_to_ease when none of the keys has a way to ease, changing nothing. Returns { eased }, how many ways between two keys are now eased as asked, those that already were included.`,
+  description: `Makes the motion soft at keys, each { ownerId, path, keyId } (owner: ${OWNER_HELP}), on the "side" given: "in" slows down into the key (the end of the way from the key before), "out" starts slowly from it (the beginning of the way to the next key), "both" (the default) does the two. The other key's end of the way stays as it is; an even way eased at both its ends with the default amount is the preset "ease". "amount" is how much of the way the softness reaches over: 0 takes the easing off that side, ${projectConfig.ease.amount} is the usual, 1 is the strongest. The first key has no "in" side and the last no "out". A way that is a hold, bounce, elastic, spring, steps or a curve of several parts is replaced only when the key it starts from is among "keys", so easing into a key never removes the hold or bounce before it. Fields that jump between values ("step") have nothing to ease. A key loses its "smooth" when its handles are no longer in line. ${LAST_EASE_HELP} With the last key among "keys" and a side of "out" or "both" it takes that curve in any case, its own start eased. Easing "speed.rate" can change the clip's length. For a whole curve of your own use keyframe_set_ease. Fails with animation.owner_not_found, animation.key_not_found, or keyframe.nothing_to_ease when none of the keys has a way to ease, changing nothing. Returns { eased }, how many ways between two keys are now eased as asked, those that already were included.`,
   undoable: true,
   input: z.object({
     keys: z.array(keyRef).min(1),
@@ -86,7 +86,9 @@ export const easeKeys = defineCommand({
     await editKeys(ctx, keys, ({ track, picked }) => {
       const made = easeTrack(track, new Set(picked.map(({ id }) => id)), sides, amount);
       eased += made.segments;
-      return withLastCurve(track, made.track);
+      return sides.includes("out") && picked.includes(track.keys.at(-1)!)
+        ? withLastEased(made.track, amount)
+        : withLastCurve(track, made.track);
     });
     if (eased === 0) {
       throw new CommandFailure(

@@ -26,6 +26,7 @@ import {
   createProjectModule,
   keyEase,
   mirrorEase,
+  presetEase,
   presetOf,
   animatedClip,
   projectRef,
@@ -412,8 +413,22 @@ describe("keyframe.setEase", () => {
     ];
     await run(bus().run(setEase, { changes }));
     expect(curves()).toEqual(["snap", "linear"]);
-    await run(bus().run(easeKeys, { keys: [first, last] }));
-    expect(curves()).toEqual(["ease", "linear"]);
+    await run(bus().run(easeKeys, { keys: [last], side: "in" }));
+    expect(curves()).toEqual(["custom", "linear"]);
+    // Picked, the last key takes the new curve all the same, here after a cut that gave the key
+    // before it another one than its own.
+    await run(
+      bus().run(setEase, { changes: [first, last].map((k) => ({ key: k, ease: "ease" })) }),
+    );
+    const middle = await key(4.5 * S, 90);
+    expect(curves()).toEqual(["custom", "custom", "ease"]);
+    await run(bus().run(setEase, { changes: [{ key: middle, ease: "linear" }] }));
+    expect(curves()).toEqual(["custom", "linear", "ease"]);
+    await run(bus().run(easeKeys, { keys: [middle, last], amount: 0.8 }));
+    await key(7 * S, -200);
+    const [, , before, after] = trackOf("plain", "transform.x").keys;
+    expect(before!.ease).toMatchObject({ kind: "bezier", x1: 0.8, y1: 0, x2: 0.2, y2: 1 });
+    expect(after!.ease).toEqual(before!.ease);
   });
 
   it("refuses a value curve on a color", async () => {
@@ -447,7 +462,8 @@ describe("keyframe.easeKeys", () => {
     expect(curves()).toEqual([outOf, undefined, undefined]);
     kernel.history.undo();
     expect(await run(bus().run(easeKeys, { keys: [k("k3")] }))).toEqual({ eased: 1 });
-    expect(curves()).toEqual([undefined, into, into]);
+    // Picked, it also starts softly: with the arrival eased, that is the preset Ease.
+    expect(curves()).toEqual([undefined, into, presetEase("ease")]);
   });
 
   it("gives exactly the preset Ease between two eased neighbors", async () => {

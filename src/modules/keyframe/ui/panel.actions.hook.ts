@@ -15,7 +15,7 @@ import type { PanelOwner } from "../keyframe.types";
 import { allSmooth, smoothChanges } from "../logic/handles";
 import { spanEnd } from "../logic/range";
 import { keysInScope, pasteTargets } from "../logic/scope";
-import { selectedSegments } from "../logic/segments";
+import { selectedCurves } from "../logic/segments";
 import { selectionSpan } from "../logic/stretch";
 import { useCurrentOwnerOf } from "./owner.hook";
 
@@ -55,7 +55,7 @@ export function useKeyActions(): KeyActions {
         void bus.run(scaleKeys, { keys, pivot, factor: -1 });
       },
       ease(id) {
-        const keys = selectedSegments(ownerOf, selected());
+        const keys = selectedCurves(ownerOf, selected());
         if (keys.length > 0) {
           void bus.run(setEase, { changes: keys.map((key) => ({ key, ease: id })) });
         }

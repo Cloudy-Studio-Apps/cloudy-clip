@@ -9,7 +9,7 @@ export interface KeyActions {
   remove(): void;
   /** Flips the selection around its middle, reversing its curves. */
   reverse(): void;
-  /** Gives the segments the selection means (`selectedSegments`) a preset curve. */
+  /** Gives the segments the selection means a preset curve, and a picked last key too (`selectedCurves`). */
   ease(id: EasePresetId): void;
 }
 

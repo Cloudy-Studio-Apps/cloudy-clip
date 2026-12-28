@@ -19,8 +19,12 @@ export function pickedSegments(track: KeyTrack, picked: ReadonlySet<string>): st
   });
 }
 
-/** `pickedSegments` over a selection, each row on its own, as references to those left keys. */
-export function selectedSegments(ownerOf: OwnerOf, selection: readonly KeyRef[]): KeyRef[] {
+/** The keys `pick` names on each row of a selection, given the row's track and its picked keys. */
+function onEachRow(
+  ownerOf: OwnerOf,
+  selection: readonly KeyRef[],
+  pick: (track: KeyTrack, picked: ReadonlySet<string>) => string[],
+): KeyRef[] {
   const rows = new Map<string, { ref: KeyRef; picked: Set<string> }>();
   for (const ref of selection) {
     const id = `${ref.ownerId}:${ref.path}`;
@@ -31,6 +35,21 @@ export function selectedSegments(ownerOf: OwnerOf, selection: readonly KeyRef[])
   return [...rows.values()].flatMap(({ ref: { ownerId, path }, picked }) => {
     const owner = ownerOf(ownerId);
     const track = owner && trackAt(owner, path);
-    return track ? pickedSegments(track, picked).map((keyId) => ({ ownerId, path, keyId })) : [];
+    return track ? pick(track, picked).map((keyId) => ({ ownerId, path, keyId })) : [];
   });
 }
+
+/** `pickedSegments` over a selection, each row on its own, as references to those left keys. */
+export const selectedSegments = (ownerOf: OwnerOf, selection: readonly KeyRef[]): KeyRef[] =>
+  onEachRow(ownerOf, selection, pickedSegments);
+
+/**
+ * The keys a preset is given to: those of `selectedSegments`, and each picked key that is the last
+ * of its row. No segment shows its own curve, but a key added after it goes on with it.
+ */
+export const selectedCurves = (ownerOf: OwnerOf, selection: readonly KeyRef[]): KeyRef[] =>
+  onEachRow(ownerOf, selection, (track, picked) => {
+    const segments = pickedSegments(track, picked);
+    const last = track.keys.at(-1)!.id;
+    return segments.length > 0 && picked.has(last) ? [...segments, last] : segments;
+  });
