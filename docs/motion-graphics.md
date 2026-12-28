@@ -101,18 +101,19 @@ An estimate of how much of the feature a user has today, in five steps:
 
 ## Build order
 
-Each stage is useful on its own and gets its own design and plan.
+Each stage is useful on its own and gets its own design and plan. Keyframes have five stages of their own, in `docs/superpowers/specs/2026-12-27-keyframes-core-design.md`.
 
-| Stage | What                                                                                       | Why here                                                                    |
-| ----- | ------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------- |
-| 1     | In / Out / Loop presets, stagger                                                           | Most visible gain, on top of keyframes and curves we already have           |
-| 2     | Text animators and text animation presets                                                  | The core of motion graphics. Uses the same presets, by letter, word or line |
-| 3     | Shape clips, strokes, self-drawing lines                                                   | Opens logos, callouts, underlines and arrows                                |
-| 4     | Linking, control layer, motion blur                                                        | Lets many parts move as one, and makes moves look finished                  |
-| 5     | Clip effects, adjustment layer                                                             | Glow, blur and shadow                                                       |
-| 6     | Templates, animated titles, Lottie, transparent export                                     | Reuses everything before it                                                 |
-| Later | Repeater, SVG as shapes, counters, captions word by word, align tools, tracking, brand kit | Pull any of these forward when a real video needs it                        |
-| Last  | 3D and camera, particles, sound-driven and data-driven motion                              | Big work, and few short videos need it                                      |
+| Stage | What                                                                                                          | Why here                                                                    |
+| ----- | ------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| First | Keyframes: a new core (done), easing (being built), then the panel, the graph, and saved curves and gradients | Everything below moves with keys and curves, so they come first             |
+| 1     | In / Out / Loop presets, stagger                                                                              | Most visible gain, on top of keyframes and curves we already have           |
+| 2     | Text animators and text animation presets                                                                     | The core of motion graphics. Uses the same presets, by letter, word or line |
+| 3     | Shape clips, strokes, self-drawing lines                                                                      | Opens logos, callouts, underlines and arrows                                |
+| 4     | Linking, control layer, motion blur                                                                           | Lets many parts move as one, and makes moves look finished                  |
+| 5     | Clip effects, adjustment layer                                                                                | Glow, blur and shadow                                                       |
+| 6     | Templates, animated titles, Lottie, transparent export                                                        | Reuses everything before it                                                 |
+| Later | Repeater, SVG as shapes, counters, captions word by word, align tools, tracking, brand kit                    | Pull any of these forward when a real video needs it                        |
+| Last  | 3D and camera, particles, sound-driven and data-driven motion                                                 | Big work, and few short videos need it                                      |
 
 ## Things to know before designing
 
