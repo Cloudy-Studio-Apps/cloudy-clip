@@ -33,7 +33,8 @@ export function activityLabel(tool: string, status: "running" | "done"): string 
     const text = [verb, object || module].filter(Boolean).join(" ");
     return text.charAt(0).toUpperCase() + text.slice(1);
   }
-  const running = RUNNING[verb] ?? `${verb.charAt(0).toUpperCase()}${verb.slice(1)}ing`;
+  const running =
+    RUNNING[verb] ?? `${verb.charAt(0).toUpperCase()}${verb.slice(1).replace(/e$/, "")}ing`;
   if (!object) return `${running} ${module}`;
   const single = rest.length === 1 && !object.endsWith("s");
   return `${running} ${single ? "a " : ""}${object}`;

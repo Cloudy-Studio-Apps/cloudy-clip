@@ -190,14 +190,14 @@ export function withEases(sources: readonly CurveSource[], eases: HandleState): 
   });
 }
 
-/** Whether Smooth handles is on: every selected key (that exists) is smooth. */
+/** Whether Smooth is on: every selected key (that exists) is smooth. */
 export function allSmooth(ownerOf: OwnerOf, selection: readonly KeyRef[]): boolean {
   const found = selection.flatMap((ref) => findKey(ownerOf, ref) ?? []);
   return found.length > 0 && found.every(({ key }) => key.smooth);
 }
 
 /**
- * The changes for Smooth handles. Turning it on sets `smooth` on the selected keys of number
+ * The changes for Smooth. Turning it on sets `smooth` on the selected keys of number
  * tracks and turns their linear segments on both sides into the bezier that moves the same, so
  * there is a handle to drag. Turning it off only clears `smooth`.
  */

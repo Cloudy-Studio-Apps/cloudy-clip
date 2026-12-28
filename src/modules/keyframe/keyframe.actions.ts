@@ -28,7 +28,7 @@ const easing = (eases: KeySides) => ({
 export const KEY_ACTIONS = {
   add: {
     id: "keyframe.add",
-    label: "Add key at playhead",
+    label: "Add key",
     hint: "Add a key at the playhead on the highlighted row",
     icon: Diamond,
     needs: "rows",
@@ -36,7 +36,7 @@ export const KEY_ACTIONS = {
   },
   smooth: {
     id: "keyframe.smooth",
-    label: "Smooth handles",
+    label: "Smooth",
     hint: "Turn the selected keys' linear segments into curves with handles, and keep the handles on both sides of each key in line",
     icon: Spline,
     needs: "selection",
@@ -102,7 +102,7 @@ export const KEY_ACTIONS = {
   },
   selectAll: {
     id: "keyframe.select-all",
-    label: "Select all keys",
+    label: "Select all",
     hint: "Select every key the panel lists",
     icon: MousePointerSquareDashed,
     needs: "rows",

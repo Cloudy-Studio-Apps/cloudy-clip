@@ -94,6 +94,8 @@ Leer en [español](CHANGELOG.es.md).
   curved in when eased, square when it holds. Points on volume lines show it too.
 - The Keyframes panel leaves room for a track when it first opens, and a click on its divider changes
   nothing.
+- The Keyframes toolbar's buttons fit a 1440 px window: **Add key**, **Smooth** and **Select all** have
+  shorter names.
 - The Keyframes panel names each row in full ("Position X") and shows values as the inspector does.
 - Animated path masks are much faster, and the whole shape is keyed as one "Shape" row.
 - Dragging a volume point up or down no longer removes the points right next to it.

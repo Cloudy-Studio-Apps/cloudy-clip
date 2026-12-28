@@ -75,7 +75,9 @@ export const easeKeys = defineCommand({
     side: z
       .enum(["in", "out", "both"])
       .default("both")
-      .describe("Into the key, out of it, or both"),
+      .describe(
+        'Into the key, out of it, or both. Not the presets "in" and "out", which ease the other end: side "in" ends the way slowly, preset "in" starts it slowly',
+      ),
     amount: z.number().min(0).max(1).default(projectConfig.ease.amount).describe("0 to 1"),
   }),
   async run(ctx, { keys, side, amount }) {
@@ -89,7 +91,7 @@ export const easeKeys = defineCommand({
     if (eased === 0) {
       throw new CommandFailure(
         "keyframe.nothing_to_ease",
-        "Nothing to ease: a key needs another key beside it, and values that jump have none. A hold, bounce or spring changes only with its own key selected.",
+        "Nothing to ease: a key needs another key beside it, and values that jump have none. A hold, bounce or spring changes only together with the key it starts from.",
       );
     }
     return { eased };

@@ -1,9 +1,19 @@
-import { notify, type ActorId, type AppError, type McpCaller, type McpObserver } from "@/core";
+import {
+  notify,
+  type ActorId,
+  type AppError,
+  type McpCaller,
+  type McpObserver,
+  type McpToolDefinition,
+} from "@/core";
 import type { StoreApi } from "zustand/vanilla";
 import { activityLabel } from "./logic/activity";
 import { identify } from "./logic/identify";
 import { toolTarget } from "./logic/targets";
 import type { CollabNotes, CollabState, Collaborator } from "./collab.types";
+
+/** What a call is called: its undo step, and the message when it fails. */
+const stepLabel = (tool: McpToolDefinition) => tool.label ?? activityLabel(tool.name, "done");
 
 /** Why a call is refused, or nothing. */
 function refusal(state: CollabState, who: Collaborator, writes: boolean): AppError | null {
@@ -75,7 +85,7 @@ export function createCollabObserver(
         activity: { label: activityLabel(tool.name, "running"), status: "running" },
         target: toolTarget(tool.name) ?? who.target,
       });
-      return { label: tool.label ?? activityLabel(tool.name, "done") };
+      return { label: stepLabel(tool) };
     },
     finished(caller, tool, result) {
       const who = store.getState().collaborators[caller.key];
@@ -87,7 +97,7 @@ export function createCollabObserver(
           lastSeen: Date.now(),
           activity: { label, status: failed ? "error" : "done" },
         });
-        if (failed) notify("error", `${who.name}: ${label.toLowerCase()} failed`);
+        if (failed) notify("error", `${who.name}: "${stepLabel(tool)}" failed`);
       }
       return notes.take(caller.key);
     },

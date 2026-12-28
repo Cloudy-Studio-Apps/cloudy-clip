@@ -111,6 +111,8 @@ Read in [English](CHANGELOG.md).
   puntos de las líneas de volumen también.
 - El panel de fotogramas clave deja sitio para una pista al abrirse por primera vez, y un clic en su
   divisor no cambia nada.
+- Los botones de la barra de fotogramas clave caben en una ventana de 1440 px: **Add key**, **Smooth** y
+  **Select all** tienen nombres más cortos.
 - El panel de fotogramas clave nombra cada fila por completo («Posición X») y muestra los valores como
   el inspector.
 - Las máscaras de trayectoria animadas son mucho más rápidas, y la forma entera tiene sus claves en

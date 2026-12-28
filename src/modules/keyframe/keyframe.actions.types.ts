@@ -17,7 +17,7 @@ export interface KeyActions {
 export interface PanelActions extends KeyActions {
   /** Adds a key at the playhead on the primary row, or on the first one when that isn't listed. */
   add(): void;
-  /** Smooth handles on the selected keys, or off when they all have it. */
+  /** Turns on Smooth on the selected keys, or off when they all have it. */
   smooth(): void;
   /** Eases the selected keys on a side, or on both (`keyframe.easeKeys`). */
   easeKeys(side: KeySides): void;
