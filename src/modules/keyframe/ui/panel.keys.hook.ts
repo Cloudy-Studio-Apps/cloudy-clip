@@ -1,12 +1,13 @@
 import { useEffect, type RefObject } from "react";
-import { LOCAL_ACTOR, matchKeybinding, useKernel, useModule, report } from "@/core";
+import { LOCAL_ACTOR, matchKeybinding, useKernel, useModule } from "@/core";
 import type { KeyRef } from "@/modules/animation";
 import { timelineRef, TIMELINE_SCRUB, useOwnShortcut, useTimelineScope } from "@/modules/timeline";
 import { inMenu } from "@/ui";
 import { KEY_ACTIONS } from "../keyframe.actions";
 import { moveKeys } from "../keyframe.edit.commands";
 import { keyframeRef } from "../keyframe.ref";
-import type { KeyActionSpec, KeyBox, PanelActions, PanelOwner } from "../keyframe.types";
+import type { KeyActionSpec, PanelActions } from "../keyframe.actions.types";
+import type { KeyBox, PanelOwner } from "../keyframe.types";
 import { keepListed } from "../keyframe.view.store";
 import { findKey, keysAtTime, keysInBox, parseRef, refId, toggled } from "../logic/picking";
 import { ownerEnd } from "../logic/range";
@@ -47,7 +48,7 @@ export function usePanelKeys(root: RefObject<HTMLElement | null>, actions: Panel
         pxPerSecond: timeline.view.getState().pxPerSecond,
         keys,
         snap: snapFor(refs),
-        onDrop: (delta) => void bus.run(moveKeys, { keys: refs.slice(), delta }).then(report),
+        onDrop: (delta) => void bus.run(moveKeys, { keys: refs.slice(), delta }),
         onClick,
       });
     };
@@ -127,15 +128,18 @@ export function usePanelKeys(root: RefObject<HTMLElement | null>, actions: Panel
       action.eases ? [] : (action.shortcuts ?? []).map((keys) => ({ ...keys, action })),
     );
     // Delete with a modifier held is still Delete: the canvas's takes it so, and would lose a mask.
-    const matching = (e: KeyboardEvent) =>
-      matchKeybinding(shortcuts, e) ??
-      matchKeybinding(shortcuts, { key: e.key, ctrlKey: false, metaKey: false, shiftKey: false });
+    const actionOf = (e: KeyboardEvent): KeyActionSpec | undefined => {
+      const bare = { key: e.key, ctrlKey: false, metaKey: false, shiftKey: false };
+      return matchKeybinding(KEY_ACTIONS.remove.shortcuts, bare)
+        ? KEY_ACTIONS.remove
+        : matchKeybinding(shortcuts, e)?.action;
+    };
 
     const onKey = (e: KeyboardEvent) => {
       // The editor's panel stays mounted under a page with its own: only the one in view answers.
       const state = view.getState();
       if (!isOwn(e) || !state.focused || state.selection.length === 0) return;
-      const action = matching(e)?.action;
+      const action = actionOf(e);
       if (!action || (action === KEY_ACTIONS.paste && pastesClips())) return;
       e.preventDefault();
       e.stopImmediatePropagation();

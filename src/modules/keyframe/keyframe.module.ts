@@ -11,7 +11,8 @@ import { fieldActions } from "@/modules/inspector";
 import { keysInScope } from "./logic/scope";
 import { keyframeMcpTools } from "./keyframe.mcp";
 import { keyframeRef } from "./keyframe.ref";
-import type { CopiedKeys, KeyActionSpec, KeyframeClipboard, KeySides } from "./keyframe.types";
+import type { KeyActionSpec } from "./keyframe.actions.types";
+import type { CopiedKeys, KeyframeClipboard, KeySides } from "./keyframe.types";
 import { toggleMode } from "./keyframe.view.commands";
 import { createKeyframeView, pruneSelection } from "./keyframe.view.store";
 
@@ -56,12 +57,12 @@ export const keyframeModule = defineModule({
       key: "k",
       resolve: () => ({ command: toggleMode.id, input: {} }),
     });
-    // On the Sound page only the selected keys of sound: the selection is shared with Edit. On a
-    // page with no timeline, none.
+    // Only on a page whose timeline has the panel, where the keys show. The selection is shared with
+    // Edit, so on the Sound page only the selected keys of sound.
     const easeSelected = (side: KeySides) => () => {
       const { mode, selection } = view.getState();
       const scope = ctx.require(timelineRef).activeScope();
-      if (scope === null) return null;
+      if (!scope || !scopes.includes(scope)) return null;
       const keys = keysInScope(project.getState(), ownerOf, selection, scope);
       return mode === "normal" || keys.length === 0
         ? null
@@ -71,7 +72,10 @@ export const keyframeModule = defineModule({
     for (const { id, shortcuts = [], eases } of actions) {
       if (!eases) continue;
       const resolve = easeSelected(eases);
-      ctx.contribute(keybindings, ...shortcuts.map((shortcut) => ({ ...shortcut, id, resolve })));
+      ctx.contribute(
+        keybindings,
+        ...shortcuts.map((shortcut, i) => ({ ...shortcut, id: `${id}.${i}`, resolve })),
+      );
     }
     return { api: { view, clipboard } };
   },

@@ -1,6 +1,6 @@
 import { useMemo, useRef } from "react";
 import { useStore } from "zustand";
-import { useKernel, useModule, report } from "@/core";
+import { useKernel, useModule } from "@/core";
 import { projectRef, useOpenFormat, KEY_PATHS } from "@/modules/project";
 import { timelineRef } from "@/modules/timeline";
 import { setKeyValues } from "../keyframe.edit.commands";
@@ -69,12 +69,10 @@ export function MotionPath() {
           offset: ref.path === KEY_PATHS.x ? delta.x : delta.y,
         }));
         void bus.run(setKeyValues, { keys }).then((result) => {
-          if (!result.ok) {
-            const spot = percent(key.at);
-            diamond.style.left = spot.left;
-            diamond.style.top = spot.top;
-          }
-          report(result);
+          if (result.ok) return;
+          const spot = percent(key.at);
+          diamond.style.left = spot.left;
+          diamond.style.top = spot.top;
         });
       },
     });

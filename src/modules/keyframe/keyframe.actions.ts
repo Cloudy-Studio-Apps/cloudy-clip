@@ -11,7 +11,8 @@ import {
   Spline,
   Trash2,
 } from "lucide-react";
-import type { KeyActionSpec, KeySides, PanelActions } from "./keyframe.types";
+import type { KeyActionSpec, PanelActions } from "./keyframe.actions.types";
+import type { KeySides } from "./keyframe.types";
 
 /** What the easing actions share: the sides, said once for the button and for the app's keybinding. */
 const easing = (eases: KeySides) => ({
@@ -36,7 +37,7 @@ export const KEY_ACTIONS = {
   smooth: {
     id: "keyframe.smooth",
     label: "Smooth handles",
-    hint: "Smooth handles: turn the selected keys' linear segments into curves with handles, and keep the handles on both sides of each key in line",
+    hint: "Turn the selected keys' linear segments into curves with handles, and keep the handles on both sides of each key in line",
     icon: Spline,
     needs: "selection",
     run: (actions) => actions.smooth(),

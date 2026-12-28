@@ -1,5 +1,5 @@
 import { useEffect, type MutableRefObject, type RefObject } from "react";
-import { useKernel, useModule, report } from "@/core";
+import { useKernel, useModule } from "@/core";
 import type { KeyRef } from "@/modules/animation";
 import { keyTolerance } from "@/modules/project";
 import { timelineRef } from "@/modules/timeline";
@@ -80,8 +80,7 @@ export function useCurvePointer(
               }),
               delta: s.delta,
             })
-            .then((result) => {
-              report(result);
+            .then(() => {
               state.current = { ...state.current, preview: undefined };
               schedule();
             });
@@ -123,8 +122,7 @@ export function useCurvePointer(
                 return key ? [{ key, ease }] : [];
               }),
             })
-            .then((result) => {
-              report(result);
+            .then(() => {
               state.current = { ...state.current, preview: undefined };
               schedule();
             });

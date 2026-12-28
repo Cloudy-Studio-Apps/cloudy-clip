@@ -1,12 +1,14 @@
 import { Layers, Maximize2, Minimize2, Route } from "lucide-react";
+import type { ComponentProps } from "react";
 import { useStore } from "zustand";
 import { useModule } from "@/core";
-import { timelineRef, ToolbarAction } from "@/modules/timeline";
+import { timelineRef, ToolbarAction, useTimelineScope } from "@/modules/timeline";
 import { ToolbarButton } from "@/ui";
 import { keyframeConfig } from "../keyframe.config";
 import { keyframeRef } from "../keyframe.ref";
 import { KEY_ACTIONS } from "../keyframe.actions";
-import type { KeyActionSpec, PanelActions, PanelOwner } from "../keyframe.types";
+import type { KeyActionSpec, PanelActions } from "../keyframe.actions.types";
+import type { PanelOwner } from "../keyframe.types";
 import { actionShortcut } from "../logic/format";
 
 /** The actions with a button, in order. */
@@ -22,10 +24,28 @@ const TOOLBAR: readonly KeyActionSpec[] = [
   KEY_ACTIONS.fit,
 ];
 
-/** What the button says on hover: the hint, with the shortcut when it has one. */
-function tooltipOf(action: KeyActionSpec): string {
-  const shortcut = actionShortcut(action);
-  return shortcut ? `${action.hint} (${shortcut})` : action.hint;
+interface ActionButtonProps extends Omit<
+  ComponentProps<typeof ToolbarAction>,
+  "label" | "children"
+> {
+  label: string;
+  hint: string;
+  /** As it reads ("Ctrl+C"). */
+  shortcut?: string;
+}
+
+/** An action's button. Its tooltip is the hint, after the name where only the icon shows it (Sound). */
+function ActionButton({ label, hint, shortcut, ...button }: ActionButtonProps) {
+  const says = shortcut ? `${hint} (${shortcut})` : hint;
+  return (
+    <ToolbarAction
+      label={useTimelineScope() === "sound" ? `${label}: ${says}` : says}
+      aria-label={label}
+      {...button}
+    >
+      {label}
+    </ToolbarAction>
+  );
 }
 
 /**
@@ -69,26 +89,24 @@ export function PanelToolbar({
         {scope === "all" ? "Showing: all animated" : "Showing: selected clips"}
       </ToolbarButton>
       {TOOLBAR.map((action) => (
-        <ToolbarAction
+        <ActionButton
           key={action.id}
           icon={<action.icon />}
-          label={tooltipOf(action)}
-          aria-label={action.label}
+          label={action.label}
+          hint={action.hint}
+          shortcut={actionShortcut(action)}
           disabled={action.needs && !has[action.needs]}
           onClick={() => action.run(actions)}
-        >
-          {action.label}
-        </ToolbarAction>
+        />
       ))}
-      <ToolbarAction
+      <ActionButton
         icon={<Route />}
-        label="Draw the selected clip's position path on the canvas, with its keys to drag"
+        label="Motion path"
+        hint="Draw the selected clip's position path on the canvas, with its keys to drag"
         aria-pressed={motionPath}
         className={motionPath ? "text-on" : undefined}
         onClick={() => view.setState({ motionPath: !motionPath })}
-      >
-        Motion path
-      </ToolbarAction>
+      />
       <div className="min-w-3 flex-1" />
       <div className="sticky right-0 bg-muted">
         <ToolbarButton

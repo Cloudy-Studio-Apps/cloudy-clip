@@ -2,7 +2,7 @@ import { shortcutOf } from "@/core";
 import type { KeyField } from "@/modules/animation";
 import { toDisplay } from "@/modules/element";
 import type { KeyValue } from "@/modules/project";
-import type { KeyActionSpec } from "../keyframe.types";
+import type { KeyActionSpec } from "../keyframe.actions.types";
 
 /** Units written against their number. */
 const ATTACHED = ["°", "x", "×"];

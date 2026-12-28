@@ -1,6 +1,6 @@
 import { Check, Trash2 } from "lucide-react";
 import { useMemo } from "react";
-import { useKernel, useModule, report } from "@/core";
+import { useKernel, useModule } from "@/core";
 import { previewRef } from "@/modules/preview";
 import { EASE_PRESETS } from "@/modules/project";
 import type { MenuItem } from "@/ui";
@@ -8,7 +8,8 @@ import { KEY_ACTIONS } from "../keyframe.actions";
 import { setLoop } from "../keyframe.ease.commands";
 import { clearKeys } from "../keyframe.commands";
 import { keyframeRef } from "../keyframe.ref";
-import type { KeyActionSpec, KeyMenus, PanelActions } from "../keyframe.types";
+import type { KeyActionSpec, PanelActions } from "../keyframe.actions.types";
+import type { KeyMenus } from "../keyframe.types";
 import { actionShortcut } from "../logic/format";
 import { selectedSegments } from "../logic/segments";
 import { useCurrentOwnerOf } from "./owner.hook";
@@ -59,9 +60,7 @@ export function useKeyMenus(actions: PanelActions): KeyMenus {
               label,
               icon: id === current ? Check : undefined,
               onSelect: () =>
-                void bus
-                  .run(setLoop, { ownerId: owner.id, path: field.path, after: id })
-                  .then(report),
+                void bus.run(setLoop, { ownerId: owner.id, path: field.path, after: id }),
             })),
           });
         }
@@ -71,9 +70,11 @@ export function useKeyMenus(actions: PanelActions): KeyMenus {
           destructive: true,
           group: "remove",
           onSelect: () =>
-            void bus
-              .run(clearKeys, { ownerId: owner.id, paths: [field.path], at: playback.getTime() })
-              .then(report),
+            void bus.run(clearKeys, {
+              ownerId: owner.id,
+              paths: [field.path],
+              at: playback.getTime(),
+            }),
         });
         return items;
       },

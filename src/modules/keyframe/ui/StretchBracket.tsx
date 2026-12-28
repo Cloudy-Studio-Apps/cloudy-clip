@@ -1,6 +1,6 @@
 import { useMemo, useRef, type RefObject } from "react";
 import { useStore } from "zustand";
-import { useKernel, useModule, report } from "@/core";
+import { useKernel, useModule } from "@/core";
 import { timeToPx } from "@/modules/timeline";
 import { keyframeRef } from "../keyframe.ref";
 import { scaleKeys } from "../keyframe.scale.command";
@@ -71,7 +71,7 @@ export function StretchBracket({ pxPerSecond, root }: StretchBracketProps) {
         }
       },
       onDrop: (factor) =>
-        void bus.run(scaleKeys, { keys: selection.slice(), pivot: anchor, factor }).then(report),
+        void bus.run(scaleKeys, { keys: selection.slice(), pivot: anchor, factor }),
     });
   };
 
