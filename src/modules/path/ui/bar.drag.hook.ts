@@ -1,15 +1,16 @@
 import { useKernel, useModule } from "@/core";
-import { animationRef, trackAt } from "@/modules/animation";
+import { animationRef } from "@/modules/animation";
 import { previewRef } from "@/modules/preview";
-import { compositionOf, KEY_PATHS, projectRef, trackValue, type Clip } from "@/modules/project";
+import { compositionOf, projectRef, type Clip } from "@/modules/project";
 import { pxToTime, timelineConfig, timelineRef, useSnapCandidates } from "@/modules/timeline";
 import { dragTrip } from "../logic/bar";
 import { followerOf, seat } from "../logic/followers";
 import { markTime, moveMark } from "../logic/marks";
 import { markPath } from "../path.mark.commands";
 import { retimePath } from "../path.trip.commands";
-import type { BarDragOptions, BarGrip, BarPart, TripGrip } from "../path.bar.types";
+import type { BarDragOptions, BarGrip, TripGrip } from "../path.bar.types";
 import { startBarDrag } from "./bar.gesture";
+import { barParts, picturePreview } from "./bars.preview";
 
 /** Starts a drag on a clip's bar (`startBarDrag`), of its trip (`path.retime`) or a mark (`path.mark`). */
 export function useBarDrag(): (event: PointerEvent, clip: Clip, grip: BarGrip) => void {
@@ -25,11 +26,7 @@ export function useBarDrag(): (event: PointerEvent, clip: Clip, grip: BarGrip) =
     const follower = followerOf(state, clip.id);
     const root =
       event.target instanceof Element && event.target.closest(timelineConfig.selectors.content);
-    const parts = (follower?.clips ?? []).flatMap((part): BarPart[] => {
-      const owner = animation.owner(state, part.id);
-      const track = owner && trackAt(owner, KEY_PATHS.progress);
-      return track ? [{ clip: part, owner, track }] : [];
-    });
+    const parts = barParts(animation, state, follower?.clips ?? []);
     const held = parts.find((part) => part.clip.id === clip.id);
     if (!follower || !root || !held) return;
     const { owner, track } = held;
@@ -76,10 +73,7 @@ export function useBarDrag(): (event: PointerEvent, clip: Clip, grip: BarGrip) =
       ],
       snapLine,
       step: typeof grip === "object" ? markStep(grip.mark) : tripStep(grip),
-      preview(part, keys) {
-        const now = part.owner.toKeyTime(playback.getTime());
-        previewProps(part.clip.id, keys && { follow: { progress: trackValue(keys, now) } });
-      },
+      preview: picturePreview(playback, previewProps),
     });
   };
 }

@@ -20,6 +20,10 @@ interface SliderFieldProps {
   scale?: "linear" | "log";
   /** A double click on the label puts the value back to this (`onInput`, then `onCommit`). */
   resetTo?: number;
+  /** The most that can be typed, when it is more than the line goes to. */
+  most?: number;
+  /** With it, Escape or losing the pointer mid-drag puts the value back and calls this, not `onCommit`. */
+  onCancel?(): void;
 }
 
 /**
@@ -40,6 +44,8 @@ export function SliderField({
   bare,
   scale = "linear",
   resetTo,
+  most = max,
+  onCancel,
 }: SliderFieldProps) {
   const log = scale === "log";
   const toLine = (next: number) => (log ? Math.log10(next) : next);
@@ -47,10 +53,13 @@ export function SliderField({
   const range = useRef<HTMLInputElement>(null);
   const box = useRef<HTMLDivElement>(null);
   const dragging = useRef(false);
+  /** Cancelled, the thumb still held: what it says until the release is ignored. */
+  const cancelled = useRef(false);
+  const unlisten = useRef<(() => void) | null>(null);
 
   const fill = (next: number) => {
     const share = (toLine(next) - toLine(min)) / (toLine(max) - toLine(min));
-    range.current?.style.setProperty("--v", `${share * 100}%`);
+    range.current?.style.setProperty("--v", `${Math.min(share, 1) * 100}%`);
   };
 
   // Follow the saved value whenever the user isn't dragging.
@@ -65,11 +74,46 @@ export function SliderField({
     if (input) input.value = String(next);
     fill(next);
   };
+  const putBack = () => {
+    if (range.current) range.current.value = String(toLine(value));
+    show(value);
+  };
+  const cancel = () => {
+    if (!dragging.current) return;
+    dragging.current = false;
+    cancelled.current = true;
+    unlisten.current?.();
+    putBack();
+    onCancel?.();
+  };
   const finish = (next: number) => {
+    unlisten.current?.();
+    if (cancelled.current) {
+      cancelled.current = false;
+      return putBack();
+    }
     if (!dragging.current) return;
     dragging.current = false;
     show(next);
     onCommit(next);
+  };
+  const press = () => {
+    dragging.current = true;
+    cancelled.current = false;
+    if (!onCancel) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      event.preventDefault();
+      event.stopPropagation();
+      cancel();
+    };
+    window.addEventListener("keydown", onKey, true);
+    unlisten.current = () => window.removeEventListener("keydown", onKey, true);
+  };
+  useEffect(() => () => unlisten.current?.(), []);
+  const lose = (event: { currentTarget: HTMLInputElement }) => {
+    if (onCancel) cancel();
+    else finish(fromLine(Number(event.currentTarget.value)));
   };
 
   return (
@@ -98,10 +142,9 @@ export function SliderField({
         step={log ? 0.001 : step}
         disabled={disabled}
         defaultValue={toLine(value)}
-        onPointerDown={() => {
-          dragging.current = true;
-        }}
+        onPointerDown={press}
         onChange={(event) => {
+          if (cancelled.current) return putBack();
           const next = fromLine(Number(event.target.value));
           show(next);
           onInput(next);
@@ -109,8 +152,8 @@ export function SliderField({
           if (!dragging.current) onCommit(next);
         }}
         onPointerUp={(event) => finish(fromLine(Number(event.currentTarget.value)))}
-        onPointerCancel={(event) => finish(fromLine(Number(event.currentTarget.value)))}
-        onBlur={(event) => finish(fromLine(Number(event.currentTarget.value)))}
+        onPointerCancel={lose}
+        onBlur={lose}
         className="min-w-0 flex-1 cursor-pointer disabled:cursor-default disabled:opacity-50"
       />
       <div ref={box} className="contents">
@@ -118,7 +161,7 @@ export function SliderField({
           label={`${label} value`}
           value={value}
           min={min}
-          max={max}
+          max={most}
           step={step}
           unit={unit}
           disabled={disabled}

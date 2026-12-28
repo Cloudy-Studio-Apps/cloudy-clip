@@ -14,7 +14,7 @@ export const followGroup = defineSharedGroup({
   id: "follow",
   key: "follow",
   label: "Follow path",
-  order: 910,
+  order: pathConfig.section.order,
   properties: {
     pathId: prop.string({ hidden: true, readOnly: true, label: "Path" }),
     progress: prop.number({
@@ -26,7 +26,7 @@ export const followGroup = defineSharedGroup({
       label: "Progress",
       name: "Path progress",
     }),
-    orient: prop.boolean({ label: "Orient along path" }),
+    orient: prop.boolean({ label: "Turn with it" }),
     repeat: prop.enum(PATH_REPEATS, {
       hidden: true,
       readOnly: true,
@@ -44,13 +44,10 @@ export const followGroup = defineSharedGroup({
   defaults: () => ({ ...NO_FOLLOW }),
   appliesTo: (_clip, track) => track.kind === "video",
   layout: {
-    title: "Follow path",
-    order: 910,
+    title: "Path",
+    layout: "path",
+    order: pathConfig.section.order,
     tab: "video",
-    items: [
-      { command: "path.attach", control: "path-picker", label: "Path" },
-      "progress",
-      "orient",
-    ],
+    items: ["orient"],
   },
 });

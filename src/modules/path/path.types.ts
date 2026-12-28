@@ -18,6 +18,8 @@ export interface PathUiState {
   selectedPoint: number | null;
   /** Drawing a new path: how, and the clips that will follow it. Null when not drawing. */
   drawing: null | { mode: DrawMode; attach: string[] };
+  /** Adding clips to a path: those picked so far, which join on Done. Null when not picking. */
+  picking: null | { pathId: PathId; clipIds: ClipId[] };
 }
 
 /** The path module's API for one kernel. */

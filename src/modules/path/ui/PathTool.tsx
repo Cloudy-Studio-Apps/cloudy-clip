@@ -6,7 +6,7 @@ import { elementRef } from "@/modules/element";
 import { projectRef } from "@/modules/project";
 import { selectionSubject, timelineRef, ToolbarAction } from "@/modules/timeline";
 import { Popover } from "@/ui";
-import { followGroup } from "../path.group";
+import { canFollow } from "../logic/clips";
 import { PathMenu } from "./PathMenu";
 
 /** The timeline toolbar's Path button: the menu for the one selected clip that can follow a path. */
@@ -18,15 +18,7 @@ export function PathTool() {
   // The one selected clip that can follow; a picture and its linked sound count as one.
   const clipId = useStore(useModule(projectRef).store.api, (s) => {
     if (!selectionSubject(s, selection)) return undefined;
-    return selection.find((id) => {
-      const clip = s.clips[id];
-      const track = s.tracks[clip?.trackId ?? ""];
-      if (!clip || !track) return false;
-      const groups = elements.get(clip.kind ?? "media")?.groups;
-      return groups?.some(
-        (group) => group.id === followGroup.id && group.appliesTo?.(clip, track) !== false,
-      );
-    });
+    return selection.find((id) => canFollow(elements, s, id));
   });
 
   // Gone or another one selected: closed for good, not until the next selection.

@@ -55,6 +55,15 @@ export interface BarStep {
   send: (() => Promise<unknown>) | null;
 }
 
+/** The bars and pictures of some clips while their Progress keys are changed but not saved. */
+export interface BarsPreview {
+  /** Paints the bars and pictures for these keys, in the order of the parts. */
+  show(tracks: readonly KeyTrack[]): void;
+  /** Puts the bars back; the pictures stay until `clear`, which a command's end is the time for. */
+  putBack(): void;
+  clear(): void;
+}
+
 /** How `startBarDrag` follows a press on a bar. */
 export interface BarDragOptions {
   event: PointerEvent;

@@ -20,6 +20,15 @@ export const pathConfig = {
   },
   /** The Path button's place among the timeline's tools. */
   tool: { order: 10 },
+  /** The Path section of the inspector, and the follow group it draws. */
+  section: {
+    order: 910,
+    /** The small drawing of a choice: its size, the room over the path's end and how far the end is
+     * over the start, in px, and the points of its line. */
+    choice: { width: 38, height: 26, margin: 4, rise: 21, samples: 48, lineWidth: 1.6 },
+    /** Decimals of the seconds: how long a trip lasts, and when a follower leaves. */
+    decimals: 2,
+  },
   /** The menu's width, and the most height of its list of paths before it scrolls, in px. */
   menu: { width: 260, listHeight: 168 },
   /** A small drawing of a path in the menu, in px. */
@@ -87,8 +96,10 @@ export const pathConfig = {
   delay: {
     /** What a project's first path has (µs). The project file gives it to a path without one, too. */
     first: projectConfig.path.firstDelay,
-    /** The longest one (µs). */
+    /** Where its slider ends, the longest that can be typed, and a step (µs). */
+    slider: 2_000_000 as Micros,
     most: 10_000_000 as Micros,
+    step: 50_000 as Micros,
   },
   /**
    * The points of the shapes, for a frame whose short side is `width`: x, y, inX, inY and, where the

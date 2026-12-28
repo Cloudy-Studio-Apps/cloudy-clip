@@ -3,7 +3,7 @@ import { KEY_PATHS, type ProjectApi } from "@/modules/project";
 import type { TimelineApi } from "@/modules/timeline";
 import type { PathApi, PathUiState } from "./path.types";
 
-/** The path module's API of one kernel: nothing selected, not drawing. */
+/** The path module's API of one kernel: nothing selected, not drawing or picking. */
 export function createPathApi(
   timeline: Pick<TimelineApi, "selectClip">,
   { store }: Pick<ProjectApi, "store">,
@@ -13,6 +13,7 @@ export function createPathApi(
     selectedMark: null,
     selectedPoint: null,
     drawing: null,
+    picking: null,
   }));
   return {
     ui,
