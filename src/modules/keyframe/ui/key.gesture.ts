@@ -28,7 +28,7 @@ export function startKeyDrag({
   let dragging = false;
 
   const show = (px: number) => {
-    for (const el of diamonds) el.style.transform = px === 0 ? "" : `translateX(${px}px)`;
+    for (const el of diamonds) el.style.translate = px === 0 ? "" : `${px}px`;
   };
   startDrag({
     event,

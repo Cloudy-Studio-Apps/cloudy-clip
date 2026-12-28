@@ -67,7 +67,7 @@ export function StretchBracket({ pxPerSecond, root }: StretchBracketProps) {
         bracket.style.width = `${timeToPx(Math.abs(b - a), pxPerSecond)}px`;
         for (const { el, time } of diamonds) {
           const shift = timeToPx(at(time, f) - time, pxPerSecond);
-          el.style.transform = factor === undefined ? "" : `translateX(${shift}px)`;
+          el.style.translate = factor === undefined ? "" : `${shift}px`;
         }
       },
       onDrop: (factor) =>
