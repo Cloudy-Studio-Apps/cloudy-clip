@@ -92,6 +92,12 @@ value }] }`, y devuelve los ids de las claves que escribió.
 
 ### Corregido
 
+- En Linux sin carpeta de Documentos o de Vídeos configurada, los proyectos y las exportaciones van a
+  una carpeta Cloudy Clip en tu carpeta personal. Antes no se podía guardar nada y Guardar como no
+  hacía nada.
+- Un guardado que falla dice por qué, una sola vez.
+- Es menos probable que un vídeo bueno se rechace con "The video track cannot be decoded" cuando
+  entran muchos archivos a la vez.
 - En Linux, el sonido de la vista previa ya no suena sucio ni se corta: el editor tomaba por
   desfase una posición que el webview da un segundo adelantada y saltaba hacia atrás sin parar.
   Además, los clips callan a tiempo en un corte, y los sonidos cortos y el último segundo de un

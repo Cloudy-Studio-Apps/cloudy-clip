@@ -1,5 +1,5 @@
-import { documentDir, join } from "@tauri-apps/api/path";
-import { CommandFailure, createLogger, LOCAL_ACTOR, notify } from "@/core";
+import { documentDir, homeDir, join } from "@tauri-apps/api/path";
+import { CommandFailure, createLogger, LOCAL_ACTOR, notify, toAppError } from "@/core";
 import { shrinkDataUrl } from "@/ui";
 import { createStore } from "zustand/vanilla";
 import type { Composition, ProjectState } from "@/modules/project";
@@ -47,11 +47,6 @@ function mainOf(state: ProjectState): Composition | undefined {
   return state.mainCompositionId === null ? undefined : state.compositions[state.mainCompositionId];
 }
 
-function messageOf(error: unknown): string {
-  if (error instanceof Error) return error.message;
-  return (error as { message?: string } | null)?.message ?? String(error);
-}
-
 /** The open project: where it lives, saving it, and what opening another takes. */
 export function createWorkspace({ project, media, preview, nameOf }: WorkspaceDeps): WorkspaceCore {
   const session = createStore<WorkspaceSession>(() => ({
@@ -61,7 +56,8 @@ export function createWorkspace({ project, media, preview, nameOf }: WorkspaceDe
   }));
   const ui = createStore<WorkspaceUi>(() => ({ start: "home", relink: false }));
   const recents = createRecents();
-  const folder = async () => join(await documentDir(), PROJECTS_FOLDER);
+  // Linux without its user folders set up has no Documents to name.
+  const folder = async () => join(await documentDir().catch(homeDir), PROJECTS_FOLDER);
 
   function remember(path: string, state: ProjectState): void {
     const main = mainOf(state);
@@ -84,14 +80,18 @@ export function createWorkspace({ project, media, preview, nameOf }: WorkspaceDe
     remember(target, state);
   }
 
+  /** Why the last save failed. */
+  let failure = "";
   const autosave = createAutosave({
     store: project.store,
     worthWriting: (state) => session.getState().path !== null || !isBlank(state),
     write,
-    onStatus(status, error) {
-      if (status === "failed" && session.getState().status !== "failed") {
+    onStatus(status, error, asked) {
+      if (status === "failed") {
         log.warn("Could not save", error);
-        notify("error", `Your project could not be saved: ${messageOf(error)}`);
+        failure = `Your project could not be saved: ${toAppError(error).message}`;
+        // Whoever asked for the save is told by it.
+        if (!asked) notify("error", failure);
       }
       session.setState({ status });
     },
@@ -122,8 +122,7 @@ export function createWorkspace({ project, media, preview, nameOf }: WorkspaceDe
 
   const leaving = new Set<LeaveTask>();
 
-  const saveFailed = () =>
-    new CommandFailure("workspace.save_failed", "The project could not be saved.");
+  const saveFailed = () => new CommandFailure("workspace.save_failed", failure);
 
   return {
     session,
@@ -187,7 +186,7 @@ export function createWorkspace({ project, media, preview, nameOf }: WorkspaceDe
         const missing = (error as { code?: string } | null)?.code === "not_found";
         throw new CommandFailure(
           missing ? "workspace.not_found" : "workspace.read_failed",
-          messageOf(error),
+          toAppError(error).message,
         );
       });
       const document = decodeProject(text);

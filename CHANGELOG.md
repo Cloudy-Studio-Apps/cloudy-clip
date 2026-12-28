@@ -81,6 +81,11 @@ Leer en [español](CHANGELOG.es.md).
 
 ### Fixed
 
+- On Linux without a Documents or Videos folder set up, projects and exports go to a Cloudy Clip folder
+  in your home. Before, nothing could be saved and Save As did nothing.
+- A save that fails says why, once.
+- A good video is less likely to be refused with "The video track cannot be decoded" when many files
+  come in at once.
 - On Linux, sound no longer crackles or cuts out in the preview: the editor took a position the
   webview reports a second early for drift and kept jumping back. Clips also stop on time at a
   cut, and short sounds and the last second of a file play whole. Exports were never affected.

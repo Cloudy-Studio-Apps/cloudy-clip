@@ -18,7 +18,7 @@ export function createAutosave({ store, worthWriting, write, onStatus }: Autosav
     waitingSince = null;
   }
 
-  async function writeNow(force: boolean): Promise<boolean> {
+  async function writeNow(force: boolean, asked: boolean): Promise<boolean> {
     const state = store.getState();
     if (!force && (state === saved || !worthWriting(state))) return true;
     onStatus("saving");
@@ -28,14 +28,14 @@ export function createAutosave({ store, worthWriting, write, onStatus }: Autosav
       onStatus("saved");
       return true;
     } catch (error) {
-      onStatus("failed", error);
+      onStatus("failed", error, asked);
       return false;
     }
   }
 
-  function enqueue(force: boolean): Promise<boolean> {
+  function enqueue(force: boolean, asked: boolean): Promise<boolean> {
     settle();
-    writes = writes.then(() => writeNow(force));
+    writes = writes.then(() => writeNow(force, asked));
     return writes;
   }
 
@@ -45,12 +45,12 @@ export function createAutosave({ store, worthWriting, write, onStatus }: Autosav
     waitingSince ??= now;
     clearTimeout(timer);
     const left = MAX_WAIT_MS - (now - waitingSince);
-    timer = setTimeout(() => void enqueue(false), Math.min(DEBOUNCE_MS, left));
+    timer = setTimeout(() => void enqueue(false, false), Math.min(DEBOUNCE_MS, left));
   });
 
   return {
-    flush: () => enqueue(false),
-    save: () => enqueue(true),
+    flush: () => enqueue(false, true),
+    save: () => enqueue(true, true),
     adopt(state) {
       settle();
       saved = state;

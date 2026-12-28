@@ -138,7 +138,8 @@ export interface AutosaveDeps {
   /** Whether this state is worth a file without being asked. */
   worthWriting(state: ProjectState): boolean;
   write(state: ProjectState): Promise<void>;
-  onStatus(status: "saving" | "saved" | "failed", error?: unknown): void;
+  /** `asked`: the failed write was a `flush` or a `save`, whose caller is told, not one of its own. */
+  onStatus(status: "saving" | "saved" | "failed", error?: unknown, asked?: boolean): void;
 }
 
 /** What the workspace needs from the rest of the app. */

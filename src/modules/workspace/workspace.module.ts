@@ -1,4 +1,12 @@
-import { appMenuItems, appOverlays, defineModule, keybindings, notify, topBarItems } from "@/core";
+import {
+  appMenuItems,
+  appOverlays,
+  defineModule,
+  keybindings,
+  notify,
+  toAppError,
+  topBarItems,
+} from "@/core";
 import { mediaRef } from "@/modules/media";
 import { previewRef } from "@/modules/preview";
 import { projectRef } from "@/modules/project";
@@ -48,13 +56,13 @@ export const workspaceModule = defineModule({
     try {
       const stop = await onWindowClose(async () => {
         await core.prepareLeave();
-        const left = await core.leave().then(
-          () => true,
-          () => false,
+        const refused = await core.leave().then(
+          () => null,
+          (error: unknown) => toAppError(error).message.replace(/\.?$/, "."),
         );
-        if (left || warned) return true;
+        if (refused === null || warned) return true;
         warned = true;
-        notify("error", "Your project isn't saved. Close again to quit without saving.");
+        notify("error", `${refused} Close again to quit without saving.`);
         return false;
       });
       onDispose(stop);

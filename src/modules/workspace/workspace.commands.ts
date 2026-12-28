@@ -1,5 +1,13 @@
 import { z } from "zod";
-import { CommandFailure, defineCommand, EDITOR_PAGE, LOCAL_ACTOR, pagesRef } from "@/core";
+import {
+  CommandFailure,
+  defineCommand,
+  EDITOR_PAGE,
+  LOCAL_ACTOR,
+  notify,
+  pagesRef,
+  toAppError,
+} from "@/core";
 import type { CommandContext } from "@/core";
 import { MEDIA_PAGE } from "@/modules/media";
 import { createEmptyProject, projectRef, type ProjectState } from "@/modules/project";
@@ -38,8 +46,10 @@ export const newProject = defineCommand({
     workspace.opened(null, document, [], name);
     showOpeningPage(ctx, document);
     workspace.announce(ctx.actor, "started a new project.");
-    // What the user gave it is worth a file now. If this fails they're told, and autosave retries.
-    if (name !== undefined || about) await workspace.save().catch(() => undefined);
+    // What the user gave it is worth a file now. The project is open even if this fails.
+    if (name !== undefined || about) {
+      await workspace.save().catch((error: unknown) => notify("error", toAppError(error).message));
+    }
   },
 });
 

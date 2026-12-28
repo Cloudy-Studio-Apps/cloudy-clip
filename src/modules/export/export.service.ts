@@ -1,5 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
-import { join, videoDir } from "@tauri-apps/api/path";
+import { homeDir, join, videoDir } from "@tauri-apps/api/path";
 import { ask, open } from "@tauri-apps/plugin-dialog";
 import { revealItemInDir } from "@tauri-apps/plugin-opener";
 import type { ExportCapabilities, ExportSpec } from "./export.types";
@@ -42,7 +42,8 @@ export function uniquePath(path: string): Promise<string> {
 
 /** Where exports go until the user picks a folder. */
 export async function defaultFolder(): Promise<string> {
-  return join(await videoDir(), "Cloudy Clip");
+  // Linux without its user folders set up has no Videos to name.
+  return join(await videoDir().catch(homeDir), "Cloudy Clip");
 }
 
 /** Lets the user pick a folder. Null if they cancel. */
