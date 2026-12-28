@@ -75,6 +75,7 @@ index.ts  # What this folder exports.
 media.audio.ts  # Whether a file has sound.
 media.bin.commands.ts  # createBin: Makes a bin, in Master or inside another bin. Also renameBin, deleteBin, moveToBin, mediaBinCommands.
 media.commands.ts  # importMedia: Imports local files. Also removeMedia, relinkMedia, revealMedia, mediaCommands.
+media.config.ts  # The numbers of the media module.
 media.denoise.ts  # Noise reduction's renderings of this kernel, one at a time, keyed by the file (`fileKey`, with its revision), the settings and the direction.
 media.derived.ts  # The derived files of this kernel: copies made from the files, reversed or without noise.
 media.drag.ts  # startMediaDrag: Starts tracking a possible drag of a library item. Also MEDIA_DRAG_MOVE, MEDIA_DRAG_END, MEDIA_DROP.

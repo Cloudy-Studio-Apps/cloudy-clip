@@ -1,17 +1,11 @@
-import { createLogger, secondsToMicros, type Micros } from "@/core";
+import { createLogger, secondsToMicros } from "@/core";
 import type { MediaAsset } from "@/modules/project";
+import { mediaConfig } from "./media.config";
 import type { MediaFrames, MediaState, ProbeQueue } from "./media.types";
 
 const log = createLogger("media.probe");
 
-/** Files probed at the same time. Each probe holds a decoder, so keep this small. */
-const CONCURRENCY = 2;
-const LOAD_TIMEOUT_MS = 15_000;
-const POSTER_WIDTH = 192;
-/** Length a still lands at on the timeline. */
-const STILL_DURATION: Micros = 5_000_000;
-/** Size of an SVG that doesn't say. */
-const UNSIZED_IMAGE = 1024;
+const { probe: config } = mediaConfig;
 
 /** Creates the probe queue of one kernel, reading from `mediaUrl` and writing into `state`. */
 export function createProbeQueue(deps: {
@@ -26,7 +20,7 @@ export function createProbeQueue(deps: {
   let disposed = false;
 
   function pump(): void {
-    while (!disposed && running < CONCURRENCY && queue.length > 0) {
+    while (!disposed && running < config.concurrency && queue.length > 0) {
       const asset = queue.shift()!;
       running++;
       const reading =
@@ -77,10 +71,10 @@ async function probeImage(asset: MediaAsset, deps: Parameters<typeof createProbe
   const url = animation ? deps.frameUrl(asset.id, 0) : deps.mediaUrl(asset.id);
   const image = await loadImage(url);
   const meta = animation ? deps.state.getProbe(asset.id)?.proxy?.meta : undefined;
-  const width = meta?.width ?? (image.naturalWidth || UNSIZED_IMAGE);
-  const height = meta?.height ?? (image.naturalHeight || UNSIZED_IMAGE);
+  const width = meta?.width ?? (image.naturalWidth || config.unsizedImage);
+  const height = meta?.height ?? (image.naturalHeight || config.unsizedImage);
   const posterUrl = await drawPoster(image, width / height, "image/png").catch(() => undefined);
-  return { duration: meta?.duration ?? STILL_DURATION, width, height, posterUrl };
+  return { duration: meta?.duration ?? config.stillDuration, width, height, posterUrl };
 }
 
 function loadImage(url: string): Promise<HTMLImageElement> {
@@ -88,7 +82,7 @@ function loadImage(url: string): Promise<HTMLImageElement> {
     const image = new Image();
     const timer = setTimeout(
       () => reject(new Error("Timed out reading the file")),
-      LOAD_TIMEOUT_MS,
+      config.loadTimeoutMs,
     );
     image.crossOrigin = "anonymous";
     image.onload = () => {
@@ -120,6 +114,10 @@ async function probe(asset: MediaAsset, url: string) {
     const duration = secondsToMicros(element.duration);
     if (!(element instanceof HTMLVideoElement)) return { duration };
 
+    // WebKitGTK can load a file before the size of its picture has come through.
+    if (element.videoWidth === 0) {
+      await waitFor(element, "resize", config.sizeTimeoutMs).catch(() => undefined);
+    }
     if (element.videoWidth === 0) throw new Error("The video track cannot be decoded");
     const posterUrl = await capturePoster(element).catch(() => undefined);
     return { duration, width: element.videoWidth, height: element.videoHeight, posterUrl };
@@ -144,8 +142,8 @@ async function drawPoster(
   type: "image/jpeg" | "image/png",
 ): Promise<string> {
   const canvas = document.createElement("canvas");
-  canvas.width = POSTER_WIDTH;
-  canvas.height = Math.max(1, Math.round(POSTER_WIDTH / aspect));
+  canvas.width = config.posterWidth;
+  canvas.height = Math.max(1, Math.round(config.posterWidth / aspect));
   const ctx = canvas.getContext("2d");
   if (!ctx) throw new Error("No 2D context");
   ctx.drawImage(picture, 0, 0, canvas.width, canvas.height);
@@ -170,9 +168,13 @@ function waitForDecodedFrame(video: HTMLVideoElement): Promise<void> {
   });
 }
 
-function waitFor(element: HTMLMediaElement, event: "loadedmetadata" | "seeked"): Promise<void> {
+function waitFor(
+  element: HTMLMediaElement,
+  event: "loadedmetadata" | "resize" | "seeked",
+  timeoutMs = config.loadTimeoutMs,
+): Promise<void> {
   return new Promise((resolve, reject) => {
-    const timer = setTimeout(() => done(new Error("Timed out reading the file")), LOAD_TIMEOUT_MS);
+    const timer = setTimeout(() => done(new Error("Timed out reading the file")), timeoutMs);
     const onEvent = () => done();
     const onError = () => done(new Error(describeMediaError(element.error)));
     function done(error?: Error) {
