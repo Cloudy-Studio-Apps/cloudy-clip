@@ -18,14 +18,17 @@ export { moveKeys, removeKeys, setKey, setKeys, setKeyValues } from "./keyframe.
 export { writeKeySpan } from "./keyframe.span.command";
 /** The diamond and arrows at the end of a row: key a clip's paths at the playhead, jump between keys. */
 export { KeyAction } from "./ui";
-/** One key as a rotated square at `x` (and `y`, off a band): the diamond the volume lines draw their points with. */
+/** One key as a diamond at `x` (and `y`, off a band): the diamond the volume lines draw their points with. */
 export { KeyDiamond } from "./ui";
+export { keyShapes } from "./logic/sides";
 export type {
   CopiedKey,
   CopiedKeys,
   KeyframeApi,
   KeyframeClipboard,
   KeyframeViewState,
+  KeyShapes,
+  SideShape,
 } from "./keyframe.types";
 
 /** Module definition, loaded by the app shell. */

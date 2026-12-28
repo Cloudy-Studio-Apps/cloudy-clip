@@ -148,7 +148,7 @@ export function ClipVolumeLine({ clip, selected }: { clip: Clip; selected: boole
             x={0}
             y={0}
             selected={picked === key.keyId}
-            eased={key.eased}
+            shapes={key.shapes}
             title={`${formatDb(key.db)} dB`}
           />
         </div>

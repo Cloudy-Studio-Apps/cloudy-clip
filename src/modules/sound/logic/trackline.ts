@@ -1,5 +1,6 @@
 import type { Micros } from "@/core";
 import type { KeyTrack } from "@/modules/project";
+import { keyShapes } from "@/modules/keyframe";
 import { pxToTime, timeToPx } from "@/modules/timeline";
 import type { LevelAt, LineKey, LinePoint, StrokePoint } from "../sound.line.types";
 import { clampDb, lineDb } from "./automation";
@@ -10,9 +11,16 @@ import { bends } from "@/modules/project";
 /** The keys of a track's volume line, in px from the timeline's start. */
 export function trackLineKeys(line: KeyTrack | undefined, pxPerSecond: number): LineKey[] {
   if (!line) return [];
-  return line.keys.flatMap((key) =>
+  return line.keys.flatMap((key, i) =>
     typeof key.value === "number"
-      ? [{ keyId: key.id, x: timeToPx(key.t, pxPerSecond), db: key.value, eased: bends(key) }]
+      ? [
+          {
+            keyId: key.id,
+            x: timeToPx(key.t, pxPerSecond),
+            db: key.value,
+            shapes: keyShapes(line, i),
+          },
+        ]
       : [],
   );
 }

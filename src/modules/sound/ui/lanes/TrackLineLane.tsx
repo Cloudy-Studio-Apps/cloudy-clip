@@ -184,7 +184,7 @@ export function TrackLineLane(props: TrackLineLaneProps) {
                 x={0}
                 y={0}
                 selected={picked === key.keyId}
-                eased={key.eased}
+                shapes={key.shapes}
                 title={`${formatDb(key.db)} dB`}
               />
             </div>

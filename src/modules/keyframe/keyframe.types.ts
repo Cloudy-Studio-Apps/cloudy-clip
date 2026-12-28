@@ -14,6 +14,15 @@ export type KeySide = "in" | "out";
 /** The sides of a key `keyframe.easeKeys` eases: one of them, or both. */
 export type KeySides = KeySide | "both";
 
+/** The shape of one half of a key's diamond: how the value comes in or goes on. */
+export type SideShape = "straight" | "eased" | "hold";
+
+/** A key's two halves: the left one is how the value arrives, the right one how it leaves. */
+export interface KeyShapes {
+  in: SideShape;
+  out: SideShape;
+}
+
 /** The keyframe module's API. */
 export interface KeyframeApi {
   readonly view: StoreApi<KeyframeViewState>;
@@ -106,6 +115,8 @@ export interface PanelWindow {
 /** One key as the panel draws it: where it sits on the timeline, and whether its owner covers it. */
 export interface WindowKey {
   key: Keyframe;
+  /** Its place in the track. */
+  index: number;
   time: Micros;
   /** False past the owner's ends. */
   inside: boolean;

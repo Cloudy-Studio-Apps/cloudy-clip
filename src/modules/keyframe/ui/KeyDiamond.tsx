@@ -1,4 +1,7 @@
 import { cn } from "@/ui";
+import { keyframeConfig } from "../keyframe.config";
+import type { KeyShapes } from "../keyframe.types";
+import { DIAMOND_PATHS } from "../logic/diamond";
 
 interface KeyDiamondProps {
   /** Distance from time 0, in px. */
@@ -13,16 +16,14 @@ interface KeyDiamondProps {
   summary?: boolean;
   /** A key the selection holds: filled red. */
   selected?: boolean;
-  /** A key of a track that jumps (a square). */
-  step?: boolean;
-  /** A key with an ease other than linear (rounded corners). */
-  eased?: boolean;
+  /** How the value arrives and leaves (`keyShapes`). Without it, both halves are straight. */
+  shapes?: KeyShapes;
   /** A key past its owner's ends. */
   outside?: boolean;
   title?: string;
 }
 
-/** One key in a band: a rotated square at its time. */
+/** One key in a band: a diamond at its time, each half shaped by how the value moves there. */
 export function KeyDiamond({
   x,
   y,
@@ -30,11 +31,14 @@ export function KeyDiamond({
   summaryKey,
   summary,
   selected,
-  step,
-  eased,
+  shapes,
   outside,
   title,
 }: KeyDiamondProps) {
+  const arrives = shapes?.in ?? "straight";
+  const leaves = shapes?.out ?? "straight";
+  // The box is what takes the press: a diamond, or a square for a key that holds on both sides.
+  const square = arrives === "hold" && leaves === "hold";
   return (
     <i
       data-key-ref={keyRef}
@@ -44,16 +48,26 @@ export function KeyDiamond({
       className={cn(
         "absolute block cursor-pointer",
         summary ? "top-2 -ml-1 size-2" : "top-[7px] -ml-[5px] size-2.5",
-        !step && "rotate-45",
-        eased && "rounded-xs",
+        !square && "rotate-45",
         outside && "opacity-40",
         selected
-          ? "bg-mark"
+          ? "fill-mark stroke-mark"
           : summary
-            ? "bg-muted-foreground hover:bg-foreground"
-            : "bg-surface shadow-[inset_0_0_0_1.5px_var(--foreground)] hover:shadow-[inset_0_0_0_1.5px_var(--on)]",
+            ? "fill-muted-foreground stroke-muted-foreground hover:fill-foreground hover:stroke-foreground"
+            : "fill-surface stroke-foreground hover:stroke-on",
       )}
       style={{ left: x, ...(y !== undefined && { top: y - 5 }) }}
-    />
+    >
+      <svg
+        viewBox="-5 -5 10 10"
+        className={cn("pointer-events-none size-full overflow-visible", !square && "-rotate-45")}
+      >
+        <path
+          d={DIAMOND_PATHS[arrives][leaves]}
+          strokeWidth={keyframeConfig.diamond.outline}
+          strokeMiterlimit={keyframeConfig.diamond.miterLimit}
+        />
+      </svg>
+    </i>
   );
 }

@@ -21,7 +21,7 @@ export function spanEnd(owner: KeyOwner): Micros {
 }
 
 /**
- * The keys of a track whose timeline time falls in `from..to`, with that time. `inside` is false
+ * The keys of a track whose timeline time falls in `from..to`, with that time and their index. `inside` is false
  * for a key outside the owner's own span, which still shapes the curve.
  */
 export function keysInWindow(
@@ -30,10 +30,10 @@ export function keysInWindow(
   from: Micros,
   to: Micros,
 ): WindowKey[] {
-  return track.keys.flatMap((key) => {
+  return track.keys.flatMap((key, index) => {
     const time = owner.toTimeline(key.t);
     if (time < from || time > to) return [];
-    return [{ key, time, inside: time >= owner.start && time <= owner.end }];
+    return [{ key, index, time, inside: time >= owner.start && time <= owner.end }];
   });
 }
 

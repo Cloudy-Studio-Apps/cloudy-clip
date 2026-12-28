@@ -9,7 +9,8 @@ import {
   type KeyTrack,
 } from "@/modules/project";
 import type { Handled } from "../keyframe.graph.types";
-import type { KeySide } from "../keyframe.types";
+import { keyframeConfig } from "../keyframe.config";
+import type { KeyShapes, KeySide, SideShape } from "../keyframe.types";
 
 const { evenHandles, zeroChange } = projectConfig.ease;
 
@@ -34,6 +35,29 @@ function atRest(left: Keyframe, right: Keyframe, end: KeySide): boolean {
   if (Math.abs(change) < zeroChange && ease?.kind !== "value") return true;
   const handle = segmentHandles(ease, change)?.[end];
   return handle?.v === 0 && (end === "out" ? handle.x : 1 - handle.x) > 0;
+}
+
+/** The half of the segment from the key at `left` that shows at its start (`out`) or end (`in`). */
+function sideShape({ keys }: KeyTrack, left: number, end: KeySide): SideShape {
+  const key = keys[left];
+  // Before the first key and after the last there is no way to arrive or leave.
+  if (!key || !keys[left + 1]) return "straight";
+  const kind = key.ease?.kind;
+  if (kind === "hold" || kind === "steps") return "hold";
+  if (!bends(key)) return "straight";
+  const handle = segmentHandles(key.ease, 1)?.[end];
+  if (!handle) return "eased";
+  const run = end === "out" ? handle.x : handle.x - 1;
+  const { straight } = keyframeConfig.diamond;
+  // A `value` curve's values don't change, so only a handle with no length leaves it straight.
+  const off = kind === "value" ? Math.max(Math.abs(run), Math.abs(handle.v)) : handle.v - run;
+  return Math.abs(off) <= straight ? "straight" : "eased";
+}
+
+/** How the value arrives at the key at `i` and how it leaves it. Exported for modules that draw keys. */
+export function keyShapes(track: KeyTrack, i: number): KeyShapes {
+  if (track.blend === "step") return { in: "hold", out: "hold" };
+  return { in: sideShape(track, i - 1, "in"), out: sideShape(track, i, "out") };
 }
 
 /** The track with the picked keys eased on these sides, and how many segments could be eased. */

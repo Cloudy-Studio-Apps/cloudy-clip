@@ -3,13 +3,14 @@ import { deepEqual } from "@/core";
 import { timeToPx } from "@/modules/timeline";
 import { cn } from "@/ui";
 import type { KeyOwner } from "@/modules/animation";
-import { bends, isStill, type KeyTrack } from "@/modules/project";
+import { isStill, type KeyTrack } from "@/modules/project";
 import { keyframeConfig } from "../keyframe.config";
 import type { PanelWindow } from "../keyframe.types";
 import { keysInWindow, spansInWindow } from "../logic/range";
 import { KeyDiamond } from "./KeyDiamond";
 import { refId } from "../logic/picking";
 import { pickedSegments } from "../logic/segments";
+import { keyShapes } from "../logic/sides";
 
 /** What a band slides by: the timeline's scroll, kept on the panel as a CSS variable. */
 export const SCROLLED = {
@@ -64,14 +65,13 @@ export function KeyBand({ owner, path, track, scale, selectedIds }: KeyBandProps
             />
           );
         })}
-      {keys.map(({ key, time, inside }) => (
+      {keys.map(({ key, index, time, inside }) => (
         <KeyDiamond
           key={key.id}
           x={timeToPx(time, pxPerSecond)}
           keyRef={refId({ ownerId: owner.id, path, keyId: key.id })}
           selected={selectedIds.has(refId({ ownerId: owner.id, path, keyId: key.id }))}
-          step={step}
-          eased={!step && bends(key)}
+          shapes={keyShapes(track, index)}
           outside={!inside}
         />
       ))}

@@ -11,6 +11,7 @@ import {
   bends,
 } from "@/modules/project";
 import { pxToTime, timeToPx } from "@/modules/timeline";
+import { keyShapes } from "@/modules/keyframe";
 import type { LineKey, LinePoint } from "../sound.line.types";
 import { faderDb, faderPosition, TAPER_DBS } from "./fader";
 
@@ -22,10 +23,12 @@ const STEP_PX = 0.01;
 /** The keys of the clip's volume that sit on the clip, left to right, in px. */
 export function lineKeys(clip: Clip, track: KeyTrack | undefined, pxPerSecond: number): LineKey[] {
   if (!track) return [];
-  return track.keys.flatMap((key) => {
+  return track.keys.flatMap((key, i) => {
     const at = timeOfContent(clip, key.t) - clip.start;
     if (at < 0 || at >= clip.duration || typeof key.value !== "number") return [];
-    return [{ keyId: key.id, x: timeToPx(at, pxPerSecond), db: key.value, eased: bends(key) }];
+    return [
+      { keyId: key.id, x: timeToPx(at, pxPerSecond), db: key.value, shapes: keyShapes(track, i) },
+    ];
   });
 }
 

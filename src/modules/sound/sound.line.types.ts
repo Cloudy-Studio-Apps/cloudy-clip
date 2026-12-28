@@ -1,6 +1,7 @@
 import type { StoreApi } from "zustand/vanilla";
 import type { CommandBus, Micros, PagesState } from "@/core";
 import type { KeyRef } from "@/modules/animation";
+import type { KeyShapes } from "@/modules/keyframe";
 import type {
   BusId,
   Clip,
@@ -192,8 +193,8 @@ export interface LinePoint {
 /** A key of a volume line, drawn at `x`. */
 export interface LineKey extends LinePoint {
   keyId: string;
-  /** The way to the next key isn't a straight line. */
-  eased: boolean;
+  /** How the level arrives at the key and how it leaves it, as its diamond shows. */
+  shapes: KeyShapes;
 }
 
 /** Dragging a point of a clip's volume line. */
