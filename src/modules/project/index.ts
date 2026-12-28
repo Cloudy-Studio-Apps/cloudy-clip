@@ -188,6 +188,7 @@ export type {
   EqBand,
   KeyEase,
   KeyLoop,
+  KeyReach,
   SharedMotion,
   KeyTrack,
   KeyValue,
@@ -395,7 +396,7 @@ export {
 } from "./logic/follow";
 /**
  * Editing key tracks: writing (`writeKey` cuts the curve it lands on, so the motion stays), adding a
- * key only where it changes nothing (`withKeyAt`), finding the key a write updates (`keyNear`), moving and removing keys, changing the value of keys that exist (`withValues`),
+ * key only where it changes nothing (`withKeyAt`), finding the key a write updates (`keyNear`, `inReach`), moving and removing keys, changing the value of keys that exist (`withValues`),
  * replacing a span with straight points while the rest plays as before, but for a repeat's laps (`writeSpan`), a number
  * track with its values and curves times a number (`scaleTrack`: flips, resizes), telling whether an ease bends (`bends`) and storing
  * a clip's tracks (`setAnimation`).
@@ -407,6 +408,7 @@ export {
   bends,
   scaleTrack,
   setAnimation,
+  inReach,
   keyNear,
   withKeyAt,
   withValues,
@@ -416,7 +418,7 @@ export {
 /**
  * A clip's content time (where its keys sit) and timeline time, both ways, and its rate; the
  * content time at a timeline time brought into the clip (`keyTimeAt`) and how close two keys
- * merge on the timeline (`keyTolerance`; `animation`'s `toleranceAt` says it in their own time).
+ * merge on the timeline (`keyTolerance`; `animation`'s `reachAt` says it in their own time).
  */
 export {
   clampToClip,

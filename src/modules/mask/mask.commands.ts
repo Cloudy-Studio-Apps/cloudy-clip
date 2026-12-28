@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { CommandFailure, defineCommand } from "@/core";
-import { animationRef, requireOwner, toleranceAt } from "@/modules/animation";
+import { animationRef, reachAt, requireOwner } from "@/modules/animation";
 import {
   formatOf,
   isUnder,
@@ -97,14 +97,14 @@ export const updateMask = defineCommand({
       );
     }
     const t = at === undefined ? 0 : keyTimeAt(clip, at);
-    const tolerance = toleranceAt(requireOwner(ctx.require(animationRef), state, clipId), t);
+    const reach = reachAt(requireOwner(ctx.require(animationRef), state, clipId), t);
     ctx.mutate(store, (draft) => {
       const target = draft.clips[clipId]!;
       const next = target.masks![maskId]! as ClipMask & Record<string, unknown>;
       const shapeOut = next.shape as unknown as Record<string, unknown>;
       for (const [path, field, value] of leaves) {
         if (clip.animation?.[path]) {
-          target.animation![path] = writeKey(clip.animation[path], t, value as KeyValue, tolerance);
+          target.animation![path] = writeKey(clip.animation[path], t, value as KeyValue, reach);
         } else if (field.startsWith("shape.")) shapeOut[field.slice(6)] = value;
         else next[field] = field === "rotation" ? normalizeRotation(value) : value;
       }

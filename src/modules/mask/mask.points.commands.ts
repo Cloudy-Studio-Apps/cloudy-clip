@@ -1,6 +1,6 @@
 import { z } from "zod";
-import { CommandFailure, createId, deepEqual, defineCommand } from "@/core";
-import { animationRef, requireOwner, toleranceAt } from "@/modules/animation";
+import { CommandFailure, createId, deepEqual, defineCommand, type Micros } from "@/core";
+import { animationRef, reachAt, requireOwner } from "@/modules/animation";
 import {
   isUnder,
   projectRef,
@@ -99,8 +99,9 @@ export const setPoints = defineCommand({
     );
     if (changes.length === 0 && deepEqual(order, shape.pointOrder)) return { pointIds: order };
     if (t !== undefined && animated) {
-      const tolerance = toleranceAt(requireOwner(ctx.require(animationRef), state, clipId), t);
-      animation = withPointKeys(animation, maskId, next, changes, t, tolerance);
+      const owner = requireOwner(ctx.require(animationRef), state, clipId);
+      const reach = (time: Micros) => reachAt(owner, time);
+      animation = withPointKeys(animation, maskId, next, changes, t, reach);
     }
     const keyed = changes
       .map(({ pid, coord }) => pointPath(maskId, pid, coord))

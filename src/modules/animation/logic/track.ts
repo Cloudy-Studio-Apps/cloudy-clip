@@ -1,10 +1,12 @@
 import { clamp, type Micros } from "@/core";
 import {
   firstEase,
+  keyNear,
   keyTolerance,
   writeKey,
   type Keyframe,
   type KeyEase,
+  type KeyReach,
   type KeyTrack,
   type KeyValue,
 } from "@/modules/project";
@@ -21,11 +23,13 @@ export function clampToOwner(owner: KeyOwner, time: Micros): Micros {
 }
 
 /**
- * How close to a key at `t` another one is the same key, in the owner's key time: half a frame of the
- * timeline there. A slowed clip's keys are closer than its frames, and a fast one's farther apart.
+ * Where another key is the same key as one at `t`, in the owner's key time: half a frame of the timeline
+ * to each side. Each side is measured by itself, since the speed may jump right at the key.
  */
-export function toleranceAt(owner: KeyOwner, t: Micros): Micros {
-  return owner.toKeyTime(owner.toTimeline(t) + keyTolerance(owner.frame)) - t;
+export function reachAt(owner: KeyOwner, t: Micros): KeyReach {
+  const at = owner.toTimeline(t);
+  const half = keyTolerance(owner.frame);
+  return { from: owner.toKeyTime(at - half), to: owner.toKeyTime(at + half) };
 }
 
 /** A track for the field, still without keys. */
@@ -57,7 +61,7 @@ export function keyAt(
   const t = owner.toKeyTime(clampToOwner(owner, time));
   const base = trackAt(owner, field.path) ?? emptyTrack(field);
   const curve = ease ?? firstEase(base, field.firstEase);
-  const track = writeKey(base, t, value, toleranceAt(owner, t), curve);
-  const key = track.keys.reduce((a, b) => (Math.abs(b.t - t) < Math.abs(a.t - t) ? b : a));
-  return { track, key };
+  const reach = reachAt(owner, t);
+  const track = writeKey(base, t, value, reach, curve);
+  return { track, key: keyNear(track, t, reach)! };
 }

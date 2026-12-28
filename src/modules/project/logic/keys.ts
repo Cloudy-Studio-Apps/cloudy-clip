@@ -1,6 +1,6 @@
 import { clamp, createId, deepEqual } from "@/core";
 import type { Micros } from "@/core";
-import type { KeyEase, KeyTrack, KeyValue, Keyframe, SpanPoint } from "../project.types";
+import type { KeyEase, KeyReach, KeyTrack, KeyValue, Keyframe, SpanPoint } from "../project.types";
 import { trackValue } from "./animate";
 import { kindOf, splitEase } from "./ease";
 import { segmentHandles } from "./handles";
@@ -63,20 +63,23 @@ function insertBeyond(track: KeyTrack, i: number, key: Keyframe): KeyTrack {
   return reshape({ ...track, keys }, [{ id: key.id, from: end.value, to: second.value }]);
 }
 
-/** The key `writeKey` updates at `t`: the nearest one within `tolerance`, the first of two as near. */
-export function keyNear(track: KeyTrack, t: Micros, tolerance: Micros): Keyframe | undefined {
+/** Whether a key at `t` is within a reach. */
+export const inReach = (t: Micros, { from, to }: KeyReach) => t >= from && t <= to;
+
+/** The key `writeKey` updates at `t`: the nearest one within `reach`, the first of two as near. */
+export function keyNear(track: KeyTrack, t: Micros, reach: KeyReach): Keyframe | undefined {
   let nearest: Keyframe | undefined;
   for (const key of track.keys) {
     const gap = Math.abs(key.t - t);
-    if (gap <= tolerance && (!nearest || gap < Math.abs(nearest.t - t))) nearest = key;
+    if (inReach(key.t, reach) && (!nearest || gap < Math.abs(nearest.t - t))) nearest = key;
   }
   return nearest;
 }
 
 /**
- * Writes a value at a time. A key within `tolerance` is updated in place (it keeps its id, time
- * and ease, and takes `ease` when one is given); otherwise a key is added. Between two keys it cuts
- * the curve there: the key on its left takes the first half and the new one the second, or `ease`
+ * Writes a value at a time. A key within `reach` (only one right at `t` when left out) is updated in
+ * place (it keeps its id, time and ease, and takes `ease` when one is given); otherwise a key is added.
+ * Between two keys it cuts the curve there: the key on its left takes the first half and the new one the second, or `ease`
  * when given, so with the value the track had there the motion stays (`named`, `spring` and
  * `steps` can't be cut: both take them whole). It is `smooth` when nothing changed and both halves
  * have handles. Before the first key it takes that key's curve, and after the last that one's.
@@ -85,10 +88,10 @@ export function writeKey(
   track: KeyTrack,
   t: Micros,
   value: KeyValue,
-  tolerance: Micros,
+  reach: KeyReach = { from: t, to: t },
   ease?: KeyEase,
 ): KeyTrack {
-  const nearest = keyNear(track, t, tolerance);
+  const nearest = keyNear(track, t, reach);
   if (nearest) {
     const { id } = nearest;
     const next = withValues(track, new Map([[id, value]]));
@@ -110,25 +113,25 @@ export function withKeyAt(track: KeyTrack, t: Micros): KeyTrack {
   if (track.keys[i]?.t === t || (i <= 0 && (track.before || track.after))) return track;
   const ease = track.keys[i - 1]?.ease;
   if (ease && kindOf(ease).uncuttable) return track;
-  return writeKey(track, t, trackValue(track, t), 0);
+  return writeKey(track, t, trackValue(track, t));
 }
 
 /**
  * Sets the new time of each key in `moves` (by id), and its new value when `values` has one. A key
- * that was not moved and sits within `toleranceAt` of where a moved key lands is removed, so the
- * moved key replaces it: asked for each landing, since on a speed ramp it isn't the same everywhere. Tall curves between keys that are neighbors now keep their size.
+ * that was not moved and is within reach of where a moved key lands is removed, so the moved key
+ * replaces it. `reachAt` is asked for each landing: where the speed changes, no two reach alike.
+ * Tall curves between keys that are neighbors now keep their size.
  */
 export function moveTrackKeys(
   track: KeyTrack,
   moves: ReadonlyMap<string, Micros>,
-  toleranceAt: (t: Micros) => Micros,
+  reachAt: (t: Micros) => KeyReach,
   values?: ReadonlyMap<string, KeyValue>,
 ): KeyTrack {
   const landings = [...moves.entries()]
     .filter(([id]) => track.keys.some((key) => key.id === id))
-    .map(([, t]) => ({ t, tolerance: toleranceAt(t) }));
-  const replaced = (key: Keyframe) =>
-    landings.some(({ t, tolerance }) => Math.abs(t - key.t) <= tolerance);
+    .map(([, t]) => reachAt(t));
+  const replaced = (key: Keyframe) => landings.some((reach) => inReach(key.t, reach));
   const keys = track.keys
     .filter((key) => moves.has(key.id) || !replaced(key))
     .map((key) => {
@@ -179,7 +182,7 @@ export function writeSpan(
   const levelAt = (t: Micros) => (old.keys.length > 0 ? trackValue(old, t) : fallback);
   // Each edge is cut on `old` by itself, so neither moves what the other keeps.
   const anchored = (t: Micros) =>
-    t < 0 || old.keys.some((key) => key.t === t) ? old : writeKey(old, t, levelAt(t), 0);
+    t < 0 || old.keys.some((key) => key.t === t) ? old : writeKey(old, t, levelAt(t));
   const head = anchored(from - projectConfig.keys.spanEdge).keys.filter((key) => key.t < from);
   const tail = anchored(to + projectConfig.keys.spanEdge).keys.filter((key) => key.t > to);
   // The step beside them breaks their handles' line, so the edges aren't smooth.
@@ -190,7 +193,7 @@ export function writeSpan(
   if (after) outside.push(edge(after, after.ease));
   let next: KeyTrack = { ...old, keys: [...outside, ...tail] };
   for (const point of [...points].sort((a, b) => a.t - b.t)) {
-    next = writeKey(next, point.t, point.value, 0, LINEAR);
+    next = writeKey(next, point.t, point.value, undefined, LINEAR);
   }
   return next;
 }

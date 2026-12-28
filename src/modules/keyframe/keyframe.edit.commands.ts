@@ -9,7 +9,7 @@ import {
   keyAt,
   requireField,
   requireOwner,
-  toleranceAt,
+  reachAt,
   trackAt,
 } from "@/modules/animation";
 import {
@@ -132,7 +132,7 @@ export const moveKeys = defineCommand({
         if (value === undefined) continue;
         values.set(keyId, checkKeyValue(requireField(animation, owner, path), value, place));
       }
-      return moveTrackKeys(track, moves, (t) => toleranceAt(owner, t), values);
+      return moveTrackKeys(track, moves, (t) => reachAt(owner, t), values);
     });
     return { moved: keys.length };
   },

@@ -9,6 +9,7 @@ import {
   writeKey,
   type Clip,
   type ClipMask,
+  type KeyReach,
   type KeyTrack,
   type KeyValue,
   type MaskId,
@@ -156,8 +157,8 @@ export function keyInto(
   path: string,
   t: Micros,
   value: number,
-  tolerance: Micros,
+  reach: KeyReach,
 ): void {
   const track: KeyTrack = animation[path] ?? { shared: true, blend: "number", keys: [] };
-  animation[path] = writeKey(track, t, value, tolerance, firstEase(track));
+  animation[path] = writeKey(track, t, value, reach, firstEase(track));
 }

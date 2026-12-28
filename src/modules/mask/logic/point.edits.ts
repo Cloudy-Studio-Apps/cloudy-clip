@@ -13,6 +13,7 @@ import {
   type Clip,
   type Keyframe,
   type KeyLoop,
+  type KeyReach,
   type KeyTrack,
   type KeyValue,
   type MaskId,
@@ -132,7 +133,8 @@ export function withPointsOf(
 /**
  * The tracks with the changed coordinates keyed at content time `t`: each on its own track where it
  * has one, all others in one key of the whole shape (whose track is made if needed, eased). Past the
- * ends of a track that repeats, the key goes to the time of its keys that shows at `t`.
+ * ends of a track that repeats, the key goes to the time of its keys that shows at `t`. `reach` is
+ * asked where a key lands: which keys it updates there.
  */
 export function withPointKeys(
   animation: Record<string, KeyTrack>,
@@ -140,7 +142,7 @@ export function withPointKeys(
   points: Record<PointId, PathPoint>,
   changes: readonly PointChange[],
   t: Micros,
-  tolerance: Micros,
+  reach: (t: Micros) => KeyReach,
 ): Record<string, KeyTrack> {
   const next = { ...animation };
   const shared = changes.filter(({ pid, coord, value }) => {
@@ -150,7 +152,8 @@ export function withPointKeys(
       // shortcut: an `offset` track adds up lap by lap, so its key goes at `t` and lengthens the
       // laps; writing inside them needs the value less the laps' gain.
       const adds = own.before === "offset" || own.after === "offset";
-      next[path] = writeKey(own, adds ? t : timeInKeys(own, t), value, tolerance);
+      const at = adds ? t : timeInKeys(own, t);
+      next[path] = writeKey(own, at, value, reach(at));
     }
     return !own;
   });
@@ -160,13 +163,13 @@ export function withPointKeys(
   // Past the ends of a loop, a key would change its laps, and with them the whole mask.
   const at = timeInKeys(track, t);
   // A key this near is updated where it is, so what didn't change keeps the value it has there.
-  const near = keyNear(track, at, tolerance);
+  const near = keyNear(track, at, reach(at));
   const shape = pointsAt(animation, maskId, points, near?.t ?? at, near?.value);
   // An insert may have made the track with these values in every key already.
   if (known && shared.every(({ pid, coord, value }) => shape[pid]![coord] === value)) return next;
   for (const { pid, coord, value } of shared) shape[pid]![coord] = value;
   const value = shape as unknown as KeyValue;
-  next[shapePath(maskId)] = writeKey(track, at, value, tolerance, firstEase(track));
+  next[shapePath(maskId)] = writeKey(track, at, value, reach(at), firstEase(track));
   return next;
 }
 

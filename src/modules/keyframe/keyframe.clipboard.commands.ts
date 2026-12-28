@@ -7,11 +7,11 @@ import {
   emptyTrack,
   requireKey,
   requireOwner,
-  toleranceAt,
+  reachAt,
   trackAt,
   type KeyEdit,
 } from "@/modules/animation";
-import { projectRef, reshape, segmentsOf, type Keyframe } from "@/modules/project";
+import { inReach, projectRef, reshape, segmentsOf, type Keyframe } from "@/modules/project";
 import { OWNER_HELP, keyRef, ownerId, time } from "./keyframe.guards";
 import { keyframeRef } from "./keyframe.ref";
 import type { CopiedKey } from "./keyframe.types";
@@ -83,10 +83,8 @@ export const pasteKeys = defineCommand({
           ...(k.smooth && { smooth: k.smooth }),
         }));
         const existing = trackAt(owner, path) ?? emptyTrack(field);
-        const landings = added.map(({ t }) => ({ t, tolerance: toleranceAt(owner, t) }));
-        const kept = existing.keys.filter(
-          (k) => !landings.some(({ t, tolerance }) => Math.abs(t - k.t) <= tolerance),
-        );
+        const landings = added.map(({ t }) => reachAt(owner, t));
+        const kept = existing.keys.filter((k) => !landings.some((reach) => inReach(k.t, reach)));
         const keys = [...kept, ...added].sort((a, b) => a.t - b.t);
         const copiedFrom = own.flatMap(({ value, next }, i) =>
           next === undefined ? [] : [{ id: added[i]!.id, from: value, to: next }],

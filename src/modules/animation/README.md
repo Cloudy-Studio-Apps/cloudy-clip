@@ -26,10 +26,11 @@ the tracks themselves are `project`'s, so a project plays without it.
   `keyAt(owner, field, time, value, ease?)` gives the field's track with a key there, the first one
   with the field's first curve (see Adding values and owners);
   `trackAt(owner, path)` finds a track by a path from outside, where `owner.animation[path]` would also
-  find what every object has (`constructor`); `toleranceAt(owner, t)` is how close to a key at key time
-  `t` another is the same key: **two keys merge when they are half a frame apart or less on the
-  timeline**, which on a clip at 0.1x is a tenth of that in its own time. It comes from the owner's
-  `toKeyTime` and `toTimeline`, so ramps, held frames and any other owner need nothing more; `emptyTrack`, `clampToOwner`, `checkKeyValue`,
+  find what every object has (`constructor`); `reachAt(owner, t)` is where another key is the same
+  key as one at key time `t` (`{ from, to }`): **two keys merge when they are half a frame apart or less
+  on the timeline**, which on a clip at 0.1x is a tenth of that in its own time. Each side is measured by
+  itself, so keys stay apart where the speed jumps. It comes from the owner's `toKeyTime` and
+  `toTimeline`, so ramps, held frames and any other owner need nothing more; `emptyTrack`, `clampToOwner`, `checkKeyValue`,
   `requireOwner`, `requireField`, `requireKey` and `invalidValue`.
 - **Who declares owners:** this module (`clip`) and `sound` (`sound.track` and `sound.master`, the volume lines).
 - **Who declares targets:** `element` (its fields and its shared groups'), `audio`, `speed`, `tint` and
@@ -154,7 +155,7 @@ logic/
   define.ts  # defineKeyTarget: Declares values of a clip that can be keyed; contribute it to `keyTargets`. Also defineKeyOwner.
   field.ts  # Makes a complete field from what is particular to it, one function per kind of value: `number` takes `range`, `wrap` and `display`, `step` takes `val…
   plain.ts  # The first thing in a value a project file couldn't keep (a function, a class instance, `NaN`, null, undefined), in words, or undefined when it is all…
-  track.ts  # trackAt: The owner's track at a path, or undefined. Also clampToOwner, toleranceAt, emptyTrack, keyAt.
+  track.ts  # trackAt: The owner's track at a path, or undefined. Also clampToOwner, reachAt, emptyTrack, keyAt.
 ```
 
 <!-- file-tree:end -->

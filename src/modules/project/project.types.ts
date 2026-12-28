@@ -393,6 +393,12 @@ export interface KeyTrack {
   keys: Keyframe[];
 }
 
+/** The key times, both included, where a key is the same key as another: its reach (`animation`'s `reachAt`). */
+export interface KeyReach {
+  from: Micros;
+  to: Micros;
+}
+
 /** What tracks that move alike share: all but their values (`sharedMotion`). */
 export type SharedMotion = Pick<KeyTrack, "before" | "after"> & {
   keys: Pick<Keyframe, "t" | "ease">[];

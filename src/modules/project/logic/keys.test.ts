@@ -53,19 +53,19 @@ const levels = (track: KeyTrack) =>
 
 describe("keys", () => {
   it("updates the key within tolerance and keeps its id", () => {
-    const next = writeKey(base, S + 10, 5, 100);
+    const next = writeKey(base, S + 10, 5, { from: S - 90, to: S + 110 });
     expect(next.keys.map((k) => [k.id, k.t, k.value])).toEqual([
       ["a", 0, 0],
       ["b", S, 5],
     ]);
   });
   it("inserts in order with the previous key's ease", () => {
-    const next = writeKey(base, S / 2, 5, 100);
+    const next = writeKey(base, S / 2, 5, { from: S / 2 - 100, to: S / 2 + 100 });
     expect(next.keys.map((k) => k.t)).toEqual([0, S / 2, S]);
     expect(next.keys[1]!.ease).toEqual({ kind: "hold" });
   });
   it("replaces a key a moved key lands on", () => {
-    const next = moveTrackKeys(base, new Map([["a", S]]), () => 100);
+    const next = moveTrackKeys(base, new Map([["a", S]]), (t) => ({ from: t - 100, to: t + 100 }));
     expect(next.keys.map((k) => k.id)).toEqual(["a"]);
   });
   it("drops an empty track", () => expect(withoutKeys(base, new Set(["a", "b"]))).toBeUndefined());
@@ -74,7 +74,7 @@ describe("keys", () => {
     for (const ease of [EASED, OVERSHOOT, LEAVES, PARTS]) {
       const track = move(ease);
       for (const t of [0.6 * S, 2 * S, 3.4 * S]) {
-        const next = writeKey(track, t, trackValue(track, t), 0);
+        const next = writeKey(track, t, trackValue(track, t));
         expect(next.keys.map((key) => key.t)).toEqual([0, t, 4 * S]);
         expectSame(next, track);
       }
@@ -84,7 +84,7 @@ describe("keys", () => {
   it("marks a key added on a curve smooth, and not one added on a line or with another value", () => {
     const eased = move(EASED);
     const added = (track: KeyTrack, value: number, ease?: KeyEase) =>
-      writeKey(track, S, value, 0, ease).keys[1]!;
+      writeKey(track, S, value, undefined, ease).keys[1]!;
     const there = Number(trackValue(eased, S));
     expect(added(eased, there).smooth).toBe(true);
     expect(added(eased, there + 1)).not.toHaveProperty("smooth");
@@ -95,7 +95,7 @@ describe("keys", () => {
   it("gives the first half to the key on the left even when the new key brings its own curve", () => {
     const track = move(EASED);
     const own: KeyEase = { kind: "hold" };
-    const next = writeKey(track, S, trackValue(track, S), 0, own);
+    const next = writeKey(track, S, trackValue(track, S), undefined, own);
     expect(next.keys[1]!.ease).toEqual(own);
     expectSame(next, track, 0, S);
   });
@@ -103,7 +103,7 @@ describe("keys", () => {
   it("takes the first key's curve before it and the last key's after it", () => {
     const track = move(EASED);
     track.keys[1]!.ease = PARTS;
-    const next = writeKey(writeKey(track, -S, 50, 0), 5 * S, 50, 0);
+    const next = writeKey(writeKey(track, -S, 50), 5 * S, 50);
     expect(next.keys.map((key) => key.ease)).toEqual([EASED, EASED, PARTS, PARTS]);
   });
 
@@ -144,10 +144,10 @@ describe("keys", () => {
     const track = move(ease);
     const t = reaches(track, 101);
     const there = Number(trackValue(track, t));
-    const cut = writeKey(track, t, there, 0);
+    const cut = writeKey(track, t, there);
     const { id } = cut.keys[1]!;
     expect(withValues(cut, new Map([[id, there]]))).toEqual(cut);
-    for (const next of [withValues(cut, new Map([[id, 50]])), writeKey(track, t, 50, 0)]) {
+    for (const next of [withValues(cut, new Map([[id, 50]])), writeKey(track, t, 50)]) {
       // The old curve plus a straight ramp from the new value back to it.
       for (let i = 0; i <= 50; i++) {
         const at = t + ((4 * S - t) * i) / 50;
@@ -161,7 +161,7 @@ describe("keys", () => {
   it("deleting a key next to a tall curve stays within the size of the original", () => {
     const track = move({ kind: "bezier", x1: 0.36, y1: 0, x2: 0.66, y2: -0.56 });
     const t = reaches(track, 1);
-    const cut = writeKey(track, t, trackValue(track, t), 0);
+    const cut = writeKey(track, t, trackValue(track, t));
     const left = withoutKeys(cut, new Set([cut.keys[1]!.id]))!;
     expect(Math.min(...levels(left))).toBeGreaterThan(Math.min(...levels(track)) - 1);
     expect(Math.max(...levels(left))).toBeLessThanOrEqual(100);

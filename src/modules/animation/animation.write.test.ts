@@ -10,6 +10,8 @@ import {
 } from "@/core";
 import {
   createProjectModule,
+  KEY_PATHS,
+  moveTrackKeys,
   projectRef,
   seedProject,
   withoutKeys,
@@ -26,7 +28,7 @@ import { animationRef } from "./animation.ref";
 import type { KeyEdit, KeyOwner } from "./animation.types";
 import { defineKeyOwner, defineKeyTarget } from "./logic/define";
 import { keyField } from "./logic/field";
-import { keyAt } from "./logic/track";
+import { keyAt, reachAt } from "./logic/track";
 
 const S = 1_000_000;
 const AMOUNT = "glow.amount";
@@ -226,14 +228,16 @@ beforeEach(async () => {
 
 describe("keyAt", () => {
   it("on a slowed clip a key takes over only the one on its frame", async () => {
-    await run(async (ctx) =>
-      ctx.mutate(ctx.require(projectRef).store, (draft) => {
-        draft.clips.plain!.speed = { rate: 0.1, pitchCorrection: true, reversed: false };
-      }),
-    );
+    const change = (edit: (clip: Clip) => void) =>
+      run(async (ctx) =>
+        ctx.mutate(ctx.require(projectRef).store, (draft) => edit(draft.clips.plain!)),
+      );
+    await change((clip) => {
+      clip.speed = { rate: 0.1, pitchCorrection: true, reversed: false };
+    });
     const set = async (frames: number, value: number) => {
       const owner = api().owner(doc(), "plain")!;
-      const at = S + frames * owner.frame;
+      const at = frames * owner.frame;
       const { track } = keyAt(owner, api().field(owner, AMOUNT)!, at, value);
       await write({ ownerId: "plain", tracks: { [AMOUNT]: track } });
       return doc().clips.plain!.animation![AMOUNT]!.keys.map((key) => key.value);
@@ -241,6 +245,23 @@ describe("keyAt", () => {
     expect(await set(0, 0.2)).toEqual([0.2]);
     expect(await set(2, 0.5)).toEqual([0.2, 0.5]);
     expect(await set(2, 0.8)).toEqual([0.2, 0.8]);
+
+    // Where the speed jumps, frames are close together before a key and far apart after it.
+    const jump = 30;
+    await change((clip) => {
+      const start: Keyframe = { id: "slow", t: 0, value: 0.1, ease: { kind: "hold" } };
+      const t = (jump * api().owner(doc(), "plain")!.frame) / 10;
+      const keys = [start, { id: "fast", t, value: 10 }];
+      clip.animation = { [KEY_PATHS.speed]: { blend: "number", shared: true, keys } };
+    });
+    const frames = [0, 10, 20, 27, 29, 60];
+    for (const frame of frames) await set(frame, frame / 100);
+    const owner = api().owner(doc(), "plain")!;
+    const track = owner.animation[AMOUNT]!;
+    const landing = new Map([[track.keys.at(-1)!.id, owner.toKeyTime(jump * owner.frame)]]);
+    const moved = moveTrackKeys(track, landing, (t) => reachAt(owner, t));
+    expect(moved.keys).toHaveLength(frames.length);
+    expect(await set(jump, 1)).toEqual([0, 0.1, 0.2, 0.27, 0.29, 1, 0.6]);
   });
 });
 

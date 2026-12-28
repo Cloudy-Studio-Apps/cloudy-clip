@@ -1,5 +1,5 @@
 import { MICROS_PER_SECOND } from "@/core";
-import { clampToOwner, toleranceAt, type KeyOwner, type KeyRef } from "@/modules/animation";
+import { clampToOwner, reachAt, type KeyOwner, type KeyRef } from "@/modules/animation";
 import { moveTrackKeys, trackValue } from "@/modules/project";
 import type { Keyframe, KeyTrack } from "@/modules/project";
 import { keyframeConfig } from "../keyframe.config";
@@ -154,7 +154,7 @@ export function dragPreview(
       const value = values.get(id(key));
       if (value !== undefined) next.set(key.id, value);
     }
-    const track = moveTrackKeys(source.track, moves, (t) => toleranceAt(owner, t), next);
+    const track = moveTrackKeys(source.track, moves, (t) => reachAt(owner, t), next);
     return { ...source, track };
   });
 }

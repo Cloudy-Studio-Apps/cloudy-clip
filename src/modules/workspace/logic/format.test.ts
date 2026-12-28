@@ -334,7 +334,7 @@ describe("project file", () => {
         let track = numbers([{ ease }, { t: S }]);
         for (let i = 1; i <= 30; i++) {
           const t = Math.round((i * S) / 31);
-          track = writeKey(track, t, trackValue(track, t), 0);
+          track = writeKey(track, t, trackValue(track, t));
         }
         expect(track.keys).toHaveLength(32);
         return [`x${n}`, track];

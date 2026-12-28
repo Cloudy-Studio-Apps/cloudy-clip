@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { defineCommand } from "@/core";
-import { editKeys, invalidValue, toleranceAt } from "@/modules/animation";
+import { editKeys, invalidValue, reachAt } from "@/modules/animation";
 import { mirrorEase, moveTrackKeys, reshape, segmentsOf, type KeyEase } from "@/modules/project";
 import { OWNER_HELP, keyRef } from "./keyframe.guards";
 
@@ -30,7 +30,7 @@ export const scaleKeys = defineCommand({
           ownerId: owner.id,
         });
       }
-      const moved = moveTrackKeys(track, moves, (t) => toleranceAt(owner, t));
+      const moved = moveTrackKeys(track, moves, (t) => reachAt(owner, t));
       if (factor > 0) return moved;
       const before = track.keys.filter((k) => moves.has(k.id));
       const order = moved.keys.filter((k) => moves.has(k.id));
