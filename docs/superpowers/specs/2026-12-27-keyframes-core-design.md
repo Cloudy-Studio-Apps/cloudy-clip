@@ -919,8 +919,8 @@ Stage 2 is done. Where it differs from this document, and what it left:
 - **Stage 4:** where two curves cross at a key, a drag takes the other row's key although one is selected.
 - **No stage, older, found on the way:** `speed.set` with the values a clip already has leaves an empty undo step,
   and removing the last `follow.progress` key of a clip that follows no path leaves an empty `follow`.
-- **No stage, its own piece of work:** `sound`, `subtitle`, `media` and others still show a failed
-  command twice (`.then(report)`, about 45 places).
+- **No stage:** two failures still show twice, in the shell's words and in `sound`'s fuller ones: a fader
+  pass that wasn't written, and Match target when its command is refused.
 - **No stage:** the message for a failed call reads badly for five tools without a `label`:
   `automask_status`, `automask_look`, `tint_scopes`, `export_capabilities` and `subtitle_to_srt`.
 

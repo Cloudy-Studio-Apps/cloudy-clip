@@ -107,7 +107,7 @@ Leer en [español](CHANGELOG.es.md).
   and in exports, so those projects can export a little differently.
 - The previous and next keyframe arrows now work, in the inspector and in the keyframe panel.
 - A dragged or stretched key moves straight along its row instead of sliding diagonally.
-- A failed action in the Keyframes panel shows its message once, not twice.
+- A failed action shows its message once, not twice.
 - Clicking one of several selected keys selects only that key, so Delete no longer removes them all.
 - Volume lines of tracks and the master are drawn through their points and stay inside their lane.
 - A selected corner of a drawn mask or motion path can be dragged again. Ctrl+drag pulls a curve

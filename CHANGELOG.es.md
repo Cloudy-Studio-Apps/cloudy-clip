@@ -123,7 +123,7 @@ value }] }`, y devuelve los ids de las claves que escribió.
   un poco distintos.
 - Las flechas de clave anterior y siguiente ya funcionan, en el inspector y en el panel de claves.
 - Una clave arrastrada o estirada se mueve en línea recta por su fila en lugar de irse en diagonal.
-- Una acción que falla en el panel de fotogramas clave muestra su mensaje una vez, no dos.
+- Una acción que falla muestra su mensaje una vez, no dos.
 - Al hacer clic en una de varias claves seleccionadas queda solo esa, así que Supr ya no las borra
   todas.
 - Las líneas de volumen de las pistas y del máster se dibujan sobre sus puntos y no se salen de su
