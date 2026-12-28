@@ -74,9 +74,11 @@ export function PathSection({ section, clip: subject, renderItem, foldKey }: Sec
           </>
         ) : (
           <>
-            <PathName key={path.id} pathId={path.id} name={path.name} />
+            <PathName key={`name:${path.id}`} pathId={path.id} name={path.name} />
             <WhoFollows clipId={clip.id} pathId={path.id} />
-            {followersOf(state, path.id).length > 1 && <DelayRow key={path.id} pathId={path.id} />}
+            {followersOf(state, path.id).length > 1 && (
+              <DelayRow key={`delay:${path.id}`} pathId={path.id} />
+            )}
             <FieldRow label="Lasts">
               <span title="As long as its bar" className="font-mono text-xs">
                 {lasts}
