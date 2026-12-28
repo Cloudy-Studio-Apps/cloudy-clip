@@ -332,6 +332,8 @@ export { inRange } from "./logic/blend";
 export { reshape, segmentsOf } from "./logic/reshape";
 /** Where the two handles of a segment sit, in time and in the value's own units. */
 export { segmentHandles } from "./logic/handles";
+/** The other way round: the curve two handles make. */
+export { easeOfHandles } from "./logic/handles";
 /** What `segmentHandles` gives. */
 export type { SegmentHandles } from "./logic/ease/ease.types";
 /** Whether time never goes back on a curve with its handles at `x1` and `x2`: what a key accepts. */

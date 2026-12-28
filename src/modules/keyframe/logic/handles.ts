@@ -1,6 +1,6 @@
 import { MICROS_PER_SECOND, clamp01, roundTo } from "@/core";
 import type { KeyRef } from "@/modules/animation";
-import { bends, goesForward, projectConfig } from "@/modules/project";
+import { bends, easeOfHandles, goesForward, projectConfig } from "@/modules/project";
 import type { KeyEase, Keyframe } from "@/modules/project";
 import type {
   Bezier,
@@ -17,14 +17,15 @@ import type { OwnerOf } from "../keyframe.types";
 import { keyPoint } from "./graph";
 import { findKey, refId } from "./picking";
 
-/** The bezier that moves exactly as a linear ease does: what Smooth handles turns a linear segment into. */
-export const LINEAR_BEZIER: Bezier = { kind: "bezier", x1: 1 / 3, y1: 1 / 3, x2: 2 / 3, y2: 2 / 3 };
-
 const round = (n: number) => roundTo(n, projectConfig.ease.decimals);
 
-/** The numbers of an ease's handles; anything but a bezier gives the linear equivalent. */
+/**
+ * The numbers of an ease's handles; anything but a bezier gives the one that moves exactly as a
+ * linear ease does.
+ */
 function bezierOf(ease: KeyEase | undefined): Bezier {
-  return ease?.kind === "bezier" ? ease : LINEAR_BEZIER;
+  if (ease?.kind === "bezier") return ease;
+  return easeOfHandles(projectConfig.ease.evenHandles, 1) as Bezier;
 }
 
 /** The value of a key, when it is a number. */
@@ -93,7 +94,7 @@ export function handleSpots(
   const shape = (left: Keyframe, right: Keyframe) => ({
     dt: owner.toTimeline(right.t) - owner.toTimeline(left.t),
     dv: (numberOf(right) ?? 0) - (numberOf(left) ?? 0),
-    ease: left.ease ?? LINEAR_BEZIER,
+    ease: left.ease ?? bezierOf(undefined),
   });
   const spots: HandleSpot[] = [];
   keys.forEach((key, i) => {
@@ -144,7 +145,7 @@ export function handleSpots(
  * side's, turned to stay in line.
  */
 export function handleEases(spot: HandleSpot, time: number, value: number): HandleState {
-  const ease = spot.ease.kind === "bezier" ? spot.ease : LINEAR_BEZIER;
+  const ease = bezierOf(spot.ease);
   const dt = spot.end - spot.start;
   const x = dt === 0 ? undefined : round(clamp01((time - spot.start) / dt));
   const y = spot.dv === 0 ? undefined : round((value - spot.from) / spot.dv);
@@ -232,9 +233,9 @@ export function smoothChanges(
     const { track, key } = found;
     const i = track.keys.indexOf(key);
     const before = track.keys[i - 1];
-    if (track.keys[i + 1] && !bends(key)) edit(ref).ease = LINEAR_BEZIER;
+    if (track.keys[i + 1] && !bends(key)) edit(ref).ease = bezierOf(undefined);
     if (before && !bends(before)) {
-      edit({ ownerId: ref.ownerId, path: ref.path, keyId: before.id }).ease = LINEAR_BEZIER;
+      edit({ ownerId: ref.ownerId, path: ref.path, keyId: before.id }).ease = bezierOf(undefined);
     }
   }
   return [...changes.values()];

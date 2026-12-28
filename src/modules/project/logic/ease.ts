@@ -1,4 +1,4 @@
-import { clamp01, lerp } from "@/core";
+import { clamp01, lerp, roundTo } from "@/core";
 import type { EasePresetId, KeyEase } from "../project.types";
 import type { EaseKind } from "./ease/ease.types";
 import { projectConfig } from "../project.config";
@@ -12,12 +12,16 @@ const bezier = (x1: number, y1: number, x2: number, y2: number): KeyEase => ({
   y2,
 });
 
+const { amount, decimals } = projectConfig.ease;
+/** Where the handle into an eased key sits; rounded, since `presetOf` compares exactly. */
+const arrive = roundTo(1 - amount, decimals);
+
 /** The curves the strip offers, in its order. `presetOf` names a curve by looking here. */
 export const EASE_PRESETS: readonly { id: EasePresetId; label: string; ease: KeyEase }[] = [
   { id: "linear", label: "Linear", ease: { kind: "linear" } },
-  { id: "in", label: "Ease in", ease: bezier(0.42, 0, 1, 1) },
-  { id: "out", label: "Ease out", ease: bezier(0, 0, 0.58, 1) },
-  { id: "ease", label: "Ease", ease: bezier(0.42, 0, 0.58, 1) },
+  { id: "in", label: "Ease in", ease: bezier(amount, 0, 1, 1) },
+  { id: "out", label: "Ease out", ease: bezier(0, 0, arrive, 1) },
+  { id: "ease", label: "Ease", ease: bezier(amount, 0, arrive, 1) },
   { id: "snap", label: "Snap", ease: bezier(0.16, 1, 0.3, 1) },
   { id: "anticipate", label: "Anticipate", ease: bezier(0.36, 0, 0.66, -0.56) },
   { id: "overshoot", label: "Overshoot", ease: bezier(0.34, 1.56, 0.64, 1) },

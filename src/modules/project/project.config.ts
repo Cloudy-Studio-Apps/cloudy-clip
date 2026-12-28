@@ -34,8 +34,12 @@ export const projectConfig = {
     readSteps: 24,
     /** Halvings when cutting one: with fewer, a curve that is vertical in the middle ends up off. */
     cutSteps: 50,
-    /** Decimals a dragged handle keeps: finer than a pixel, short enough to read in the project. */
+    /** Decimals a handle's numbers keep: finer than a pixel, short enough to read in the project. */
     decimals: 4,
+    /** How far a key's handle reaches into the segment when it is eased: the usual Ease of editors. */
+    amount: 0.42,
+    /** Where the handles of an even move sit, for a change of 1: thirds of the way, a straight line. */
+    evenHandles: { out: { x: 1 / 3, v: 1 / 3 }, in: { x: 2 / 3, v: -1 / 3 } },
   },
   keys: {
     /** So rounding doesn't take a jump that falls on a whole microsecond to the next one (µs). */

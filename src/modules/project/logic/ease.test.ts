@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { KeyEase } from "../project.types";
 import { EASE_PRESETS, easeProgress, easeValue, mirrorEase, presetOf, splitEase } from "./ease";
+import { easeOfHandles, segmentHandles } from "./handles";
 import { keyEase } from "./keys.schema";
 
 const CURVES: Record<string, KeyEase> = {
@@ -125,6 +126,24 @@ describe("ease", () => {
     expect(splitEase(ease, low, 100)[0]?.kind).toBe("value");
     expectSameMotion(ease, low);
     expect(splitEase(ease, low)[0]?.kind).toBe("linear");
+  });
+
+  it("gives back the curve its handles came from", () => {
+    for (const { ease } of EASE_PRESETS.filter(({ ease }) => ease.kind === "bezier")) {
+      for (const change of [1, -200]) {
+        expect(easeOfHandles(segmentHandles(ease, change)!, change)).toEqual(ease);
+      }
+    }
+    const handles = { out: { x: 0.2, v: 30 }, in: { x: 0.8, v: 30 } };
+    expect(easeOfHandles(handles, 0)).toEqual({ kind: "value", x1: 0.2, v1: 30, x2: 0.8, v2: 30 });
+    // Flat handles on a falling value: 0, never -0, which would be saved in the project.
+    const flat = { out: { x: 0.2, v: 0 }, in: { x: 0.8, v: 0 } };
+    expect(easeOfHandles(flat, -200)).toEqual({ kind: "bezier", x1: 0.2, y1: 0, x2: 0.8, y2: 1 });
+  });
+
+  it("keeps the numbers saved projects have for Ease", () => {
+    const ease = EASE_PRESETS.find(({ id }) => id === "ease")!.ease;
+    expect(ease).toEqual({ kind: "bezier", x1: 0.42, y1: 0, x2: 0.58, y2: 1 });
   });
 
   it("mirrors every curve", () => {
