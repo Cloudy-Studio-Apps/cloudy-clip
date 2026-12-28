@@ -24,6 +24,7 @@ import {
 } from "@/modules/element";
 import {
   createProjectModule,
+  keyEase,
   mirrorEase,
   presetOf,
   animatedClip,
@@ -431,6 +432,29 @@ describe("keyframe.easeKeys", () => {
     expect(presetOf(curves()[0])).toBe("hold");
     await run(bus().run(easeKeys, { keys: [k("k1"), k("k2")] }));
     expect(presetOf(curves()[0])).toBe("ease");
+  });
+
+  it("keeps a key smooth only while its handles are in line", async () => {
+    const smooth = () => trackOf("a", "transform.x").keys[1]!.smooth;
+    // Ease out leaves the key at full speed: its first handle sits on the key.
+    await run(bus().run(setEase, { changes: [{ key: k("k2"), ease: "out", smooth: true }] }));
+    await run(bus().run(easeKeys, { keys: [k("k2")], side: "in" }));
+    expect(smooth()).toBeUndefined();
+    kernel.history.undo();
+    await run(bus().run(easeKeys, { keys: [k("k2")] }));
+    expect(smooth()).toBe(true);
+  });
+
+  it("never sends time back beside a handle a cut left past its key", async () => {
+    const ease = { kind: "bezier", x1: 1, y1: 0, x2: 0, y2: 1 } as const;
+    await run(bus().run(setEase, { changes: [{ key: k("k1"), ease }] }));
+    // Clip a starts at 2s: content 1.75s, three quarters of the way.
+    const { key } = await run(
+      bus().run(setKey, { ownerId: "a", path: "transform.x", at: 3.75 * S }),
+    );
+    expect(curves()[0]).toMatchObject({ kind: "bezier", x1: expect.toSatisfy((x) => x > 1) });
+    await run(bus().run(easeKeys, { keys: [k(key)], side: "in", amount: 1 }));
+    expect(keyEase.safeParse(curves()[0]).success).toBe(true);
   });
 
   it("eases two equal values with a plain curve", async () => {
