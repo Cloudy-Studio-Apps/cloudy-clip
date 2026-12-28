@@ -37,6 +37,8 @@ Read in [English](CHANGELOG.md).
 
 ### Cambiado
 
+- Escape cancela un arrastre en la línea de tiempo y deja todo como estaba: un clip, su borde, el
+  cabezal, un marcador, el borde de una transición y lo que arrastras desde la biblioteca.
 - La app abre en una pantalla de inicio a ventana completa (proyecto nuevo, proyectos recientes,
   abrir un archivo) en lugar de un diálogo sobre un editor vacío, con una foca tranquila mientras
   carga. Ciérrala (o pulsa Esc) para empezar en un editor vacío.

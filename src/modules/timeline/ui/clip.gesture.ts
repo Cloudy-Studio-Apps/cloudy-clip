@@ -3,6 +3,7 @@ import type { StoreApi } from "zustand/vanilla";
 import { partnersOf, type Clip, type ProjectState, compositionOf } from "@/modules/project";
 import type { MediaApi } from "@/modules/media";
 import type { PlaybackClock } from "@/modules/preview";
+import { startDrag } from "@/ui";
 import { pxToTime, timeToPx } from "../logic/geometry";
 import { clampTrim, findOverlap, snapSpan, snapTime } from "../logic/placement";
 import { linkedTrimEdge, trimLimits } from "../logic/trim";
@@ -34,7 +35,8 @@ function laneAt(root: HTMLElement, clientY: number): HTMLElement | null {
 
 /**
  * Runs a move or trim gesture on a clip element. Feedback is applied directly to the element's
- * style (no React renders while dragging); exactly one command is sent on release.
+ * style (no React renders while dragging); exactly one command is sent on release, none on Escape,
+ * which puts the clip back.
  */
 export function startClipGesture(options: {
   bus: CommandBus;
@@ -83,16 +85,12 @@ export function startClipGesture(options: {
   const homeTop = homeLane?.getBoundingClientRect().top ?? 0;
   const homeKind = state.tracks[clip.trackId]?.kind;
 
-  let moved = false;
   let pending: (() => void) | null = null;
 
   element.setPointerCapture(down.pointerId);
   element.style.zIndex = "10";
 
-  function onMove(e: PointerEvent): void {
-    const dx = e.clientX - down.clientX;
-    if (!moved && Math.abs(dx) < 3 && Math.abs(e.clientY - down.clientY) < 3) return;
-    moved = true;
+  function onMove(dx: number, _dy: number, e: PointerEvent): void {
     const delta: Micros = pxToTime(dx, pxPerSecond);
 
     if (mode === "move") {
@@ -148,11 +146,8 @@ export function startClipGesture(options: {
       void bus.run(trimClip, { clipId: clip.id, edge, time: to, ...(soundOnly && { soundOnly }) });
   }
 
-  function onEnd(e: PointerEvent): void {
-    element.removeEventListener("pointermove", onMove);
-    element.removeEventListener("pointerup", onEnd);
-    element.removeEventListener("pointercancel", onEnd);
-    if (element.hasPointerCapture(e.pointerId)) element.releasePointerCapture(e.pointerId);
+  function putBack(): void {
+    if (element.hasPointerCapture(down.pointerId)) element.releasePointerCapture(down.pointerId);
     // Restore the committed geometry; the command (if any) re-renders the clip.
     element.style.zIndex = "";
     for (const [c, el] of [
@@ -165,10 +160,15 @@ export function startClipGesture(options: {
       el.style.width = `${timeToPx(c.duration, pxPerSecond)}px`;
       delete el.dataset.invalid;
     }
-    if (moved && e.type === "pointerup") pending?.();
   }
 
-  element.addEventListener("pointermove", onMove);
-  element.addEventListener("pointerup", onEnd);
-  element.addEventListener("pointercancel", onEnd);
+  startDrag({
+    event: down,
+    onMove,
+    onEnd() {
+      putBack();
+      pending?.();
+    },
+    onCancel: putBack,
+  });
 }

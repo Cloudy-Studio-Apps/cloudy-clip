@@ -876,7 +876,6 @@ Stage 1 is done. What it settled or left for later, so the next stages don't hav
   is dragged drifts slightly from whole frames far into a long timeline, because `frameDuration` rounds up.
 - **Stage 4:** a half that is nearly flat gets very tall handles when its curve is cut.
 - **Stage 5:** a half with several parts that ends exactly where it starts becomes linear when it is cut.
-- **Offered, not built:** Escape while dragging a clip, its edge or the playhead.
 - A speed key that is dragged lands elsewhere than where it is let go, since the ramp changes under it.
 - Steps on segments of over 20 minutes played backwards can slope instead of jumping.
 - Masks named "Sky", "Sky" and "Sky (2)" give two rows that read alike.

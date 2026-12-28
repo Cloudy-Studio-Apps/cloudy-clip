@@ -1,3 +1,4 @@
+import { startDrag } from "@/ui";
 import type { LibraryItem, MediaDragDetail } from "./media.types";
 
 /** Fired on `window` while media is dragged. */
@@ -7,27 +8,23 @@ export const MEDIA_DRAG_END = "cloudy:media-drag-end";
 /** Fired (bubbling) on the element under the pointer when media is dropped. */
 export const MEDIA_DROP = "cloudy:media-drop";
 
-/** Pixels the pointer must move before a press becomes a drag (so clicks still work). */
-const DRAG_THRESHOLD = 4;
-
 /**
  * Starts tracking a possible drag of a library item. Uses plain DOM for the ghost so dragging
- * never re-renders React. Drop targets listen for {@link MEDIA_DROP}.
+ * never re-renders React. Drop targets listen for {@link MEDIA_DROP}; Escape drops nothing.
  */
 export function startMediaDrag(item: LibraryItem, label: string, down: PointerEvent): void {
-  const originX = down.clientX;
-  const originY = down.clientY;
   let ghost: HTMLDivElement | null = null;
+  let last = down;
 
-  const detail = (e: PointerEvent): MediaDragDetail => ({
+  const detail = (): MediaDragDetail => ({
     item,
-    clientX: e.clientX,
-    clientY: e.clientY,
+    clientX: last.clientX,
+    clientY: last.clientY,
   });
 
-  function onMove(e: PointerEvent): void {
+  function onMove(_dx: number, _dy: number, e: PointerEvent): void {
+    last = e;
     if (!ghost) {
-      if (Math.hypot(e.clientX - originX, e.clientY - originY) < DRAG_THRESHOLD) return;
       ghost = document.createElement("div");
       ghost.textContent = label;
       ghost.className =
@@ -36,29 +33,29 @@ export function startMediaDrag(item: LibraryItem, label: string, down: PointerEv
       document.body.style.cursor = "grabbing";
     }
     ghost.style.transform = `translate(${e.clientX + 12}px, ${e.clientY + 12}px)`;
-    window.dispatchEvent(new CustomEvent<MediaDragDetail>(MEDIA_DRAG_MOVE, { detail: detail(e) }));
+    window.dispatchEvent(new CustomEvent<MediaDragDetail>(MEDIA_DRAG_MOVE, { detail: detail() }));
   }
 
-  function finish(e: PointerEvent, dropped: boolean): void {
-    window.removeEventListener("pointermove", onMove);
-    window.removeEventListener("pointerup", onUp);
-    window.removeEventListener("pointercancel", onCancel);
+  function finish(dropped: boolean): void {
     if (!ghost) return;
     ghost.remove();
     document.body.style.cursor = "";
     if (dropped) {
-      const target = document.elementFromPoint(e.clientX, e.clientY);
+      const target = document.elementFromPoint(last.clientX, last.clientY);
       target?.dispatchEvent(
-        new CustomEvent<MediaDragDetail>(MEDIA_DROP, { bubbles: true, detail: detail(e) }),
+        new CustomEvent<MediaDragDetail>(MEDIA_DROP, { bubbles: true, detail: detail() }),
       );
     }
-    window.dispatchEvent(new CustomEvent<MediaDragDetail>(MEDIA_DRAG_END, { detail: detail(e) }));
+    window.dispatchEvent(new CustomEvent<MediaDragDetail>(MEDIA_DRAG_END, { detail: detail() }));
   }
 
-  const onUp = (e: PointerEvent) => finish(e, true);
-  const onCancel = (e: PointerEvent) => finish(e, false);
-
-  window.addEventListener("pointermove", onMove);
-  window.addEventListener("pointerup", onUp);
-  window.addEventListener("pointercancel", onCancel);
+  startDrag({
+    event: down,
+    onMove,
+    onEnd(_dragged, e) {
+      last = e;
+      finish(true);
+    },
+    onCancel: () => finish(false),
+  });
 }

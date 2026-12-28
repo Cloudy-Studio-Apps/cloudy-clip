@@ -6,6 +6,7 @@ import {
   type JunctionKindDefinition,
 } from "@/modules/junction";
 import type { Clip, ProjectState } from "@/modules/project";
+import { startDrag } from "@/ui";
 import { pxToTime, timeToPx } from "../logic/geometry";
 import { JUNCTION_MIN_WIDTH_PX } from "../timeline.layout";
 import type { JunctionChipInfo } from "../timeline.types";
@@ -20,7 +21,7 @@ export function chipBox(leftEnd: number, duration: number, pxPerSecond: number) 
 /**
  * Runs a duration drag on one edge of a chip. The chip's `left` and `width` follow the pointer
  * directly (no renders); one `junction.set` is sent on release. The left edge moving left (or the
- * right edge moving right) makes the overlap longer.
+ * right edge moving right) makes the overlap longer. Escape puts it back.
  */
 export function startJunctionDrag(options: {
   bus: CommandBus;
@@ -47,24 +48,25 @@ export function startJunctionDrag(options: {
     element.style.width = `${box.width}px`;
   }
 
-  function onMove(e: PointerEvent): void {
-    const dx = pxToTime(e.clientX - down.clientX, pxPerSecond);
-    duration = clampDuration(original + (edge === "end" ? dx : -dx), limits);
-    show(duration);
-  }
-
-  function onEnd(e: PointerEvent): void {
-    element.removeEventListener("pointermove", onMove);
-    element.removeEventListener("pointerup", onEnd);
-    element.removeEventListener("pointercancel", onEnd);
-    if (element.hasPointerCapture(e.pointerId)) element.releasePointerCapture(e.pointerId);
+  function putBack(): void {
+    if (element.hasPointerCapture(down.pointerId)) element.releasePointerCapture(down.pointerId);
     show(original); // the command (if any) re-renders the chip
-    if (e.type === "pointerup" && duration !== original) {
-      void bus.run(setJunction, { junctionIds: [chip.junction.id], duration });
-    }
   }
 
-  element.addEventListener("pointermove", onMove);
-  element.addEventListener("pointerup", onEnd);
-  element.addEventListener("pointercancel", onEnd);
+  startDrag({
+    event: down,
+    threshold: 0,
+    onMove(dx) {
+      const by = pxToTime(dx, pxPerSecond);
+      duration = clampDuration(original + (edge === "end" ? by : -by), limits);
+      show(duration);
+    },
+    onEnd() {
+      putBack();
+      if (duration !== original) {
+        void bus.run(setJunction, { junctionIds: [chip.junction.id], duration });
+      }
+    },
+    onCancel: putBack,
+  });
 }

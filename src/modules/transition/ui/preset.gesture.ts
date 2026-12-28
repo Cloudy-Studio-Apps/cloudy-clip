@@ -1,13 +1,11 @@
 import type { Cut } from "@/modules/junction";
+import { startDrag } from "@/ui";
 import type { PresetGestureHandlers } from "../transition.types";
-
-/** Pixels the pointer must move before a press becomes a drag (so clicks still work). */
-const DRAG_THRESHOLD = 4;
 
 /**
  * Tracks a press on a preset tile: a click calls `onClick`; a drag shows a ghost labelled `label`
  * under the pointer (plain DOM, no React renders), hands over to the cut's preview while one is
- * under it and, released over a cut, calls `onDrop`. Released anywhere else does nothing.
+ * under it and, released over a cut, calls `onDrop`. Released anywhere else, or on Escape, it does nothing.
  */
 export function startPresetDrag(
   down: PointerEvent,
@@ -24,9 +22,8 @@ export function startPresetDrag(
     handlers.onHover(cut);
   }
 
-  function onMove(e: PointerEvent): void {
+  function onMove(_dx: number, _dy: number, e: PointerEvent): void {
     if (!ghost) {
-      if (Math.hypot(e.clientX - down.clientX, e.clientY - down.clientY) < DRAG_THRESHOLD) return;
       ghost = document.createElement("div");
       ghost.textContent = label;
       ghost.className =
@@ -39,24 +36,25 @@ export function startPresetDrag(
     ghost.hidden = hovered !== null;
   }
 
-  function finish(e: PointerEvent, released: boolean): void {
-    window.removeEventListener("pointermove", onMove);
-    window.removeEventListener("pointerup", onUp);
-    window.removeEventListener("pointercancel", onCancel);
-    if (!ghost) {
-      if (released) handlers.onClick();
-      return;
-    }
+  function clear(): void {
+    if (!ghost) return;
     ghost.remove();
     document.body.style.cursor = "";
-    const target = released ? handlers.cutAt(e.clientX, e.clientY) : null;
-    if (target) handlers.onDrop(target);
-    setHovered(null);
   }
 
-  const onUp = (e: PointerEvent) => finish(e, true);
-  const onCancel = (e: PointerEvent) => finish(e, false);
-  window.addEventListener("pointermove", onMove);
-  window.addEventListener("pointerup", onUp);
-  window.addEventListener("pointercancel", onCancel);
+  startDrag({
+    event: down,
+    onMove,
+    onEnd(dragged, e) {
+      clear();
+      if (!dragged) return handlers.onClick();
+      const target = handlers.cutAt(e.clientX, e.clientY);
+      if (target) handlers.onDrop(target);
+      setHovered(null);
+    },
+    onCancel() {
+      clear();
+      setHovered(null);
+    },
+  });
 }

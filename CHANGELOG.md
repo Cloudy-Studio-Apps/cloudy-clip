@@ -34,6 +34,8 @@ Leer en [español](CHANGELOG.es.md).
 
 ### Changed
 
+- Escape cancels a drag on the timeline and puts everything back: a clip, its edge, the playhead, a
+  marker, a transition's edge, and anything dragged in from the library.
 - The app opens on a full-window start screen (new project, recent projects, open a file) instead of a
   dialog over an empty editor, with a quiet seal while it loads. Close it (or press Esc) to start in
   an empty editor.
