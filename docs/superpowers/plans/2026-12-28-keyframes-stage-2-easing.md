@@ -15,100 +15,162 @@
 - `CLAUDE.md` binds. Most relevant: 4 (public entry points), 14 and 15 (commands), 18 (tools are thin), 24 (no React state per frame), 27 to 31 (small files, types in `.types.ts`, pure logic in `logic/`, TSDoc), 33 to 35 (kit, tokens, sharp shapes).
 - Tests only where rule 3 allows: the document's integrity and playback. The ones below are all of them. Anything else is tried in a throwaway rig outside the repo.
 - A project saved before this stage opens, plays and exports exactly as before. Nothing here writes file version 8 by itself: easing gives `bezier` curves.
-- `EASE_AMOUNT` is 0.42, `EASE_DECIMALS` 4. The preset numbers don't change: `ease` is `0.42, 0, 0.58, 1`.
+- **No loose constants.** A number, limit, size, distance or default with a meaning lives in its module's `<name>.config.ts`, in one exported object, and nowhere else. Code and tests read it from there. A reviewer refuses a new `const NAME = 3` in any other file.
+- `projectConfig.ease.amount` is 0.42 and `ease.decimals` 4. The preset numbers don't change: `ease` is `0.42, 0, 0.58, 1`.
 - Each task updates the READMEs of what it changes, runs `pnpm docs:tree`, and ends with `pnpm typecheck`, `pnpm lint` and `pnpm test` passing. One commit per task on `master`, by path, never pushed, with no co-author or AI line.
 - Running the app: one copy at a time, on a hidden screen, with copies of projects, only in the last task.
 
 ## Review Focus
 
-1. **F9 with one lonely key**, or on the last key after a Hold: nothing can be eased. A message says so and nothing changes (Task 3).
-2. **Easing into a key that follows a Hold, Bounce or Spring** the person put there: it stays unless its own key is selected too (Task 3).
-3. **Volume, pan, speed and a path's progress** still start even. A fade that eased by itself would be a surprise (Task 2).
-4. **Two keys with the same value:** easing them gives a plain Ease that shows once a value changes, not a `value` curve, which would raise the file's version (Task 3).
-5. **A selection over several rows**, some with one key, some that jump: each row is judged alone, and rows with no segment are skipped (Tasks 3 and 4).
+1. **F9 with one lonely key**, or on the last key after a Hold: nothing can be eased. A message says so and nothing changes (Task 4).
+2. **Easing into a key that follows a Hold, Bounce or Spring** the person put there: it stays unless its own key is selected too (Task 4).
+3. **Volume, pan, speed and a path's progress** still start even. A fade that eased by itself would be a surprise (Task 3).
+4. **Two keys with the same value:** easing them gives a plain Ease that shows once a value changes, not a `value` curve, which would raise the file's version (Task 4).
+5. **A selection over several rows**, some with one key, some that jump: each row is judged alone, and rows with no segment are skipped (Tasks 4 and 5).
 
 ## Reuse (before anything new)
 
-| Exists                                                                         | Becomes                                                                      |
-| ------------------------------------------------------------------------------ | ---------------------------------------------------------------------------- |
-| `segmentHandles` (`project/logic/handles.ts`)                                  | gets its other half, `easeOfHandles`                                         |
-| `LINEAR_BEZIER`, `HANDLE_DECIMALS` in `keyframe/logic/handles.ts`              | built from `LINEAR_HANDLES` and `EASE_DECIMALS` in `project`                 |
-| The presets' own 0.42 and 0.58                                                 | built from `EASE_AMOUNT`                                                     |
-| `LINEAR` in `project/logic/keys.ts`                                            | exported once, used by `audio`, `sound`, `speed`, `path`                     |
-| "Bring handles between the keys when time would go back", inside `handleEases` | `forwardBezier`, used by the drag and by easing                              |
-| `presetOrEase`, `presetEase` in `keyframe.ease.commands.ts`                    | `keyframe.guards.ts`, so `keyframe.set` takes preset ids too                 |
-| `shortcutOf` in `app/top-bar/app.menu.ts`                                      | `core`, so tooltips and menus of any module print shortcuts from the binding |
-| Actions named by hand in the toolbar, the menu, the keyboard and F9            | `KEY_ACTIONS`                                                                |
+| Exists                                                                                                   | Becomes                                                                      |
+| -------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| `ease.constants.ts`, `keyframe.constants.ts`, `keyframe.layout.ts` and the numbers loose in both modules | `project.config.ts` and `keyframe.config.ts`                                 |
+| `segmentHandles` (`project/logic/handles.ts`)                                                            | gets its other half, `easeOfHandles`                                         |
+| `LINEAR_BEZIER`, `HANDLE_DECIMALS` in `keyframe/logic/handles.ts`                                        | built from `LINEAR_HANDLES` and `projectConfig.ease.decimals`                |
+| The presets' own 0.42 and 0.58                                                                           | built from `projectConfig.ease.amount`                                       |
+| `LINEAR` in `project/logic/keys.ts`                                                                      | exported once, used by `audio`, `sound`, `speed`, `path`                     |
+| "Bring handles between the keys when time would go back", inside `handleEases`                           | `forwardBezier`, used by the drag and by easing                              |
+| `presetOrEase`, `presetEase` in `keyframe.ease.commands.ts`                                              | `keyframe.guards.ts`, so `keyframe.set` takes preset ids too                 |
+| `shortcutOf` in `app/top-bar/app.menu.ts`                                                                | `core`, so tooltips and menus of any module print shortcuts from the binding |
+| Actions named by hand in the toolbar, the menu, the keyboard and F9                                      | `KEY_ACTIONS`                                                                |
 
 ## File tree
 
 `+` new, `~` changed. The number is the task.
 
 ```
-CHANGELOG.md, CHANGELOG.es.md              ~ 7
-docs/motion-graphics.md                    ~ 7    the Easing row
-docs/superpowers/specs/2026-12-27-…design.md ~ 7  stage 2 marked done
-src/app/top-bar/app.menu.ts                ~ 5    shortcutOf leaves for core
+CHANGELOG.md, CHANGELOG.es.md              ~ 8
+docs/motion-graphics.md                    ~ 8    the Easing row
+docs/superpowers/specs/2026-12-27-…design.md ~ 8  stage 2 marked done
+CLAUDE.md, docs/modules.md                 ~ 1    the rule: one config file per module
+src/app/top-bar/app.menu.ts                ~ 6    shortcutOf leaves for core
 src/core/
-  index.ts, README.md                      ~ 5
-  shell/shell.points.ts                    ~ 5    shortcutOf; matchKeybinding takes anything with a shortcut
-  shell/shell.types.ts                     ~ 5    KeyShortcut, which Keybinding extends
+  index.ts, README.md                      ~ 6
+  shell/shell.points.ts                    ~ 6    shortcutOf; matchKeybinding takes anything with a shortcut
+  shell/shell.types.ts                     ~ 6    KeyShortcut, which Keybinding extends
 src/modules/project/
-  index.ts, README.md                      ~ 1 2
-  logic/ease/ease.constants.ts             ~ 1    EASE_AMOUNT, EASE_DECIMALS
-  logic/ease.ts                            ~ 1 2  presets built from EASE_AMOUNT; EASE, LINEAR
-  logic/handles.ts                         ~ 1    easeOfHandles, LINEAR_HANDLES
-  logic/ease.test.ts                       ~ 1
-  logic/keys.ts                            ~ 2    uses LINEAR
+  index.ts, README.md                      ~ 2 3
+  project.config.ts                        + 1 2  projectConfig; ease.amount, ease.decimals (2)
+  logic/ease/ease.constants.ts             - 1    to project.config.ts
+  logic/ease/*.ts, logic/animate.ts, logic/loops.ts,
+    logic/ramp.ts, logic/path.ts, logic/sound.ts ~ 1  read it
+  logic/ease.ts                            ~ 2 3  presets built from projectConfig.ease.amount; EASE, LINEAR
+  logic/handles.ts                         ~ 2    easeOfHandles, LINEAR_HANDLES
+  logic/ease.test.ts                       ~ 2
+  logic/keys.ts                            ~ 3    uses LINEAR
 src/modules/animation/
-  animation.types.ts                       ~ 2    KeyField.firstEase
-  logic/track.ts                           ~ 2    keyAt gives the first key its curve
-  README.md                                ~ 2
-src/modules/audio/audio.keys.ts, README.md ~ 2    volume and pan start linear
-src/modules/speed/speed.keys.ts, README.md ~ 2    speed starts linear
-src/modules/path/path.follow.commands.ts, README.md ~ 2  progress is written linear
-src/modules/mask/logic/keys.ts, README.md  ~ 2    a point's first key eases
+  animation.types.ts                       ~ 3    KeyField.firstEase
+  logic/track.ts                           ~ 3    keyAt gives the first key its curve
+  README.md                                ~ 3
+src/modules/audio/audio.keys.ts, README.md ~ 3    volume and pan start linear
+src/modules/speed/speed.keys.ts, README.md ~ 3    speed starts linear
+src/modules/path/path.follow.commands.ts, README.md ~ 3  progress is written linear
+src/modules/mask/logic/keys.ts, README.md  ~ 3    a point's first key eases
 src/modules/sound/
-  sound.lines.ts                           ~ 2    volume lines start linear
+  sound.lines.ts                           ~ 3    volume lines start linear
   sound.line.types.ts, logic/clipline.ts, logic/trackline.ts,
-    ui/lanes/ClipVolumeLine.tsx, ui/lanes/TrackLineLane.tsx, README.md ~ 6  a point's two halves
+    ui/lanes/ClipVolumeLine.tsx, ui/lanes/TrackLineLane.tsx, README.md ~ 7  a point's two halves
 src/modules/keyframe/
-  index.ts, README.md                      ~ 3 4 5 6
-  keyframe.actions.ts                      + 5    KEY_ACTIONS
-  keyframe.types.ts                        ~ 3 5 6  KeySide, KeySides, KeyActionSpec; actions
-  keyframe.guards.ts                       ~ 3    the "preset or curve" input
-  keyframe.ease.commands.ts                ~ 3    easeKeys
-  keyframe.edit.commands.ts                ~ 3    keyframe.set takes a preset id
-  keyframe.commands.ts, keyframe.mcp.ts    ~ 3    easeKeys, keyframe_ease_keys
-  keyframe.commands.test.ts                ~ 2 3
-  keyframe.module.ts                       ~ 5    F9, Shift+F9, Ctrl+Shift+F9 from KEY_ACTIONS
-  keyframe.layout.ts                       ~ 4    room for the strip on first opening
-  logic/sides.ts                           + 3 6  one side of a key: eased, and its shape
-  logic/segments.ts                        + 4    the segments a selection means
-  logic/handles.ts                         ~ 1 3  project's constants; forwardBezier
-  ui/PresetStrip.tsx                       ~ 4    works on segments
-  ui/KeyBand.tsx                           ~ 4 6  picked segments thicker; two halves
-  ui/KeyDiamond.tsx                        ~ 6    two halves
-  ui/KeyPanel.tsx                          ~ 4    height on first opening
-  ui/PanelToolbar.tsx                      ~ 5    ease buttons, made from KEY_ACTIONS
-  ui/key.menu.hook.ts                      ~ 4 5  "Curve between keys"; made from KEY_ACTIONS
-  ui/panel.actions.hook.ts                 ~ 4 5  curves go to segments; easing
-  ui/panel.keys.hook.ts                    ~ 5    shortcuts from KEY_ACTIONS
+  index.ts, README.md                      ~ 4 5 6 7
+  keyframe.config.ts                       + 1 5  keyframeConfig; the panel's room on first opening (5)
+  keyframe.constants.ts, keyframe.layout.ts - 1   to keyframe.config.ts
+  keyframe.actions.ts                      + 6    KEY_ACTIONS
+  keyframe.types.ts                        ~ 4 6 7  KeySide, KeySides, KeyActionSpec; actions
+  keyframe.guards.ts                       ~ 4    the "preset or curve" input
+  keyframe.ease.commands.ts                ~ 4    easeKeys
+  keyframe.edit.commands.ts                ~ 4    keyframe.set takes a preset id
+  keyframe.commands.ts, keyframe.mcp.ts    ~ 4    easeKeys, keyframe_ease_keys
+  keyframe.commands.test.ts                ~ 3 4
+  keyframe.module.ts                       ~ 6    F9, Shift+F9, Ctrl+Shift+F9 from KEY_ACTIONS
+  logic/sides.ts                           + 4 7  one side of a key: eased, and its shape
+  logic/segments.ts                        + 5    the segments a selection means
+  logic/handles.ts                         ~ 2 4  project's constants; forwardBezier
+  every other file that holds a number     ~ 1    reads keyframeConfig
+  ui/PresetStrip.tsx                       ~ 5    works on segments
+  ui/KeyBand.tsx                           ~ 5 7  picked segments thicker; two halves
+  ui/KeyDiamond.tsx                        ~ 7    two halves
+  ui/KeyPanel.tsx                          ~ 5    height on first opening
+  ui/PanelToolbar.tsx                      ~ 6    ease buttons, made from KEY_ACTIONS
+  ui/key.menu.hook.ts                      ~ 5 6  "Curve between keys"; made from KEY_ACTIONS
+  ui/panel.actions.hook.ts                 ~ 5 6  curves go to segments; easing
+  ui/panel.keys.hook.ts                    ~ 6    shortcuts from KEY_ACTIONS
 ```
 
-Nothing is removed.
+The three old constants files go; nothing else is removed.
 
 ---
 
-### Task 1: Reading and writing a segment's handles
+### Task 1: One config file per module
 
-**Files:** `project/logic/handles.ts`, `project/logic/ease/ease.constants.ts`, `project/logic/ease.ts`, `project/logic/ease.test.ts`, `project/index.ts`, `project/README.md`, `keyframe/logic/handles.ts`
+**Files:** `keyframe/keyframe.config.ts` and `project/project.config.ts` (new), the files that hold loose numbers in both modules, `CLAUDE.md`, `docs/modules.md`, both READMEs. Removed: `keyframe/keyframe.constants.ts`, `keyframe/keyframe.layout.ts`, `project/logic/ease/ease.constants.ts`.
+
+**Interfaces — produces:** one object per module, grouped by what it is about, each entry with a one-line reason:
+
+```ts
+// keyframe.config.ts
+export const keyframeConfig = {
+  panel: {
+    headerWidth: 262,
+    rowHeight: 24,
+    groupHeight: 22,
+    height: 240,
+    minHeight: 150,
+    keepAbove: 90,
+    toolbarHeight: 30,
+    stripHeight: 46,
+    fitMargin: 24,
+    zoomPerPixel: 0.002,
+  },
+  graph: {
+    padding: 26,
+    keyRadius: 5,
+    handleRadius: 5,
+    pickSlack: 3,
+    samplePx: 2,
+    gridMinPx: 48,
+    gridSteps: [1, 2, 5, 10, 30, 60, 300, 600],
+    rangeSamples: 64,
+    colors: [/* tokens */],
+  },
+  motionPath: { samples: 120 },
+  thumb: { samples: 40, width: 42, height: 24 },
+  stretch: { least: 0.01 },
+  tools: { maxSamples: 1000 },
+} as const;
+// project.config.ts: `ease` (what ease.constants.ts holds, same values), and the numbers now loose
+// in logic/animate.ts, loops.ts, keys.ts, ramp.ts, path.ts and LEVEL_SAMPLING of sound.ts
+export const projectConfig = {
+  ease: {/* … */},
+  keys: {/* … */},
+  speed: {/* … */},
+  sound: {/* … */},
+} as const;
+```
+
+- [ ] **Step 1:** List them: `grep -rnE '^(export )?const [A-Z][A-Z0-9_]+' src/modules/keyframe src/modules/project`, and the numbers with a meaning written inside code (sizes in JSX and SVG, thresholds, sample counts).
+- [ ] **Step 2:** Move each one, with its value and its reason unchanged. `config` imports nothing from its module, so nothing goes in circles. Another module that needs one gets it from the owner's `index.ts`, as it does now.
+- [ ] **Step 3:** What stays where it is, because it isn't a setting: the fixed numbers of a formula (Bounce and Elastic in `named.ts`), names and tables of data (`KEY_PATHS`, `EASE_PRESETS`, the kinds and their ranges in `EASE_KINDS`), the ranges and defaults that are part of the file format in the schemas, and 0, 1 and 2 where they only count or halve.
+- [ ] **Step 4:** `docs/modules.md` gets the file `<name>.config.ts` in the anatomy and the suffix table, in place of `.layout.ts`. `CLAUDE.md` gets the rule, in Code: "A module's constants live in one place, `<name>.config.ts`, as one exported object (`keyframeConfig`). No loose ones in other files; a module that doesn't have it yet gets it when it is next changed."
+- [ ] **Step 5:** No value changes, so no test changes. Checks, commit: `refactor(keyframe): constants live in one config per module`.
+
+### Task 2: Reading and writing a segment's handles
+
+**Files:** `project/logic/handles.ts`, `project/project.config.ts`, `project/logic/ease.ts`, `project/logic/ease.test.ts`, `project/index.ts`, `project/README.md`, `keyframe/logic/handles.ts`
 
 **Interfaces — produces** (exported from `@/modules/project`):
 
 ```ts
-export const EASE_AMOUNT = 0.42; // how far a key's handle reaches into the segment when it is eased
-export const EASE_DECIMALS = 4;
+// project.config.ts, in `ease`:
+//   amount: 0.42   how far a key's handle reaches into the segment when it is eased
+//   decimals: 4    what a handle's numbers are rounded to
 /** The handles of a segment that moves evenly, for a change of 1. */
 export const LINEAR_HANDLES: SegmentHandles; // out { x: 1/3, v: 1/3 }, in { x: 2/3, v: -1/3 }
 /** The curve these handles make: a `bezier`, or a `value` curve when the value doesn't change. */
@@ -133,11 +195,11 @@ it("keeps the numbers saved projects have for Ease", () => {
 });
 ```
 
-- [ ] **Step 2:** Write `easeOfHandles`: every number through `roundTo(…, EASE_DECIMALS)`, never `-0`; "doesn't change" is `Math.abs(change) < ZERO_CHANGE`. `in.v` counts from the right key, as `segmentHandles` gives it.
-- [ ] **Step 3:** Build `in`, `out` and `ease` in `EASE_PRESETS` from `EASE_AMOUNT` (`1 - 0.42` needs rounding: `presetOf` compares exactly). In `keyframe/logic/handles.ts`, make `LINEAR_BEZIER` with `easeOfHandles(LINEAR_HANDLES, 1)` and drop `HANDLE_DECIMALS` for `EASE_DECIMALS`.
+- [ ] **Step 2:** Write `easeOfHandles`: every number through `roundTo(…, projectConfig.ease.decimals)`, never `-0`; "doesn't change" is `Math.abs(change) < ZERO_CHANGE`. `in.v` counts from the right key, as `segmentHandles` gives it.
+- [ ] **Step 3:** Build `in`, `out` and `ease` in `EASE_PRESETS` from `projectConfig.ease.amount` (`1 - 0.42` needs rounding: `presetOf` compares exactly). In `keyframe/logic/handles.ts`, make `LINEAR_BEZIER` with `easeOfHandles(LINEAR_HANDLES, 1)` and drop `HANDLE_DECIMALS` for `projectConfig.ease.decimals`.
 - [ ] **Step 4:** Checks, README, commit: `feat(project): a segment's handles can be written as well as read`.
 
-### Task 2: New animations start smooth
+### Task 3: New animations start smooth
 
 **Files:** `animation/animation.types.ts`, `animation/logic/track.ts`, `project/logic/ease.ts`, `project/logic/keys.ts`, `project/index.ts`, `audio/audio.keys.ts`, `sound/sound.lines.ts`, `speed/speed.keys.ts`, `path/path.follow.commands.ts`, `mask/logic/keys.ts`, `keyframe/keyframe.commands.test.ts`, READMEs of each
 
@@ -165,13 +227,13 @@ The names of the clips and helpers are the test file's own.
 - [ ] **Step 4:** Read every other place that makes a first key (`grep -rn 'keyAt(\|emptyTrack(\|writeKey('`): `keyframe.writeSpan` stays linear, and paste keeps the copied curves. Tests that key a new field and expect an even move pass `ease: { kind: "linear" }`; no expected value is changed to fit.
 - [ ] **Step 5:** `keyframe.set`'s and `setMany`'s descriptions say it: a field's first key eases, or moves evenly for volume, pan and speed. Checks, commit: `feat(animation): new animations ease by themselves`.
 
-### Task 3: Easing into and out of keys
+### Task 4: Easing into and out of keys
 
 **Files:** `keyframe/logic/sides.ts` (new), `keyframe/logic/handles.ts`, `keyframe/keyframe.types.ts`, `keyframe/keyframe.guards.ts`, `keyframe/keyframe.ease.commands.ts`, `keyframe/keyframe.edit.commands.ts`, `keyframe/keyframe.commands.ts`, `keyframe/keyframe.mcp.ts`, `keyframe/keyframe.commands.test.ts`, `keyframe/index.ts`, `keyframe/README.md`
 
 **Interfaces**
 
-- Consumes: `segmentHandles`, `easeOfHandles`, `LINEAR_HANDLES`, `EASE_AMOUNT` (Task 1); `editKeys`.
+- Consumes: `segmentHandles`, `easeOfHandles`, `LINEAR_HANDLES`, `projectConfig.ease.amount` (Task 2); `editKeys`.
 - Produces:
 
 ```ts
@@ -182,7 +244,7 @@ export function easeTrack(track: KeyTrack, picked: ReadonlySet<string>, sides: r
 /** The bezier with both handles brought between the keys when time would go back. */
 export function forwardBezier(bezier: Bezier): Bezier;
 // keyframe.easeKeys / keyframe_ease_keys
-{ keys: KeyRef[]; side?: "in" | "out" | "both" /* both */; amount?: number /* 0 to 1, EASE_AMOUNT */ } // returns { eased }, segments
+{ keys: KeyRef[]; side?: "in" | "out" | "both" /* both */; amount?: number /* 0 to 1, projectConfig.ease.amount */ } // returns { eased }, segments
 ```
 
 - [ ] **Step 1:** Tests in `keyframe.commands.test.ts`, on a track with keys k1, k2, k3 that move evenly; see them fail:
@@ -206,9 +268,9 @@ describe("keyframe.easeKeys", () => {
 - [ ] **Step 6:** `presetOrEase` and `presetEase` move to `keyframe.guards.ts`; `keyframe.set`'s `ease` takes a preset id too, with `keyframe.unknown_curve` for one that doesn't exist.
 - [ ] **Step 7:** Checks, README, commit: `feat(keyframe): keys ease on both sides`.
 
-### Task 4: The strip changes the stretch between keys
+### Task 5: The strip changes the stretch between keys
 
-**Files:** `keyframe/logic/segments.ts` (new), `keyframe/ui/PresetStrip.tsx`, `keyframe/ui/KeyBand.tsx`, `keyframe/ui/panel.actions.hook.ts`, `keyframe/ui/key.menu.hook.ts`, `keyframe/ui/KeyPanel.tsx`, `keyframe/keyframe.layout.ts`, `keyframe/index.ts`, `keyframe/README.md`
+**Files:** `keyframe/logic/segments.ts` (new), `keyframe/ui/PresetStrip.tsx`, `keyframe/ui/KeyBand.tsx`, `keyframe/ui/panel.actions.hook.ts`, `keyframe/ui/key.menu.hook.ts`, `keyframe/ui/KeyPanel.tsx`, `keyframe/keyframe.config.ts`, `keyframe/index.ts`, `keyframe/README.md`
 
 **Interfaces — produces** (`logic/segments.ts`):
 
@@ -231,11 +293,11 @@ export function selectedSegments(ownerOf: OwnerOf, selection: readonly KeyRef[])
 | a `step` track, or one key | none                   |
 
 - [ ] **Step 2:** `KeyActions.ease` and the strip run `keyframe.setEase` on `selectedSegments`; the marked preset is the one those segments share. The strip is off when there are none. Its title is **Between keys:** and the menu's submenu **Curve between keys**.
-- [ ] **Step 3:** `KeyBand` draws the segments in `pickedSegments` thicker (4 px, `bg-mark`) than the rest (2 px).
+- [ ] **Step 3:** `KeyBand` draws the segments in `pickedSegments` thicker (`bg-mark`) than the rest; both heights are in `keyframeConfig.panel` (4 and 2 px).
 - [ ] **Step 4:** With the timeline at its default height, the first opening keeps the strip whole and at least one track in view; today it covers every track and cuts the strip. A height the person dragged is kept.
 - [ ] **Step 5:** Try the table in the rig, through the strip's buttons. Checks, commit: `feat(keyframe): the curves strip works on the stretch between keys`.
 
-### Task 5: One list of actions, and the easing keys
+### Task 6: One list of actions, and the easing keys
 
 **Files:** `core/shell/shell.types.ts`, `core/shell/shell.points.ts`, `core/index.ts`, `core/README.md`, `app/top-bar/app.menu.ts`, `keyframe/keyframe.actions.ts` (new), `keyframe/keyframe.types.ts`, `keyframe/keyframe.module.ts`, `keyframe/ui/PanelToolbar.tsx`, `keyframe/ui/key.menu.hook.ts`, `keyframe/ui/panel.actions.hook.ts`, `keyframe/ui/panel.keys.hook.ts`, `keyframe/README.md`
 
@@ -281,7 +343,7 @@ export interface KeyActionSpec {
 - [ ] **Step 4:** The rule of the last fixes stays, and the rig shows it: one Delete does one thing, and Ctrl+C and Ctrl+V reach the clips when the panel doesn't have the shortcuts.
 - [ ] **Step 5:** Checks, commit: `feat(keyframe): easing buttons and keys, from one list of actions`.
 
-### Task 6: Diamonds that show their curves
+### Task 7: Diamonds that show their curves
 
 **Files:** `keyframe/logic/sides.ts`, `keyframe/keyframe.types.ts`, `keyframe/ui/KeyDiamond.tsx`, `keyframe/ui/KeyBand.tsx`, `keyframe/index.ts`, `keyframe/README.md`, `sound/sound.line.types.ts`, `sound/logic/clipline.ts`, `sound/logic/trackline.ts`, `sound/ui/lanes/ClipVolumeLine.tsx`, `sound/ui/lanes/TrackLineLane.tsx`, `sound/README.md`
 
@@ -299,18 +361,18 @@ export function keySides(track: KeyTrack, i: number): KeySides;
 
 - [ ] **Step 1:** `keySides`. The left half reads the segment before, the right half the key's own.
 
-| The segment                                                                   | That half |
-| ----------------------------------------------------------------------------- | --------- |
-| none (before the first, after the last), or linear                            | straight  |
-| a `bezier` whose handle on that side lies on the straight line (within 0.001) | straight  |
-| any other curve that moves                                                    | eased     |
-| `hold`, `steps`, or a `step` track                                            | hold      |
+| The segment                                                                                                      | That half |
+| ---------------------------------------------------------------------------------------------------------------- | --------- |
+| none (before the first, after the last), or linear                                                               | straight  |
+| a `bezier` whose handle on that side lies on the straight line (within `keyframeConfig.diamond.straight`, 0.001) | straight  |
+| any other curve that moves                                                                                       | eased     |
+| `hold`, `steps`, or a `step` track                                                                               | hold      |
 
 - [ ] **Step 2:** `KeyDiamond` takes `sides?: KeySides` in place of `eased` and `step`, and draws one small SVG path: a triangle for straight, one curved inwards for eased, a square half for hold. The size on screen, the area to press, `data-key-ref`, the colors and the 40 % outside the clip stay as they are. The drags move the element with `transform`, so the shape goes inside it.
 - [ ] **Step 3:** The volume lines' points in `sound` use it as well: `eased: boolean` becomes `sides: KeySides`.
 - [ ] **Step 4:** Checks, commit: `feat(keyframe): diamonds show how the value arrives and leaves`.
 
-### Task 7: Documents and the check in the app
+### Task 8: Documents and the check in the app
 
 **Files:** `CHANGELOG.md`, `CHANGELOG.es.md`, `docs/motion-graphics.md`, the spec, this plan
 
@@ -323,6 +385,7 @@ export function keySides(track: KeyTrack, i: number): KeySides;
 ## Calls made here, open to change
 
 1. **Button names.** The design said "Ease in" and "Ease out" for a key's sides. The strip already uses those names for whole curves, where they mean the opposite: the curve Ease in is slow at the start, while easing into a key is slow at the end. So the buttons say **Ease into key** and **Ease out of key**.
-2. Easing one side of a smooth key makes it a corner (Task 3, step 3).
-3. With several keys picked, a last key standing alone adds nothing; alone, it means the segment before it (Task 4).
+2. Easing one side of a smooth key makes it a corner (Task 4, step 3).
+3. With several keys picked, a last key standing alone adds nothing; alone, it means the segment before it (Task 5).
 4. The graph keeps its own handle code until stage 4, which rewrites it.
+5. Only `keyframe` and `project` move to a config file here. The other modules follow when they are next changed, or in a task of their own.

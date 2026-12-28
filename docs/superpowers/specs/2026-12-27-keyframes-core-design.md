@@ -630,6 +630,10 @@ Colors, gradients and shapes use a change of 1, since they draw progress. Outsid
 
 No number with a meaning is written inside the code. Each has a name, a one-line reason, and one home:
 
+> **Changed on 2026-12-28, at the user's request:** the home is one file per module, `<name>.config.ts`, exporting one
+> object (`keyframeConfig`, `projectConfig`). From stage 2 on it replaces the constants and layout files in this
+> table; the values stay.
+
 | Home                                   | Holds                                                                                                                                                                                                                     |
 | -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `EASE_KINDS[kind].params`              | Each curve's ranges: `bounces` 0 to 10, `decay` 0 to 12, `count` 1 to 100                                                                                                                                                 |
