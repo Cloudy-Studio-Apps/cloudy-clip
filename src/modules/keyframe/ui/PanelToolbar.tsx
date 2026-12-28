@@ -1,40 +1,37 @@
-import {
-  ClipboardPaste,
-  Copy,
-  Diamond,
-  Layers,
-  Maximize2,
-  Minimize2,
-  MousePointerSquareDashed,
-  Route,
-  ScanSearch,
-  Spline,
-} from "lucide-react";
+import { Layers, Maximize2, Minimize2, Route } from "lucide-react";
 import { useStore } from "zustand";
-import { useKernel, useModule, report } from "@/core";
-import { previewRef } from "@/modules/preview";
+import { useModule } from "@/core";
 import { timelineRef, ToolbarAction } from "@/modules/timeline";
 import { ToolbarButton } from "@/ui";
 import { keyframeConfig } from "../keyframe.config";
 import { keyframeRef } from "../keyframe.ref";
-import { setEase } from "../keyframe.ease.commands";
-import { setKeys } from "../keyframe.edit.commands";
-import { allSmooth, smoothChanges } from "../logic/handles";
-import type { PanelActions, PanelOwner } from "../keyframe.types";
-import { useCurrentOwnerOf } from "./owner.hook";
+import { KEY_ACTIONS } from "../keyframe.actions";
+import type { KeyActionSpec, PanelActions, PanelOwner } from "../keyframe.types";
+import { actionShortcut } from "../logic/format";
 
-/** The row Add key works on: the primary one when it is listed, else the first. */
-function targetRow(rows: readonly PanelOwner[], primary: string | null) {
-  const listed = rows.flatMap(({ owner, fields }) =>
-    fields.map((field) => ({ ownerId: owner.id, path: field.path })),
-  );
-  return listed.find((row) => `${row.ownerId}:${row.path}` === primary) ?? listed[0];
+/** The actions with a button, in order. */
+const TOOLBAR: readonly KeyActionSpec[] = [
+  KEY_ACTIONS.add,
+  KEY_ACTIONS.smooth,
+  KEY_ACTIONS.ease,
+  KEY_ACTIONS.easeInto,
+  KEY_ACTIONS.easeOutOf,
+  KEY_ACTIONS.copy,
+  KEY_ACTIONS.paste,
+  KEY_ACTIONS.selectAll,
+  KEY_ACTIONS.fit,
+];
+
+/** What the button says on hover: the hint, with the shortcut when it has one. */
+function tooltipOf(action: KeyActionSpec): string {
+  const shortcut = actionShortcut(action);
+  return shortcut ? `${action.hint} (${shortcut})` : action.hint;
 }
 
 /**
- * Under the divider: what the panel lists, adding a key, and giving the tracks back or taking them.
- * On the Sound page its actions are icons, and where it still doesn't fit it scrolls in its own
- * column, as the timeline's toolbar does, with Maximize always in view.
+ * Under the divider: what the panel lists, the actions on its keys (`KEY_ACTIONS`), and giving the
+ * tracks back or taking them. On the Sound page its actions are icons, and where it still doesn't
+ * fit it scrolls in its own column, as the timeline's toolbar does, with Maximize always in view.
  */
 export function PanelToolbar({
   rows,
@@ -43,22 +40,14 @@ export function PanelToolbar({
   rows: readonly PanelOwner[];
   actions: PanelActions;
 }) {
-  const { bus } = useKernel();
-  const { playback } = useModule(previewRef);
   const timeline = useModule(timelineRef);
   const { view } = useModule(keyframeRef);
   const scope = useStore(view, (s) => s.scope);
-  const primary = useStore(view, (s) => s.primary);
   const maximized = useStore(view, (s) => s.maximized);
   const motionPath = useStore(view, (s) => s.motionPath);
-  const selectedCount = useStore(view, (s) => s.selection.length);
-  const target = targetRow(rows, primary);
-  const ownerOf = useCurrentOwnerOf();
-
-  const smooth = () => {
-    const selection = view.getState().selection;
-    const changes = smoothChanges(ownerOf, selection, !allSmooth(ownerOf, selection));
-    if (changes.length > 0) void bus.run(setEase, { changes }).then(report);
+  const has = {
+    selection: useStore(view, (s) => s.selection.length > 0),
+    rows: rows.length > 0,
   };
 
   const maximize = (next: boolean) => {
@@ -79,61 +68,18 @@ export function PanelToolbar({
       >
         {scope === "all" ? "Showing: all animated" : "Showing: selected clips"}
       </ToolbarButton>
-      <ToolbarAction
-        icon={<Diamond />}
-        label="Add a key at the playhead on the highlighted row"
-        disabled={!target}
-        onClick={() =>
-          target &&
-          void bus.run(setKeys, {
-            ownerId: target.ownerId,
-            paths: [target.path],
-            at: playback.getTime(),
-          })
-        }
-      >
-        Add key at playhead
-      </ToolbarAction>
-      <ToolbarAction
-        icon={<Spline />}
-        label="Smooth handles: turn the selected keys' linear segments into curves with handles, and keep the handles on both sides of each key in line"
-        aria-label="Smooth handles"
-        disabled={selectedCount === 0}
-        onClick={smooth}
-      >
-        Smooth handles
-      </ToolbarAction>
-      <ToolbarAction
-        icon={<Copy />}
-        label="Copy the selected keys"
-        disabled={selectedCount === 0}
-        onClick={actions.copy}
-      >
-        Copy
-      </ToolbarAction>
-      <ToolbarAction
-        icon={<ClipboardPaste />}
-        label="Paste the copied keys at the playhead, onto the selected clips or volume lines"
-        onClick={actions.paste}
-      >
-        Paste
-      </ToolbarAction>
-      <ToolbarAction
-        icon={<MousePointerSquareDashed />}
-        label="Select every key the panel lists"
-        disabled={rows.length === 0}
-        onClick={actions.selectAll}
-      >
-        Select all keys
-      </ToolbarAction>
-      <ToolbarAction
-        icon={<ScanSearch />}
-        label="Zoom the timeline to the listed clips"
-        disabled={rows.length === 0}
-        onClick={actions.fit}
-      >
-        Fit
-      </ToolbarAction>
+      {TOOLBAR.map((action) => (
+        <ToolbarAction
+          key={action.id}
+          icon={<action.icon />}
+          label={tooltipOf(action)}
+          aria-label={action.label}
+          disabled={action.needs && !has[action.needs]}
+          onClick={() => action.run(actions)}
+        >
+          {action.label}
+        </ToolbarAction>
+      ))}
       <ToolbarAction
         icon={<Route />}
         label="Draw the selected clip's position path on the canvas, with its keys to drag"

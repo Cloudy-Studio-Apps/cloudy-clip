@@ -125,10 +125,8 @@ export interface KeybindingAction {
   input: unknown;
 }
 
-/** A keyboard shortcut that runs a command, so shortcuts, buttons and agents share one path. */
-export interface Keybinding {
-  /** Unique id, `<module>.<name>`. */
-  id: string;
+/** The keys of a shortcut. `matchKeybinding` finds the one a press means, `shortcutOf` writes it out. */
+export interface KeyShortcut {
   /** `KeyboardEvent.key`, lowercased (`" "` for space). */
   key: string;
   /** Ctrl on Linux and Windows, Cmd on macOS. */
@@ -136,6 +134,12 @@ export interface Keybinding {
   shift?: boolean;
   /** Alt (Option on macOS). Missing means Alt is not held. */
   alt?: boolean;
+}
+
+/** A keyboard shortcut that runs a command, so shortcuts, buttons and agents share one path. */
+export interface Keybinding extends KeyShortcut {
+  /** Unique id, `<module>.<name>`. */
+  id: string;
   /** Builds the command at press time. Returning null ignores the press. */
   resolve(): KeybindingAction | null;
 }

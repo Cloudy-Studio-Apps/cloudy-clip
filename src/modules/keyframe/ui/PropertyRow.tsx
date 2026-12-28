@@ -9,11 +9,10 @@ import { cn, ContextMenu, type MenuPoint } from "@/ui";
 import { keyframeConfig } from "../keyframe.config";
 import { keyframeRef } from "../keyframe.ref";
 import { formatValue } from "../logic/format";
-import type { PanelWindow } from "../keyframe.types";
+import type { KeyMenus, PanelWindow } from "../keyframe.types";
 import { KeyBand } from "./KeyBand";
 import { parseRef, refId } from "../logic/picking";
 import { KeyControls } from "./KeyControls";
-import { useKeyMenus } from "./key.menu.hook";
 
 /** What the row's repeat icon says. */
 const LOOP_LABELS: Record<KeyLoop, string> = {
@@ -27,6 +26,7 @@ interface PropertyRowProps {
   field: KeyField;
   track: KeyTrack;
   scale: PanelWindow;
+  menus: KeyMenus;
   selectedIds: ReadonlySet<string>;
   /** Curves: no band, the graph draws the keys. */
   headersOnly?: boolean;
@@ -41,6 +41,7 @@ export function PropertyRow({
   field,
   track,
   scale,
+  menus,
   selectedIds,
   headersOnly,
 }: PropertyRowProps) {
@@ -52,7 +53,6 @@ export function PropertyRow({
   const shown = useStore(view, (s) => s.shown.includes(id));
   const paths = useMemo(() => [field.path], [field.path]);
   const value = useRef<HTMLSpanElement>(null);
-  const menus = useKeyMenus();
 
   // A right click on a key opens the selection's menu (taking the key in first); elsewhere, the row's.
   const items = ({ clientX, clientY }: MenuPoint) => {

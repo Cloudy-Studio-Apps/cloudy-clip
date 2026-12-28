@@ -1,11 +1,12 @@
 import { useEffect, type RefObject } from "react";
-import { LOCAL_ACTOR, useKernel, useModule, report } from "@/core";
+import { LOCAL_ACTOR, matchKeybinding, useKernel, useModule, report } from "@/core";
 import type { KeyRef } from "@/modules/animation";
 import { timelineRef, TIMELINE_SCRUB, useOwnShortcut, useTimelineScope } from "@/modules/timeline";
 import { inMenu } from "@/ui";
+import { KEY_ACTIONS } from "../keyframe.actions";
 import { moveKeys } from "../keyframe.edit.commands";
 import { keyframeRef } from "../keyframe.ref";
-import type { KeyBox, PanelActions, PanelOwner } from "../keyframe.types";
+import type { KeyActionSpec, KeyBox, PanelActions, PanelOwner } from "../keyframe.types";
 import { keepListed } from "../keyframe.view.store";
 import { findKey, keysAtTime, keysInBox, parseRef, refId, toggled } from "../logic/picking";
 import { ownerEnd } from "../logic/range";
@@ -120,23 +121,25 @@ export function usePanelKeys(root: RefObject<HTMLElement | null>, actions: Panel
       (clipboard.get(LOCAL_ACTOR)?.copiedAt ?? 0) <=
         (timeline.clipboard.get(LOCAL_ACTOR)?.copiedAt ?? 0);
 
+    const entries: readonly KeyActionSpec[] = Object.values(KEY_ACTIONS);
+    // The easing keys are the app's: they work with the last press outside the panel too.
+    const shortcuts = entries.flatMap((action) =>
+      action.eases ? [] : (action.shortcuts ?? []).map((keys) => ({ ...keys, action })),
+    );
+    // Delete with a modifier held is still Delete: the canvas's takes it so, and would lose a mask.
+    const matching = (e: KeyboardEvent) =>
+      matchKeybinding(shortcuts, e) ??
+      matchKeybinding(shortcuts, { key: e.key, ctrlKey: false, metaKey: false, shiftKey: false });
+
     const onKey = (e: KeyboardEvent) => {
       // The editor's panel stays mounted under a page with its own: only the one in view answers.
       const state = view.getState();
       if (!isOwn(e) || !state.focused || state.selection.length === 0) return;
-      const mod = e.ctrlKey || e.metaKey;
-      const act =
-        e.key === "Delete" || e.key === "Backspace"
-          ? actions.remove
-          : mod && e.key.toLowerCase() === "c"
-            ? actions.copy
-            : mod && e.key.toLowerCase() === "v" && !pastesClips()
-              ? actions.paste
-              : null;
-      if (!act) return;
+      const action = matching(e)?.action;
+      if (!action || (action === KEY_ACTIONS.paste && pastesClips())) return;
       e.preventDefault();
       e.stopImmediatePropagation();
-      act();
+      action.run(actions);
     };
 
     panel.addEventListener("pointerdown", onDown);

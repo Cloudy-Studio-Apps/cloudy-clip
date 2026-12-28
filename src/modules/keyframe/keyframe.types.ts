@@ -1,5 +1,6 @@
+import type { LucideIcon } from "lucide-react";
 import type { StoreApi } from "zustand";
-import type { ActorId, Micros } from "@/core";
+import type { ActorId, KeyShortcut, Micros } from "@/core";
 import type { KeyField, KeyOwner, KeyRef } from "@/modules/animation";
 import type { ScreenBox } from "@/modules/timeline";
 import type { MenuItem } from "@/ui";
@@ -11,7 +12,10 @@ export type KeyState = "off" | "animated" | "on-key";
 /** A side of a key: `in` is the way into it, from the key before, and `out` the way on to the next. */
 export type KeySide = "in" | "out";
 
-/** What the panel's buttons, keys and menus do to the selected keys. Each reports a failure with `notify`. */
+/** The sides of a key `keyframe.easeKeys` eases: one of them, or both. */
+export type KeySides = KeySide | "both";
+
+/** What the panel's buttons, keys and menus do to the selected keys. The shell shows why one failed. */
 export interface KeyActions {
   copy(): void;
   remove(): void;
@@ -21,11 +25,34 @@ export interface KeyActions {
   ease(id: EasePresetId): void;
 }
 
-/** What the panel's buttons and keys do to the key selection. Each reports a failure with `notify`. */
+/** What the panel's buttons and keys do to the keys it lists. The shell shows why one failed. */
 export interface PanelActions extends KeyActions {
+  /** Adds a key at the playhead on the primary row, or on the first one when that isn't listed. */
+  add(): void;
+  /** Smooth handles on the selected keys, or off when they all have it. */
+  smooth(): void;
+  /** Eases the selected keys on a side, or on both (`keyframe.easeKeys`). */
+  easeKeys(side: KeySides): void;
   paste(): void;
   selectAll(): void;
   fit(): void;
+}
+
+/** An action of the panel (`KEY_ACTIONS`): what its button, menu entry, tooltip and shortcut are made from. */
+export interface KeyActionSpec {
+  /** Unique id, `keyframe.<name>`: its keybinding's too. */
+  id: string;
+  label: string;
+  /** The tooltip, without the shortcut, which is added from `shortcuts`. */
+  hint: string;
+  icon: LucideIcon;
+  /** The first is the one shown. They work while the panel has the keyboard, or everywhere with `eases`. */
+  shortcuts?: readonly KeyShortcut[];
+  /** What must be there for its button to be on. */
+  needs?: "selection" | "rows";
+  /** The sides it eases: its shortcuts are keybindings of the app, which run `keyframe.easeKeys`. */
+  eases?: KeySides;
+  run(actions: PanelActions): void;
 }
 
 /** The keyframe module's API. */

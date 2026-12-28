@@ -60,6 +60,7 @@ export {
   keybindings,
   layoutPanels,
   matchKeybinding,
+  shortcutOf,
   appMenuItems,
   topBarItems,
 } from "./shell/shell.points";
@@ -72,6 +73,7 @@ export type {
   Keybinding,
   KeybindingAction,
   KeyPress,
+  KeyShortcut,
   LayoutPanel,
   LayoutSlot,
   PagesApi,

@@ -1,16 +1,17 @@
-import { Check, Copy, FlipHorizontal2, Trash2 } from "lucide-react";
+import { Check, Trash2 } from "lucide-react";
 import { useMemo } from "react";
 import { useKernel, useModule, report } from "@/core";
 import { previewRef } from "@/modules/preview";
 import { EASE_PRESETS } from "@/modules/project";
 import type { MenuItem } from "@/ui";
+import { KEY_ACTIONS } from "../keyframe.actions";
 import { setLoop } from "../keyframe.ease.commands";
 import { clearKeys } from "../keyframe.commands";
 import { keyframeRef } from "../keyframe.ref";
-import type { KeyMenus } from "../keyframe.types";
+import type { KeyActionSpec, KeyMenus, PanelActions } from "../keyframe.types";
+import { actionShortcut } from "../logic/format";
 import { selectedSegments } from "../logic/segments";
 import { useCurrentOwnerOf } from "./owner.hook";
-import { useKeyActions } from "./panel.actions.hook";
 
 const AFTER = [
   { id: "hold", label: "Hold" },
@@ -19,25 +20,24 @@ const AFTER = [
 ] as const;
 
 /** The context menus of the panel's keys and rows. Each entry runs a command through the bus. */
-export function useKeyMenus(): KeyMenus {
+export function useKeyMenus(actions: PanelActions): KeyMenus {
   const { bus } = useKernel();
   const { playback } = useModule(previewRef);
-  const actions = useKeyActions();
   const { view } = useModule(keyframeRef);
   const ownerOf = useCurrentOwnerOf();
 
-  return useMemo(
-    () => ({
+  return useMemo(() => {
+    const entry = (action: KeyActionSpec): MenuItem => ({
+      label: action.label,
+      icon: action.icon,
+      shortcut: actionShortcut(action),
+      onSelect: () => action.run(actions),
+    });
+    return {
       selection: () => [
-        { label: "Reverse keys", icon: FlipHorizontal2, onSelect: actions.reverse },
-        { label: "Copy", icon: Copy, shortcut: "Ctrl+C", onSelect: actions.copy },
-        {
-          label: "Delete",
-          icon: Trash2,
-          shortcut: "Del",
-          destructive: true,
-          onSelect: actions.remove,
-        },
+        entry(KEY_ACTIONS.reverse),
+        entry(KEY_ACTIONS.copy),
+        { ...entry(KEY_ACTIONS.remove), destructive: true },
         {
           label: "Curve between keys",
           disabled: selectedSegments(ownerOf, view.getState().selection).length === 0,
@@ -77,7 +77,6 @@ export function useKeyMenus(): KeyMenus {
         });
         return items;
       },
-    }),
-    [bus, playback, actions, view, ownerOf],
-  );
+    };
+  }, [bus, playback, actions, view, ownerOf]);
 }

@@ -7,7 +7,7 @@ import { projectRef } from "@/modules/project";
 import { timeToPx } from "@/modules/timeline";
 import { keyframeConfig } from "../keyframe.config";
 import { keyframeRef } from "../keyframe.ref";
-import type { PanelOwner, PanelWindow } from "../keyframe.types";
+import type { KeyMenus, PanelOwner, PanelWindow } from "../keyframe.types";
 import { keysAtTime, refId } from "../logic/picking";
 import { keysInWindow, ownerEnd, summaryTimes } from "../logic/range";
 import { KeyDiamond } from "./KeyDiamond";
@@ -17,13 +17,14 @@ import { PropertyRow } from "./PropertyRow";
 interface OwnerGroupProps {
   entry: PanelOwner;
   scale: PanelWindow;
+  menus: KeyMenus;
   selectedIds: ReadonlySet<string>;
   /** Curves: the rows keep their headers and the graph draws the keys. */
   headersOnly?: boolean;
 }
 
 /** An owner of keys in the panel: a fold arrow, its name and a summary band, then a row per animated field. */
-export function OwnerGroup({ entry, scale, selectedIds, headersOnly }: OwnerGroupProps) {
+export function OwnerGroup({ entry, scale, menus, selectedIds, headersOnly }: OwnerGroupProps) {
   const { owner, fields } = entry;
   const { view } = useModule(keyframeRef);
   const elements = useModule(elementRef);
@@ -106,6 +107,7 @@ export function OwnerGroup({ entry, scale, selectedIds, headersOnly }: OwnerGrou
               field={field}
               track={track}
               scale={scale}
+              menus={menus}
               selectedIds={selectedIds}
               headersOnly={headersOnly}
             />

@@ -33,6 +33,18 @@ describe("matchKeybinding", () => {
     expect(matchKeybinding(bindings, press("s", { ctrlKey: true }))).toBeUndefined();
   });
 
+  it("tells F9 from F9 with modifiers", () => {
+    const f9 = [
+      { id: "plain", key: "f9" },
+      { id: "shift", key: "f9", shift: true },
+      { id: "both", key: "f9", mod: true, shift: true },
+    ];
+    expect(matchKeybinding(f9, press("F9"))?.id).toBe("plain");
+    expect(matchKeybinding(f9, press("F9", { shiftKey: true }))?.id).toBe("shift");
+    expect(matchKeybinding(f9, press("F9", { metaKey: true, shiftKey: true }))?.id).toBe("both");
+    expect(matchKeybinding(f9, press("F9", { ctrlKey: true }))).toBeUndefined();
+  });
+
   it("treats metaKey as mod", () => {
     expect(matchKeybinding(bindings, press("z", { metaKey: true }))?.id).toBe("undo");
   });

@@ -1,5 +1,6 @@
 import {
   groupPages,
+  shortcutOf,
   type AppMenuItem,
   type AppPage,
   type AppPageGroup,
@@ -10,14 +11,6 @@ import type { MenuItem } from "@/ui";
 
 /** Submenus in the order they show. One a module adds that isn't here follows them. */
 const MENU_ORDER = ["File", "Edit", "Composition", "Tracks", "Playback"];
-
-const KEY_NAMES: Record<string, string> = { " ": "Space", delete: "Del", home: "Home" };
-
-/** How a keybinding reads: `Ctrl+Shift+S`. */
-function shortcutOf({ key, mod, shift }: Keybinding): string {
-  const parts = [mod && "Ctrl", shift && "Shift", KEY_NAMES[key] ?? key.toUpperCase()];
-  return parts.filter(Boolean).join("+");
-}
 
 interface AppMenuSource {
   items: readonly AppMenuItem[];

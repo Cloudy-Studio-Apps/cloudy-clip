@@ -4,13 +4,14 @@ import { previewOverlays } from "@/modules/preview";
 import { followCompositionSwitch, projectRef } from "@/modules/project";
 import { clipActions, timelineDocks, timelineRef, timelineTools } from "@/modules/timeline";
 import { ClipBadge, KeyPanel, keyAction, ModeSwitch, MotionPath } from "./ui";
-import { setEase } from "./keyframe.ease.commands";
+import { KEY_ACTIONS } from "./keyframe.actions";
+import { easeKeys } from "./keyframe.ease.commands";
 import { keyframeCommands } from "./keyframe.commands";
 import { fieldActions } from "@/modules/inspector";
 import { keysInScope } from "./logic/scope";
 import { keyframeMcpTools } from "./keyframe.mcp";
 import { keyframeRef } from "./keyframe.ref";
-import type { CopiedKeys, KeyframeClipboard } from "./keyframe.types";
+import type { CopiedKeys, KeyActionSpec, KeyframeClipboard, KeySides } from "./keyframe.types";
 import { toggleMode } from "./keyframe.view.commands";
 import { createKeyframeView, pruneSelection } from "./keyframe.view.store";
 
@@ -55,21 +56,23 @@ export const keyframeModule = defineModule({
       key: "k",
       resolve: () => ({ command: toggleMode.id, input: {} }),
     });
-    ctx.contribute(keybindings, {
-      id: "keyframe.ease-selected",
-      key: "f9",
-      // On the Sound page only the selected keys of sound: the selection is shared with Edit. On a
-      // page with no timeline, none.
-      resolve: () => {
-        const { mode, selection } = view.getState();
-        const scope = ctx.require(timelineRef).activeScope();
-        if (scope === null) return null;
-        const keys = keysInScope(project.getState(), ownerOf, selection, scope);
-        return mode === "normal" || keys.length === 0
-          ? null
-          : { command: setEase.id, input: { changes: keys.map((key) => ({ key, ease: "ease" })) } };
-      },
-    });
+    // On the Sound page only the selected keys of sound: the selection is shared with Edit. On a
+    // page with no timeline, none.
+    const easeSelected = (side: KeySides) => () => {
+      const { mode, selection } = view.getState();
+      const scope = ctx.require(timelineRef).activeScope();
+      if (scope === null) return null;
+      const keys = keysInScope(project.getState(), ownerOf, selection, scope);
+      return mode === "normal" || keys.length === 0
+        ? null
+        : { command: easeKeys.id, input: { keys, side } };
+    };
+    const actions: readonly KeyActionSpec[] = Object.values(KEY_ACTIONS);
+    for (const { id, shortcuts = [], eases } of actions) {
+      if (!eases) continue;
+      const resolve = easeSelected(eases);
+      ctx.contribute(keybindings, ...shortcuts.map((shortcut) => ({ ...shortcut, id, resolve })));
+    }
     return { api: { view, clipboard } };
   },
 });

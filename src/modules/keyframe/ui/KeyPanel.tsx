@@ -31,11 +31,11 @@ function OpenPanel() {
   const scope = useStore(view, (s) => s.scope);
   const curves = useStore(view, (s) => s.mode) === "curves";
   const selection = useStore(view, (s) => s.selection);
-  const menus = useKeyMenus();
   const rows = usePanelRows();
   const scale = usePanelWindow(root);
   usePanelScroll(root);
   const actions = usePanelActions(rows, root);
+  const menus = useKeyMenus(actions);
   usePanelKeys(root, actions);
   usePanelSelection(rows);
   const selectedIds = useMemo(() => new Set(selection.map(refId)), [selection]);
@@ -124,6 +124,7 @@ function OpenPanel() {
                   key={entry.owner.id}
                   entry={entry}
                   scale={scale}
+                  menus={menus}
                   selectedIds={selectedIds}
                   headersOnly={curves}
                 />

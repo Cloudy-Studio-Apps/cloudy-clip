@@ -1,6 +1,8 @@
+import { shortcutOf } from "@/core";
 import type { KeyField } from "@/modules/animation";
 import { toDisplay } from "@/modules/element";
 import type { KeyValue } from "@/modules/project";
+import type { KeyActionSpec } from "../keyframe.types";
 
 /** Units written against their number. */
 const ATTACHED = ["°", "x", "×"];
@@ -20,4 +22,9 @@ export function formatValue(value: KeyValue, field: Pick<KeyField, "display" | "
   if (typeof value === "boolean") return value ? "On" : "Off";
   if (typeof value !== "string") return "Shape";
   return field.labels && Object.hasOwn(field.labels, value) ? field.labels[value]! : value;
+}
+
+/** The shortcut an action shows, as it reads ("Ctrl+C"): the first of its own, if it has any. */
+export function actionShortcut({ shortcuts: [shown] = [] }: KeyActionSpec): string | undefined {
+  return shown && shortcutOf(shown);
 }

@@ -6,6 +6,7 @@ import type {
   AppPageGroup,
   Keybinding,
   KeyPress,
+  KeyShortcut,
   LayoutPanel,
   TopBarItem,
 } from "./shell.types";
@@ -64,11 +65,24 @@ export const keybindings = definePoint<Keybinding>("shell.keybindings", {
   keyOf: (binding) => binding.id,
 });
 
-/** The binding a key press triggers, if any. Modifiers must match exactly. */
-export function matchKeybinding(
-  bindings: readonly Keybinding[],
+const KEY_NAMES: Record<string, string> = { " ": "Space", delete: "Del", home: "Home" };
+
+/** How a shortcut reads in a menu or a tooltip: `Ctrl+Shift+S`. */
+export function shortcutOf({ key, mod, shift, alt }: KeyShortcut): string {
+  const parts = [
+    mod && "Ctrl",
+    alt && "Alt",
+    shift && "Shift",
+    KEY_NAMES[key] ?? key.toUpperCase(),
+  ];
+  return parts.filter(Boolean).join("+");
+}
+
+/** The binding (or anything else with a shortcut) a key press triggers, if any. Modifiers must match exactly. */
+export function matchKeybinding<T extends KeyShortcut>(
+  bindings: readonly T[],
   press: KeyPress,
-): Keybinding | undefined {
+): T | undefined {
   const key = press.key.toLowerCase();
   const mod = press.ctrlKey || press.metaKey;
   return bindings.find(
