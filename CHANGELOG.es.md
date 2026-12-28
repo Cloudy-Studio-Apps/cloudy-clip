@@ -147,6 +147,8 @@ value }] }`, y devuelve los ids de las claves que escribió.
   claves.
 - Al hacer clic en una de varias claves seleccionadas queda solo esa, así que Supr ya no las borra
   todas.
+- Las líneas de volumen de las pistas y del máster se dibujan sobre sus puntos y no se salen de su
+  carril.
 - En la página Sonido, la barra del panel de claves ya no se mete encima del mezclador.
 - Ctrl+V pega las claves copiadas después de hacer clic en la regla para elegir dónde.
 - A los agentes que dan una curva incorrecta a `keyframe_set_ease` se les dice qué está mal.

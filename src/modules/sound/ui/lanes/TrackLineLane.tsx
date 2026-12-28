@@ -126,7 +126,7 @@ export function TrackLineLane(props: TrackLineLaneProps) {
           <svg
             viewBox={`${from} 0 ${span.width} 100`}
             preserveAspectRatio="none"
-            className="pointer-events-none absolute inset-y-0 overflow-visible"
+            className="pointer-events-none absolute inset-y-0 h-full overflow-visible"
             style={span}
           >
             <polyline

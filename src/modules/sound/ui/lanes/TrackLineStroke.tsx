@@ -70,7 +70,7 @@ export function TrackLineStroke({ line, inFront, pxPerSecond, from, to }: TrackL
       }}
     >
       <svg
-        className="pointer-events-none absolute inset-y-0 overflow-visible"
+        className="pointer-events-none absolute inset-y-0 h-full overflow-visible"
         style={{ left: from, width: Math.max(1, to - from) }}
       >
         <polyline ref={stroke} className="fill-none stroke-mark" strokeWidth={1.5} />
