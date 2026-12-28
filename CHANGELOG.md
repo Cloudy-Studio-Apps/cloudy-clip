@@ -134,8 +134,11 @@ Leer en [español](CHANGELOG.es.md).
 - Ctrl+V pastes copied keys after you click the ruler to choose where, and in the keyframe panel it
   pastes whatever you copied last, keys or clips.
 - Delete with a key selected removes only the key. If a mask was selected too, it was removed as
-  well. A mask selected on the Edit page is no longer removed by Delete on another page.
-- Deleting a correction with the Delete key on the Tint page no longer deletes its clip.
+  well. Holding Delete removes one thing, not one after another.
+- Delete no longer removes a mask, a key or a path's point that is hidden behind another page or a
+  dialog.
+- On the Tint page, Delete no longer deletes the clip and its sound, and S and F9 no longer change
+  clips you can't see there. Delete on a group in the layer list removes the group.
 - Agents that give `keyframe_set_ease` a wrong curve are told what is wrong with it.
 
 ## [0.1.0] - 2026-11-17

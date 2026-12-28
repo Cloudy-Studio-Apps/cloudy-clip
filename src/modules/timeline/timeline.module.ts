@@ -44,7 +44,7 @@ export const timelineModule = defineModule({
   mcpTools: timelineMcpTools,
   setup(ctx) {
     const { store: project, view: compositions } = ctx.require(projectRef);
-    // What the active page's timeline may edit (`AppPage.timelineScope`).
+    // What the active page's timeline may edit (`AppPage.timelineScope`); null when it shows none.
     const scope = () =>
       activeScope(ctx.points.get(appPages), ctx.require(pagesRef).store.getState().active);
     const timeline = createTimelineView(
@@ -82,12 +82,18 @@ export const timelineModule = defineModule({
       component: TimelinePanel,
     });
 
-    ctx.contribute(clipActions, clipMenu(ctx, view, scope), clipboardMenu(ctx, timeline));
+    ctx.contribute(
+      clipActions,
+      clipMenu(ctx, view, () => scope() ?? "all"),
+      clipboardMenu(ctx, timeline),
+    );
     ctx.contribute(timelineMenuItems, pasteMenu(ctx, timeline));
     ctx.contribute(keybindings, ...clipboardKeys(ctx, view));
     ctx.contribute(appMenuItems, ...clipboardMenuItems());
 
     const deleteSelection = () => {
+      // On a page with no timeline nobody would see the clips go.
+      if (scope() === null) return null;
       const { selection: picked, junctionSelection: junctionIds } = view.getState();
       const subtitle = scope() === "subtitle";
       // The selection is shared with the Edit page: on the Subtitles page only cues are deleted.
@@ -110,11 +116,13 @@ export const timelineModule = defineModule({
         id: "timeline.split",
         key: "s",
         resolve: () => {
+          const shown = scope();
+          if (shown === null) return null;
           const input = playheadSplit(
             project.getState(),
             ctx.require(previewRef).playback.getTime(),
             view.getState().selection,
-            scope(),
+            shown,
             compositions.openFor(LOCAL_ACTOR),
           );
           return input && { command: splitAt.id, input };

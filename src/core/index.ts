@@ -82,6 +82,8 @@ export type {
 
 /** Whether a key event comes from a field the user is typing in. */
 export { isTyping } from "./shell/shell.typing";
+/** Whether a key press may run a shortcut: a fresh one, not while typing nor with a dialog open. */
+export { isShortcut } from "./shell/shell.typing";
 
 // MCP
 export {

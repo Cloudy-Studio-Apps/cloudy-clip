@@ -19,7 +19,7 @@ export function createTimelineView(
   partners: (id: ClipId) => ClipId[] = () => [],
   lanes: () => LaneBox[] = () => [],
   project?: () => ProjectState,
-  activeScope: () => TimelineScopeName = () => "all",
+  activeScope: () => TimelineScopeName | null = () => "all",
 ): TimelineApi {
   const view = createStore<TimelineViewState>()(() => ({
     pxPerSecond: 60,
@@ -34,7 +34,7 @@ export function createTimelineView(
   // One scrolling element per scope: the editor stays mounted under a page whose timeline has
   // its own, so each registers apart; scrolling and zooming act on the active page's.
   const scrollers = new Map<TimelineScopeName, HTMLElement>();
-  const current = (): HTMLElement | undefined => scrollers.get(activeScope());
+  const current = (): HTMLElement | undefined => scrollers.get(activeScope() ?? "all");
   const scrollListeners = new Set<() => void>();
   const places = new Map<CompositionId, { pxPerSecond: number; scrollLeft: number }>();
   const copied = new Map<ActorId, ClipboardEntry>();
@@ -143,7 +143,7 @@ export function createTimelineView(
       const pointerX =
         clientX -
         scroller.getBoundingClientRect().left -
-        headerWidthFor(activeScope(), headerWidth);
+        headerWidthFor(activeScope() ?? "all", headerWidth);
       const anchor = pxToTime(scroller.scrollLeft + pointerX, before);
       setZoom(pxPerSecond);
       const after = view.getState().pxPerSecond;

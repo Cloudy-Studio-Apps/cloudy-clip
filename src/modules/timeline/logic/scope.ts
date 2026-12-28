@@ -8,10 +8,10 @@ export function inScope(entry: Scoped, scope: TimelineScopeName): boolean {
   return (entry.scopes ?? ["all"]).includes(scope);
 }
 
-/** The scope of the timeline on the active page: its `timelineScope`, or `"all"`. */
-export function activeScope(pages: readonly AppPage[], active: string): TimelineScopeName {
+/** The scope of the timeline on the active page (its `timelineScope`), null when it shows none. */
+export function activeScope(pages: readonly AppPage[], active: string): TimelineScopeName | null {
   if (active === EDITOR_PAGE) return "all";
-  return pages.find((page) => page.id === active)?.timelineScope ?? "all";
+  return pages.find((page) => page.id === active)?.timelineScope ?? null;
 }
 
 /**

@@ -108,6 +108,11 @@ export { clipInScope, clipsInScope, trackInScope } from "./logic/scope";
  * draws inside the panel (a dock, an overlay) to list only what that scope may touch.
  */
 export { useTimelineScope } from "./ui/scope.hook";
+/**
+ * Tells whether a key press is for what is selected in the timeline panel a component sits in, or on
+ * the editor's canvas: for a module's own key listener, which stays mounted under other pages.
+ */
+export { useOwnShortcut } from "./ui/scope.hook";
 /** Pixels from time 0 to a time at a zoom level, and back. */
 export { pxToTime, timeToPx } from "./logic/geometry";
 /**

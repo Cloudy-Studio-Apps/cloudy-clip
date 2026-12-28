@@ -34,9 +34,7 @@ export function LayerRow({ id, nested = false }: { id: string; nested?: boolean 
       onKeyDown={(event) => {
         if (event.target !== event.currentTarget) return;
         if (event.key === "Enter") set({ selected: id });
-        if (event.key !== "Delete" && event.key !== "Backspace") return;
-        event.stopPropagation(); // else the timeline's Delete takes the clip too
-        actions.remove(id);
+        if (event.key === "Delete" || event.key === "Backspace") actions.remove(id);
       }}
       className={cn(
         "relative grid cursor-pointer grid-cols-[12px_22px_64px_minmax(0,1fr)_auto] items-center gap-2.5 rounded-sm bg-muted py-1.5 pr-2.5 pl-2 outline-none",

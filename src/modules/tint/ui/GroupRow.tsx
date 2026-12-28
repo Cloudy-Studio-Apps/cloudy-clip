@@ -58,6 +58,9 @@ export function GroupRow({ group }: { group: Group }) {
         <button
           type="button"
           onClick={() => set({ selected: group.id })}
+          onKeyDown={(event) => {
+            if (event.key === "Delete" || event.key === "Backspace") actions.remove(group.id);
+          }}
           className="flex min-w-0 flex-1 cursor-pointer items-center gap-2 text-left font-hand text-base font-bold"
         >
           <Folder className="size-4 shrink-0 text-primary" />

@@ -1,6 +1,7 @@
 import { useEffect } from "react";
-import { notify, useKernel, useModule, isTyping } from "@/core";
+import { notify, useKernel, useModule } from "@/core";
 import { keyframeRef, removeKeys } from "@/modules/keyframe";
+import { useOwnShortcut } from "@/modules/timeline";
 import { inMenu } from "@/ui";
 
 /**
@@ -12,11 +13,12 @@ import { inMenu } from "@/ui";
 export function ClipLineKeys() {
   const { bus } = useKernel();
   const { view } = useModule(keyframeRef);
+  const isOwn = useOwnShortcut();
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "Delete" && e.key !== "Backspace") return;
       const { mode, focused, selection } = view.getState();
-      if (mode !== "normal" || !focused || selection.length === 0 || isTyping(e.target)) return;
+      if (mode !== "normal" || !focused || selection.length === 0 || !isOwn(e)) return;
       e.preventDefault();
       e.stopImmediatePropagation();
       void bus.run(removeKeys, { keys: selection }).then((result) => {
@@ -35,6 +37,6 @@ export function ClipLineKeys() {
       window.removeEventListener("keydown", onKey, true);
       window.removeEventListener("pointerdown", onDown, true);
     };
-  }, [bus, view]);
+  }, [bus, view, isOwn]);
   return null;
 }

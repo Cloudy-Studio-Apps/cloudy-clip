@@ -158,8 +158,11 @@ value }] }`, y devuelve los ids de las claves que escribió.
 - Ctrl+V pega las claves copiadas después de hacer clic en la regla para elegir dónde, y en el panel
   de claves pega lo último que copiaste, sean claves o clips.
 - Supr con una clave seleccionada borra solo la clave. Si había una máscara seleccionada, también se
-  borraba. Una máscara seleccionada en la página Editar ya no se borra con Supr en otra página.
-- Borrar una corrección con la tecla Supr en la página Tinte ya no borra su clip.
+  borraba. Mantener pulsada Supr borra una sola cosa, no una tras otra.
+- Supr ya no borra una máscara, una clave o un punto de trayectoria que está oculto detrás de otra
+  página o de un diálogo.
+- En la página Tinte, Supr ya no borra el clip ni su sonido, y S y F9 ya no cambian clips que ahí no
+  se ven. Supr sobre un grupo de la lista de capas quita el grupo.
 - A los agentes que dan una curva incorrecta a `keyframe_set_ease` se les dice qué está mal.
 
 ## [0.1.0] - 2026-11-17

@@ -58,10 +58,12 @@ export const keyframeModule = defineModule({
     ctx.contribute(keybindings, {
       id: "keyframe.ease-selected",
       key: "f9",
-      // On the Sound page only the selected keys of sound: the selection is shared with Edit.
+      // On the Sound page only the selected keys of sound: the selection is shared with Edit. On a
+      // page with no timeline, none.
       resolve: () => {
         const { mode, selection } = view.getState();
         const scope = ctx.require(timelineRef).activeScope();
+        if (scope === null) return null;
         const keys = keysInScope(project.getState(), ownerOf, selection, scope);
         return mode === "normal" || keys.length === 0
           ? null

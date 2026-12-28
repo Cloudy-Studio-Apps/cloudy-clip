@@ -1,7 +1,7 @@
 import { useEffect, type RefObject } from "react";
-import { LOCAL_ACTOR, useKernel, useModule, isTyping, report } from "@/core";
+import { LOCAL_ACTOR, useKernel, useModule, report } from "@/core";
 import type { KeyRef } from "@/modules/animation";
-import { timelineRef, TIMELINE_SCRUB, useTimelineScope } from "@/modules/timeline";
+import { timelineRef, TIMELINE_SCRUB, useOwnShortcut, useTimelineScope } from "@/modules/timeline";
 import { inMenu } from "@/ui";
 import { moveKeys } from "../keyframe.edit.commands";
 import { keyframeRef } from "../keyframe.ref";
@@ -25,6 +25,7 @@ export function usePanelKeys(root: RefObject<HTMLElement | null>, actions: Panel
   const ownerOf = useCurrentOwnerOf();
   const timeline = useModule(timelineRef);
   const scope = useTimelineScope();
+  const isOwn = useOwnShortcut();
   const snapFor = useKeySnap();
 
   useEffect(() => {
@@ -118,9 +119,8 @@ export function usePanelKeys(root: RefObject<HTMLElement | null>, actions: Panel
 
     const onKey = (e: KeyboardEvent) => {
       // The editor's panel stays mounted under a page with its own: only the one in view answers.
-      if (timeline.activeScope() !== scope) return;
       const state = view.getState();
-      if (!state.focused || state.selection.length === 0 || isTyping(e.target)) return;
+      if (!isOwn(e) || !state.focused || state.selection.length === 0) return;
       const mod = e.ctrlKey || e.metaKey;
       const act =
         e.key === "Delete" || e.key === "Backspace"
@@ -144,7 +144,7 @@ export function usePanelKeys(root: RefObject<HTMLElement | null>, actions: Panel
       window.removeEventListener("pointerdown", onAnyDown, true);
       window.removeEventListener("keydown", onKey, true);
     };
-  }, [root, bus, view, clipboard, ownerOf, timeline, scope, actions, snapFor]);
+  }, [root, bus, view, clipboard, ownerOf, timeline, scope, isOwn, actions, snapFor]);
 }
 
 /**

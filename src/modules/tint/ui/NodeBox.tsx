@@ -57,9 +57,7 @@ export function NodeBox({
       className="cursor-pointer outline-none"
       onPointerDown={(event) => onPress(event, id)}
       onKeyDown={(event) => {
-        if (event.key !== "Delete" && event.key !== "Backspace") return;
-        event.stopPropagation(); // else the timeline's Delete takes the clip too
-        onRemove(id);
+        if (event.key === "Delete" || event.key === "Backspace") onRemove(id);
       }}
     >
       <rect

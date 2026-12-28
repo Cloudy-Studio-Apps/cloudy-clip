@@ -15,7 +15,7 @@ import { elementModule } from "@/modules/element";
 import { junctionModule } from "@/modules/junction";
 import { createFakeMediaModule, mediaRef } from "@/modules/media";
 import { createFakeFontsModule } from "@/modules/fonts";
-import { previewModule } from "@/modules/preview";
+import { previewModule, previewRef } from "@/modules/preview";
 import {
   animatedClip,
   clipTransform,
@@ -819,13 +819,27 @@ describe("linking clips", () => {
   });
 });
 
-describe("keys on a sound-only page", () => {
-  const pressed = (id: string) =>
-    kernel.points
-      .get(keybindings)
-      .find((binding) => binding.id === id)
-      ?.resolve();
+const pressed = (id: string) =>
+  kernel.points
+    .get(keybindings)
+    .find((binding) => binding.id === id)
+    ?.resolve();
 
+describe("keys on a page with no timeline", () => {
+  it("Delete and S leave the clips nobody sees there", async () => {
+    const { video } = await pair();
+    kernel.modules.require(timelineRef).selectClip(video.id);
+    kernel.modules.require(previewRef).playback.seek(video.start + S);
+    expect(pressed("timeline.delete")).toMatchObject({ command: deleteClips.id });
+    expect(pressed("timeline.split")).toMatchObject({ command: splitAt.id });
+    await run(kernel.bus.run(showPage, { page: "test.no-timeline" }));
+    for (const id of ["delete", "delete-backspace", "split"]) {
+      expect(pressed(`timeline.${id}`)).toBeNull();
+    }
+  });
+});
+
+describe("keys on a sound-only page", () => {
   beforeEach(async () => {
     await kernel.modules.load(
       defineModule({

@@ -5,7 +5,7 @@ import {
   matchKeybinding,
   pagesRef,
   type Kernel,
-  isTyping,
+  isShortcut,
 } from "@/core";
 
 /**
@@ -14,7 +14,7 @@ import {
  */
 export function installKeybindings(kernel: Kernel): () => void {
   const onKeyDown = (e: KeyboardEvent) => {
-    if (e.repeat || isTyping(e.target)) return;
+    if (!isShortcut(e)) return;
     const binding = matchKeybinding(kernel.points.get(keybindings), e);
     // Plain keys edit the timeline, which a page covers, unless the page keeps playback going.
     const { active } = kernel.modules.require(pagesRef).store.getState();

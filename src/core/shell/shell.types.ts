@@ -54,11 +54,14 @@ export interface AppPage {
   /** Takes the place of the editor below the top bar. Only the editor's own page has none. */
   component?: ComponentType;
   /**
-   * Keeps what plays while the page covers the editor, and lets plain keys (Space, S, Delete) work
-   * on it. Without it, playback pauses when the page opens and plain keys wait for the editor.
+   * Keeps what plays while the page covers the editor, and lets plain keys (Space, Home, M) work on
+   * it. Without it, playback pauses when the page opens and plain keys wait for the editor.
    */
   keepsPlayback?: boolean;
-  /** The scope of the timeline on this page. Unset means `"all"`. */
+  /**
+   * What the page's timeline may edit. Unset means the page shows no timeline: the shortcuts that
+   * change clips (Delete, S, F9) do nothing on it.
+   */
   timelineScope?: TimelineScopeName;
 }
 

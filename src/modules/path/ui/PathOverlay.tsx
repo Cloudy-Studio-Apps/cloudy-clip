@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { useStore } from "zustand";
-import { notify, useKernel, useModule, isTyping } from "@/core";
+import { notify, useKernel, useModule } from "@/core";
 import {
   projectRef,
   useOpenComposition,
@@ -13,7 +13,7 @@ import {
   pathData,
   removePoint,
 } from "@/modules/project";
-import { timelineRef } from "@/modules/timeline";
+import { timelineRef, useOwnShortcut } from "@/modules/timeline";
 import { cn } from "@/ui";
 import { updatePath } from "../path.commands";
 import { pathRef } from "../path.ref";
@@ -55,6 +55,7 @@ function useShownPath(): MotionPath | null {
 export function PathOverlay() {
   const { bus } = useKernel();
   const { ui } = useModule(pathRef);
+  const isOwn = useOwnShortcut();
   const format = useOpenFormat();
   const path = useShownPath();
   const chosen = useStore(ui, (s) => s.selectedPoint);
@@ -87,7 +88,7 @@ export function PathOverlay() {
     // With two points none can go: Delete is left to the timeline.
     if (!path || selected === null || path.points.length <= 2) return;
     const onKey = (e: KeyboardEvent) => {
-      if ((e.key !== "Delete" && e.key !== "Backspace") || isTyping(e.target)) return;
+      if ((e.key !== "Delete" && e.key !== "Backspace") || !isOwn(e)) return;
       e.preventDefault();
       e.stopPropagation();
       ui.setState({ selectedPoint: null });
