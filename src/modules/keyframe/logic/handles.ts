@@ -29,8 +29,6 @@ function bezierOf(ease: KeyEase | undefined): Bezier {
   return easeOfHandles(projectConfig.ease.evenHandles, 1) as Bezier;
 }
 
-/** The value of a key, when it is a number. */
-
 /**
  * Where the handles of the segment from `left` to `right` sit, in content time and value: `out`
  * hangs from `left` (its ease's `x1, y1`), `in` from `right` (`x2, y2`). A segment that isn't a

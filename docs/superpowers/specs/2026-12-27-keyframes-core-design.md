@@ -903,7 +903,7 @@ Stage 2 is done. Where it differs from this document, and what it left:
 - **Stage 4:** the graph keeps its own handle code until then. `setEase` keeps `smooth` on a corner
   while `easeKeys` drops it (they need one shared check), and a smooth key beside a replaced hold can
   lose `smooth` although its handles are in line (rare).
-- **Older, found on the way:** `speed.set` with the values a clip already has leaves an empty undo step,
+- **No stage, older, found on the way:** `speed.set` with the values a clip already has leaves an empty undo step,
   and removing the last `follow.progress` key of a clip that follows no path leaves an empty `follow`.
 - **No stage, its own piece of work:** `sound`, `subtitle`, `media` and others still show a failed
   command twice (`.then(report)`, about 45 places).
