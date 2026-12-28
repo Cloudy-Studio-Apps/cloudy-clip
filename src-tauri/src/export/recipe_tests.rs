@@ -92,7 +92,7 @@ fn pan_envelope_splits_mixes_and_joins_per_segment() {
         "{chain}"
     );
     assert!(
-        chain.contains("join=inputs=2:channel_layout=stereo[pan1]"),
+        chain.contains("join=inputs=2:channel_layout=stereo:map=0.0-FL|1.0-FR[pan1]"),
         "{chain}"
     );
     assert!(!chain.contains("pan=stereo"), "{chain}");

@@ -239,8 +239,10 @@ pub(super) fn pan_envelope_filter(n: usize, points: &[EnvelopePoint]) -> String 
         let sum = amix(&from.map(|from| format!("[{from}{n}]")));
         text.push_str(&format!("{sum}[{side}{n}];"));
     }
+    // Which input is which side is said: by itself `join` goes by the names FFmpeg gave the sums, and
+    // two sums both named "right" came out swapped.
     text.push_str(&format!(
-        "[ol{n}][or{n}]join=inputs=2:channel_layout=stereo[pan{n}];[pan{n}]anull"
+        "[ol{n}][or{n}]join=inputs=2:channel_layout=stereo:map=0.0-FL|1.0-FR[pan{n}];[pan{n}]anull"
     ));
     text
 }
