@@ -9,6 +9,7 @@ import { attachPath, detachPath } from "./path.follow.commands";
 import { followGroup } from "./path.group";
 import { pathMcpTools } from "./path.mcp";
 import { pathRef } from "./path.ref";
+import { markPath, setTrip, spacePath, unmarkPath } from "./path.trip.commands";
 import { createPathUi } from "./path.store";
 import { PathBadge, PathDrawing, PathOverlay, PathPicker, PathsSection } from "./ui";
 
@@ -17,8 +18,18 @@ export const pathModule = defineModule({
   ref: pathRef,
   name: "Paths",
   tier: "feature",
-  requires: ["project", "element", "keyframe", "preview", "inspector", "media", "timeline"],
-  commands: [createPath, updatePath, removePaths, attachPath, detachPath],
+  requires: ["project", "animation", "element", "preview", "inspector", "media", "timeline"],
+  commands: [
+    createPath,
+    updatePath,
+    removePaths,
+    attachPath,
+    detachPath,
+    setTrip,
+    markPath,
+    unmarkPath,
+    spacePath,
+  ],
   mcpTools: pathMcpTools,
   setup(ctx) {
     const ui = createPathUi();

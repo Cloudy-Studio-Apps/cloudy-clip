@@ -23,10 +23,12 @@ export { paintPath } from "./ui/path.paint";
 export { hasHandle } from "./ui/path.paint";
 /** A pointer position as a point in the frame (output px from its center). */
 export { framePoint } from "./ui/path.paint";
-/** Draw, reshape and delete paths. */
+/** Draw paths or start them from a shape, reshape and delete them. */
 export { createPath, removePaths, updatePath } from "./path.commands";
 /** Make clips follow a path, or stop following it where they are. */
 export { attachPath, detachPath } from "./path.follow.commands";
+/** How clips travel a path: their choices and laps, marks along the way, and the delay between them. */
+export { markPath, setTrip, spacePath, unmarkPath } from "./path.trip.commands";
 /** Module definition, loaded by the app shell. */
 export { pathModule } from "./path.module";
 /** Handle for `require(pathRef)` / `useModule(pathRef)`. */

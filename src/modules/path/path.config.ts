@@ -1,7 +1,33 @@
+import type { Micros } from "@/core";
 import { projectConfig } from "@/modules/project";
 
-/** The numbers of the path module: its line on the canvas, drawing a new path and the delay between clips. */
+/** The numbers of the path module: trips, their laps and delay, the shapes, the line on the canvas and drawing. */
 export const pathConfig = {
+  trip: {
+    /** What a new trip is, and what a side made by hand becomes when a choice replaces its curve. */
+    first: { leave: "soft", arrive: "soft" },
+    /** When it passes the end, how far past it goes (path lengths), and when it turns back, as a share
+     * of what is left. */
+    overshoot: { lands: 0.86, reach: 0.034, peak: 0.35 },
+    /** When it lands, and each hop: its share of what is left, and its height (path lengths). */
+    bounce: {
+      lands: 0.76,
+      hops: [
+        { width: 0.6, height: 0.053 },
+        { width: 0.4, height: 0.019 },
+      ],
+    },
+  },
+  laps: {
+    /** The fewest laps of a trip that repeats (the most is `projectConfig.path.maxLaps`). */
+    least: 2,
+    /** What choosing a repeat starts with. */
+    first: 3,
+  },
+  bar: {
+    /** The shortest trip a delay leaves in a clip without room (µs). */
+    least: 300_000 as Micros,
+  },
   line: {
     /** Width of the band along the line that takes a press, in screen px. */
     hitWidth: 14,
@@ -26,6 +52,45 @@ export const pathConfig = {
   delay: {
     /** What a project's first path has (µs). The project file gives it to a path without one, too. */
     first: projectConfig.path.firstDelay,
+    /** The longest one (µs). */
+    most: 10_000_000 as Micros,
+  },
+  /**
+   * The points of the shapes, for a frame whose short side is `width`: x, y, inX, inY and, where the
+   * handle toward the next point isn't the opposite of the one before, outX, outY.
+   */
+  shapes: {
+    width: 1080,
+    line: [
+      [-300, 0, -100, 0],
+      [300, 0, -100, 0],
+    ],
+    arc: [
+      [-320, 150, -60, 150, 60, -190],
+      [320, 150, -60, -190, 60, 150],
+    ],
+    circle: [
+      [0, -260, -143.6, 0],
+      [260, 0, 0, -143.6],
+      [0, 260, 143.6, 0],
+      [-260, 0, 0, 143.6],
+    ],
+    wave: [
+      [-360, 0, -60, 90, 70, -110],
+      [-180, 0, -70, -110, 70, 110],
+      [0, 0, -70, 110, 70, -110],
+      [180, 0, -70, -110, 70, 110],
+      [360, 0, -70, 110, 60, -90],
+    ],
+    loop: [
+      [-380, 210, -120, 30],
+      [60, 150, -190, 50],
+      [230, -70, 0, 140],
+      [30, -250, 130, 0],
+      [-170, -70, 0, -140],
+      [-20, 150, -120, -50],
+      [380, 210, -140, -10],
+    ],
   },
   progress: {
     /** The farthest Progress goes before and past the trip, as a share of it. */

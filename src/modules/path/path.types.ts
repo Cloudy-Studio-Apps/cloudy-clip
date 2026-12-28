@@ -1,5 +1,6 @@
 import type { StoreApi } from "zustand/vanilla";
-import type { PathId, PathPoint, PointPart } from "@/modules/project";
+import type { Micros } from "@/core";
+import type { Clip, ClipId, EasePart, PathId, PathPoint, PointPart } from "@/modules/project";
 
 export type { PointPart };
 
@@ -20,6 +21,78 @@ export interface PathUiState {
 export interface PathApi {
   /** The selected path and point, and the drawing in progress. Read with `useStore(api.ui, selector)`. */
   readonly ui: StoreApi<PathUiState>;
+}
+
+/** How a trip starts. All of them are in `LEAVES`. */
+export type LeaveId = "now" | "soft";
+
+/** How a trip ends. All of them are in `ARRIVES`. */
+export type ArriveId = "stop" | "soft" | "overshoot" | "bounce";
+
+/** The choices read back from a trip; null is a curve made by hand. */
+export interface Trip {
+  leave: LeaveId | null;
+  arrive: ArriveId | null;
+}
+
+/** One way to leave. */
+export interface LeaveKind {
+  id: LeaveId;
+  label: string;
+  /** The share of the trip spent speeding up. */
+  up: number;
+}
+
+/** One way to arrive. */
+export interface ArriveKind {
+  id: ArriveId;
+  label: string;
+  /** The share of the way to landing spent slowing down. */
+  down: number;
+  /** The moment, 0 to 1, when it gets to the end of the path. */
+  lands: number;
+  /** What it does from there to the end of the trip. `slope` is its speed on landing, in path lengths per trip. */
+  after?(slope: number, laps: number): EasePart[];
+}
+
+/** When a trip leaves and arrives, in timeline times. */
+export interface TripSpan {
+  leaves: Micros;
+  arrives: Micros;
+}
+
+/** One trip. Clips of one track with the same trip are parts of a split clip: one follower. */
+export interface Follower extends TripSpan {
+  /** Its parts, in timeline order. */
+  clips: readonly Clip[];
+  /** Where its trip may be: from the first frame of its first part to the last frame of its last. */
+  room: { from: Micros; to: Micros };
+}
+
+/** Where the delay puts a follower, given those before it. */
+export interface SpacedFollower {
+  follower: Follower;
+  trip: TripSpan;
+  /** It has no room to leave when the delay says. */
+  short: boolean;
+}
+
+/** A follower that doesn't leave when its path's delay says, by its first part. */
+export interface OutOfPlace {
+  clipId: ClipId;
+  /** Its room is the reason; otherwise it was moved by hand. */
+  short: boolean;
+}
+
+/** The shapes a path can start from. */
+export type ShapeId = "line" | "arc" | "circle" | "wave" | "loop";
+
+/** A shape a path can start from, around the center of a frame whose short side is `shapes.width`. */
+export interface PathShape {
+  id: ShapeId;
+  label: string;
+  closed: boolean;
+  points: readonly PathPoint[];
 }
 
 declare module "@/core" {

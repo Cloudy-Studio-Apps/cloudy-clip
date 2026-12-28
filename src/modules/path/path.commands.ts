@@ -2,9 +2,10 @@ import { z } from "zod";
 import { CommandFailure, createId, defineCommand } from "@/core";
 import { previewRef } from "@/modules/preview";
 import { bakeFollow, projectRef, type MotionPath, type ProjectState } from "@/modules/project";
-import { pathConfig } from "./path.config";
+import { delayOf } from "./logic/followers";
+import { PATH_SHAPES, shapeIn } from "./logic/shapes";
 import { attachPath } from "./path.follow.commands";
-import { pathPoints } from "./path.schema";
+import { framePlace, pathPoints, shapeId } from "./path.schema";
 
 /** The path, or `path.not_found`. */
 export function requirePath(state: ProjectState, pathId: string): MotionPath {
@@ -13,20 +14,29 @@ export function requirePath(state: ProjectState, pathId: string): MotionPath {
   return path;
 }
 
-/** Draws a motion path on a composition's frame, optionally with clips following it at once. */
+/** Adds a motion path, drawn or from a shape, on a composition's frame, optionally with clips following it at once. */
 export const createPath = defineCommand({
   id: "path.create",
   label: "Draw path",
   description:
-    'Adds a motion path to a composition (default: the one you have open). Points are in output pixels from the frame\'s center (the space of transform.x/y), each with handles inX/inY and outX/outY as offsets from it (0 = a corner); segments are cubic Béziers, and "closed" joins the last point back to the first. "attach" lists clips that start following it in the same step (see path_attach). Fails with path.composition_not_found. Returns { pathId }.',
+    'Adds a motion path to a composition (default: the one you have open), from "points" or from a "shape", exactly one of the two. Points are in output pixels from the frame\'s center (the space of transform.x/y), each with handles inX/inY and outX/outY as offsets from it (0 = a corner); segments are cubic Béziers, and "closed" joins the last point back to the first. A shape (line, arc, circle, wave, loop) is sized for the frame and put around "center" (default the frame\'s, 0, 0), moved as little as keeps it inside; it is closed when it is a circle, and named after itself. Without a "name" a drawn path is "Path N". Clips on it leave one after another by its delay, which starts as the last one set with path_space. "attach" lists clips that start following it in the same step (see path_attach). Fails with path.composition_not_found. Returns { pathId }.',
   undoable: true,
-  input: z.object({
-    compositionId: z.string().optional(),
-    name: z.string().trim().min(1).optional(),
-    closed: z.boolean().default(false),
-    points: pathPoints,
-    attach: z.array(z.string()).optional(),
-  }),
+  input: z
+    .object({
+      compositionId: z.string().optional(),
+      name: z.string().trim().min(1).optional(),
+      closed: z.boolean().optional(),
+      points: pathPoints.optional(),
+      shape: shapeId.optional(),
+      center: framePlace.optional(),
+      attach: z.array(z.string()).optional(),
+    })
+    .refine(({ points, shape }) => (points === undefined) !== (shape === undefined), {
+      message: 'Give "points" or "shape", exactly one of the two.',
+    })
+    .refine(({ shape, center }) => shape !== undefined || center === undefined, {
+      message: '"center" is where a "shape" goes.',
+    }),
   async run(ctx, input) {
     const { store, view } = ctx.require(projectRef);
     const state = store.getState();
@@ -39,6 +49,9 @@ export const createPath = defineCommand({
         `No composition "${input.compositionId}".`,
       );
     }
+    const shape = PATH_SHAPES.find(({ id }) => id === input.shape);
+    const points =
+      input.points ?? shapeIn(composition.format, shape!.id, input.center ?? { x: 0, y: 0 });
     const count = Object.values(state.paths ?? {}).filter(
       (p) => p.compositionId === composition.id,
     ).length;
@@ -48,10 +61,10 @@ export const createPath = defineCommand({
       draft.paths[id] = {
         id,
         compositionId: composition.id,
-        name: input.name ?? `Path ${count + 1}`,
-        closed: input.closed,
-        points: input.points,
-        delay: pathConfig.delay.first,
+        name: input.name ?? shape?.label ?? `Path ${count + 1}`,
+        closed: input.closed ?? shape?.closed ?? false,
+        points,
+        delay: delayOf(state),
       };
     });
     if (input.attach?.length) await ctx.execute(attachPath, { clipIds: input.attach, pathId: id });

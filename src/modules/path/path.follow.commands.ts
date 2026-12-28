@@ -1,36 +1,53 @@
 import { z } from "zod";
 import { CommandFailure, defineCommand } from "@/core";
-import { setKey } from "@/modules/keyframe";
+import { animationRef, requireField, requireOwner, type KeyEdit } from "@/modules/animation";
 import { previewRef } from "@/modules/preview";
 import {
   bakeFollow,
-  clipEnd,
   clipTransform,
-  compositionOf,
-  frameDuration,
+  KEY_PATHS,
   NO_FOLLOW,
   projectRef,
   type Clip,
+  type ClipFollow,
+  type ClipId,
   type ProjectState,
-  KEY_PATHS,
 } from "@/modules/project";
+import { delayOf, fitTrip, followerOf, followersOf, newTrip, tripsOf } from "./logic/followers";
+import { choicesOf } from "./logic/trip";
+import { pathConfig } from "./path.config";
+import type { Follower, Trip } from "./path.types";
 
-function requireClip(state: ProjectState, clipId: string): Clip {
+/** The clip, or `path.clip_not_found`. */
+export function requireClip(state: ProjectState, clipId: string): Clip {
   const clip = state.clips[clipId];
   if (!clip) throw new CommandFailure("path.clip_not_found", `No clip "${clipId}".`);
   return clip;
 }
 
-/** Makes clips follow a path, with Progress keyed from its start to its end. */
+/** The clips as they join, in the order named: parts of a split clip named together are one. */
+function joinersOf(state: ProjectState, clips: readonly Clip[]): Follower[] {
+  const trips = tripsOf(state, clips);
+  return [...new Set(clips.map((clip) => trips.find((trip) => trip.clips.includes(clip))!))];
+}
+
+/** What a clip joining a path takes from the one it goes behind. */
+function leadOf(follower: Follower) {
+  const [clip] = follower.clips;
+  const { repeat, laps, orient } = clip!.follow!;
+  return { ...follower, trip: choicesOf(clip!), follow: { repeat, laps, orient } };
+}
+
+/** Makes clips follow a path, each behind the last one on it. */
 export const attachPath = defineCommand({
   id: "path.attach",
   label: "Follow path",
-  description:
-    "Makes picture clips follow a path of their own composition, in one step. Their position (transform.x/y) becomes an offset from the path and is set to 0 (X/Y keys are kept, as offsets). A clip without Progress keys gets two: 0 at its first frame and 1 (100 %) at its last, linear, so it travels the whole path over its length at an even speed; move or ease them with the keyframe tools (path follow.progress). A clip already on another path switches to this one and keeps its keys. Fails with path.clip_not_found, path.not_picture (not on a video track), path.not_found and path.other_composition. Returns { clipIds }.",
+  description: `Makes picture clips follow a path of their own composition, in one step, joining in the order given. Their position (transform.x/y) becomes an offset from the path and is set to 0 (X/Y keys are kept, as offsets). On a path nobody follows, the first clip keeps its Progress keys (follow.progress), or without any gets a trip: a key 0 at its first frame and 1 (100 %, the end of the trip) at its last, leaving "${pathConfig.trip.first.leave}" and arriving "${pathConfig.trip.first.arrive}". Every other clip goes behind the last to leave: it leaves the path's delay after it and lasts as long, with its way to leave and arrive, its laps and its orient, in place of any Progress keys it had; a clip without room for that arrives earlier, or else leaves earlier. Change trips with path_trip, path_mark and path_space, or the keyframe tools. A clip already on this path isn't touched; one on another path switches to this one. Fails with path.clip_not_found, path.not_picture (not on a video track), path.not_found and path.other_composition. Returns { clipIds }.`,
   undoable: true,
   input: z.object({ clipIds: z.array(z.string()).min(1), pathId: z.string() }),
   async run(ctx, { clipIds, pathId }) {
     const { store } = ctx.require(projectRef);
+    const animation = ctx.require(animationRef);
     const state = store.getState();
     const path = state.paths?.[pathId];
     const clips = clipIds.map((id) => requireClip(state, id));
@@ -47,27 +64,42 @@ export const attachPath = defineCommand({
         );
       }
     }
+
+    const last = followersOf(state, pathId).at(-1);
+    let lead = last && leadOf(last);
+    const follows = new Map<ClipId, ClipFollow>();
+    const edits: KeyEdit[] = [];
+    const joining = clips.filter((clip) => clip.follow?.pathId !== pathId);
+    for (const joiner of joinersOf(state, joining)) {
+      const [first] = joiner.clips;
+      const follow = { ...NO_FOLLOW, ...first!.follow, ...lead?.follow, pathId };
+      const span = lead
+        ? fitTrip(joiner, lead.leaves + delayOf(state, path), lead.arrives - lead.leaves)
+        : joiner;
+      const trip: Trip = lead?.trip ?? choicesOf(first!);
+      for (const clip of joiner.clips) {
+        follows.set(clip.id, follow);
+        if (!lead && clip.animation?.[KEY_PATHS.progress]) continue;
+        const owner = requireOwner(animation, state, clip.id);
+        const field = requireField(animation, owner, KEY_PATHS.progress);
+        const track = newTrip(owner, field, span, trip, follow.laps);
+        edits.push({ ownerId: clip.id, tracks: { [KEY_PATHS.progress]: track } });
+      }
+      // One that had to leave earlier isn't the last to leave.
+      if (!lead || span.leaves >= lead.leaves) {
+        const { leaves, arrives } = span;
+        lead = { ...joiner, leaves, arrives, trip, follow };
+      }
+    }
+    if (follows.size === 0) return { clipIds };
     ctx.mutate(store, (draft) => {
-      for (const clip of clips) {
-        const target = draft.clips[clip.id]!;
-        target.follow = { ...NO_FOLLOW, ...clip.follow, pathId };
-        target.transform = { ...clipTransform(clip), x: 0, y: 0 };
+      for (const [id, follow] of follows) {
+        const target = draft.clips[id]!;
+        target.follow = follow;
+        target.transform = { ...clipTransform(state.clips[id]!), x: 0, y: 0 };
       }
     });
-    for (const clip of clips) {
-      if (clip.animation?.[KEY_PATHS.progress]) continue;
-      const frame = frameDuration(compositionOf(state, state.tracks[clip.trackId]!).format);
-      const last = Math.max(clip.start, clipEnd(clip) - frame);
-      await ctx.execute(setKey, {
-        ownerId: clip.id,
-        path: KEY_PATHS.progress,
-        at: clip.start,
-        value: 0,
-        // The second key takes it too, so the speed along the path is even.
-        ease: { kind: "linear" },
-      });
-      await ctx.execute(setKey, { ownerId: clip.id, path: KEY_PATHS.progress, at: last, value: 1 });
-    }
+    await animation.write(ctx, edits);
     return { clipIds };
   },
 });
@@ -77,14 +109,16 @@ export const detachPath = defineCommand({
   id: "path.detach",
   label: "Stop following path",
   description:
-    'Makes clips stop following their path, in one step: each stays where it was at "at" (timeline microseconds, default your playhead, brought into the clip). The path\'s position (and direction, with orient) there is added to its position and rotation and to every key of them, and its Progress keys go. Clips that follow no path are skipped. Fails with path.clip_not_found.',
+    'Makes clips stop following their path, in one step, the other parts of a split clip with them: each stays where it was at "at" (timeline microseconds, default your playhead, brought into the clip). The path\'s position (and direction, with orient) there is added to its position and rotation and to every key of them, and its Progress keys go. Clips that follow no path are skipped. Fails with path.clip_not_found.',
   undoable: true,
   input: z.object({ clipIds: z.array(z.string()).min(1), at: z.number().int().min(0).optional() }),
   run(ctx, { clipIds, at }) {
     const { store } = ctx.require(projectRef);
     const state = store.getState();
-    const clips = clipIds.map((id) => requireClip(state, id)).filter((clip) => clip.follow);
-    if (clips.length === 0) return;
+    const clips = new Set(
+      clipIds.flatMap((id) => followerOf(state, requireClip(state, id).id)?.clips ?? []),
+    );
+    if (clips.size === 0) return;
     const when = at ?? ctx.require(previewRef).clockFor(ctx.actor).getTime();
     ctx.mutate(store, (draft) => {
       for (const clip of clips) draft.clips[clip.id] = bakeFollow(clip, state.paths, when);

@@ -1,6 +1,14 @@
 import { Film } from "lucide-react";
 import { beforeEach, describe, expect, it } from "vitest";
-import { createKernel, defineModule, defineModuleRef, type Kernel } from "@/core";
+import { z } from "zod";
+import {
+  createKernel,
+  defineCommand,
+  defineModule,
+  defineModuleRef,
+  type CommandDefinition,
+  type Kernel,
+} from "@/core";
 import { animationModule } from "@/modules/animation";
 import {
   defineElement,
@@ -10,20 +18,33 @@ import {
   prop,
   sharedGroups,
 } from "@/modules/element";
-import { keyframeModule } from "@/modules/keyframe";
+import { junctionModule } from "@/modules/junction";
 import {
   clipTransform,
   createProjectModule,
+  easeProgress,
   followedClip,
+  frameDuration,
   IDENTITY_TRANSFORM,
+  KEY_PATHS,
+  keyEase,
+  projectConfig,
   projectRef,
   seedProject,
   type Clip,
+  type KeyEase,
+  type Keyframe,
   type PathPoint,
+  type ProjectState,
 } from "@/modules/project";
+import { splitAt } from "@/modules/timeline";
+import { followersOf } from "./logic/followers";
+import { ARRIVES, choicesOf, LEAVES, tripEase, tripOf } from "./logic/trip";
 import { createPath, removePaths } from "./path.commands";
+import { pathConfig } from "./path.config";
 import { attachPath } from "./path.follow.commands";
 import { pathModule } from "./path.module";
+import { markPath, setTrip, spacePath, unmarkPath } from "./path.trip.commands";
 
 const S = 1_000_000;
 
@@ -47,12 +68,22 @@ const transform = defineSharedGroup({
   defaults: () => ({ ...IDENTITY_TRANSFORM }),
 });
 
+/** Changes the document by hand, as another module's command would. */
+const edit = defineCommand({
+  id: "path-test-fixtures.edit",
+  label: "Edit",
+  description: "",
+  undoable: true,
+  input: z.custom<(draft: ProjectState) => void>(),
+  run: (ctx, change) => ctx.mutate(ctx.require(projectRef).store, change),
+});
+
 const fixtures = defineModule({
   ref: defineModuleRef<Record<string, never>>("path-test-fixtures"),
   name: "fixtures",
   tier: "feature",
   requires: ["element"],
-  commands: [],
+  commands: [edit as unknown as CommandDefinition],
   mcpTools: [],
   setup({ contribute }) {
     contribute(elements, picture);
@@ -61,13 +92,13 @@ const fixtures = defineModule({
   },
 });
 
-/** Stands in for a module the keyframe and path modules need only for their UI. */
-const stub = (id: string) =>
+/** Stands in for a module the path module needs only for its UI. */
+const stub = (id: string, commands: CommandDefinition[] = []) =>
   defineModule({
     ref: defineModuleRef<Record<string, never>>(id),
     name: id,
     tier: "feature",
-    commands: [],
+    commands,
     mcpTools: [],
     setup: () => ({ api: {} }),
   });
@@ -105,6 +136,29 @@ async function code(
   return result.error.code;
 }
 
+const trackOf = (id: string) => doc().clips[id]!.animation![KEY_PATHS.progress]!;
+const keysOf = (id: string) => trackOf(id).keys;
+const followers = (pathId: string) => followersOf(doc(), pathId);
+const lastFrame = 2 * S - frameDuration(projectConfig.format);
+
+const editProgress = (id: string, change: (keys: Keyframe[]) => void) =>
+  ok(
+    kernel.bus.run(edit, (draft: ProjectState) =>
+      change(draft.clips[id]!.animation![KEY_PATHS.progress]!.keys),
+    ),
+  );
+
+/** A path with these clips on it, the first with its trip from 0 to 1 s. */
+async function pathWith(...clipIds: string[]): Promise<string> {
+  const pathId = await newPath();
+  await ok(kernel.bus.run(attachPath, { clipIds: clipIds.slice(0, 1), pathId }));
+  await editProgress(clipIds[0]!, (keys) => void (keys[1]!.t = S));
+  if (clipIds.length > 1) {
+    await ok(kernel.bus.run(attachPath, { clipIds: clipIds.slice(1), pathId }));
+  }
+  return pathId;
+}
+
 const newPath = async (compositionId = "c1") =>
   (await ok<{ pathId: string }>(kernel.bus.run(createPath, { compositionId, points: LINE })))
     .pathId;
@@ -114,7 +168,10 @@ beforeEach(async () => {
   const state = seedProject();
   state.clips.a = pictureClip("a");
   state.clips.b = { ...pictureClip("b"), start: 2 * S };
+  state.clips.above = pictureClip("above", "v2");
   state.tracks.v1!.clipIds.push("a", "b");
+  state.tracks.v2 = { ...state.tracks.v1!, id: "v2", name: "Video 2", clipIds: ["above"] };
+  state.compositions.c1!.trackOrder.unshift("v2");
   state.compositions.c2 = { ...state.compositions.c1!, id: "c2", name: "Other", trackOrder: [] };
   state.compositionOrder.push("c2");
   await kernel.modules.loadAll([
@@ -123,10 +180,10 @@ beforeEach(async () => {
     elementModule,
     stub("preview"),
     stub("inspector"),
-    stub("timeline"),
+    junctionModule,
+    stub("timeline", [splitAt as CommandDefinition]),
     stub("media"),
     fixtures,
-    keyframeModule,
     pathModule,
   ]);
 });
@@ -188,5 +245,103 @@ describe("path.create", () => {
     expect(doc().paths).toBeUndefined();
     expect(doc().clips.a!.follow).toBeUndefined();
     expect(doc().clips.b!.follow).toBeUndefined();
+  });
+});
+
+describe("trips", () => {
+  it("a new trip fills its clip and reads back as soft", async () => {
+    const pathId = await newPath();
+    await ok(kernel.bus.run(attachPath, { clipIds: ["a"], pathId }));
+    expect(followers(pathId)).toMatchObject([{ leaves: 0, arrives: lastFrame }]);
+    expect(tripOf(trackOf("a"), 1)).toEqual({ leave: "soft", arrive: "soft" });
+  });
+
+  it("every choice reads back, and ends at the end of the path", async () => {
+    await pathWith("a");
+    for (const laps of [1, pathConfig.laps.first, projectConfig.path.maxLaps]) {
+      for (const { id: leave } of LEAVES) {
+        for (const { id: arrive } of ARRIVES) {
+          const ease = tripEase(leave, arrive, laps);
+          expect(keyEase.safeParse(ease).success).toBe(true);
+          expect(easeProgress(ease, 1)).toBe(1);
+          const [first, last] = keysOf("a");
+          const track = { ...trackOf("a"), keys: [{ ...first!, ease }, last!] };
+          expect(tripOf(track, laps)).toEqual({ leave, arrive });
+        }
+      }
+    }
+  });
+
+  it("a clip joining a path leaves a delay after the last, for as long", async () => {
+    const pathId = await pathWith("a");
+    const before = doc();
+    await ok(kernel.bus.run(attachPath, { clipIds: ["above"], pathId }));
+    const { first } = pathConfig.delay;
+    expect(followers(pathId)).toMatchObject([
+      { leaves: 0, arrives: S },
+      { leaves: first, arrives: first + S },
+    ]);
+    kernel.history.undo();
+    expect(doc()).toEqual(before);
+  });
+
+  it("a clip without room stays inside itself", async () => {
+    const pathId = await pathWith("a", "above");
+    const { short } = await ok<{ short: string[] }>(
+      kernel.bus.run(spacePath, { pathId, delay: 5 * S }),
+    );
+    expect(short).toEqual(["above"]);
+    const second = followers(pathId)[1]!;
+    expect(second.leaves).toBeGreaterThanOrEqual(0);
+    expect(second.arrives).toBeLessThanOrEqual(lastFrame);
+    const [first, last] = keysOf("above");
+    expect(last!.t).toBeGreaterThan(first!.t);
+  });
+
+  it("the parts of a split clip stay one trip", async () => {
+    const pathId = await pathWith("a", "above");
+    const { created } = await ok<{ created: string[] }>(
+      kernel.bus.run(splitAt, { at: S, clipIds: ["above"] }),
+    );
+    const parts = ["above", created[0]!];
+    await ok(kernel.bus.run(spacePath, { pathId, delay: S / 2 }));
+    await ok(kernel.bus.run(setTrip, { clipIds: [created[0]!], leave: "now", arrive: "bounce" }));
+    expect(followers(pathId)).toHaveLength(2);
+    expect(followers(pathId)[1]).toMatchObject({ leaves: S / 2, arrives: (3 * S) / 2 });
+    expect(followers(pathId)[1]!.clips.map((clip) => clip.id)).toEqual(parts);
+    for (const id of parts) {
+      expect(choicesOf(doc().clips[id]!)).toEqual({ leave: "now", arrive: "bounce" });
+    }
+  });
+
+  it("laps and choices leave marks and hand-made curves alone", async () => {
+    await pathWith("a");
+    await ok(kernel.bus.run(markPath, { clipId: "a", at: S / 4, place: 0.5 }));
+    const mark = keysOf("a")[1]!;
+    expect(mark).toMatchObject({ t: S / 4, value: 0.5 });
+    await ok(kernel.bus.run(setTrip, { clipIds: ["a"], arrive: "overshoot" }));
+    const { first: laps } = pathConfig.laps;
+    await ok(kernel.bus.run(setTrip, { clipIds: ["a"], repeat: "loop", laps }));
+    expect(keysOf("a")[1]).toMatchObject({ id: mark.id, t: mark.t, value: mark.value });
+    expect(tripOf(trackOf("a"), laps)).toEqual({ leave: "soft", arrive: "overshoot" });
+
+    const byHand: KeyEase = { kind: "bezier", x1: 0.2, y1: 0, x2: 0.7, y2: 1 };
+    await editProgress("a", (keys) => void (keys[1]!.ease = byHand));
+    await ok(kernel.bus.run(setTrip, { clipIds: ["a"], leave: "now" }));
+    expect(keysOf("a")[1]!.ease).toEqual(byHand);
+    expect(tripOf(trackOf("a"), laps)).toEqual({ leave: "now", arrive: null });
+  });
+
+  it("a mark keeps the trip's choices", async () => {
+    await pathWith("a");
+    await ok(kernel.bus.run(setTrip, { clipIds: ["a"], arrive: "bounce" }));
+    const before = trackOf("a");
+    const { keyId } = await ok<{ keyId: string }>(
+      kernel.bus.run(markPath, { clipId: "a", at: S / 2, place: 0.3 }),
+    );
+    expect(keysOf("a")).toHaveLength(3);
+    expect(tripOf(trackOf("a"), 1)).toEqual({ leave: "soft", arrive: "bounce" });
+    await ok(kernel.bus.run(unmarkPath, { clipId: "a", keyIds: [keyId] }));
+    expect(trackOf("a")).toEqual(before);
   });
 });
