@@ -2,6 +2,7 @@ import { useStore } from "zustand";
 import { useKernel, useModule } from "@/core";
 import { projectRef } from "@/modules/project";
 import { setDescription } from "../workspace.commands";
+import { workspaceConfig } from "../workspace.config";
 
 /** What the project is about. One command once typing ends, so it's one undo step. */
 export function DescriptionField() {
@@ -18,7 +19,7 @@ export function DescriptionField() {
       key={description}
       defaultValue={description}
       rows={3}
-      maxLength={2000}
+      maxLength={workspaceConfig.description.max}
       placeholder="What's it about? (optional)"
       aria-label="Description"
       className="mb-1 resize-none rounded-sm border border-border bg-surface-sunken px-2 py-1 text-sm outline-none focus:border-ring"

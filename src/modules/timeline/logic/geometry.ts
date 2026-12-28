@@ -1,4 +1,5 @@
 import { MICROS_PER_SECOND, type Micros } from "@/core";
+import { timelineConfig } from "../timeline.config";
 
 /** Converts a timeline time to a horizontal pixel offset at the given zoom. */
 export function timeToPx(time: Micros, pxPerSecond: number): number {
@@ -11,8 +12,11 @@ export function pxToTime(px: number, pxPerSecond: number): Micros {
 }
 
 /** Picks a "nice" ruler step (in seconds) so labels stay at least `minLabelPx` apart. */
-export function rulerStep(pxPerSecond: number, minLabelPx = 80): number {
-  const steps = [0.1, 0.25, 0.5, 1, 2, 5, 10, 15, 30, 60, 120, 300, 600, 900, 1800, 3600];
+export function rulerStep(
+  pxPerSecond: number,
+  minLabelPx: number = timelineConfig.ruler.minLabel,
+): number {
+  const { steps } = timelineConfig.ruler;
   for (const step of steps) if (step * pxPerSecond >= minLabelPx) return step;
   return steps.at(-1)!;
 }

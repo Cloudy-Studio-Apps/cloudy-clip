@@ -13,8 +13,9 @@ import { MEDIA_PAGE } from "@/modules/media";
 import { createEmptyProject, projectRef, type ProjectState } from "@/modules/project";
 import { isValidName } from "./logic/names";
 import { workspaceRef } from "./workspace.ref";
+import { workspaceConfig } from "./workspace.config";
 
-const description = z.string().max(2000);
+const description = z.string().max(workspaceConfig.description.max);
 
 /** A project with no clips opens on Media, any other on Edit. An agent never moves the user's page. */
 function showOpeningPage(ctx: CommandContext, document: ProjectState): void {

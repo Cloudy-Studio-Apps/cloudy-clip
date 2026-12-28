@@ -2,7 +2,7 @@ import { useEffect, useRef } from "react";
 import { LOCAL_ACTOR, useModule } from "@/core";
 import { mediaRef } from "@/modules/media";
 import { projectRef, type MediaId } from "@/modules/project";
-import { pxToTime, TIMELINE_SCROLLER, timelineRef } from "@/modules/timeline";
+import { pxToTime, timelineRef, timelineConfig } from "@/modules/timeline";
 import { soundLine } from "../logic/context";
 
 /**
@@ -18,7 +18,7 @@ export function SoundRow({ headerWidth, height }: { headerWidth: number; height:
 
   useEffect(() => {
     const canvas = canvasRef.current;
-    const scroller = canvas?.closest<HTMLElement>(TIMELINE_SCROLLER);
+    const scroller = canvas?.closest<HTMLElement>(timelineConfig.selectors.scroller);
     const g = canvas?.getContext("2d");
     if (!canvas || !scroller || !g) return;
     const asked = new Set<MediaId>();

@@ -1,9 +1,5 @@
 import type { Autosave, AutosaveDeps } from "./workspace.types";
-
-/** Quiet time after a change before it's written. */
-const DEBOUNCE_MS = 2000;
-/** The longest a change waits while edits keep coming. */
-const MAX_WAIT_MS = 30_000;
+import { workspaceConfig } from "./workspace.config";
 
 /** Writes the document after changes settle, one write at a time. */
 export function createAutosave({ store, worthWriting, write, onStatus }: AutosaveDeps): Autosave {
@@ -44,8 +40,11 @@ export function createAutosave({ store, worthWriting, write, onStatus }: Autosav
     const now = Date.now();
     waitingSince ??= now;
     clearTimeout(timer);
-    const left = MAX_WAIT_MS - (now - waitingSince);
-    timer = setTimeout(() => void enqueue(false, false), Math.min(DEBOUNCE_MS, left));
+    const left = workspaceConfig.autosave.maxWait - (now - waitingSince);
+    timer = setTimeout(
+      () => void enqueue(false, false),
+      Math.min(workspaceConfig.autosave.debounce, left),
+    );
   });
 
   return {

@@ -1,4 +1,5 @@
 import { startDrag } from "@/ui";
+import { timelineConfig } from "../timeline.config";
 
 /**
  * Tracks a press on a create tile: a click calls `onClick`, a drag shows a ghost labelled `label`
@@ -20,7 +21,8 @@ export function startCreateDrag(
       document.body.appendChild(ghost);
       document.body.style.cursor = "grabbing";
     }
-    ghost.style.transform = `translate(${e.clientX + 12}px, ${e.clientY + 12}px)`;
+    const { ghostOffset } = timelineConfig.create;
+    ghost.style.transform = `translate(${e.clientX + ghostOffset}px, ${e.clientY + ghostOffset}px)`;
   }
 
   function clear(): void {

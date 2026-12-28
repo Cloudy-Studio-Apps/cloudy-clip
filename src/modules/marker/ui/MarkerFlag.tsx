@@ -5,11 +5,11 @@ import { previewRef, seek } from "@/modules/preview";
 import { MARKER_HEX, frameDuration, projectRef, type Marker } from "@/modules/project";
 import {
   pxToTime,
-  SNAP_PX,
   timeToPx,
   useFlagRow,
   useHeaderWidth,
   useSnapCandidates,
+  timelineConfig,
 } from "@/modules/timeline";
 import { ContextMenu, Popover } from "@/ui";
 import { markerRef } from "../marker.ref";
@@ -91,7 +91,7 @@ export const MarkerFlag = memo(function MarkerFlag({ marker, pxPerSecond }: Mark
                     start: marker.time,
                     frame: frameDuration(composition.format),
                     candidates: [...others, playback.getTime()],
-                    threshold: pxToTime(SNAP_PX, pxPerSecond),
+                    threshold: pxToTime(timelineConfig.snap.px, pxPerSecond),
                     timeAtDelta: (px) => pxToTime(px, pxPerSecond),
                     place: (time) => {
                       if (line.current) line.current.style.left = left(time);

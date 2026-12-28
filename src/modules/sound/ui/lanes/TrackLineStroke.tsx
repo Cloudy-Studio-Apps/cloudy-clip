@@ -1,7 +1,7 @@
 import { useRef } from "react";
 import { useKernel, useModule } from "@/core";
 import { projectRef } from "@/modules/project";
-import { TIMELINE_CONTENT } from "@/modules/timeline";
+import { timelineConfig } from "@/modules/timeline";
 import type { LineRef, StrokePoint } from "../../sound.line.types";
 import { startStroke } from "./trackline.gesture";
 import { sendStroke } from "./trackline.stroke";
@@ -30,7 +30,7 @@ export function TrackLineStroke({ line, inFront, pxPerSecond, from, to }: TrackL
 
   const draw = (down: PointerEvent) => {
     const area = surface.current;
-    const content = area?.closest<HTMLElement>(TIMELINE_CONTENT);
+    const content = area?.closest<HTMLElement>(timelineConfig.selectors.content);
     if (!area || !content) return;
     const origin = area.getBoundingClientRect();
     const trace = (stroked: readonly StrokePoint[]) =>

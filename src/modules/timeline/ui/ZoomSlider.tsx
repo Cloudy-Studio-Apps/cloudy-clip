@@ -4,12 +4,12 @@ import { useStore } from "zustand";
 import { useModule } from "@/core";
 import { previewRef } from "@/modules/preview";
 import { timelineRef } from "../timeline.ref";
-import { MAX_PX_PER_SECOND, MIN_PX_PER_SECOND } from "../timeline.store";
+import { timelineConfig } from "../timeline.config";
 
 // Log scale so the slider feels even from "whole hour" to "single frames".
-const RANGE = Math.log(MAX_PX_PER_SECOND / MIN_PX_PER_SECOND);
-const toSlider = (pps: number) => Math.log(pps / MIN_PX_PER_SECOND) / RANGE;
-const fromSlider = (v: number) => MIN_PX_PER_SECOND * Math.exp(v * RANGE);
+const RANGE = Math.log(timelineConfig.zoom.max / timelineConfig.zoom.min);
+const toSlider = (pps: number) => Math.log(pps / timelineConfig.zoom.min) / RANGE;
+const fromSlider = (v: number) => timelineConfig.zoom.min * Math.exp(v * RANGE);
 
 /** Timeline zoom, around the playhead (Ctrl + wheel zooms too, around the pointer). */
 export function ZoomSlider() {
@@ -27,7 +27,7 @@ export function ZoomSlider() {
         type="range"
         min={0}
         max={1}
-        step={0.001}
+        step={timelineConfig.zoom.sliderStep}
         aria-label="Zoom"
         value={toSlider(pxPerSecond)}
         onChange={(e) =>

@@ -8,12 +8,12 @@ import {
 import type { Clip, ProjectState } from "@/modules/project";
 import { startDrag } from "@/ui";
 import { pxToTime, timeToPx } from "../logic/geometry";
-import { JUNCTION_MIN_WIDTH_PX } from "../timeline.layout";
+import { timelineConfig } from "../timeline.config";
 import type { JunctionChipInfo } from "../timeline.types";
 
 /** Left and width (px) of a chip for a duration, centered on the cut it ends at `leftEnd`. */
 export function chipBox(leftEnd: number, duration: number, pxPerSecond: number) {
-  const width = Math.max(timeToPx(duration, pxPerSecond), JUNCTION_MIN_WIDTH_PX);
+  const width = Math.max(timeToPx(duration, pxPerSecond), timelineConfig.junction.minWidth);
   const left = timeToPx(leftEnd - duration / 2, pxPerSecond) - width / 2;
   return { left, width };
 }

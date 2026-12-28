@@ -3,6 +3,7 @@ import { useModule } from "@/core";
 import { previewRef } from "@/modules/preview";
 import { useHeaderWidth } from "./header.width.hook";
 import { usePlayheadX } from "./playhead.hook";
+import { timelineConfig } from "../timeline.config";
 
 /**
  * The playhead line across the lanes (its head is drawn by the ruler; on the Sound page the marks
@@ -19,8 +20,11 @@ export function Playhead({ scrollRef }: { scrollRef: React.RefObject<HTMLDivElem
       const scroller = scrollRef.current;
       if (!scroller || !playback.isPlaying()) return;
       const visible = scroller.clientWidth - headerWidth;
-      if (x < scroller.scrollLeft || x > scroller.scrollLeft + visible - 40) {
-        scroller.scrollLeft = Math.max(0, x - 40);
+      if (
+        x < scroller.scrollLeft ||
+        x > scroller.scrollLeft + visible - timelineConfig.scroll.margin
+      ) {
+        scroller.scrollLeft = Math.max(0, x - timelineConfig.scroll.margin);
       }
     },
     [playback, scrollRef, headerWidth],

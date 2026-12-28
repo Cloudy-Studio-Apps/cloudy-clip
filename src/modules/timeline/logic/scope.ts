@@ -1,6 +1,6 @@
 import { EDITOR_PAGE, type AppPage, type TimelineScopeName } from "@/core";
 import type { Clip, ProjectState, Track, TrackKind } from "@/modules/project";
-import { HEADER_WIDTH, SOUND_HEADER_WIDTH } from "../timeline.layout";
+import { timelineConfig } from "../timeline.config";
 import type { Scoped } from "../timeline.types";
 
 /** Whether an entry shows in a scope. An entry without `scopes` shows in `"all"` only. */
@@ -64,5 +64,7 @@ export function clipsInScope<C extends Clip>(
  */
 export function headerWidthFor(scope: TimelineScopeName, shared: number): number {
   if (scope !== "sound") return shared;
-  return shared > HEADER_WIDTH ? Math.max(SOUND_HEADER_WIDTH, shared) : SOUND_HEADER_WIDTH;
+  return shared > timelineConfig.header.width
+    ? Math.max(timelineConfig.header.soundWidth, shared)
+    : timelineConfig.header.soundWidth;
 }

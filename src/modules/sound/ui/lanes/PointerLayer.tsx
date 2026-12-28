@@ -6,14 +6,13 @@ import {
   clipsInScope,
   pxToTime,
   rowsAbove,
-  SNAP_PX,
   snapTime,
-  TIMELINE_CONTENT,
   timelineRef,
   timeToPx,
   useHeaderWidth,
   useScrubDrag,
   useSnapCandidates,
+  timelineConfig,
 } from "@/modules/timeline";
 import { previewRef } from "@/modules/preview";
 import { soundRef } from "../../sound.ref";
@@ -54,7 +53,7 @@ function Surface({ tool }: { tool: "cut" | "fade" | "scrub" }) {
   };
   /** The audio clip whose box holds the point, and its box on screen. */
   const clipAt = (x: number, y: number) => {
-    const content = surface.current?.closest<HTMLElement>(TIMELINE_CONTENT);
+    const content = surface.current?.closest<HTMLElement>(timelineConfig.selectors.content);
     if (!content) return null;
     const clips = scopeClips();
     for (const element of content.querySelectorAll<HTMLElement>("[data-clip-id]")) {
@@ -71,7 +70,7 @@ function Surface({ tool }: { tool: "cut" | "fade" | "scrub" }) {
     const time = Math.max(0, pxToTime(e.clientX - origin, pxPerSecond));
     if (e.ctrlKey || e.metaKey || !open) return time;
     const candidates = snapCandidates(project.getState(), open.id, playback.getTime());
-    return snapTime(time, candidates, pxToTime(SNAP_PX, pxPerSecond));
+    return snapTime(time, candidates, pxToTime(timelineConfig.snap.px, pxPerSecond));
   };
   const hover = (e: React.PointerEvent) => {
     const line = guide.current;

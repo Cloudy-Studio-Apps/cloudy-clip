@@ -15,6 +15,7 @@ pivot. Click empty space to deselect.
 - **Points it owns:** —
 - **API:** `hideBox(owner, hidden)` and `boxHidden` (a store of `{ owners }`): the overlay draws nothing while any owner hides the box, so another canvas tool (the `mask` module) can take over the canvas. Also exports `useVisibleLayers()` (right from its first render, so a tool mounted on demand sees the layers at once) and `VisibleLayer`, and `toFramePoint` and `topmostAt` (a screen point in the frame's output pixels, the top-most placed picture under it) for a page's own picking (the Subtitles page).
 - **Files:**
+  - `transform.config.ts`: `transformConfig`, the gestures' numbers and the ranges of the transform properties.
   - `transform.group.ts`: `transformGroup`, the shared group `transform` stored at
     `Clip.transform`, the After Effects model: `x`, `y` (where the pivot sits, output px from the
     frame center, ±100000), `scale` (0.01–20, shown as %), `scaleX`, `scaleY` (Width and Height
@@ -68,6 +69,7 @@ pivot. Click empty space to deselect.
 index.ts  # Transform module: canvas tools to move, scale, stretch, rotate and pivot clips in the preview.
 transform.commands.ts  # transformCommands: Commands of the transform module. Also resetTransform, flipTransform.
 transform.composite.group.ts  # How a picture lands on what's under it: a blend mode and an opacity.
+transform.config.ts  # The numbers of the canvas gestures and of the transform properties' ranges.
 transform.group.ts  # Where a picture sits in the frame, the After Effects way: its pivot sits at `x`, `y` from the frame's center (output px, y down); scale (1 = fitted),…
 transform.mcp.ts  # Agents reset and flip pictures with the same commands as the inspector.
 transform.menu.ts  # Flip and Reset transform in a clip's menu: for pictures, which are what the transform places.
@@ -77,7 +79,7 @@ transform.types.ts  # Types: TransformApi, FramePoint, ScreenRect, VisibleLayer,
 logic/
   commit.ts  # TRANSFORM_KEYS: Every field of a clip's transform, in the identity's order. Also transformPatch, unshift.
   frame.ts  # screenToFrame: A screen point as a point in the frame, in output pixels. Also toFramePoint.
-  gestures.ts  # MIN_SCALE: Smallest and largest scale a corner drag can reach (the command accepts the same range). Also MAX_SCALE, ROTATION_STEP, moveTransform, MAX_STRETCH, MAX_PIVOT, scaleTransform, rotateTransform, stretchTransform, +1.
+  gestures.ts  # moveTransform: Moves by a frame-pixel delta; an axis within `snap` px of the frame's center snaps to it. Also scaleTransform, rotateTransform, stretchTransform, pivotTransform.
   layers.ts  # Pictures on screen at `time` (media clips and elements that draw themselves), top-most first (the order to hit-test in).
   picking.ts  # containsPoint: Whether a frame point falls inside a (possibly rotated) placed picture. Also topmostAt.
 ui/

@@ -5,11 +5,8 @@ import { cutAtX } from "./logic/cut";
 import { laneDropTarget } from "./logic/drop";
 import { pxToTime, timeToPx } from "./logic/geometry";
 import { headerWidthFor } from "./logic/scope";
-import { CUT_SNAP_PX, HEADER_WIDTH } from "./timeline.layout";
+import { timelineConfig } from "./timeline.config";
 import type { ClipboardEntry, LaneBox, TimelineApi, TimelineViewState } from "./timeline.types";
-
-export const MIN_PX_PER_SECOND = 2;
-export const MAX_PX_PER_SECOND = 400;
 
 /**
  * Creates the timeline view state (zoom and selection) of one kernel. `partners` gives a clip's
@@ -22,11 +19,11 @@ export function createTimelineView(
   activeScope: () => TimelineScopeName | null = () => "all",
 ): TimelineApi {
   const view = createStore<TimelineViewState>()(() => ({
-    pxPerSecond: 60,
+    pxPerSecond: timelineConfig.zoom.first,
     selection: [],
     junctionSelection: [],
     cutPreview: null,
-    headerWidth: HEADER_WIDTH,
+    headerWidth: timelineConfig.header.width,
     soundUnlinkTold: false,
     tracksHidden: false,
     unsnapped: [],
@@ -39,7 +36,10 @@ export function createTimelineView(
   const places = new Map<CompositionId, { pxPerSecond: number; scrollLeft: number }>();
   const copied = new Map<ActorId, ClipboardEntry>();
   const setZoom = (pxPerSecond: number) => {
-    const clamped = Math.min(MAX_PX_PER_SECOND, Math.max(MIN_PX_PER_SECOND, pxPerSecond));
+    const clamped = Math.min(
+      timelineConfig.zoom.max,
+      Math.max(timelineConfig.zoom.min, pxPerSecond),
+    );
     view.setState({ pxPerSecond: clamped });
   };
   const header = () => headerWidthFor(activeScope() ?? "all", view.getState().headerWidth);
@@ -113,8 +113,11 @@ export function createTimelineView(
       const scroller = current();
       if (!scroller) return;
       const x = timeToPx(time, view.getState().pxPerSecond);
-      if (x < scroller.scrollLeft || x > scroller.scrollLeft + scroller.clientWidth - 200) {
-        scroller.scrollLeft = Math.max(0, x - 40);
+      if (
+        x < scroller.scrollLeft ||
+        x > scroller.scrollLeft + scroller.clientWidth - timelineConfig.scroll.reach
+      ) {
+        scroller.scrollLeft = Math.max(0, x - timelineConfig.scroll.margin);
       }
     },
     activeScope,
@@ -129,7 +132,7 @@ export function createTimelineView(
     },
     setZoom,
     setHeaderWidth(px) {
-      const width = px ?? HEADER_WIDTH;
+      const width = px ?? timelineConfig.header.width;
       if (view.getState().headerWidth !== width) view.setState({ headerWidth: width });
     },
     setTracksHidden(hidden) {
@@ -169,7 +172,15 @@ export function createTimelineView(
       const lane = lanes().find((l) => clientY >= l.top && clientY < l.bottom);
       if (!lane || !project) return null;
       const x = clientX - lane.left;
-      return cutAtX(project(), lane.trackId, x, view.getState().pxPerSecond, CUT_SNAP_PX) ?? null;
+      return (
+        cutAtX(
+          project(),
+          lane.trackId,
+          x,
+          view.getState().pxPerSecond,
+          timelineConfig.snap.cutPx,
+        ) ?? null
+      );
     },
     previewCut(preview) {
       view.setState({ cutPreview: preview });

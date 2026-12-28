@@ -3,7 +3,7 @@ import { useKernel, useModule } from "@/core";
 import { projectRef, useOpenComposition } from "@/modules/project";
 import { previewRef, setLoop, type LoopRange } from "@/modules/preview";
 import { pxToTime, timeToPx } from "../logic/geometry";
-import { SNAP_PX } from "../timeline.layout";
+import { timelineConfig } from "../timeline.config";
 import { startLoopDrag } from "./loop.gesture";
 import { useSnapCandidates } from "./snap.hook";
 
@@ -49,7 +49,7 @@ export function LoopBand({ pxPerSecond }: { pxPerSecond: number }) {
           loop,
           edge,
           candidates,
-          threshold: pxToTime(SNAP_PX, pxPerSecond),
+          threshold: pxToTime(timelineConfig.snap.px, pxPerSecond),
           timeAtDelta: (px) => pxToTime(px, pxPerSecond),
           place,
           // Refused (under a frame) or clamped, the band goes where the clock has the loop.

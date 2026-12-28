@@ -1,14 +1,11 @@
 import { memo } from "react";
 import { formatTimecode, MICROS_PER_SECOND, type Micros } from "@/core";
 import { rulerStep, timeToPx } from "../logic/geometry";
-import { RULER_HEIGHT } from "../timeline.layout";
+import { timelineConfig } from "../timeline.config";
 import { useHeaderWidth } from "./header.width.hook";
 import { LoopBand } from "./LoopBand";
 import { PlayheadHead } from "./Playhead";
 import { useScrubDrag } from "./scrub.hook";
-
-/** Minor ticks drawn between two labelled ones. */
-const MINOR_PER_STEP = 5;
 
 interface RulerProps {
   pxPerSecond: number;
@@ -30,14 +27,14 @@ export const Ruler = memo(function Ruler({ pxPerSecond, loop, from, to, width }:
   const scrub = useScrubDrag();
   const headerWidth = useHeaderWidth();
   const stepMicros = rulerStep(pxPerSecond) * MICROS_PER_SECOND;
-  const minorMicros = stepMicros / MINOR_PER_STEP;
+  const minorMicros = stepMicros / timelineConfig.ruler.minorPerStep;
   const ticks: Micros[] = [];
   for (let t = Math.floor(from / stepMicros) * stepMicros; t <= to; t += minorMicros) {
     ticks.push(Math.round(t));
   }
 
   return (
-    <div className="sticky top-0 z-30 flex" style={{ height: RULER_HEIGHT }}>
+    <div className="sticky top-0 z-30 flex" style={{ height: timelineConfig.rows.ruler }}>
       <div
         className="sticky left-0 z-40 shrink-0 border-b-[1.5px] border-r-[1.5px] border-subtle-foreground bg-muted"
         style={{ width: headerWidth }}
@@ -51,7 +48,7 @@ export const Ruler = memo(function Ruler({ pxPerSecond, loop, from, to, width }:
         }}
       >
         {ticks.map((t, i) => {
-          const major = i % MINOR_PER_STEP === 0;
+          const major = i % timelineConfig.ruler.minorPerStep === 0;
           return (
             <div
               key={t}

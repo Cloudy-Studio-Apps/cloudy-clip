@@ -38,7 +38,7 @@ export interface TimelineViewState {
   junctionSelection: JunctionId[];
   /** What a drag from another panel would put on a cut, while it hovers one. */
   cutPreview: CutPreview | null;
-  /** Width of the track header column, in px. `HEADER_WIDTH` unless a module widened it. */
+  /** Width of the track header column, in px. `timelineConfig.header.width` unless a module widened it. */
   headerWidth: number;
   /** The first sound-only edit of a session has said it unlinked a sound from its picture. */
   soundUnlinkTold: boolean;
@@ -150,7 +150,7 @@ export interface TimelineApi {
   dropTarget(clientX: number, clientY: number): DropTarget | null;
   /** Selects a junction (clearing the clip selection), or clears the junction selection (null). */
   selectJunction(id: JunctionId | null): void;
-  /** The cut under a screen point (within `CUT_SNAP_PX`), for drops from other panels. */
+  /** The cut under a screen point (within `timelineConfig.snap.cutPx`), for drops from other panels. */
   cutTarget(clientX: number, clientY: number): Cut | null;
   /**
    * Shows where a dragged junction would land, or clears it (null). Call it when the hovered cut
@@ -183,7 +183,7 @@ export interface TimelineApi {
   switchComposition(from: CompositionId | null, to: CompositionId | null): void;
   /** Puts something on the timeline: the handlers first, then the usual placement. */
   drop(drop: TimelineDrop): void;
-  /** Sets the header column's width in px; null goes back to `HEADER_WIDTH`. */
+  /** Sets the header column's width in px; null goes back to `timelineConfig.header.width`. */
   setHeaderWidth(px: number | null): void;
   /** Folds the tracks away, leaving the ruler (true), or shows them again (false). */
   setTracksHidden(hidden: boolean): void;

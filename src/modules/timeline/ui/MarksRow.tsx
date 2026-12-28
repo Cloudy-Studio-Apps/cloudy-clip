@@ -1,5 +1,5 @@
 import { memo } from "react";
-import { MARKS_HEIGHT, RULER_HEIGHT } from "../timeline.layout";
+import { timelineConfig } from "../timeline.config";
 import { useHeaderWidth } from "./header.width.hook";
 import { LoopBand } from "./LoopBand";
 import { PlayheadHead } from "./Playhead";
@@ -17,7 +17,10 @@ interface MarksRowProps {
 export const MarksRow = memo(function MarksRow({ pxPerSecond, width }: MarksRowProps) {
   const headerWidth = useHeaderWidth();
   return (
-    <div className="sticky z-30 flex" style={{ top: RULER_HEIGHT, height: MARKS_HEIGHT }}>
+    <div
+      className="sticky z-30 flex"
+      style={{ top: timelineConfig.rows.ruler, height: timelineConfig.rows.marks }}
+    >
       <div
         className="sticky left-0 z-40 shrink-0 border-b border-r-[1.5px] border-b-border border-r-subtle-foreground bg-muted"
         style={{ width: headerWidth }}

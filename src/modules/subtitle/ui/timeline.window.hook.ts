@@ -1,6 +1,6 @@
 import { useEffect, useState, type RefObject } from "react";
 import type { Micros } from "@/core";
-import { pxToTime, TIMELINE_SCROLLER } from "@/modules/timeline";
+import { pxToTime, timelineConfig } from "@/modules/timeline";
 
 /**
  * The times worth drawing in the timeline panel `ref` sits in: the viewport-wide page in view and
@@ -13,7 +13,7 @@ export function useTimelineWindow(
   const [page, setPage] = useState({ index: 0, width: 2000 });
 
   useEffect(() => {
-    const scroller = ref.current?.closest<HTMLElement>(TIMELINE_SCROLLER);
+    const scroller = ref.current?.closest<HTMLElement>(timelineConfig.selectors.scroller);
     if (!scroller) return;
     const update = () => {
       const width = Math.max(1, scroller.clientWidth);

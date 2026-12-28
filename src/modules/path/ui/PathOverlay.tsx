@@ -19,9 +19,7 @@ import { updatePath } from "../path.commands";
 import { pathRef } from "../path.ref";
 import { startPathEdit } from "./path.edit.gesture";
 import { framePoint, hasHandle, spot } from "./path.paint";
-
-/** How near the line a double-click adds a point, in output px. */
-const ADD_REACH = 24;
+import { pathConfig } from "../path.config";
 
 /** The overlay's root, which covers the frame exactly. */
 const overlayOf = (from: Element) => from.closest<HTMLElement>("[data-path-overlay]");
@@ -123,7 +121,7 @@ export function PathOverlay() {
     e.stopPropagation();
     const at = framePoint(frame, format, e.clientX, e.clientY);
     const near = nearestOnPath(path.points, path.closed, at);
-    if (near.distance > ADD_REACH) return;
+    if (near.distance > pathConfig.line.addReach) return;
     ui.setState({ selectedPoint: near.segment + 1 });
     save(insertPoint(path.points, near.segment, near.t));
   };
@@ -142,7 +140,7 @@ export function PathOverlay() {
           d={d}
           fill="none"
           stroke="transparent"
-          strokeWidth={14}
+          strokeWidth={pathConfig.line.hitWidth}
           vectorEffect="non-scaling-stroke"
           className="cursor-copy"
           style={{ pointerEvents: "stroke" }}
@@ -155,7 +153,7 @@ export function PathOverlay() {
           d={d}
           fill="none"
           className="stroke-primary"
-          strokeWidth={1.5}
+          strokeWidth={pathConfig.line.width}
           vectorEffect="non-scaling-stroke"
         />
         {shown &&
@@ -168,7 +166,7 @@ export function PathOverlay() {
               x2={shown.x + shown[`${side}X`]}
               y2={shown.y + shown[`${side}Y`]}
               className="stroke-primary"
-              strokeWidth={1}
+              strokeWidth={pathConfig.line.stemWidth}
               vectorEffect="non-scaling-stroke"
             />
           ))}

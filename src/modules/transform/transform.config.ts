@@ -1,0 +1,42 @@
+/** The numbers of the canvas gestures and of the transform properties' ranges. */
+export const transformConfig = {
+  offset: {
+    /** The farthest `x` and `y` take a picture from the frame's center, either way, in output px. */
+    max: 100_000,
+  },
+  scale: {
+    /** Smallest and largest scale: a corner drag and the property accept the same. */
+    min: 0.01,
+    max: 20,
+    /** Where the slider ends, and its step. */
+    slider: 4,
+    step: 0.01,
+  },
+  stretch: {
+    /** Largest Width or Height either way: a side drag and the property accept the same. */
+    max: 20,
+    /** Where the slider ends, either way. */
+    slider: 4,
+    /** Closer to the pivot than this (output px), a side drag does nothing: the ratio would explode. */
+    deadZone: 4,
+  },
+  pivot: {
+    /** Farthest the pivot goes from the picture's center, as a fraction of its size. */
+    max: 10,
+  },
+  rotation: {
+    /** The farthest it turns either way, in degrees. */
+    max: 3600,
+    /** Where the slider ends either way, and its step, in degrees. */
+    slider: 180,
+    sliderStep: 1,
+    /** Rotation step while Shift is held, in degrees. */
+    shiftStep: 15,
+    /** Degrees in a turn: a keyed rotation past its range goes on by whole turns. */
+    fullTurn: 360,
+  },
+  snap: {
+    /** Snap distance to the frame's center lines, in screen px. */
+    screenPx: 8,
+  },
+} as const;

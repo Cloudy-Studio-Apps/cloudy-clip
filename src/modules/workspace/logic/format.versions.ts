@@ -1,20 +1,6 @@
 import type { KeyEase, KeyTrack, ProjectState } from "@/modules/project";
 import { keyTracks } from "./format.tracks";
-
-/** Bump when the document changes shape, and teach `decodeProject` to upgrade the older one. */
-export const VERSION = 8;
-/** What a project with subtitles but none of the newer keys is saved as, so an older app still opens it. */
-const SUBTITLES_VERSION = 7;
-/** What a project with masks but no subtitles is saved as, so an older app still opens it. */
-const MASKS_VERSION = 6;
-/** What a project with motion paths but no masks is saved as, so an older app still opens it. */
-const PATHS_VERSION = 5;
-/** What a project with grades but no motion paths is saved as, so an older app still opens it. */
-const GRADED_VERSION = 4;
-/** What a project with keys but no grades is saved as, so an older app still opens it. */
-const ANIMATED_VERSION = 3;
-/** What a project without keys or grades is saved as, so an older app still opens it. */
-const UNANIMATED_VERSION = 2;
+import { workspaceConfig } from "../workspace.config";
 
 /** Curves only version 8 knows; so is a `bezier` with a handle past its segment. */
 const NEW_EASES: readonly KeyEase["kind"][] = ["value", "spring", "steps", "curve"];
@@ -87,15 +73,17 @@ function usesGrades(document: ProjectState): boolean {
 
 /** Each version that added something, newest first, with whether a document uses it. */
 const VERSIONS = [
-  { version: VERSION, uses: usesNewKeys },
-  { version: SUBTITLES_VERSION, uses: usesSubtitles },
-  { version: MASKS_VERSION, uses: usesMasks },
-  { version: PATHS_VERSION, uses: usesPaths },
-  { version: GRADED_VERSION, uses: usesGrades },
-  { version: ANIMATED_VERSION, uses: isAnimated },
+  { version: workspaceConfig.versions.current, uses: usesNewKeys },
+  { version: workspaceConfig.versions.subtitles, uses: usesSubtitles },
+  { version: workspaceConfig.versions.masks, uses: usesMasks },
+  { version: workspaceConfig.versions.paths, uses: usesPaths },
+  { version: workspaceConfig.versions.graded, uses: usesGrades },
+  { version: workspaceConfig.versions.animated, uses: isAnimated },
 ];
 
 /** The oldest version that holds all the document uses, so an app from before the rest opens it. */
 export function versionOf(document: ProjectState): number {
-  return VERSIONS.find(({ uses }) => uses(document))?.version ?? UNANIMATED_VERSION;
+  return (
+    VERSIONS.find(({ uses }) => uses(document))?.version ?? workspaceConfig.versions.unanimated
+  );
 }

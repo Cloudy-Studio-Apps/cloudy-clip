@@ -1,5 +1,6 @@
 import { defineSharedGroup, prop } from "@/modules/element";
 import { NO_FOLLOW } from "@/modules/project";
+import { pathConfig } from "./path.config";
 
 /**
  * How a picture follows a motion path, stored at `clip.follow`; missing means it follows none.
@@ -16,10 +17,10 @@ export const followGroup = defineSharedGroup({
   properties: {
     pathId: prop.string({ hidden: true, readOnly: true, label: "Path" }),
     progress: prop.number({
-      min: -10,
-      max: 10,
+      min: pathConfig.progress.min,
+      max: pathConfig.progress.max,
       control: "slider",
-      ui: { min: 0, max: 1, step: 0.001 },
+      ui: { min: 0, max: 1, step: pathConfig.progress.step },
       display: { scale: 100, unit: "%" },
       label: "Progress",
       name: "Path progress",

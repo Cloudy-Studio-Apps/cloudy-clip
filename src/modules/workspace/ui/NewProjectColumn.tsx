@@ -3,17 +3,16 @@ import { useKernel, useModule } from "@/core";
 import { COMPOSITION_PRESETS, compositionRef, createComposition } from "@/modules/composition";
 import type { ProjectFormat } from "@/modules/project";
 import { Button, cn } from "@/ui";
-import { DEFAULT_NAME } from "../logic/names";
 import { newProject } from "../workspace.commands";
 import { workspaceRef } from "../workspace.ref";
+import { workspaceConfig } from "../workspace.config";
 
-const SHAPE_SIZE = 14;
 const FIELD =
   "rounded-sm border border-border bg-surface-sunken px-2 py-1 text-sm outline-none focus:border-ring";
 
 /** A little outline in the format's shape. */
 function FormatShape({ format }: { format: ProjectFormat }) {
-  const scale = SHAPE_SIZE / Math.max(format.width, format.height);
+  const scale = workspaceConfig.shape.size / Math.max(format.width, format.height);
   return (
     <span className="grid size-4 place-items-center">
       <span
@@ -45,7 +44,7 @@ export function NewProjectColumn() {
       <h3 className="mb-1 text-sm font-semibold">New project</h3>
       <input
         value={name}
-        placeholder={DEFAULT_NAME}
+        placeholder={workspaceConfig.file.defaultName}
         aria-label="Project name"
         className={FIELD}
         onChange={(e) => setName(e.target.value)}
@@ -53,7 +52,7 @@ export function NewProjectColumn() {
       <textarea
         value={description}
         rows={2}
-        maxLength={2000}
+        maxLength={workspaceConfig.description.max}
         placeholder="What's it about? (optional)"
         aria-label="Description"
         className={cn(FIELD, "resize-none")}

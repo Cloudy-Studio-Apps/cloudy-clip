@@ -26,6 +26,7 @@ import { onWindowClose } from "./workspace.service";
 import { createWorkspace } from "./workspace.session";
 import type { WorkspaceApi } from "./workspace.types";
 import { MediaRelinkRows, ProjectTitle, RelinkHost, StartScreen } from "./ui";
+import { workspaceConfig } from "./workspace.config";
 
 /** The open project: the start screen, saving, opening, the recent list. */
 export const workspaceModule = defineModule({
@@ -50,7 +51,10 @@ export const workspaceModule = defineModule({
       .refresh()
       .catch((error: unknown) => log.warn("Could not check the recent files", error));
     // An offline network path can take the OS timeout; it mustn't hold up the start.
-    await Promise.race([checked, new Promise((done) => setTimeout(done, 300))]);
+    await Promise.race([
+      checked,
+      new Promise((done) => setTimeout(done, workspaceConfig.start.wait)),
+    ]);
 
     let warned = false;
     try {
@@ -116,7 +120,7 @@ export const workspaceModule = defineModule({
           const { items, gone } = core.recents.store.getState();
           return items
             .filter(({ path }) => !gone.includes(path))
-            .slice(0, 10)
+            .slice(0, workspaceConfig.recent.inMenu)
             .map(({ name, path }) => ({
               label: name,
               onSelect: () => void core.prepareLeave().then(() => bus.run(openProject, { path })),

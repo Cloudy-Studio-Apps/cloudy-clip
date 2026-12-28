@@ -4,6 +4,7 @@ import { MEDIA_DROP, type MediaDragDetail } from "@/modules/media";
 import { pxToTime } from "../logic/geometry";
 import { timelineRef } from "../timeline.ref";
 import type { ScrollerPage } from "../timeline.types";
+import { timelineConfig } from "../timeline.config";
 
 /**
  * What the timeline panel does with its scrolling element: finds the visible page (only a change
@@ -18,12 +19,18 @@ export function usePanelScroller(
   pxPerSecond: number,
 ): ScrollerPage {
   const timeline = useModule(timelineRef);
-  const [view, setView] = useState<ScrollerPage>({ page: 0, pageWidth: 1200 });
+  const [view, setView] = useState<ScrollerPage>({
+    page: 0,
+    pageWidth: timelineConfig.scroll.pageWidth,
+  });
 
   const measure = useCallback(() => {
     const scroller = scrollRef.current;
     if (!scroller) return;
-    const pageWidth = Math.max(200, scroller.clientWidth - headerWidth);
+    const pageWidth = Math.max(
+      timelineConfig.scroll.leastPageWidth,
+      scroller.clientWidth - headerWidth,
+    );
     const page = Math.floor(scroller.scrollLeft / pageWidth);
     setView((v) => (v.page === page && v.pageWidth === pageWidth ? v : { page, pageWidth }));
   }, [scrollRef, headerWidth]);
@@ -58,7 +65,7 @@ export function usePanelScroller(
       if (!e.ctrlKey && !e.metaKey) return;
       e.preventDefault();
       const before = timeline.view.getState().pxPerSecond;
-      timeline.zoomAt(e.clientX, before * Math.exp(-e.deltaY * 0.002));
+      timeline.zoomAt(e.clientX, before * Math.exp(-e.deltaY * timelineConfig.zoom.perWheelPixel));
     };
     const onDrop = (event: Event) => {
       const { item, clientX } = (event as CustomEvent<MediaDragDetail>).detail;

@@ -7,10 +7,7 @@ import { createPath } from "../path.commands";
 import { pathRef } from "../path.ref";
 import type { DrawMode } from "../path.types";
 import { startFreehand, startPenPoint } from "./draw.gesture";
-
-/** How far a freehand fit may stray from the stroke, and how near the first point a click closes, in screen px. */
-const FIT_SCREEN_PX = 4;
-const CLOSE_SCREEN_PX = 8;
+import { pathConfig } from "../path.config";
 
 const MODES = [
   { value: "freehand", label: "Freehand" },
@@ -20,7 +17,9 @@ const MODES = [
 /** The pen's points without the ones a double-click stacks on the same spot. */
 const distinct = (points: readonly PathPoint[]) =>
   points.filter(
-    (p, i) => i === 0 || Math.hypot(p.x - points[i - 1]!.x, p.y - points[i - 1]!.y) >= 1,
+    (p, i) =>
+      i === 0 ||
+      Math.hypot(p.x - points[i - 1]!.x, p.y - points[i - 1]!.y) >= pathConfig.draw.apart,
   );
 
 /**
@@ -90,7 +89,7 @@ export function PathDrawing() {
         frame,
         size: format,
         line: line.current,
-        onDone: (stroke) => create(fitStroke(stroke, FIT_SCREEN_PX * scale), false),
+        onDone: (stroke) => create(fitStroke(stroke, pathConfig.draw.fit * scale), false),
       });
       return;
     }
@@ -99,7 +98,7 @@ export function PathDrawing() {
       const box = frame.getBoundingClientRect();
       const x = ((first.x + format.width / 2) / format.width) * box.width + box.left;
       const y = ((first.y + format.height / 2) / format.height) * box.height + box.top;
-      if (Math.hypot(e.clientX - x, e.clientY - y) <= CLOSE_SCREEN_PX) return finishPen(true);
+      if (Math.hypot(e.clientX - x, e.clientY - y) <= pathConfig.draw.close) return finishPen(true);
     }
     startPenPoint({
       event: e.nativeEvent,
@@ -126,7 +125,7 @@ export function PathDrawing() {
           ref={line}
           fill="none"
           className="stroke-primary"
-          strokeWidth={2}
+          strokeWidth={pathConfig.draw.lineWidth}
           vectorEffect="non-scaling-stroke"
         />
       </svg>

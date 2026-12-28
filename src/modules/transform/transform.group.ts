@@ -1,18 +1,18 @@
 import { defineSharedGroup, prop } from "@/modules/element";
 import { IDENTITY_TRANSFORM, normalizeRotation } from "@/modules/project";
+import { transformConfig } from "./transform.config";
 
-/** Degrees in a turn: a keyed rotation past its range goes on by whole turns. */
-const FULL_TURN = 360;
-
-const pixels = { min: -100_000, max: 100_000, unit: "px" } as const;
-const stretch = {
-  min: -20,
-  max: 20,
+const { offset, scale, stretch, pivot, rotation } = transformConfig;
+const percent = { scale: 100, unit: "%" } as const;
+const pixels = { min: -offset.max, max: offset.max, unit: "px" } as const;
+const stretchRange = {
+  min: -stretch.max,
+  max: stretch.max,
   control: "slider",
-  ui: { min: -4, max: 4, step: 0.01 },
-  display: { scale: 100, unit: "%" },
+  ui: { min: -stretch.slider, max: stretch.slider, step: scale.step },
+  display: percent,
 } as const;
-const pivot = { min: -10, max: 10, display: { scale: 100, unit: "%" } } as const;
+const pivotRange = { min: -pivot.max, max: pivot.max, display: percent } as const;
 
 /**
  * Where a picture sits in the frame, the After Effects way: its pivot sits at `x`, `y` from the
@@ -30,24 +30,24 @@ export const transformGroup = defineSharedGroup({
     x: prop.number({ ...pixels, label: "X" }),
     y: prop.number({ ...pixels, label: "Y" }),
     scale: prop.number({
-      min: 0.01,
-      max: 20,
+      min: scale.min,
+      max: scale.max,
       control: "slider",
-      ui: { min: 0.01, max: 4, step: 0.01 },
-      display: { scale: 100, unit: "%" },
+      ui: { min: scale.min, max: scale.slider, step: scale.step },
+      display: percent,
     }),
-    scaleX: prop.number({ ...stretch, label: "Width" }),
-    scaleY: prop.number({ ...stretch, label: "Height" }),
+    scaleX: prop.number({ ...stretchRange, label: "Width" }),
+    scaleY: prop.number({ ...stretchRange, label: "Height" }),
     rotation: prop.number({
-      min: -3600,
-      max: 3600,
-      wrap: FULL_TURN,
+      min: -rotation.max,
+      max: rotation.max,
+      wrap: rotation.fullTurn,
       unit: "°",
       control: "slider",
-      ui: { min: -180, max: 180, step: 1 },
+      ui: { min: -rotation.slider, max: rotation.slider, step: rotation.sliderStep },
     }),
-    pivotX: prop.number({ ...pivot, label: "X" }),
-    pivotY: prop.number({ ...pivot, label: "Y" }),
+    pivotX: prop.number({ ...pivotRange, label: "X" }),
+    pivotY: prop.number({ ...pivotRange, label: "Y" }),
   },
   defaults: () => ({ ...IDENTITY_TRANSFORM }),
   normalize: (value) => ({ ...value, rotation: normalizeRotation(Number(value.rotation)) }),

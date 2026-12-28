@@ -1,5 +1,6 @@
 import type { ElementDisplay } from "@/modules/element";
 import { Waveform } from "@/ui";
+import { timelineConfig } from "../timeline.config";
 
 interface ClipBodyProps {
   /** What the clip's element shows under its name. */
@@ -14,7 +15,7 @@ export function ClipBody({ body, poster }: ClipBodyProps) {
   if (body === "waveform") {
     return (
       <Waveform
-        tileWidth={120}
+        tileWidth={timelineConfig.clip.waveTile}
         className="absolute inset-x-0 bottom-1 top-[20px] text-muted-foreground"
       />
     );

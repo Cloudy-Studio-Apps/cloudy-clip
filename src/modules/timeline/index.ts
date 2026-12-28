@@ -64,31 +64,17 @@ export {
  * only.
  */
 export { timelineTrackControls } from "./timeline.points";
-/**
- * `HEADER_WIDTH` is the default width of the track headers; `RULER_HEIGHT` is the ruler's height;
- * `SNAP_PX` is how near, in px, a drag must come to a target to snap to it.
- */
-export { HEADER_WIDTH, RULER_HEIGHT, SNAP_PX } from "./timeline.layout";
+/** Every number and name of the timeline: header and row sizes, snap distance, zoom, selectors. */
+export { timelineConfig } from "./timeline.config";
 /** The height of a track's lane by kind, in px, for an overlay that draws a lane of its own. */
 export { trackHeight } from "./timeline.layout";
-/**
- * Selectors of the timeline's scrolling element and of the content in it, for an overlay that
- * measures or queries them: `element.closest(TIMELINE_CONTENT)`.
- */
-export { TIMELINE_CONTENT, TIMELINE_SCROLLER } from "./timeline.layout";
 /** An action of a toolbar in the panel: icon and word on the editor, the icon alone on the Sound page. */
 export { ToolbarAction } from "./ui/ToolbarAction";
-/**
- * Selector of where a press only chooses a time, the playhead's or an end of the loop (the ruler, the
- * Sound page's Scrub tool), for a panel that lets go of something on a press elsewhere but not on one
- * that chooses a time.
- */
-export { TIMELINE_SCRUB } from "./timeline.layout";
 /**
  * Height of the rows above the first lane in px, by scope: the ruler, plus the marks row on
  * `"sound"`. The one answer to where the lanes start, for an overlay that measures from there.
  */
-export { CONTEXT_HEIGHT, rowsAbove } from "./timeline.layout";
+export { rowsAbove } from "./timeline.layout";
 /**
  * Where flags go in the panel a component sits in (`{ top, height }`, px from the top of the
  * content): the ruler on the editor's timeline, the marks row under it on a sound-scope one. A
@@ -97,8 +83,8 @@ export { CONTEXT_HEIGHT, rowsAbove } from "./timeline.layout";
 export { useFlagRow } from "./ui/flag.row.hook";
 /**
  * The width of the track header column in px, as a hook: where time 0 starts in the timeline's
- * content. A timeline overlay positions itself with it, not with `HEADER_WIDTH`, which is only
- * the default.
+ * content. A timeline overlay positions itself with it, not with `timelineConfig.header.width`,
+ * which is only the default.
  */
 export { useHeaderWidth } from "./ui/header.width.hook";
 /** The clips a scope lists (`"sound"`: those on audio tracks). */

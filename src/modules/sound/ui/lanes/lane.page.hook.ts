@@ -1,12 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useStore } from "zustand";
 import { useModule } from "@/core";
-import {
-  TIMELINE_CONTENT,
-  TIMELINE_SCROLLER,
-  timelineRef,
-  useHeaderWidth,
-} from "@/modules/timeline";
+import { timelineRef, useHeaderWidth, timelineConfig } from "@/modules/timeline";
 
 /**
  * What an overlay of volume-line lanes needs: its root (to find the timeline's content), the
@@ -22,8 +17,8 @@ export function useLanePage() {
   const [layout, setLayout] = useState(0);
 
   useEffect(() => {
-    const content = root.current?.closest<HTMLElement>(TIMELINE_CONTENT);
-    const scroller = content?.closest<HTMLElement>(TIMELINE_SCROLLER);
+    const content = root.current?.closest<HTMLElement>(timelineConfig.selectors.content);
+    const scroller = content?.closest<HTMLElement>(timelineConfig.selectors.scroller);
     if (!content || !scroller) return;
     const update = () => {
       const width = Math.max(1, scroller.clientWidth - headerWidth);

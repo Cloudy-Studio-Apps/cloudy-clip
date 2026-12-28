@@ -1,13 +1,13 @@
 import { MICROS_PER_SECOND, type Micros } from "@/core";
 import type { KeyRef } from "@/modules/animation";
-import { SNAP_PX } from "@/modules/timeline";
+import { timelineConfig } from "@/modules/timeline";
 import type { OwnerOf } from "../keyframe.types";
 import { refId } from "./picking";
 import { ownerEnd } from "./range";
 
 /**
  * Where a move of keys by `delta` lands once it snaps: the delta that brings a moving key onto the
- * closest target within `SNAP_PX`, else one that puts the first moving key on a whole frame.
+ * closest target within `timelineConfig.snap.px`, else one that puts the first moving key on a whole frame.
  * Times are timeline times. The result is not clamped; the caller clamps it again.
  */
 export function snapMove(
@@ -17,7 +17,7 @@ export function snapMove(
   pxPerSecond: number,
   frame: Micros,
 ): Micros {
-  const reach = (SNAP_PX / pxPerSecond) * MICROS_PER_SECOND;
+  const reach = (timelineConfig.snap.px / pxPerSecond) * MICROS_PER_SECOND;
   let best: Micros | undefined;
   let nearest = Infinity;
   for (const time of moving) {

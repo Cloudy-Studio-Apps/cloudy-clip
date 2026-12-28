@@ -6,16 +6,14 @@ import {
   moveTransform,
   pivotTransform,
   rotateTransform,
-  ROTATION_STEP,
   scaleTransform,
   stretchTransform,
 } from "../logic/gestures";
 import type { ClipTransform } from "@/modules/project";
 import type { TransformGestureOptions } from "../transform.types";
 import { applyBox, pivotStyle } from "./box.style";
+import { transformConfig } from "../transform.config";
 
-/** Snap distance to the frame's center lines, in screen pixels. */
-const SNAP_SCREEN_PX = 8;
 const CURSORS: Record<TransformGestureOptions["mode"], string> = {
   move: "move",
   scale: "nwse-resize",
@@ -59,7 +57,7 @@ export function startTransformGesture(options: TransformGestureOptions): void {
   // Scale, stretch and rotation turn about the pivot, which sits at x/y.
   const pivot = { x: format.width / 2 + start.x, y: format.height / 2 + start.y };
   const crosshair = box?.querySelector<HTMLElement>('[data-handle="pivot"]') ?? null;
-  const snap = (SNAP_SCREEN_PX * format.width) / frame.getBoundingClientRect().width;
+  const snap = (transformConfig.snap.screenPx * format.width) / frame.getBoundingClientRect().width;
   let current = start;
 
   const showGuides = (x: boolean, y: boolean) => {
@@ -80,7 +78,13 @@ export function startTransformGesture(options: TransformGestureOptions): void {
     } else if (mode === "pivot") {
       current = pivotTransform(start, startPlacement, { x: to.x - from.x, y: to.y - from.y });
     } else {
-      current = rotateTransform(start, pivot, from, to, e.shiftKey ? ROTATION_STEP : 0);
+      current = rotateTransform(
+        start,
+        pivot,
+        from,
+        to,
+        e.shiftKey ? transformConfig.rotation.shiftStep : 0,
+      );
     }
     current = supported(current);
     preview.previewTransform(clipId, current);

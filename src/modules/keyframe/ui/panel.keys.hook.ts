@@ -1,7 +1,7 @@
 import { useEffect, type RefObject } from "react";
 import { LOCAL_ACTOR, matchKeybinding, useKernel, useModule } from "@/core";
 import type { KeyRef } from "@/modules/animation";
-import { timelineRef, TIMELINE_SCRUB, useOwnShortcut, useTimelineScope } from "@/modules/timeline";
+import { timelineRef, useOwnShortcut, useTimelineScope, timelineConfig } from "@/modules/timeline";
 import { inMenu } from "@/ui";
 import { KEY_ACTIONS } from "../keyframe.actions";
 import { moveKeys } from "../keyframe.edit.commands";
@@ -114,7 +114,7 @@ export function usePanelKeys(root: RefObject<HTMLElement | null>, actions: Panel
       // The editor's panel stays mounted under a page with its own, where every press is outside it.
       if (timeline.activeScope() !== scope) return;
       if (!(e.target instanceof Element) || panel.contains(e.target) || inMenu(e.target)) return;
-      if (!e.target.closest(TIMELINE_SCRUB)) view.setState({ focused: false });
+      if (!e.target.closest(timelineConfig.selectors.scrub)) view.setState({ focused: false });
     };
 
     // The last thing copied is what Ctrl+V pastes; only the editor's timeline pastes clips.

@@ -3,7 +3,7 @@ import { useStore } from "zustand";
 import { useKernel, useModule } from "@/core";
 import { KeyDiamond, keyframeRef, setKey } from "@/modules/keyframe";
 import { formatDb, type CompositionId, type KeyTrack } from "@/modules/project";
-import { pxToTime, TIMELINE_CONTENT } from "@/modules/timeline";
+import { pxToTime, timelineConfig } from "@/modules/timeline";
 import { cn } from "@/ui";
 import { levelTop, movedLine, polylineOf } from "../../logic/clipline";
 import { trackLineKeys, trackLinePoints } from "../../logic/trackline";
@@ -58,7 +58,7 @@ export function TrackLineLane(props: TrackLineLaneProps) {
 
   useLayoutEffect(() => {
     const element = wrapper.current;
-    const content = element?.closest<HTMLElement>(TIMELINE_CONTENT);
+    const content = element?.closest<HTMLElement>(timelineConfig.selectors.content);
     if (!element || !content) return;
     const lane = content.querySelector<HTMLElement>(
       target === "master" ? "[data-master-lane]" : `[data-track-id="${CSS.escape(target)}"]`,

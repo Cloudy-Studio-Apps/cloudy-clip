@@ -12,13 +12,13 @@ import {
 } from "@/modules/project";
 import type { ProjectEnvelope } from "../workspace.types";
 import { withValidTracks } from "./format.tracks";
-import { VERSION, versionOf } from "./format.versions";
+import { versionOf } from "./format.versions";
+import { workspaceConfig } from "../workspace.config";
 
-const FORMAT = "cloudy-clip-project";
 const log = createLogger("workspace");
 
 const envelope = z.object({
-  format: z.literal(FORMAT),
+  format: z.literal(workspaceConfig.file.format),
   version: z.number().int().positive(),
   document: z.unknown(),
 });
@@ -318,7 +318,7 @@ function withValidMattes(document: ProjectState): ProjectState {
  */
 export function encodeProject(document: ProjectState, appVersion: string, now: Date): string {
   const file: ProjectEnvelope = {
-    format: FORMAT,
+    format: workspaceConfig.file.format,
     version: versionOf(document),
     appVersion,
     savedAt: now.toISOString(),
@@ -343,7 +343,7 @@ export function decodeProject(text: string): ProjectState {
   if (!file.success) {
     throw new CommandFailure("workspace.not_a_project", "This isn't a Cloudy Clip project.");
   }
-  if (file.data.version > VERSION) {
+  if (file.data.version > workspaceConfig.versions.current) {
     throw new CommandFailure(
       "workspace.too_new",
       "This project was saved by a newer Cloudy Clip. Update the app to open it.",

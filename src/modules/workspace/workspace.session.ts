@@ -5,11 +5,9 @@ import { createStore } from "zustand/vanilla";
 import type { Composition, ProjectState } from "@/modules/project";
 import { decodeProject, encodeProject } from "./logic/format";
 import {
-  DEFAULT_NAME,
   isBlank,
   isEmpty,
   isValidName,
-  PROJECT_EXTENSION,
   projectName,
   siblingPath,
   withExtension,
@@ -32,13 +30,9 @@ import type {
   WorkspaceSession,
   WorkspaceUi,
 } from "./workspace.types";
+import { workspaceConfig } from "./workspace.config";
 
 const log = createLogger("workspace");
-
-const PROJECTS_FOLDER = "Cloudy Clip";
-/** Where the thumbnail is taken from, at most: past any fade in. */
-const THUMBNAIL_TIME = 1_000_000;
-const THUMBNAIL_WIDTH = 240;
 
 /** The file's own name: the library's can be another. */
 const fileNameOf = (path: string) => path.split(/[\\/]/).pop() ?? path;
@@ -51,13 +45,13 @@ function mainOf(state: ProjectState): Composition | undefined {
 export function createWorkspace({ project, media, preview, nameOf }: WorkspaceDeps): WorkspaceCore {
   const session = createStore<WorkspaceSession>(() => ({
     path: null,
-    name: DEFAULT_NAME,
+    name: workspaceConfig.file.defaultName,
     status: "blank",
   }));
   const ui = createStore<WorkspaceUi>(() => ({ start: "home", relink: false }));
   const recents = createRecents();
   // Linux without its user folders set up has no Documents to name.
-  const folder = async () => join(await documentDir().catch(homeDir), PROJECTS_FOLDER);
+  const folder = async () => join(await documentDir().catch(homeDir), workspaceConfig.file.folder);
 
   function remember(path: string, state: ProjectState): void {
     const main = mainOf(state);
@@ -110,10 +104,16 @@ export function createWorkspace({ project, media, preview, nameOf }: WorkspaceDe
     const main = mainOf(state);
     if (path === null || !main) return;
     try {
-      const time = Math.min(THUMBNAIL_TIME, Math.floor(main.duration / 10));
+      const time = Math.min(
+        workspaceConfig.thumbnail.time,
+        Math.floor(main.duration / workspaceConfig.thumbnail.share),
+      );
       recents.setThumbnail(
         path,
-        await shrinkDataUrl(await preview.captureAt(time, main.id), THUMBNAIL_WIDTH),
+        await shrinkDataUrl(
+          await preview.captureAt(time, main.id),
+          workspaceConfig.thumbnail.width,
+        ),
       );
     } catch (error) {
       log.warn("No thumbnail this time", error);
@@ -170,7 +170,7 @@ export function createWorkspace({ project, media, preview, nameOf }: WorkspaceDe
         return session.getState();
       }
       if (!(await autosave.flush())) throw saveFailed();
-      const target = siblingPath(path, `${name}.${PROJECT_EXTENSION}`);
+      const target = siblingPath(path, `${name}.${workspaceConfig.file.extension}`);
       if (target === path) return session.getState();
       const [taken] = await existing([target]);
       if (taken) {
@@ -208,7 +208,7 @@ export function createWorkspace({ project, media, preview, nameOf }: WorkspaceDe
       autosave.adopt(document);
       session.setState({
         path,
-        name: path === null ? (name ?? DEFAULT_NAME) : projectName(path),
+        name: path === null ? (name ?? workspaceConfig.file.defaultName) : projectName(path),
         status: path === null ? "blank" : "saved",
       });
       if (path !== null) remember(path, document);

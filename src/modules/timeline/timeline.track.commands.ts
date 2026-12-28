@@ -11,6 +11,7 @@ import {
 } from "@/modules/project";
 import { nextTrackName } from "./logic/naming";
 import { requireTrack } from "./timeline.guards";
+import { timelineConfig } from "./timeline.config";
 
 /** Where a new track may go: video stays above the first audio track, audio below the last video. */
 function placeOf(
@@ -37,7 +38,7 @@ export const addTrack = defineCommand({
   input: z.object({
     kind: z.enum(["video", "audio"]),
     index: z.number().int().min(0).optional(),
-    name: z.string().min(1).max(60).optional(),
+    name: z.string().min(1).max(timelineConfig.track.nameMax).optional(),
     compositionId: z.string().optional(),
   }),
   run(ctx, { kind, index, name, compositionId }) {

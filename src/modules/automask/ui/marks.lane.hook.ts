@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type RefObject } from "react";
-import { TIMELINE_CONTENT } from "@/modules/timeline";
+import { timelineConfig } from "@/modules/timeline";
 
 /**
  * Where a track's lane sits in the timeline's content (px from its top, and its height), found in
@@ -12,7 +12,7 @@ export function useLaneBox(
   const [box, setBox] = useState<{ top: number; height: number } | null>(null);
   const last = useRef(box);
   useEffect(() => {
-    const content = root.current?.closest<HTMLElement>(TIMELINE_CONTENT);
+    const content = root.current?.closest<HTMLElement>(timelineConfig.selectors.content);
     if (!content || !trackId) return;
     const measure = () => {
       const lane = content.querySelector<HTMLElement>(`[data-track-id="${trackId}"]`);

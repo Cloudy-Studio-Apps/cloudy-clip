@@ -10,7 +10,8 @@ import { pxToTime } from "../logic/geometry";
 import { snapTime } from "../logic/placement";
 import { inScope } from "../logic/scope";
 import type { Scoped } from "../timeline.types";
-import { SNAP_PX, trackHeight } from "../timeline.layout";
+import { trackHeight } from "../timeline.layout";
+import { timelineConfig } from "../timeline.config";
 import { useTrackChips } from "../junction.display";
 import { CutPreviewMark } from "./CutPreviewMark";
 import { JunctionChip } from "./JunctionChip";
@@ -72,7 +73,7 @@ export const TrackLane = memo(function TrackLane({
       const { item, clientX } = (event as CustomEvent<MediaDragDetail>).detail;
       const state = project.getState();
       const media = item.type === "media" ? state.media[item.id] : undefined;
-      const threshold = pxToTime(SNAP_PX, pxPerSecond);
+      const threshold = pxToTime(timelineConfig.snap.px, pxPerSecond);
       const start = snapTime(
         timeAt(lane, clientX, pxPerSecond),
         snapCandidates(state, track.compositionId, playback.getTime()),

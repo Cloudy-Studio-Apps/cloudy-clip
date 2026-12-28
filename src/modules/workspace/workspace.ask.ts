@@ -1,10 +1,10 @@
 import { open, save } from "@tauri-apps/plugin-dialog";
 import { notify, toAppError, type CommandBus } from "@/core";
-import { PROJECT_EXTENSION } from "./logic/names";
 import { openProject, saveProjectAs } from "./workspace.commands";
 import type { WorkspaceCore } from "./workspace.types";
+import { workspaceConfig } from "./workspace.config";
 
-const FILTERS = [{ name: "Cloudy Clip project", extensions: [PROJECT_EXTENSION] }];
+const FILTERS = [{ name: "Cloudy Clip project", extensions: [workspaceConfig.file.extension] }];
 
 /**
  * The file pickers. Each waits for a person, so it runs outside the bus, which would otherwise
@@ -26,7 +26,7 @@ export function createPickers(bus: CommandBus, workspace: WorkspaceCore) {
     askSaveAs() {
       ask(async () => {
         const { name } = workspace.session.getState();
-        const defaultPath = `${await workspace.folder()}/${name}.${PROJECT_EXTENSION}`;
+        const defaultPath = `${await workspace.folder()}/${name}.${workspaceConfig.file.extension}`;
         const path = await save({ defaultPath, filters: FILTERS });
         if (path) await bus.run(saveProjectAs, { path });
       });

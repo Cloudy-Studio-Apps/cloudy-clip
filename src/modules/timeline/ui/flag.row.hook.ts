@@ -1,9 +1,9 @@
-import { MARKS_HEIGHT, RULER_HEIGHT } from "../timeline.layout";
+import { timelineConfig } from "../timeline.config";
 import type { FlagRow } from "../timeline.types";
 import { useTimelineScope } from "./scope.hook";
 
-const ON_RULER: FlagRow = { top: 0, height: RULER_HEIGHT };
-const ON_MARKS: FlagRow = { top: RULER_HEIGHT, height: MARKS_HEIGHT };
+const ON_RULER: FlagRow = { top: 0, height: timelineConfig.rows.ruler };
+const ON_MARKS: FlagRow = { top: timelineConfig.rows.ruler, height: timelineConfig.rows.marks };
 
 /**
  * Where flags go in the panel this component sits in, in px from the top of the timeline's content:

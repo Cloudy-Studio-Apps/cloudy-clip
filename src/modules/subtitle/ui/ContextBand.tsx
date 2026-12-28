@@ -3,20 +3,19 @@ import { useStore } from "zustand";
 import { useModule } from "@/core";
 import { projectRef, useOpenComposition } from "@/modules/project";
 import {
-  CONTEXT_HEIGHT,
   PlayheadHead,
-  RULER_HEIGHT,
   rowsAbove,
   timeToPx,
   timelineRef,
   useHeaderWidth,
   useScrubDrag,
+  timelineConfig,
 } from "@/modules/timeline";
 import { pictureCuts, pictureSpans } from "../logic/context";
 import { SoundRow } from "./SoundRow";
 import { useTimelineWindow } from "./timeline.window.hook";
 
-const ROW = CONTEXT_HEIGHT / 2;
+const ROW = timelineConfig.rows.context / 2;
 
 /**
  * The Subtitles page's timing context, sticky under the ruler of its timeline: a faded Picture row
@@ -58,7 +57,11 @@ export function ContextBand() {
       )}
       <div
         className="sticky z-30 flex"
-        style={{ top: RULER_HEIGHT, marginTop: RULER_HEIGHT, height: CONTEXT_HEIGHT }}
+        style={{
+          top: timelineConfig.rows.ruler,
+          marginTop: timelineConfig.rows.ruler,
+          height: timelineConfig.rows.context,
+        }}
       >
         <div
           className="sticky left-0 z-40 flex shrink-0 flex-col border-b border-r-[1.5px] border-b-border border-r-subtle-foreground bg-muted font-mono text-2xs text-subtle-foreground"

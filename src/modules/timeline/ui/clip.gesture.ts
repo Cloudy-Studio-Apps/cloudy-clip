@@ -8,7 +8,7 @@ import { pxToTime, timeToPx } from "../logic/geometry";
 import { clampTrim, findOverlap, snapSpan, snapTime } from "../logic/placement";
 import { linkedTrimEdge, trimLimits } from "../logic/trim";
 import { moveClip, trimClip } from "../timeline.commands";
-import { SNAP_PX, TRIM_HANDLE_PX } from "../timeline.layout";
+import { timelineConfig } from "../timeline.config";
 import type {
   ClipGestureMode,
   JunctionKindOf,
@@ -18,7 +18,7 @@ import type {
 
 /** Picks the gesture from where the clip was grabbed. */
 export function gestureMode(offsetX: number, width: number): ClipGestureMode {
-  const handle = Math.min(TRIM_HANDLE_PX, width / 4);
+  const handle = Math.min(timelineConfig.clip.trimHandle, width / timelineConfig.clip.trimShare);
   if (offsetX <= handle) return "trim-start";
   if (offsetX >= width - handle) return "trim-end";
   return "move";
@@ -65,7 +65,7 @@ export function startClipGesture(options: {
   const pxPerSecond = view.getState().pxPerSecond;
   const mode = gestureMode(down.offsetX, element.offsetWidth);
   const state = project.getState();
-  const threshold = pxToTime(SNAP_PX, pxPerSecond);
+  const threshold = pxToTime(timelineConfig.snap.px, pxPerSecond);
   // Linked clips (a video's picture and sound) follow the dragged one, unless only the sound edits.
   const partners = (soundOnly ? [] : partnersOf(state, clip.id)).map((partner) => ({
     clip: partner,

@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef } from "react";
-import { TIMELINE_CONTENT, trackHeight } from "@/modules/timeline";
+import { trackHeight, timelineConfig } from "@/modules/timeline";
 
 /** Space between the last track's lane and the master's. */
 const GAP = 8;
@@ -14,7 +14,7 @@ export function MasterBand({ headerWidth }: { headerWidth: number }) {
 
   useLayoutEffect(() => {
     const element = band.current;
-    const content = element?.closest<HTMLElement>(TIMELINE_CONTENT);
+    const content = element?.closest<HTMLElement>(timelineConfig.selectors.content);
     if (!element || !content) return;
     const lanes = [...content.querySelectorAll<HTMLElement>("[data-track-id]")];
     if (lanes.length === 0) {

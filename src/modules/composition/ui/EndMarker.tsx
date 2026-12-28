@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef } from "react";
 import { useStore } from "zustand";
 import { useKernel, useModule, type Micros } from "@/core";
 import { frameDuration, useOpenComposition } from "@/modules/project";
-import { RULER_HEIGHT, timelineRef, timeToPx, useHeaderWidth } from "@/modules/timeline";
+import { timelineRef, timeToPx, useHeaderWidth, timelineConfig } from "@/modules/timeline";
 import { setSettings } from "../composition.commands";
 import { startEndDrag } from "./end.gesture";
 
@@ -44,7 +44,7 @@ export function EndMarker() {
         <div
           title="End of the composition. Drag to change its length."
           className="pointer-events-auto sticky top-0 -ml-1 w-2.5 cursor-ew-resize rounded-b-xs bg-primary"
-          style={{ height: RULER_HEIGHT }}
+          style={{ height: timelineConfig.rows.ruler }}
           onPointerDown={(event) => {
             if (event.button !== 0) return;
             event.stopPropagation();

@@ -5,7 +5,7 @@ import { previewRef } from "@/modules/preview";
 import { startDrag } from "@/ui";
 import { pxToTime } from "../logic/geometry";
 import { snapTime } from "../logic/placement";
-import { SNAP_PX } from "../timeline.layout";
+import { timelineConfig } from "../timeline.config";
 import { timelineRef } from "../timeline.ref";
 import { useSnapCandidates } from "./snap.hook";
 
@@ -33,7 +33,9 @@ export function useScrubDrag(): (down: PointerEvent, target: HTMLElement) => voi
       const scrubTo = (event: PointerEvent) => {
         const time = Math.max(0, pxToTime(event.clientX - target.getBoundingClientRect().left, px));
         const free = event.ctrlKey || event.metaKey;
-        playback.seek(free ? time : snapTime(time, candidates, pxToTime(SNAP_PX, px)));
+        playback.seek(
+          free ? time : snapTime(time, candidates, pxToTime(timelineConfig.snap.px, px)),
+        );
         preview.scrub(playback.getTime());
       };
       scrubTo(down);

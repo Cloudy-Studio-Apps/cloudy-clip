@@ -1,6 +1,7 @@
 import { forwardRef } from "react";
 import type { ClipPlacement, ClipTransform, ProjectFormat } from "@/modules/project";
 import { boxStyle, pivotStyle } from "./box.style";
+import { transformConfig } from "../transform.config";
 
 const HANDLE = "absolute size-2 border border-primary bg-white";
 const CORNERS = ["-left-1 -top-1", "-right-1 -top-1", "-bottom-1 -left-1", "-bottom-1 -right-1"];
@@ -71,7 +72,7 @@ export const SelectionBox = forwardRef<HTMLDivElement, SelectionBoxProps>(functi
           <span className="pointer-events-none absolute -top-5 left-1/2 h-4 w-px bg-primary" />
           <i
             data-handle="rotate"
-            title="Rotate (Shift snaps to 15°)"
+            title={`Rotate (Shift snaps to ${transformConfig.rotation.shiftStep}°)`}
             className="absolute -top-7 left-1/2 size-2.5 -translate-x-1/2 cursor-grab border border-primary bg-white"
           />
         </>

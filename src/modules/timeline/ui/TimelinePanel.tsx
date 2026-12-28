@@ -25,7 +25,8 @@ import {
 import { timelineRef } from "../timeline.ref";
 import { pxToTime, timeToPx } from "../logic/geometry";
 import { clipInScope, inScope, trackInScope } from "../logic/scope";
-import { CONTEXT_HEIGHT, rowsAbove, TAIL_SECONDS, trackHeight } from "../timeline.layout";
+import { rowsAbove, trackHeight } from "../timeline.layout";
+import { timelineConfig } from "../timeline.config";
 import type { TimelineLane, TrackFocus } from "../timeline.types";
 import { useHeaderWidth } from "./header.width.hook";
 import { usePanelScroller } from "./panel.scroller.hook";
@@ -37,9 +38,6 @@ import { Ruler } from "./Ruler";
 import { TimelineToolbar } from "./TimelineToolbar";
 import { TrackInsert } from "./TrackInsert";
 import { TimelineLanes } from "./TimelineLanes";
-
-/** Room the horizontal scrollbar takes (`data-scroll="wide"`), kept under the rows and lanes. */
-const SCROLLBAR_HEIGHT = 12;
 
 const NO_TRACKS: readonly TrackId[] = [];
 
@@ -90,7 +88,7 @@ export function TimelinePanel({
   const from: Micros = Math.max(0, pxToTime((view.page - 1) * view.pageWidth, pxPerSecond));
   const to: Micros = pxToTime((view.page + 2) * view.pageWidth, pxPerSecond);
   const contentWidth = Math.max(
-    timeToPx(duration + TAIL_SECONDS * MICROS_PER_SECOND, pxPerSecond),
+    timeToPx(duration + timelineConfig.scroll.tailSeconds * MICROS_PER_SECOND, pxPerSecond),
     view.pageWidth,
   );
 
@@ -143,12 +141,12 @@ export function TimelinePanel({
               )}
               style={
                 tracksHidden
-                  ? { height: rowsAbove(scope) + SCROLLBAR_HEIGHT }
+                  ? { height: rowsAbove(scope) + timelineConfig.scroll.scrollbar }
                   : ({
                       "--lane-room": `${
                         rowsAbove(scope) +
                         trackHeight(scope === "sound" ? "audio" : "video") +
-                        SCROLLBAR_HEIGHT
+                        timelineConfig.scroll.scrollbar
                       }px`,
                     } as CSSProperties)
               }
@@ -167,7 +165,9 @@ export function TimelinePanel({
                 />
                 {scope === "sound" && <MarksRow pxPerSecond={pxPerSecond} width={contentWidth} />}
                 {/* Room for the context row a module draws over it (the Subtitles page's). */}
-                {scope === "subtitle" && <div aria-hidden style={{ height: CONTEXT_HEIGHT }} />}
+                {scope === "subtitle" && (
+                  <div aria-hidden style={{ height: timelineConfig.rows.context }} />
+                )}
                 <TimelineLanes
                   lanes={lanes}
                   scope={scope}
@@ -181,7 +181,10 @@ export function TimelinePanel({
                 {open && content === 0 && (
                   <p
                     className="pointer-events-none absolute text-sm text-subtle-foreground"
-                    style={{ left: headerWidth + 16, top: 120 }}
+                    style={{
+                      left: headerWidth + timelineConfig.emptyHint.left,
+                      top: timelineConfig.emptyHint.top,
+                    }}
                   >
                     Drag media from the library onto a track to start editing.
                   </p>

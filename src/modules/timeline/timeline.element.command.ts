@@ -1,14 +1,12 @@
 import { z } from "zod";
-import { CommandFailure, createId, defineCommand, type Micros } from "@/core";
+import { CommandFailure, createId, defineCommand } from "@/core";
 import { checkGroupsApply, elementRef, parsePatch, setProps } from "@/modules/element";
 import { previewRef } from "@/modules/preview";
 import { projectRef, type Clip, type Track } from "@/modules/project";
 import { findOverlap, freeTrack } from "./logic/placement";
 import { overlapError, targetComposition } from "./timeline.guards";
 import { addTrack } from "./timeline.track.commands";
-
-/** Length of a new clip of an element without a source file. */
-const ELEMENT_DURATION: Micros = 3_000_000;
+import { timelineConfig } from "./timeline.config";
 
 /**
  * Adds a clip of an element without a source file (text, a plugin's element). It goes on the top
@@ -41,7 +39,7 @@ export const addElement = defineCommand({
       );
     }
     const start = input.start ?? ctx.require(previewRef).clockFor(ctx.actor).getTime();
-    const duration = input.duration ?? ELEMENT_DURATION;
+    const duration = input.duration ?? timelineConfig.element.duration;
     const props = input.props ?? {};
     const patch = parsePatch(element, props);
 

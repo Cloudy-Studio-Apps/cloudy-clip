@@ -1,9 +1,7 @@
 import { movePart } from "@/modules/project";
 import type { PathEditOptions } from "../path.types";
 import { hasHandle, paintPath } from "./path.paint";
-
-/** How far the pointer goes before a press is a drag, in px. */
-const DRAG_THRESHOLD = 3;
+import { pathConfig } from "../path.config";
 
 /**
  * Drags a point or one of its handles: the overlay is redrawn in the DOM as it moves (Alt moves a
@@ -41,7 +39,7 @@ export function startPathEdit({
   function move(e: PointerEvent) {
     const dx = e.clientX - event.clientX;
     const dy = e.clientY - event.clientY;
-    if (!dragging && Math.hypot(dx, dy) < DRAG_THRESHOLD) return;
+    if (!dragging && Math.hypot(dx, dy) < pathConfig.draw.dragFrom) return;
     dragging = true;
     current = movePart(points, index, part, dx * scaleX, dy * scaleY, e.altKey);
     paintPath(frame, current, closed, size);

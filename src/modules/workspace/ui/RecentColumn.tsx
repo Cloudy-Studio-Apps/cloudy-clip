@@ -4,8 +4,7 @@ import { Button, EmptyState } from "@/ui";
 import { askOpen } from "../workspace.commands";
 import { workspaceRef } from "../workspace.ref";
 import { RecentRow } from "./RecentRow";
-
-const SHOWN = 6;
+import { workspaceConfig } from "../workspace.config";
 
 /** The latest projects, and the ways to the others. */
 export function RecentColumn() {
@@ -30,7 +29,7 @@ export function RecentColumn() {
         <EmptyState title="No projects yet">What you make here shows up in this list.</EmptyState>
       ) : (
         items
-          .slice(0, SHOWN)
+          .slice(0, workspaceConfig.recent.shown)
           .map((project) => (
             <RecentRow key={project.path} project={project} gone={gone.includes(project.path)} />
           ))
