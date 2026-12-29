@@ -88,7 +88,9 @@ A field's first key eases (`projectConfig.ease.first`), and the keys added after
 field whose moves should be even says `firstEase: "linear"` (any preset's id works), as volume, pan, the
 volume lines and speed do; `step` fields jump, so they get none. A field whose keys all went counts as new.
 A field too fine to pick from a menu (a mask point's coordinate) says `quiet`: it can be keyed, and the
-keyframe panel's Add menu leaves it out.
+keyframe panel's Add menu leaves it out. A field the preview can draw before it is saved, alone at its path
+(`previewProps`), says `live`, as `element`'s do; `audio`, `mask`, `tint` and `speed` take their whole group
+at once, so theirs change when the edit is saved.
 
 ```ts
 // A value of a clip, stored under its own key (`clip.glow`), as `sound` is.

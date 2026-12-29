@@ -3,6 +3,8 @@ export const keyframeConfig = {
   panel: {
     /** Width of the timeline's header column while the panel is open, in px. */
     headerWidth: 262,
+    /** Width of a row's value, in px: seven characters and the box around them. */
+    valueWidth: 56,
     /** Height of a property row and its band, in px. */
     rowHeight: 24,
     /** Height of an owner's summary row, in px. */
@@ -31,6 +33,18 @@ export const keyframeConfig = {
     minPageWidth: 200,
     /** CSS variable the panel sets on itself: how far the timeline is scrolled, in px. */
     scrollVar: "--panel-scroll",
+  },
+  cell: {
+    /** How far a value is dragged for one step of it, in px. */
+    pxPerStep: 1,
+    /** A field that names no step crosses its range in at least this many, by a round step of at most 1 as shown. */
+    stepsAcross: 100,
+    /** Decimals a dragged value keeps, so steps add up without the noise of floating point. */
+    decimals: 6,
+    /** The most decimals a number shows. */
+    shownDecimals: 2,
+    /** The color the picker opens on when the values it is for differ. */
+    mixedColor: "#ffffff",
   },
   graph: {
     /** Room above and below the plane for the value labels, in px. */

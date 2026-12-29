@@ -34,6 +34,11 @@ interface KeyFieldBase {
   shared?: true;
   /** Can be keyed, but left out of the panel's Add menu: too many to pick from (a mask point's). */
   quiet?: true;
+  /**
+   * The preview can draw a value of it before it is saved (`previewProps`). Only for one that sits
+   * alone at its path: where a module takes its whole group at once, a patch would replace the rest.
+   */
+  live?: true;
   /** False where a track can't loop (speed). */
   loops?: false;
   /** The preset its first key gets. Missing means `projectConfig.ease.first`. */

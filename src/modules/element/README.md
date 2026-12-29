@@ -11,7 +11,7 @@ declaration, and one command changes any element's values.
 - **Contributes:** key target `element` (`keyTargets` of `animation`, `element.keys.ts`): every field of
   `keyableFields`, so all numbers, colors, enums and booleans of a clip's element but the `hidden`,
   `readOnly` and `keyframes: false` ones (one hidden only by `visibleWhen` stays keyable; the inspector
-  just doesn't draw its row). `wrap` on a number makes its new tracks go on by whole turns past the range.
+  just doesn't draw its row). They are `live`: the preview draws one while it is dragged. `wrap` on a number makes its new tracks go on by whole turns past the range.
 - **Points it owns** (`element.points.ts`): `elements` (keyed by `kind`), `sharedGroups` (by `id`,
   e.g. transform), `propTypes` (by `name`, e.g. font). Read by the registry (`ElementApi`).
 - **API:** `ElementApi` (`element.registry.ts`): `get(kind)` → `ResolvedElement` (definition,

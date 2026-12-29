@@ -35,9 +35,10 @@ export function TypedField({
   const commit = () => {
     const box = input.current;
     if (!box) return;
-    if (box.value !== value && onCommit(box.value)) return;
+    const saved = box.value !== value && onCommit(box.value);
+    // Also once saved: a new value comes with `value`, and one that came out the same doesn't.
     box.value = value;
-    onCancel?.();
+    if (!saved) onCancel?.();
   };
 
   return (

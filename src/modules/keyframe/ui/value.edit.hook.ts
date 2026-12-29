@@ -1,0 +1,55 @@
+import { useLayoutEffect, useMemo } from "react";
+import { useKernel, useModule } from "@/core";
+import type { KeyField, KeyOwner } from "@/modules/animation";
+import { pathPatch } from "@/modules/inspector";
+import { previewRef } from "@/modules/preview";
+import type { KeyValue } from "@/modules/project";
+import { setKey } from "../keyframe.edit.commands";
+import type { ValueEdit } from "../keyframe.types";
+
+/**
+ * Edits a field's value at the playhead: `live` only draws it, in a field that can (`KeyField.live`),
+ * and `commit` sets one key there. The preview is let go once that is stored, on `cancel`, and when
+ * the row goes; a drag that outlives its row does nothing.
+ */
+export function useValueEdit(owner: KeyOwner, field: KeyField): ValueEdit {
+  const { bus } = useKernel();
+  const { playback, previewProps } = useModule(previewRef);
+  const { id: ownerId } = owner;
+  const { path, live = false } = field;
+
+  const edit = useMemo(() => {
+    const now = { mounted: false, drawn: false, edits: 0 };
+    const cancel = () => {
+      now.edits++;
+      if (now.drawn) previewProps(ownerId, null);
+      now.drawn = false;
+    };
+    return {
+      mount() {
+        now.mounted = true;
+        return () => {
+          now.mounted = false;
+          cancel();
+        };
+      },
+      live(value: KeyValue) {
+        if (!now.mounted || !live) return;
+        now.edits++;
+        now.drawn = true;
+        previewProps(ownerId, pathPatch(path, value));
+      },
+      commit(value: KeyValue) {
+        if (!now.mounted) return;
+        const mine = ++now.edits;
+        void bus.run(setKey, { ownerId, path, at: playback.getTime(), value }).then(() => {
+          // Another drag may have begun meanwhile.
+          if (now.edits === mine) cancel();
+        });
+      },
+      cancel,
+    };
+  }, [bus, playback, previewProps, ownerId, path, live]);
+  useLayoutEffect(() => edit.mount(), [edit]);
+  return edit;
+}

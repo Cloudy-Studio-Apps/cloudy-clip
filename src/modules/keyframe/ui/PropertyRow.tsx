@@ -1,5 +1,5 @@
 import { Repeat } from "lucide-react";
-import { useEffect, useMemo, useRef } from "react";
+import { useCallback, useEffect, useMemo, useRef } from "react";
 import { useStore } from "zustand";
 import { useModule } from "@/core";
 import { clampToOwner, type KeyField, type KeyOwner } from "@/modules/animation";
@@ -8,11 +8,12 @@ import { trackValue, type KeyTrack } from "@/modules/project";
 import { cn, ContextMenu, type MenuPoint } from "@/ui";
 import { keyframeConfig } from "../keyframe.config";
 import { keyframeRef } from "../keyframe.ref";
-import { formatValue } from "../logic/format";
-import type { KeyMenus, PanelWindow } from "../keyframe.types";
+import type { KeyMenus, PanelWindow, ValueCellHandle } from "../keyframe.types";
 import { KeyBand } from "./KeyBand";
 import { parseRef, refId } from "../logic/picking";
 import { KeyControls } from "./KeyControls";
+import { ValueCell } from "./ValueCell";
+import { useValueEdit } from "./value.edit.hook";
 
 interface PropertyRowProps {
   owner: KeyOwner;
@@ -45,7 +46,8 @@ export function PropertyRow({
   const primary = useStore(view, (s) => s.primary === id);
   const shown = useStore(view, (s) => s.shown.includes(id));
   const paths = useMemo(() => [field.path], [field.path]);
-  const value = useRef<HTMLSpanElement>(null);
+  const cell = useRef<ValueCellHandle>(null);
+  const edit = useValueEdit(owner, field);
 
   // A right click on a key opens the selection's menu (taking the key in first); elsewhere, the row's.
   const items = ({ clientX, clientY }: MenuPoint) => {
@@ -58,17 +60,12 @@ export function PropertyRow({
     return menus.selection();
   };
 
-  useEffect(() => {
-    const update = () => {
-      const el = value.current;
-      if (!el) return;
-      // Off the row's own track: `owner.read` builds the whole animated clip, too slow per row.
-      const t = owner.toKeyTime(clampToOwner(owner, playback.getTime()));
-      el.textContent = formatValue(trackValue(track, t), field);
-    };
-    update();
-    return playback.onTime(update);
-  }, [owner, field, track, playback]);
+  // Off the row's own track: `owner.read` builds the whole animated clip, too slow per row.
+  const valueNow = useCallback(
+    () => trackValue(track, owner.toKeyTime(clampToOwner(owner, playback.getTime()))),
+    [owner, track, playback],
+  );
+  useEffect(() => playback.onTime(() => cell.current?.show(valueNow())), [playback, valueNow]);
 
   return (
     <ContextMenu items={items}>
@@ -92,7 +89,7 @@ export function PropertyRow({
             }));
           }}
           className={cn(
-            "group/cell grid shrink-0 cursor-pointer grid-cols-[10px_minmax(0,1fr)_56px_auto] items-center gap-1 border-r-[1.5px] border-border-strong bg-muted pl-2 pr-1 text-sm text-muted-foreground hover:text-foreground",
+            "group/cell grid shrink-0 cursor-pointer grid-cols-[10px_minmax(0,1fr)_auto_auto] items-center gap-1 border-r-[1.5px] border-border-strong bg-muted pl-2 pr-1 text-sm text-muted-foreground hover:text-foreground",
             primary && "bg-accent-soft text-foreground shadow-[inset_2px_0_0_var(--on)]",
           )}
           style={{ width: keyframeConfig.panel.headerWidth }}
@@ -107,9 +104,23 @@ export function PropertyRow({
             )}
           </span>
           <span
-            ref={value}
-            className="truncate text-right font-mono text-xs font-bold text-foreground group-data-[key-state=animated]/cell:text-on group-data-[key-state=on-key]/cell:text-mark"
-          />
+            style={{ width: keyframeConfig.panel.valueWidth }}
+            // What opens from the cell is drawn elsewhere, but its events come through here too.
+            onPointerDown={() => view.setState({ primary: id })}
+            onClick={(e) => e.stopPropagation()}
+            onContextMenu={(e) => {
+              if (!e.currentTarget.contains(e.target as Node)) e.stopPropagation();
+            }}
+          >
+            <ValueCell
+              ref={cell}
+              field={field}
+              value={valueNow()}
+              onLive={edit.live}
+              onCommit={edit.commit}
+              onCancel={edit.cancel}
+            />
+          </span>
           <KeyControls ownerId={owner.id} paths={paths} />
         </div>
         {!headersOnly && (

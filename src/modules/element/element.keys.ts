@@ -31,6 +31,7 @@ export function elementKeys(ctx: Pick<ModuleContext, "require">): KeyTarget {
           path,
           ...element.names.get(path)!,
           ...(shared && { shared: true as const }),
+          live: true,
           read: (at) => getPath(api.resolve(at, format), path) as KeyValue,
           commitStatic: (run, ownerId, value) =>
             run.execute(setProps, { clipIds: [ownerId], patch: patchAt(path, value) }),
