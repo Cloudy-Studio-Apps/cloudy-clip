@@ -604,6 +604,12 @@ describe("keyframe.scale", () => {
     expect(after.map((x) => x.id)).toEqual(["k2", "k1", "k3"]);
     expect(after[0]!.ease).toEqual(mirrorEase(eased));
     expect(after[1]!.ease).toEqual(onward);
+    // Flipped past k3, no key follows them any more.
+    kernel.history.undo();
+    await run(bus().run(scaleKeys, { keys: [k("k1"), k("k2")], pivot: 5 * S, factor: -1 }));
+    const past = trackOf("a", "transform.x").keys;
+    expect(past.map((x) => x.id)).toEqual(["k3", "k2", "k1"]);
+    expect(past[2]!.ease).toBeUndefined();
   });
 
   it("refuses a stretch that puts keys on one time", async () => {
@@ -704,9 +710,13 @@ describe("keyframe.duplicate", () => {
     expect(api().clipboard.get(LOCAL_ACTOR)).toBeUndefined();
     kernel.history.undo();
     expect(picked.map(({ ownerId }) => trackOf(ownerId, "transform.x"))).toEqual(before);
-    expect(await code(bus().run(duplicateKeys, { keys: picked, delta: 0 }))).toBe(
-      "keyframe.same_place",
-    );
+    // Within half a frame a copy would take its own key's place.
+    for (const delta of [0, 10_000]) {
+      expect(await code(bus().run(duplicateKeys, { keys: picked, delta }))).toBe(
+        "keyframe.same_place",
+      );
+    }
+    expect(picked.map(({ ownerId }) => trackOf(ownerId, "transform.x"))).toEqual(before);
   });
 });
 
@@ -715,21 +725,25 @@ describe("keyframe.change", () => {
 
   it("changes time, value and curve in one undo step", async () => {
     const before = trackOf("a", "transform.x");
+    // Far past the values it goes between, and stored as given all the same.
+    const ease = { kind: "bezier", x1: 0.3, y1: 3, x2: 0.6, y2: 0.5 } as const;
     // k2 lands on k3, which goes away though its curve was asked for too.
     const input = {
       keys: [k("k2")],
       delta: S,
       value: 70,
-      ease: "snap",
+      ease,
       easeKeys: [k("k1"), k("k3")],
     };
+    const gone = { ...input, easeKeys: [k("k1"), k("gone")] };
+    expect(await code(bus().run(changeKeys, gone))).toBe("animation.key_not_found");
     expect(await run(bus().run(changeKeys, input))).toEqual({ changed: 3 });
     const after = trackOf("a", "transform.x").keys;
     expect(after.map(({ id, t, value }) => [id, t, value])).toEqual([
       ["k1", S, 10],
       ["k2", 3 * S, 70],
     ]);
-    expect(presetOf(after[0]!.ease)).toBe("snap");
+    expect(after[0]!.ease).toEqual(ease);
     kernel.history.undo();
     expect(trackOf("a", "transform.x")).toEqual(before);
     expect(kernel.history.getSnapshot().past).toHaveLength(0);
