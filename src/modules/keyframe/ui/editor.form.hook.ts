@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { formatTimecode, useKernel } from "@/core";
 import { inPopup } from "@/ui";
 import { changeKeys } from "../keyframe.change.command";
-import type { EditorForm, EditorState } from "../keyframe.types";
+import type { EditorForm, EditorState } from "../keyframe.editor.types";
 import { editorChange, editorState } from "../logic/edit";
 import { useCurrentOwnerOf } from "./owner.hook";
 

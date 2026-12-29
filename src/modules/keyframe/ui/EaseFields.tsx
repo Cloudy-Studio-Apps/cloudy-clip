@@ -1,7 +1,7 @@
 import { deepEqual, roundTo } from "@/core";
 import { EASE_KINDS, projectConfig, type KeyEase } from "@/modules/project";
 import { keyframeConfig } from "../keyframe.config";
-import type { EditorForm } from "../keyframe.types";
+import type { EditorForm } from "../keyframe.editor.types";
 import { typedNumber } from "../logic/value";
 import { EditorBox } from "./EditorBox";
 

@@ -1,7 +1,8 @@
 import { deepEqual, formatTimecode, parseTimecode, type Micros } from "@/core";
 import type { KeyRef } from "@/modules/animation";
 import { nearestFrame, type KeyEase } from "@/modules/project";
-import type { EditorForm, EditorState, KeyChange, OwnerOf } from "../keyframe.types";
+import type { OwnerOf } from "../keyframe.types";
+import type { EditorForm, EditorState, KeyChange } from "../keyframe.editor.types";
 import { clampDelta, earliestKey, movedKey } from "./moves";
 import { findKeys } from "./picking";
 import { selectedCurves, selectedSegments } from "./segments";

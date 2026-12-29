@@ -1,6 +1,6 @@
 import type { ComponentType } from "react";
 import type { KeyField, MixKeyField } from "@/modules/animation";
-import type { ValueCellProps } from "../keyframe.types";
+import type { ValueCellProps } from "../keyframe.cell.types";
 import { ChoiceCell } from "./ChoiceCell";
 import { ColorCell } from "./ColorCell";
 import { NumberCell } from "./NumberCell";

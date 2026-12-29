@@ -5,7 +5,7 @@ import { pathPatch } from "@/modules/inspector";
 import { pause, previewRef } from "@/modules/preview";
 import type { KeyValue } from "@/modules/project";
 import { setKey } from "../keyframe.edit.commands";
-import type { ValueEdit } from "../keyframe.types";
+import type { ValueEdit } from "../keyframe.cell.types";
 
 /**
  * Edits a field's value at the playhead: `start` pauses playback, `live` only draws it, in a field that can (`KeyField.live`),

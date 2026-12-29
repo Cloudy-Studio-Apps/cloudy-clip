@@ -1,4 +1,3 @@
-import type { Ref } from "react";
 import type { StoreApi } from "zustand";
 import type { ActorId, Micros, TimelineScopeName } from "@/core";
 import type { AnimationApi, KeyField, KeyOwner, KeyRef } from "@/modules/animation";
@@ -224,42 +223,6 @@ export interface KeyMenus {
   row(owner: KeyOwner, field: KeyField): readonly MenuItem[];
 }
 
-/** The keys the popover edits, as they were when it opened. */
-export interface EditorState {
-  keys: KeyRef[];
-  /** The earliest key's owner: its name shows, and a typed time lands on its frames. */
-  owner: KeyOwner;
-  /** The earliest key's timeline time. */
-  time: Micros;
-  /** Undefined when the keys' values differ. */
-  value: KeyValue | undefined;
-  /** Undefined with keys of several paths or kinds: they have no value in common to edit. */
-  field: KeyField | undefined;
-  /** The curve of the segments the strip would change, linear when they have none; undefined when they differ. */
-  ease: KeyEase | undefined;
-  /** The keys a new curve goes to (`selectedCurves`). */
-  curveKeys: KeyRef[];
-}
-
-/** What the popover holds. `value` and `ease` are undefined while the keys differ. */
-export interface EditorForm {
-  /** As typed. */
-  time: string;
-  value: KeyValue | undefined;
-  ease: KeyEase | undefined;
-  /** The text that can't be read, by its box (`time`, `value`, a curve's number). Nothing is saved with any. */
-  unread: Readonly<Record<string, string>>;
-}
-
-/** What `keyframe.change` takes. */
-export interface KeyChange {
-  keys: KeyRef[];
-  delta?: Micros;
-  value?: KeyValue;
-  ease?: KeyEase;
-  easeKeys?: KeyRef[];
-}
-
 /** What a stretch of the selected keys needs. Times are timeline times. */
 export interface StretchOptions {
   event: PointerEvent;
@@ -272,45 +235,4 @@ export interface StretchOptions {
   onPreview(factor: number | undefined): void;
   /** On release, when the factor isn't 1. */
   onDrop(factor: number): void;
-}
-
-/** What a cell of a value takes. It knows neither the playhead nor commands: its owner does. */
-export interface ValueCellProps<F extends KeyField = KeyField> {
-  field: F;
-  /** Undefined when the values it is for differ: the cell is empty, and can still be edited. */
-  value: KeyValue | undefined;
-  /** An edit begins: a drag, or a box, picker or menu that opens. */
-  onStart?(): void;
-  /** Each step of a drag, before it is saved. */
-  onLive?(value: KeyValue): void;
-  /** A finished edit that changed the value. */
-  onCommit(value: KeyValue): void;
-  /** A drag was dropped: what `onLive` drew goes. */
-  onCancel?(): void;
-  disabled?: boolean;
-  /** To show other values with no render, as the playhead moves. */
-  ref?: Ref<ValueCellHandle>;
-}
-
-/** Writes a value into a cell, straight in the DOM. */
-export interface ValueCellHandle {
-  show(value: KeyValue | undefined): void;
-}
-
-/** What a cell shows, for its own drags. */
-export interface CellShown {
-  /** The last value its owner gave. */
-  read(): KeyValue | undefined;
-  /** Paints a dragged value, over what its owner gives, until `release`. */
-  hold(value: KeyValue): void;
-  release(): void;
-}
-
-/** Edits one field's value at the playhead. */
-export interface ValueEdit {
-  /** Pauses playback, so the value lands on the frame shown. */
-  start(): void;
-  live(value: KeyValue): void;
-  commit(value: KeyValue): void;
-  cancel(): void;
 }

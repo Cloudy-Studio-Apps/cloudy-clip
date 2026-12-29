@@ -1,6 +1,6 @@
 import { useCallback, useImperativeHandle, useLayoutEffect, useMemo, useRef } from "react";
 import type { KeyValue } from "@/modules/project";
-import type { CellShown, ValueCellProps } from "../keyframe.types";
+import type { CellShown, ValueCellProps } from "../keyframe.cell.types";
 import { formatValue } from "../logic/format";
 
 /**

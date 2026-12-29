@@ -89,6 +89,7 @@ index.ts  # Keyframe module: keys on the values of a clip, or of any other owner
 keyframe.actions.ts  # Every action on the panel's keys, once: the toolbar, the menu, the tooltips, the panel's keyboard and the app's keybindings are made from it.
 keyframe.actions.types.ts  # Types: KeyActions, PanelActions, KeyNeed, ShownKeyAction, KeyActionSpec.
 keyframe.bindings.ts  # The app's keybindings of this module: K, and the shortcuts of `KEY_ACTIONS` that work without the panel's keyboard.
+keyframe.cell.types.ts  # Types of the cells that show and edit a field's value.
 keyframe.change.command.ts  # Changes the time, the value and the curve of keys together.
 keyframe.clipboard.commands.ts  # copyKeys: Copies keys to your own clipboard. Also pasteKeys.
 keyframe.commands.ts  # keyframeCommands: The keyframe module's commands. Also clearKeys.
@@ -96,6 +97,7 @@ keyframe.config.ts  # The numbers and names the keyframe module's screen and too
 keyframe.duplicate.command.ts  # Copies keys to another time on their own fields, without the clipboard.
 keyframe.ease.commands.ts  # setEase: Sets how keys ease to the next key, or whether their handles stay in line. Also easeKeys, setLoop.
 keyframe.edit.commands.ts  # setKey: Adds a key, or updates the one on that frame. Also setKeys, removeKeys, moveKeys, setKeyValues.
+keyframe.editor.types.ts  # Types of the popover that edits keys: what it opened on, what it holds, what it saves.
 keyframe.graph.types.ts  # Types of what plots keys: the Curves view (scales, curves, drags of keys and handles) and the motion path.
 keyframe.guards.ts  # time: A time in microseconds, from 0. Also OWNER_HELP, ownerId, keyRef, keyValue, FIRST_EASE_HELP, LAST_EASE_HELP, EASE_HELP, presetOrEase, +1.
 keyframe.mcp.ts  # Agents key and edit keys with the same commands as the user.
@@ -103,7 +105,7 @@ keyframe.module.ts  # Keys on the values of a clip, or of any other owner of key
 keyframe.ref.ts  # Handle of the keyframe module: pass it to `require` / `useModule`.
 keyframe.scale.command.ts  # Stretches or flips keys around a time.
 keyframe.span.command.ts  # Replaces an owner's keys inside spans of time with straight points, leaving the rest as it plays.
-keyframe.types.ts  # Types: KeyState, KeySide, KeySides, KeyJump, SideShape, KeyShapes, KeyframeApi, CopiedKey, +28.
+keyframe.types.ts  # Types: KeyState, KeySide, KeySides, KeyJump, SideShape, KeyShapes, KeyframeApi, CopiedKey, +21.
 keyframe.view.commands.ts  # Switches the timeline between Normal, Keyframes and Curves.
 keyframe.view.store.ts  # createKeyframeView: The panel's state, per kernel and never in history. Also openKeyEditor, pruneSelection, keepListed.
 logic/

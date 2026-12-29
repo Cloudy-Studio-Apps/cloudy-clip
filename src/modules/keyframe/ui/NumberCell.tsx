@@ -10,7 +10,7 @@ import type { NumberKeyField } from "@/modules/animation";
 import type { KeyValue } from "@/modules/project";
 import { startDrag, TypedField } from "@/ui";
 import { keyframeConfig } from "../keyframe.config";
-import type { ValueCellProps } from "../keyframe.types";
+import type { ValueCellProps } from "../keyframe.cell.types";
 import { draggedNumber, limitSteps, numberText, typedNumber } from "../logic/value";
 import { CellButton } from "./CellButton";
 import { useCellText } from "./cell.shown.hook";

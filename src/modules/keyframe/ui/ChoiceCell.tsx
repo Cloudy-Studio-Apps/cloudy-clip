@@ -3,7 +3,7 @@ import { useState } from "react";
 import type { StepKeyField } from "@/modules/animation";
 import type { KeyValue } from "@/modules/project";
 import { MenuList, Popover } from "@/ui";
-import type { ValueCellProps } from "../keyframe.types";
+import type { ValueCellProps } from "../keyframe.cell.types";
 import { formatValue } from "../logic/format";
 import { CellButton } from "./CellButton";
 import { useCellText } from "./cell.shown.hook";

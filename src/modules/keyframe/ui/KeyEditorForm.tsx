@@ -3,7 +3,7 @@ import { parseTimecode } from "@/core";
 import { EASE_PRESETS, presetEase, presetOf } from "@/modules/project";
 import { Button, SelectField } from "@/ui";
 import { keyframeConfig } from "../keyframe.config";
-import type { EditorForm, EditorState } from "../keyframe.types";
+import type { EditorForm, EditorState } from "../keyframe.editor.types";
 import { formatValue } from "../logic/format";
 import { typedNumber } from "../logic/value";
 import { EaseFields } from "./EaseFields";
