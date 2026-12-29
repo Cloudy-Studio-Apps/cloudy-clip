@@ -137,7 +137,13 @@ export { deepEqual } from "./objects/objects";
 export { createId } from "./ids/ids";
 
 // Time
-export { MICROS_PER_SECOND, formatTimecode, microsToSeconds, secondsToMicros } from "./time/time";
+export {
+  MICROS_PER_SECOND,
+  formatTimecode,
+  microsToSeconds,
+  parseTimecode,
+  secondsToMicros,
+} from "./time/time";
 export type { Micros } from "./time/time.types";
 
 // Notifications

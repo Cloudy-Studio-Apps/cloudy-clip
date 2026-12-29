@@ -3,6 +3,7 @@ import {
   formatTimecode,
   MICROS_PER_SECOND,
   notify,
+  parseTimecode,
   useKernel,
   useModule,
   type Micros,
@@ -10,7 +11,7 @@ import {
 import { projectRef, type Clip } from "@/modules/project";
 import { neighbourBounds } from "@/modules/timeline";
 import { cn } from "@/ui";
-import { clampCue, MIN_CUE, parseTime } from "../logic/time";
+import { clampCue, MIN_CUE } from "../logic/time";
 import { subtitleRef } from "../subtitle.ref";
 import { cueTimeAction } from "../subtitle.timing";
 import type { CueTimeField } from "../subtitle.types";
@@ -110,7 +111,7 @@ export function TimeField({ clip, field, frame, active, className }: TimeFieldPr
       doneRef.current = true;
       setEditing(false);
       if (!save || input.value === shown) return;
-      const typed = parseTime(input.value);
+      const typed = parseTimecode(input.value);
       if (typed === null) notify("info", "Not a time: try 0:04.20 or 4.2");
       else {
         const snapped = Math.round(typed / frame) * frame;

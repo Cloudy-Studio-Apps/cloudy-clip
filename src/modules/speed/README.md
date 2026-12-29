@@ -10,7 +10,7 @@ How fast a clip plays its file: one constant speed or a ramp, backwards or forwa
 - **Files:**
   - `speed.commands.ts`: the commands below. `logic/retime.ts`: `retime` (the new layout at a rate), `resize` (the new layout at any length, which both `retime` and a ramp use), `writeSpeed` (never stores the defaults), `writeRamp`, `flattenRamp`.
   - `speed.keys.ts`: the key target of `speed.rate`, and what a ramp does to a clip's length.
-  - `speed.menu.ts`: the menu entries. `logic/timecode.ts`: `parseTimecode`.
+  - `speed.menu.ts`: the menu entries.
   - `ui/`: `SpeedFields` (the same fields in both places, so they always agree), `SpeedBox`, `SpeedSection` (adds Direction), `TimecodeField`, `speed.edit.hook.ts` (drag steps reach the preview through `previewProps` and the clip's width through the DOM; the release is one `speed.set`, or one `keyframe.set` on a ramped clip).
 - **Invariants:** only clips that play a file have a speed (`canChangeSpeed`), not text, images, stickers, solids or composition clips. A clip keeps its start and its part of the file, so its length changes. Linked clips take the same speed. A speed equal to the defaults is never stored, so a normal clip has no `speed`. `sourceTimeAt` in `project` is the only place a rate meets clip time.
 - **Ripple:** on, what follows on the track moves with the clip's end, with partners, and junctions shrink as for a trim; anything unlinked in the way refuses with `timeline.overlap`. Off, nothing else moves: a slower clip stops at the next one and the rate returned is the one applied, and a junction on the clip's end, or one on its start that would no longer fit, refuses with `speed.joined`, so a transition never changes unasked.
@@ -47,7 +47,6 @@ speed.types.ts  # Types: SpeedView, SpeedApi, SpeedPatch, SpeedChange, GroupResi
 speed.view.store.ts  # The box's clip and the last Ripple choice, per kernel and never in history.
 logic/
   retime.ts  # retime: A linked group at a new rate. Also writeSpeed, flattenRamp, writeRamp, rampedSpan, settleRamp, refuseJoinedEnd, resize.
-  timecode.ts  # Reads `ss.cc`, `mm:ss.cc` or `hh:mm:ss.cc` as typed into a duration; null when it isn't one.
 ui/
   SpeedBox.tsx  # The small box above a clip, open while the speed tools are on it.
   SpeedFields.tsx  # The fields of a clip's speed, the same in the box and the inspector, so both always agree.

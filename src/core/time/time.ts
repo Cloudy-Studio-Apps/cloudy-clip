@@ -26,3 +26,14 @@ export function formatTimecode(micros: Micros): string {
   const body = `${hours > 0 ? `${pad(hours)}:` : ""}${pad(minutes)}:${pad(seconds)}.${pad(centis)}`;
   return negative ? `-${body}` : body;
 }
+
+/**
+ * A typed time: seconds (`4.2`, `4.2s`), `m:ss.cc` (`0:04.20`) or `h:mm:ss.cc`. Null when it is
+ * not one.
+ */
+export function parseTimecode(text: string): Micros | null {
+  const parts = text.trim().replace(/\s*s$/, "").split(":");
+  if (parts.length > 3 || parts.some((p) => !/^\d+(\.\d+)?$/.test(p))) return null;
+  if (parts.slice(0, -1).some((p) => p.includes("."))) return null;
+  return secondsToMicros(parts.reduce((sum, p) => sum * 60 + Number(p), 0));
+}

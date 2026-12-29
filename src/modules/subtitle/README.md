@@ -36,7 +36,7 @@ written: their keys win.
     overlapping cues), `subtitle.service.ts` (file dialogs and `subtitle_read_text` /
     `subtitle_write_text` in `src-tauri/src/subtitle/`: absolute `.srt` / `.vtt` paths, 8 MB; a file
     that isn't UTF-8 is read as Windows-1252; `saveSrt` adds `.srt` when the dialog dropped it).
-  - `logic/time.ts` (`parseTime`: seconds or `m:ss.cc`; `clampCue`: between the neighbours and at
+  - `logic/time.ts` (`clampCue`: between the neighbours and at
     least `MIN_CUE` = 0.2 s), `subtitle.timing.ts` (`cueTimeAction`: the `timeline.trimClip` /
     `timeline.moveClip` that sets one time of a cue, clamped), `subtitle.keys.ts`.
   - `logic/context.ts`: `pictureCuts` (edges of the enabled picture clips that aren't cues, each
@@ -98,7 +98,7 @@ Failures: `subtitle.clip_not_found`, `subtitle.not_text`, `subtitle.not_marked`,
   before or after; Esc leaves; the words are written on blur (one `element.setProps`).
 - **Times:** drag one sideways to nudge it a frame (the composition's `frameDuration`) every 4 px,
   shown live on the DOM, one `timeline.trimClip` (start, end, length) on release; click to type
-  (`parseTime`, rounded to the frame; leaving the shown text unchanged saves nothing). Kept between the neighbours on its track (`neighbourBounds`) and at least 0.2 s
+  (`parseTimecode` from `@/core`, rounded to the frame; leaving the shown text unchanged saves nothing). Kept between the neighbours on its track (`neighbourBounds`) and at least 0.2 s
   long; a value that had to be clamped says so. Touching start sets `view.edge` to `start`, end or
   length to `end`.
 - **Keys** (this page, one cue selected, not typing): `[` / `]` its start / end at the playhead;
@@ -179,7 +179,7 @@ logic/
   overrides.ts  # styleLeaves: Every value of a style by path: props one group level deep, then `transform.x` / `transform.y`. Also ownPaths, restylePatch.
   presets.ts  # PRESET_NAMES: The name a preset's style gets. Also subtitlePreset.
   srt.ts  # toSrt: `.srt` text of a composition's marked, enabled cues on its own tracks: by start, then track order. Also parseSubtitles, cuesInOrder.
-  time.ts  # parseTime: A typed time: seconds (`4.2`, `4.2s`), `m:ss.cc` (`0:04.20`) or `h:mm:ss.cc`. Also MIN_CUE, clampCue.
+  time.ts  # MIN_CUE: The shortest a cue's times can make it from the cue list or the timing keys: 0.2 s. Also clampCue.
 ui/
   ContextBand.tsx  # The Subtitles page's timing context, sticky under the ruler of its timeline: a faded Picture row (the stretches between cuts) and Sound row (the mixe…
   CueBadge.tsx  # Over a subtitle cue in the editor's timeline: "CC" in its style's color.

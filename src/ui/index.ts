@@ -71,6 +71,8 @@ export { ColorField } from "./kit/ColorField";
 export { SliderField } from "./kit/SliderField";
 /** A compact number box that commits on Enter or blur. */
 export { NumberField } from "./kit/NumberField";
+/** A text box to type over a value: `onCommit` on Enter or blur, Escape or a refusal puts it back. */
+export { TypedField } from "./kit/TypedField";
 /** A gradient: type, angle, a bar of draggable stops and the selected stop's color. */
 export { GradientField } from "./kit/GradientField";
 /** A small on/off switch. */

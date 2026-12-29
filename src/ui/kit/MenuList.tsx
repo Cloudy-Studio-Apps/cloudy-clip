@@ -43,6 +43,7 @@ export function MenuList({ items, onClose }: MenuListProps) {
           <div
             key={item.label}
             className="relative"
+            title={item.hint}
             onPointerEnter={() => setOpen(nested ? item.label : null)}
           >
             {newGroup && <div className="mx-1 my-1 border-t border-dashed border-border-strong" />}

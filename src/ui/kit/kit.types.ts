@@ -85,6 +85,8 @@ export interface MenuItem {
   /** Left out on an entry that opens `items`. */
   onSelect?(): void;
   disabled?: boolean;
+  /** A line shown on hover, disabled or not: why an entry is off. */
+  hint?: string;
   /** Its keyboard shortcut, to read. */
   shortcut?: string;
   /** Drawn before the label. */
