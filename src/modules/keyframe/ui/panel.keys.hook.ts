@@ -9,7 +9,7 @@ import type { PanelActions } from "../keyframe.actions.types";
 import type { KeyBox, PanelOwner } from "../keyframe.types";
 import { keepListed, openKeyEditor } from "../keyframe.view.store";
 import { movedKey } from "../logic/moves";
-import { findKey, keysAtTime, keysInBox, parseRef, refId, toggled } from "../logic/picking";
+import { findKeys, keysAtTime, keysInBox, parseRef, refId, toggled } from "../logic/picking";
 import { startBoxSelect } from "./box.gesture";
 import { startKeyDrag } from "./key.gesture";
 import { useCurrentOwnerOf } from "./owner.hook";
@@ -34,10 +34,10 @@ export function usePanelKeys(root: RefObject<HTMLElement | null>, actions: Panel
     if (!panel) return;
 
     const drag = (event: PointerEvent, refs: readonly KeyRef[], onClick?: () => void) => {
-      const keys = refs.flatMap((ref) => {
-        const found = findKey(ownerOf, ref);
-        return found ? [{ ref, moved: movedKey(found) }] : [];
-      });
+      const keys = findKeys(ownerOf, refs).map((found) => ({
+        ref: found.ref,
+        moved: movedKey(found),
+      }));
       const copies = event.altKey;
       startKeyDrag({
         event,

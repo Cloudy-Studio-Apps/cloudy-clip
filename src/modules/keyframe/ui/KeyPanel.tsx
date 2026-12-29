@@ -1,4 +1,4 @@
-import { useMemo, useRef, type CSSProperties } from "react";
+import { useEffect, useMemo, useRef, type CSSProperties } from "react";
 import { useStore } from "zustand";
 import { clamp, useModule } from "@/core";
 import { timelineRef, useTimelineScope } from "@/modules/timeline";
@@ -47,16 +47,34 @@ function OpenPanel() {
   usePanelSelection(rows);
   const selectedIds = useMemo(() => new Set(selection.map(refId)), [selection]);
 
+  // The strip reads this mark: written here, so a resize renders nothing.
+  useEffect(() => {
+    const panel = root.current;
+    if (!panel) return;
+    const observer = new ResizeObserver(() => {
+      const short = panel.offsetHeight < keyframeConfig.panel.compactBelow;
+      panel.toggleAttribute("data-compact", short);
+    });
+    observer.observe(panel);
+    return () => observer.disconnect();
+  }, []);
+
   const yields = !maximized && panelHeight === null;
-  const { borderHeight, toolbarHeight, groupHeight, rowHeight, stripHeight, height } =
+  const { borderHeight, toolbarHeight, groupHeight, rowHeight, leastRows, height } =
     keyframeConfig.panel;
+  // A panel this short has the short strip.
+  const chrome = borderHeight + toolbarHeight + keyframeConfig.panel.compactStripHeight;
   // Read by the classes of a panel that yields, so losing `data-dock-yields` drops them all. The
-  // floor keeps the toolbar, an owner's row, one of its properties and the strip.
+  // floor keeps the toolbar, an owner's row, `leastRows` of its properties and the strip.
   const firstSizes = {
-    "--dock-floor": `${borderHeight + toolbarHeight + groupHeight + rowHeight + stripHeight}px`,
+    "--dock-floor": `${chrome + groupHeight + leastRows * rowHeight}px`,
     "--dock-full": `${height}px`,
   } as CSSProperties;
-  const style = maximized ? undefined : panelHeight === null ? firstSizes : { height: panelHeight };
+  const style = maximized
+    ? ({ "--dock-chrome": `${chrome}px` } as CSSProperties)
+    : panelHeight === null
+      ? firstSizes
+      : { height: panelHeight };
 
   // The divider moves the panel's height in the DOM and writes it once, on release.
   const drag = (down: React.PointerEvent<HTMLDivElement>) => {
@@ -66,8 +84,6 @@ function OpenPanel() {
     const handle = down.currentTarget;
     handle.setPointerCapture(down.pointerId);
     const startHeight = panel.offsetHeight;
-    // A panel a short timeline already squeezed doesn't jump up on the first move.
-    const least = Math.min(keyframeConfig.panel.minHeight, startHeight);
     const most = Math.max(
       keyframeConfig.panel.minHeight,
       (panel.parentElement?.clientHeight ?? startHeight) - keyframeConfig.panel.keepAbove,
@@ -80,7 +96,7 @@ function OpenPanel() {
     startDrag({
       event: down,
       onMove(_dx, dy) {
-        height = Math.round(clamp(startHeight - dy, least, most));
+        height = Math.round(clamp(startHeight - dy, keyframeConfig.panel.minHeight, most));
         // The person sets the height from here on: the lanes stop claiming their room.
         delete panel.dataset.dockYields;
         panel.style.height = `${height}px`;
@@ -98,11 +114,12 @@ function OpenPanel() {
       // Until dragged it gives way to the lanes (`TimelinePanel`).
       data-dock-yields={yields ? "" : undefined}
       className={cn(
-        "relative flex min-h-0 flex-col border-t border-border-strong bg-surface-sunken",
+        "relative flex flex-col border-t border-border-strong bg-surface-sunken",
         // Not `shrink-0`: in a short timeline the panel gives way instead of being cut. Yielding,
         // it grows from its floor into what the lanes' box doesn't ask for.
         "data-[dock-yields]:[flex:var(--dock-weight)_1_var(--dock-floor)] data-[dock-yields]:max-h-(--dock-full)",
-        maximized && "flex-1",
+        // Maximized in a short timeline, the ruler gives way before the toolbar and the strip.
+        maximized ? "min-h-(--dock-chrome) flex-1" : "min-h-0",
       )}
       style={style}
     >

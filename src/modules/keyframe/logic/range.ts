@@ -80,6 +80,8 @@ export function pagesSpan(
 }
 
 /** The distinct times of an owner's keys in a window, in order: the summary row's diamonds. */
-export function summaryTimes(keys: readonly { time: Micros }[]): Micros[] {
-  return [...new Set(keys.map((k) => k.time))].sort((a, b) => a - b);
+export function summaryTimes(
+  keys: readonly Pick<WindowKey, "time" | "inside">[],
+): Pick<WindowKey, "time" | "inside">[] {
+  return [...new Map(keys.map((k) => [k.time, k])).values()].sort((a, b) => a.time - b.time);
 }

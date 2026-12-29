@@ -8,6 +8,7 @@ import { keyframeConfig } from "../keyframe.config";
 import type { PanelWindow } from "../keyframe.types";
 import { keysInWindow, spansInWindow } from "../logic/range";
 import { KeyDiamond } from "./KeyDiamond";
+import { RepeatKeys } from "./RepeatKeys";
 import { refId } from "../logic/picking";
 import { pickedSegments } from "../logic/segments";
 import { keyShapes } from "../logic/sides";
@@ -65,6 +66,7 @@ export function KeyBand({ owner, path, track, scale, selectedIds }: KeyBandProps
             />
           );
         })}
+      <RepeatKeys owner={owner} track={track} scale={scale} />
       {keys.map(({ key, index, time, inside }) => (
         <KeyDiamond
           key={key.id}

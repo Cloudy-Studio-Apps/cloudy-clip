@@ -3,7 +3,7 @@ import type { Clip, KeyLoop, KeyTrack, KeyValue, Keyframe } from "../project.typ
 import { BLENDS, inRange } from "./blend";
 import { contentTime, clampToClip } from "./content";
 import { kindOf } from "./ease";
-import { LOOPS } from "./loops";
+import { LOOPS, repeatTimes } from "./loops";
 import { applyPlan, planOf } from "./plan";
 import { projectConfig } from "../project.config";
 
@@ -117,21 +117,13 @@ export function keyMoments(track: KeyTrack, from: Micros, to: Micros): Micros[] 
   const first = track.keys[0];
   const last = track.keys[track.keys.length - 1];
   if (!first || !last) return [];
-  const span = last.t - first.t;
   const keys = track.keys.map((key) => key.t - first.t);
   const jumps = jumpOffsets(track.keys);
   const own = [...keys, ...jumps].map((offset) => first.t + offset);
   const moments = new Set(own.filter((t) => t >= from && t <= to));
   const addRepeats = (loop: KeyLoop | undefined, start: Micros, end: Micros) => {
-    if (!loop || span <= 0) return;
-    const { period, offsets } = LOOPS[loop].repeat(keys, jumps, span);
-    let lap = first.t + Math.floor((start - first.t) / period) * period;
-    for (; lap <= end; lap += period) {
-      for (const offset of offsets) {
-        const t = lap + offset;
-        if (t >= start && t <= end) moments.add(t);
-      }
-    }
+    if (!loop) return;
+    for (const t of repeatTimes(loop, keys, jumps, first.t, start, end)) moments.add(t);
   };
   addRepeats(track.before, from, Math.min(to, first.t));
   addRepeats(track.after, Math.max(from, last.t), to);

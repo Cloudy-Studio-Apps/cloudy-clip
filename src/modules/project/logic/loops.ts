@@ -38,3 +38,30 @@ export const LOOPS: Record<KeyLoop, LoopKind> = {
   // Its laps are a loop's; the reader adds what each one gained.
   offset: loop,
 };
+
+/**
+ * The times in `from..to`, in order and once each, at which a track that repeats by `kind` has its
+ * `keys` and `jumps` again. Both are counted from `origin`, the first key; the last of `keys` is the
+ * last one. One key repeats nothing.
+ */
+export function* repeatTimes(
+  kind: KeyLoop,
+  keys: readonly Micros[],
+  jumps: readonly Micros[],
+  origin: Micros,
+  from: Micros,
+  to: Micros,
+): Generator<Micros, void> {
+  const span = keys.at(-1) ?? 0;
+  if (span <= 0) return;
+  const { period, offsets } = LOOPS[kind].repeat(keys, jumps, span);
+  const sorted = [...new Set(offsets)].sort((a, b) => a - b);
+  let previous: Micros | undefined;
+  for (let lap = origin + Math.floor((from - origin) / period) * period; lap <= to; lap += period) {
+    for (const offset of sorted) {
+      const t = lap + offset;
+      // Where two laps meet, both have a key.
+      if (t >= from && t <= to && t !== previous) yield (previous = t);
+    }
+  }
+}

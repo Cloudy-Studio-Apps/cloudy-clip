@@ -339,6 +339,8 @@ export {
  * stopping at `min` or `max`.
  */
 export { inRange } from "./logic/blend";
+/** When a repeating track has its keys again, in a stretch, one time at a time. */
+export { repeatTimes } from "./logic/loops";
 /**
  * Fitting curves to keys after an edit that isn't one of the above: `reshape` keeps the size of a
  * tall curve whose keys change by another amount now, given what each curve went between before

@@ -88,13 +88,14 @@ export function OwnerGroup({ entry, scale, menus, selectedIds, headersOnly }: Ow
                   }}
                 />
               )}
-              {times.map((time) => (
+              {times.map(({ time, inside }) => (
                 <KeyDiamond
                   key={time}
                   summary
                   summaryKey={`${owner.id}|${time}`}
                   selected={keysAtTime(owner, time).every((ref) => selectedIds.has(refId(ref)))}
                   x={timeToPx(time, pxPerSecond)}
+                  outside={!inside}
                   title={`Every key of ${owner.label ?? "this clip"} at this time`}
                 />
               ))}

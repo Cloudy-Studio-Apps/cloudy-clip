@@ -125,6 +125,7 @@ export type OwnerOf = (ownerId: string) => KeyOwner | undefined;
 
 /** A key that is there: its owner, its track and the key. */
 export interface FoundKey {
+  ref: KeyRef;
   owner: KeyOwner;
   track: KeyTrack;
   key: Keyframe;
@@ -142,6 +143,12 @@ export interface KeySnap {
 export interface KeySpan {
   start: Micros;
   end: Micros;
+}
+
+/** Where a looping track plays again: each repeated key's time, or a stretch too dense for them. */
+export interface Repeats {
+  times: Micros[];
+  lines: KeySpan[];
 }
 
 /** What the panel draws of the timeline: its scale and the time span of the pages around the view. */

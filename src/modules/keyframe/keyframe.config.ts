@@ -23,6 +23,12 @@ export const keyframeConfig = {
     toolbarHeight: 30,
     /** Height of the preset strip under the panel, in px. */
     stripHeight: 46,
+    /** Rows of keys the panel asks room for before it is dragged. */
+    leastRows: 3,
+    /** Under this height of the panel, in px, the strip is short and shows no names. */
+    compactBelow: 190,
+    /** Height of the short strip, in px: a thumbnail and its border. */
+    compactStripHeight: 28,
     /** Thickness of the line between two keys, in px. */
     segmentHeight: 2,
     /** Thickness of the line of a segment the strip would change, in px. */
@@ -35,6 +41,12 @@ export const keyframeConfig = {
     minPageWidth: 200,
     /** CSS variable the panel sets on itself: how far the timeline is scrolled, in px. */
     scrollVar: "--panel-scroll",
+  },
+  repeats: {
+    /** Side of a repeated key's diamond before it is turned, in px: smaller than a key's. */
+    size: 6,
+    /** Repeated keys closer than this, in px, are drawn as a dotted line. */
+    minGap: 8,
   },
   cell: {
     /** How far a value is dragged for one step of it, in px. */

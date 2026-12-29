@@ -1,5 +1,6 @@
 import type { ScreenBox } from "@/modules/timeline";
 import type { Micros } from "@/core";
+import type { Keyframe } from "@/modules/project";
 import { trackAt, type KeyOwner, type KeyRef } from "@/modules/animation";
 import type { FoundKey, KeyBox, OwnerOf } from "../keyframe.types";
 
@@ -26,7 +27,31 @@ export function findKey(ownerOf: OwnerOf, ref: KeyRef): FoundKey | undefined {
   const owner = ownerOf(ref.ownerId);
   const track = owner && trackAt(owner, ref.path);
   const key = track?.keys.find((k) => k.id === ref.keyId);
-  return owner && track && key ? { owner, track, key } : undefined;
+  return owner && track && key ? { ref, owner, track, key } : undefined;
+}
+
+/** `findKey` over many, in order, without the gone ones; each track is looked through once. */
+export function findKeys(ownerOf: OwnerOf, refs: readonly KeyRef[]): FoundKey[] {
+  const tracks = new Map<
+    string,
+    (Omit<FoundKey, "ref" | "key"> & { keys: Map<string, Keyframe> }) | undefined
+  >();
+  return refs.flatMap((ref) => {
+    const id = `${ref.ownerId}|${ref.path}`;
+    if (!tracks.has(id)) {
+      const owner = ownerOf(ref.ownerId);
+      const track = owner && trackAt(owner, ref.path);
+      tracks.set(
+        id,
+        owner && track
+          ? { owner, track, keys: new Map(track.keys.map((k) => [k.id, k])) }
+          : undefined,
+      );
+    }
+    const found = tracks.get(id);
+    const key = found?.keys.get(ref.keyId);
+    return found && key ? { ref, owner: found.owner, track: found.track, key } : [];
+  });
 }
 
 /** The identity of a key in `data-key-ref` and in sets. */

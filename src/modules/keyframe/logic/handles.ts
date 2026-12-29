@@ -15,7 +15,7 @@ import type {
 } from "../keyframe.graph.types";
 import type { KeySide, OwnerOf } from "../keyframe.types";
 import { keyPoint, numeric } from "./graph";
-import { findKey, refId } from "./picking";
+import { findKey, findKeys, refId } from "./picking";
 import { forwardBezier } from "./sides";
 
 const round = (n: number) => roundTo(n, projectConfig.ease.decimals);
@@ -192,7 +192,7 @@ export function withEases(sources: readonly CurveSource[], eases: HandleState): 
 
 /** Whether Smooth is on: every selected key (that exists) is smooth. */
 export function allSmooth(ownerOf: OwnerOf, selection: readonly KeyRef[]): boolean {
-  const found = selection.flatMap((ref) => findKey(ownerOf, ref) ?? []);
+  const found = findKeys(ownerOf, selection);
   return found.length > 0 && found.every(({ key }) => key.smooth);
 }
 
