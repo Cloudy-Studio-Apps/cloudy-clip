@@ -72,11 +72,11 @@ export function PropertyRow({
   return (
     <ContextMenu items={items}>
       <div
-        className="flex border-b border-border"
+        className={cn("flex border-b border-border", primary && "bg-accent-soft")}
         style={{ height: keyframeConfig.panel.rowHeight }}
       >
         <div
-          data-field-row
+          data-field-row={id}
           onClick={(e) => {
             // The diamond and arrows only make the row primary; the rest of the row also shows or hides its curve.
             const onButton = e.target instanceof Element && e.target.closest("button") !== null;
@@ -91,10 +91,16 @@ export function PropertyRow({
             }));
           }}
           className={cn(
-            "group/cell grid shrink-0 cursor-pointer grid-cols-[10px_minmax(0,1fr)_auto_auto] items-center gap-1 border-r-[1.5px] border-border-strong bg-muted pl-2 pr-1 text-sm text-muted-foreground hover:text-foreground",
-            primary && "bg-accent-soft text-foreground shadow-[inset_2px_0_0_var(--on)]",
+            "group/cell grid shrink-0 cursor-pointer grid-cols-[10px_minmax(0,1fr)_auto_auto] items-center gap-1 border-r-[1.5px] border-border-strong pl-2 pr-1 text-sm",
+            primary
+              ? "text-foreground shadow-[inset_2px_0_0_var(--on)]"
+              : "bg-muted text-muted-foreground hover:text-foreground",
           )}
-          style={{ width: keyframeConfig.panel.headerWidth }}
+          style={{
+            width: keyframeConfig.panel.headerWidth,
+            // Scrolled into view, it stops under its owner's header.
+            scrollMarginTop: keyframeConfig.panel.groupHeight,
+          }}
         >
           <i className={cn("h-0.5 w-2", shown ? "bg-on" : "bg-subtle-foreground")} />
           <span className="flex items-center gap-1 truncate">

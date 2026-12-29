@@ -82,6 +82,8 @@ export interface KeyframeViewState {
   /** Ids of the owners whose rows are folded. */
   folded: string[];
   selection: KeyRef[];
+  /** The keys a held nudge shows `delta` away from where they still are; null with none held. */
+  nudged: { keys: readonly KeyRef[]; delta: Micros } | null;
   /** Where the popover that edits the selected keys is open, on screen; null while it is closed. */
   editing: ScreenPoint | null;
   /** `ownerId:path` of curves on show. */
@@ -231,6 +233,8 @@ export interface StretchOptions {
   anchor: Micros;
   /** The end the pointer holds. */
   grabbed: Micros;
+  /** The keys it stretches, with their limits. */
+  keys: readonly MovedKey[];
   /** On each move with the factor; `undefined` when it ends or is cancelled. */
   onPreview(factor: number | undefined): void;
   /** On release, when the factor isn't 1. */

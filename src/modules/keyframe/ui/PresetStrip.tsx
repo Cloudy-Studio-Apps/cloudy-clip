@@ -36,8 +36,8 @@ export function PresetStrip() {
 
   return (
     <div
-      // Short and without names in a panel marked `data-compact` (`KeyPanel`).
-      className="flex h-(--strip) shrink-0 items-center gap-1 overflow-x-auto border-t border-border-strong bg-muted px-2 [[data-compact]_&]:h-(--strip-compact)"
+      // Short and without names in a panel marked `data-compact`, gone in a `data-no-strip` one (`KeyPanel`).
+      className="flex h-(--strip) shrink-0 items-center gap-1 overflow-x-auto border-t border-border-strong bg-muted px-2 [[data-compact]_&]:h-(--strip-compact) [[data-no-strip]_&]:hidden"
       style={
         {
           "--strip": `${keyframeConfig.panel.stripHeight}px`,

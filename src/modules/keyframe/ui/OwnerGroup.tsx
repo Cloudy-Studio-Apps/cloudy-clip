@@ -48,7 +48,8 @@ export function OwnerGroup({ entry, scale, menus, selectedIds, headersOnly }: Ow
   return (
     <>
       <div
-        className="flex border-b border-border bg-surface"
+        // Stays while its rows scroll, over their keys; the next owner's slides over it.
+        className="sticky top-0 z-10 flex border-b border-border bg-surface"
         style={{ height: keyframeConfig.panel.groupHeight }}
       >
         <div

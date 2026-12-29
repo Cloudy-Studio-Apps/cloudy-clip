@@ -20,6 +20,13 @@ import { usePanelRows } from "./panel.rows.hook";
 import { usePanelScroll, usePanelWindow } from "./panel.scroll.hook";
 import { usePanelShortcuts } from "./panel.shortcuts.hook";
 
+const { borderHeight, toolbarHeight, groupHeight, rowHeight, leastRows, compactStripHeight } =
+  keyframeConfig.panel;
+/** The least height that is of use: the toolbar, an owner's row and `leastRows` of its properties. */
+const LEAST = borderHeight + toolbarHeight + groupHeight + leastRows * rowHeight;
+/** The least with room for the strip too, the short one. A shorter panel has none. */
+const FLOOR = LEAST + compactStripHeight;
+
 /** The dock under the tracks: every listed owner of keys, with its keys, on the timeline's own scale. Nothing in Normal. */
 export function KeyPanel() {
   const mode = useStore(useModule(keyframeRef).view, (s) => s.mode);
@@ -52,26 +59,22 @@ function OpenPanel() {
     const panel = root.current;
     if (!panel) return;
     const observer = new ResizeObserver(() => {
-      const short = panel.offsetHeight < keyframeConfig.panel.compactBelow;
-      panel.toggleAttribute("data-compact", short);
+      const height = panel.offsetHeight;
+      panel.toggleAttribute("data-compact", height < keyframeConfig.panel.compactBelow);
+      panel.toggleAttribute("data-no-strip", height < FLOOR);
     });
     observer.observe(panel);
     return () => observer.disconnect();
   }, []);
 
   const yields = !maximized && panelHeight === null;
-  const { borderHeight, toolbarHeight, groupHeight, rowHeight, leastRows, height } =
-    keyframeConfig.panel;
-  // A panel this short has the short strip.
-  const chrome = borderHeight + toolbarHeight + keyframeConfig.panel.compactStripHeight;
-  // Read by the classes of a panel that yields, so losing `data-dock-yields` drops them all. The
-  // floor keeps the toolbar, an owner's row, `leastRows` of its properties and the strip.
+  // Read by the classes of a panel that yields, so losing `data-dock-yields` drops them all.
   const firstSizes = {
-    "--dock-floor": `${chrome + groupHeight + leastRows * rowHeight}px`,
-    "--dock-full": `${height}px`,
+    "--dock-floor": `${FLOOR}px`,
+    "--dock-full": `${keyframeConfig.panel.height}px`,
   } as CSSProperties;
   const style = maximized
-    ? ({ "--dock-chrome": `${chrome}px` } as CSSProperties)
+    ? ({ "--dock-least": `${LEAST}px` } as CSSProperties)
     : panelHeight === null
       ? firstSizes
       : { height: panelHeight };
@@ -118,8 +121,8 @@ function OpenPanel() {
         // Not `shrink-0`: in a short timeline the panel gives way instead of being cut. Yielding,
         // it grows from its floor into what the lanes' box doesn't ask for.
         "data-[dock-yields]:[flex:var(--dock-weight)_1_var(--dock-floor)] data-[dock-yields]:max-h-(--dock-full)",
-        // Maximized in a short timeline, the ruler gives way before the toolbar and the strip.
-        maximized ? "min-h-(--dock-chrome) flex-1" : "min-h-0",
+        // Maximized in a short timeline, the strip goes first, then the ruler, never the rows.
+        maximized ? "min-h-(--dock-least) flex-1" : "min-h-0",
       )}
       style={style}
     >
@@ -162,7 +165,8 @@ function OpenPanel() {
             </div>
             {!curves && (
               <div
-                className="pointer-events-none absolute inset-y-0 right-0 overflow-hidden"
+                // As high as the owners' headers and after them, so the playhead crosses those too.
+                className="pointer-events-none absolute inset-y-0 right-0 z-10 overflow-hidden"
                 style={{ left: keyframeConfig.panel.headerWidth }}
               >
                 <PanelPlayhead />

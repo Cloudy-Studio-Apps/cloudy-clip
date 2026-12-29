@@ -11,7 +11,7 @@ interface TypedFieldProps {
   onCommit(text: string): boolean;
   /** The box was left with nothing saved: Escape, unchanged text or a refused one. */
   onCancel?(): void;
-  /** Marks the box: its text can't be used. */
+  /** Marks the box, focused or not: its text can't be used. */
   invalid?: boolean;
   /** Takes focus with its text selected. */
   autoFocus?: boolean;
@@ -47,8 +47,8 @@ export function TypedField({
   return (
     <label
       className={cn(
-        "flex h-7 min-w-0 flex-1 items-center border-b border-border-strong px-0.5 focus-within:border-ring",
-        invalid && "border-destructive focus-within:border-destructive",
+        "flex h-7 min-w-0 flex-1 items-center border-b px-0.5",
+        invalid ? "border-destructive" : "border-border-strong focus-within:border-ring",
         className,
       )}
     >
@@ -60,7 +60,11 @@ export function TypedField({
         disabled={disabled}
         autoFocus={autoFocus}
         spellCheck={false}
-        className="min-w-0 flex-1 bg-transparent text-right font-mono text-[13px] font-bold text-foreground outline-none disabled:opacity-50"
+        className={cn(
+          "min-w-0 flex-1 bg-transparent text-right font-mono text-[13px] font-bold outline-none disabled:opacity-50",
+          // The focus ring too, or a box that keeps the focus wouldn't look refused.
+          invalid ? "text-destructive !outline-destructive" : "text-foreground",
+        )}
         onFocus={autoFocus ? (event) => event.currentTarget.select() : undefined}
         onBlur={commit}
         onKeyDown={(event) => {

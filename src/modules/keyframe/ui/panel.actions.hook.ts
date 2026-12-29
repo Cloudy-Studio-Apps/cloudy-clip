@@ -2,12 +2,12 @@ import { useMemo, type RefObject } from "react";
 import { MICROS_PER_SECOND, notify, useKernel, useModule } from "@/core";
 import { clampToOwner, type KeyRef } from "@/modules/animation";
 import { previewRef, seek } from "@/modules/preview";
-import { projectRef, stepFrames } from "@/modules/project";
+import { projectRef } from "@/modules/project";
 import { timelineRef, timeToPx, useTimelineScope } from "@/modules/timeline";
 import { copyKeys, pasteKeys } from "../keyframe.clipboard.commands";
 import { duplicateKeys } from "../keyframe.duplicate.command";
 import { easeKeys, setEase } from "../keyframe.ease.commands";
-import { moveKeys, removeKeys, setKeys } from "../keyframe.edit.commands";
+import { removeKeys, setKeys } from "../keyframe.edit.commands";
 import { keyframeConfig } from "../keyframe.config";
 import { keyframeRef } from "../keyframe.ref";
 import { scaleKeys } from "../keyframe.scale.command";
@@ -15,7 +15,7 @@ import type { KeyActions, PanelActions } from "../keyframe.actions.types";
 import type { PanelOwner } from "../keyframe.types";
 import { openKeyEditor } from "../keyframe.view.store";
 import { allSmooth, smoothChanges } from "../logic/handles";
-import { clampDelta, earliestKey, hitsKeys, movedKey } from "../logic/moves";
+import { earliestKey, movedKey } from "../logic/moves";
 import { listedTimes, neighborTime } from "../logic/neighbor";
 import { findKeys } from "../logic/picking";
 import { spanEnd } from "../logic/range";
@@ -23,6 +23,7 @@ import { keysInScope, pasteTargets } from "../logic/scope";
 import { selectedCurves } from "../logic/segments";
 import { selectionSpan } from "../logic/stretch";
 import { editorPlace } from "./editor.place";
+import { useNudge } from "./nudge.hook";
 import { useCurrentOwnerOf } from "./owner.hook";
 
 /**
@@ -83,18 +84,6 @@ export function useKeyActions(): KeyActions {
           void bus.run(setEase, { changes: keys.map((key) => ({ key, ease: id })) });
         }
       },
-      nudge(frames) {
-        const keys = selected();
-        const found = findKeys(ownerOf, keys);
-        const first = earliestKey(found);
-        if (!first) return;
-        // A key can be left before 0, where there are no frames to step by.
-        const from = Math.max(0, movedKey(first).time);
-        const wanted = stepFrames(from, frames, first.owner.fps) - from;
-        const delta = clampDelta(found.map(movedKey), wanted);
-        // Held down, it would eat every key on its way, one undo step each.
-        if (delta !== 0 && !hitsKeys(found, delta)) void bus.run(moveKeys, { keys, delta });
-      },
     };
   }, [bus, view, ownerOf]);
 }
@@ -111,6 +100,7 @@ export function usePanelActions(
   const project = useModule(projectRef).store;
   const scope = useTimelineScope();
   const keyActions = useKeyActions();
+  const nudge = useNudge(root);
   const ownerOf = useCurrentOwnerOf();
 
   return useMemo(() => {
@@ -119,6 +109,7 @@ export function usePanelActions(
     };
     return {
       ...keyActions,
+      nudge,
       add() {
         const { selection, primary } = view.getState();
         const row = targetRow(rows, selection, primary);
@@ -187,5 +178,5 @@ export function usePanelActions(
         timeline.setScrollLeft(Math.max(0, timeToPx(start, zoom) - keyframeConfig.panel.fitMargin));
       },
     };
-  }, [bus, view, playback, timeline, project, scope, rows, root, keyActions, ownerOf]);
+  }, [bus, view, playback, timeline, project, scope, rows, root, keyActions, nudge, ownerOf]);
 }

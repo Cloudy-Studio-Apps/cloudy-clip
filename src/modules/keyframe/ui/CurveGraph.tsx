@@ -7,7 +7,7 @@ import { keyframeConfig } from "../keyframe.config";
 import { keyframeRef } from "../keyframe.ref";
 import type { PanelOwner } from "../keyframe.types";
 import type { GraphState, ShownCurve } from "../keyframe.graph.types";
-import { curveSources, withScales } from "../logic/graph";
+import { curveSources, dragPreview, withScales } from "../logic/graph";
 import { refId } from "../logic/picking";
 import { drawCurves } from "./curve.draw";
 import { useCurvePointer } from "./curve.pointer.hook";
@@ -41,10 +41,16 @@ export function CurveGraph({ rows }: CurveGraphProps) {
   const current = useCallback((): ShownCurve[] => {
     const height = box.current?.clientHeight ?? 0;
     const { sources: list, preview } = state.current;
-    return preview
-      ? withScales(preview.sources, height, keyframeConfig.graph.padding, preview.frozen)
-      : withScales(list, height, keyframeConfig.graph.padding);
-  }, []);
+    const { padding } = keyframeConfig.graph;
+    if (preview) return withScales(preview.sources, height, padding, preview.frozen);
+    const curves = withScales(list, height, padding);
+    const { nudged } = view.getState();
+    if (!nudged) return curves;
+    // On the scales the keys have where they are, as a drag shows them.
+    const frozen = new Map(curves.map((curve) => [curve.id, curve.scale]));
+    const moved = dragPreview(list, new Set(nudged.keys.map(refId)), nudged.delta, new Map());
+    return withScales(moved, height, padding, frozen);
+  }, [view]);
 
   useEffect(() => {
     state.current = { ...state.current, sources, selected };

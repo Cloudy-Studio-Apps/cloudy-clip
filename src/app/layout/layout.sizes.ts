@@ -5,13 +5,19 @@ export const TOP_BAR_HEIGHT = 48;
 /** The preview keeps at least this much height when the timeline grows. */
 const MIN_PREVIEW_HEIGHT = 220;
 
+/**
+ * The least height of the timeline, in px: its toolbar and tabs (65), the ruler with the scrollbar
+ * (40) and, in Keyframes, the panel's toolbar, a clip and two of its rows (101).
+ */
+const MIN_TIMELINE_HEIGHT = 208;
+
 /** Limits of each resizable area. Defaults live in the grid template of `LayoutHost`. */
 export const RESIZE_RULES: Record<ResizableArea, ResizeRule> = {
   side: { cssVar: "--side-w", min: 274, max: 600, axis: "x", sign: 1 },
   inspector: { cssVar: "--inspector-w", min: 280, max: 560, axis: "x", sign: -1 },
   timeline: {
     cssVar: "--timeline-h",
-    min: 140,
+    min: MIN_TIMELINE_HEIGHT,
     max: () => window.innerHeight - TOP_BAR_HEIGHT - MIN_PREVIEW_HEIGHT,
     axis: "y",
     sign: -1,

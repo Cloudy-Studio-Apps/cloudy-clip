@@ -7,8 +7,11 @@ import { keyframeConfig } from "../keyframe.config";
 const { stepsAcross, decimals, shownDecimals } = keyframeConfig.cell;
 
 /** A stored number as it reads, without its unit: "240", "-50" for a pan to the left. */
-export const numberText = (value: number, display: NumberKeyField["display"]): string =>
-  String(roundTo(toDisplay(value, display), shownDecimals));
+export const numberText = (
+  value: number,
+  display: NumberKeyField["display"],
+  most: number = shownDecimals,
+): string => String(roundTo(toDisplay(value, display), most));
 
 /**
  * The number to store for one typed as it is shown, with a point or a comma and its unit or not, brought

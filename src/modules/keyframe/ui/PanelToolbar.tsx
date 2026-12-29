@@ -104,7 +104,7 @@ export function PanelToolbar({
   return (
     <div
       data-own-wheel=""
-      className="flex shrink-0 items-center gap-0.5 overflow-x-auto overflow-y-hidden border-b border-border-strong bg-muted px-2 [scrollbar-width:none] [&_button]:-outline-offset-2"
+      className="flex shrink-0 items-center gap-0.5 overflow-x-auto overflow-y-hidden border-b border-border-strong bg-muted pl-2 [scrollbar-width:none] [&_button]:-outline-offset-2"
       style={{ height: keyframeConfig.panel.toolbarHeight }}
     >
       <ToolbarButton
@@ -142,7 +142,8 @@ export function PanelToolbar({
         onClick={() => view.setState({ motionPath: !motionPath })}
       />
       <div className="min-w-3 flex-1" />
-      <div className="sticky right-0 flex shrink-0 items-center self-stretch bg-muted">
+      {/* The padding is its own, not the bar's: what scrolls under it would show in the bar's. */}
+      <div className="sticky right-0 flex shrink-0 items-center self-stretch bg-muted pr-2">
         <ToolbarButton
           icon={maximized ? <Minimize2 /> : <Maximize2 />}
           title={maximized ? "Show the tracks again" : "Give the panel the whole timeline area"}

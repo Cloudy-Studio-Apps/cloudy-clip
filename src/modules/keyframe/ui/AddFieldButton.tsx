@@ -1,5 +1,5 @@
 import { Plus } from "lucide-react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useKernel, useModule } from "@/core";
 import type { KeyField, KeyOwner } from "@/modules/animation";
 import { previewRef } from "@/modules/preview";
@@ -10,11 +10,13 @@ import { addable, isAddable } from "../logic/add";
 
 interface AddFieldProps {
   owner: KeyOwner;
+  /** The field got its first key: its row is `id`. */
+  onAdded(id: string): void;
   onClose(): void;
 }
 
 /** The menu itself, so it is only built while open. */
-function AddFieldMenu({ owner, onClose }: AddFieldProps) {
+function AddFieldMenu({ owner, onAdded, onClose }: AddFieldProps) {
   const { bus } = useKernel();
   const { playback } = useModule(previewRef);
   const { view } = useModule(keyframeRef);
@@ -24,11 +26,13 @@ function AddFieldMenu({ owner, onClose }: AddFieldProps) {
     const result = await bus.run(setKeys, { ownerId: owner.id, paths: [path], at });
     if (!result.ok) return;
     const keyId = result.value.keys[path]!;
+    const row = `${owner.id}:${path}`;
     view.setState((s) => ({
       selection: [{ ownerId: owner.id, path, keyId }],
-      primary: `${owner.id}:${path}`,
+      primary: row,
       folded: s.folded.filter((id) => id !== owner.id),
     }));
+    onAdded(row);
   };
 
   const items = addable(owner).map(({ section, fields }) => ({
@@ -38,25 +42,36 @@ function AddFieldMenu({ owner, onClose }: AddFieldProps) {
   return <MenuList items={items} onClose={onClose} />;
 }
 
-/** + Add on an owner's row: gives one of its still values its first key, at the playhead. */
+/** + Add on an owner's row: gives one of its still values its first key, at the playhead, and shows its row. */
 export function AddFieldButton({ owner }: { owner: KeyOwner }) {
   const [open, setOpen] = useState(false);
+  const button = useRef<HTMLSpanElement>(null);
+  // In the next frame, when the row is drawn.
+  const showRow = (id: string) =>
+    requestAnimationFrame(() =>
+      button.current
+        ?.closest("[data-key-panel]")
+        ?.querySelector(`[data-field-row="${CSS.escape(id)}"]`)
+        ?.scrollIntoView({ block: "nearest" }),
+    );
   return (
     <Popover
       open={open}
       onOpenChange={setOpen}
       trigger={
-        <ToolbarButton
-          icon={<Plus />}
-          title="Animate a value"
-          className="h-5 gap-0.5 px-1"
-          disabled={!owner.fields.some((field) => isAddable(owner, field))}
-        >
-          Add
-        </ToolbarButton>
+        <span ref={button} className="flex shrink-0">
+          <ToolbarButton
+            icon={<Plus />}
+            title="Animate a value"
+            className="!h-[18px] !gap-0.5 border border-border-strong !px-1 !text-primary"
+            disabled={!owner.fields.some((field) => isAddable(owner, field))}
+          >
+            Add
+          </ToolbarButton>
+        </span>
       }
     >
-      <AddFieldMenu owner={owner} onClose={() => setOpen(false)} />
+      <AddFieldMenu owner={owner} onAdded={showRow} onClose={() => setOpen(false)} />
     </Popover>
   );
 }

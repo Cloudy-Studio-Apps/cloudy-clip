@@ -328,7 +328,7 @@ export interface TimelineTrackControl extends Scoped {
 /**
  * A strip under the tracks, inside the timeline panel. One whose element carries `data-dock-yields`
  * gives way to the lanes: they ask for the rows above them, a first lane and the scrollbar, and give
- * that up again only before the dock would go under its own `flex-basis`. `--dock-weight`, set on
+ * the lane up again only before the dock would go under its own `flex-basis`. `--dock-weight`, set on
  * the panel, is how hard they shrink, and the `flex-grow` the dock takes their leftover room with.
  */
 export interface TimelineDock extends Scoped {

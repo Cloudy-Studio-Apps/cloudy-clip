@@ -1,4 +1,5 @@
 import { MICROS_PER_SECOND } from "@/core";
+import type { KeyRef } from "@/modules/animation";
 import { clampDelta } from "../logic/moves";
 import { refId } from "../logic/picking";
 import { snapMove } from "../logic/snap";
@@ -12,6 +13,19 @@ function cloneDiamond(diamond: HTMLElement): HTMLElement {
   clone.style.pointerEvents = "none";
   diamond.after(clone);
   return clone;
+}
+
+/** The diamonds of these keys that are drawn. */
+export function findDiamonds(root: HTMLElement, keys: readonly KeyRef[]): HTMLElement[] {
+  const wanted = new Set(keys.map(refId));
+  return [...root.querySelectorAll<HTMLElement>("[data-key-ref]")].filter((el) =>
+    wanted.has(el.dataset.keyRef ?? ""),
+  );
+}
+
+/** Shows diamonds `px` to the right of where they are drawn; 0 puts them back. */
+export function slideDiamonds(diamonds: readonly HTMLElement[], px: number): void {
+  for (const el of diamonds) el.style.translate = px === 0 ? "" : `${px}px`;
 }
 
 /**
@@ -31,19 +45,16 @@ export function startKeyDrag({
   onDrop,
   onClick,
 }: KeyDragOptions): void {
-  const wanted = new Set(keys.map(({ ref }) => refId(ref)));
-  const diamonds = [...root.querySelectorAll<HTMLElement>("[data-key-ref]")].filter((el) =>
-    wanted.has(el.dataset.keyRef ?? ""),
+  const diamonds = findDiamonds(
+    root,
+    keys.map(({ ref }) => ref),
   );
   const moved = keys.map((k) => k.moved);
   let delta = 0;
   let dragging = false;
   let clones: HTMLElement[] = [];
 
-  const show = (px: number) => {
-    const sliding = copies ? clones : diamonds;
-    for (const el of sliding) el.style.translate = px === 0 ? "" : `${px}px`;
-  };
+  const show = (px: number) => slideDiamonds(copies ? clones : diamonds, px);
   const putBack = () => {
     show(0);
     for (const clone of clones) clone.remove();

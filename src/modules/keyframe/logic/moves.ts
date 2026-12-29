@@ -1,6 +1,6 @@
 import type { Micros } from "@/core";
 import { clampToOwner, reachAt, type KeyOwner } from "@/modules/animation";
-import { inReach, type Keyframe, type KeyTrack } from "@/modules/project";
+import { inReach, stepFrames, type Keyframe, type KeyTrack } from "@/modules/project";
 import type { FoundKey, MovedKey } from "../keyframe.types";
 
 /** What limits a key that is moved. */
@@ -56,6 +56,21 @@ export function hitsKeys(found: readonly FoundKey[], delta: Micros): boolean {
     const reach = reachAt(owner, to);
     return others.some(({ t }) => inReach(t, reach) || (t > key.t ? t < to : t > to && t < key.t));
   });
+}
+
+/**
+ * How far keys already nudged by `delta` are after so many frames more: the earliest goes to that
+ * frame, the others as far, inside their owners. It stays as it was where one would meet a key that
+ * isn't one of them.
+ */
+export function nudgedBy(found: readonly FoundKey[], delta: Micros, frames: number): Micros {
+  const first = earliestKey(found);
+  if (!first) return delta;
+  // A key can be left before 0, where there are no frames to step by.
+  const from = Math.max(0, movedKey(first).time + delta);
+  const wanted = delta + stepFrames(from, frames, first.owner.fps) - from;
+  const next = clampDelta(found.map(movedKey), wanted);
+  return hitsKeys(found, next) ? delta : next;
 }
 
 /** Whether a copy of a key put `delta` away would land on the key itself, replacing it. */

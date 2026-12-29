@@ -111,6 +111,8 @@ export function TimelinePanel({
   );
 
   const last = lanes.at(-1);
+  /** What the rows above the lanes take, with the scrollbar under them. */
+  const rulerRoom = rowsAbove(scope) + timelineConfig.scroll.scrollbar;
 
   return (
     <TimelineScopeProvider value={scope}>
@@ -138,16 +140,16 @@ export function TimelinePanel({
                 tracksHidden
                   ? "overflow-x-auto overflow-y-hidden"
                   : // A dock that gives way (`data-dock-yields`) leaves room for a whole first lane.
-                    "min-h-0 flex-1 overflow-auto [section:has(>[data-dock-yields])_&]:basis-(--lane-room) [section:has(>[data-dock-yields])_&]:shrink-(--dock-weight)",
+                    "flex-1 overflow-auto [section:has(>[data-dock-yields])_&]:basis-(--lane-room) [section:has(>[data-dock-yields])_&]:shrink-(--dock-weight)",
               )}
               style={
                 tracksHidden
-                  ? { height: rowsAbove(scope) + timelineConfig.scroll.scrollbar }
+                  ? { height: rulerRoom }
                   : ({
+                      // However short the timeline, the ruler shows.
+                      minHeight: rulerRoom,
                       "--lane-room": `${
-                        rowsAbove(scope) +
-                        trackHeight(scope === "sound" ? "audio" : "video") +
-                        timelineConfig.scroll.scrollbar
+                        rulerRoom + trackHeight(scope === "sound" ? "audio" : "video")
                       }px`,
                     } as CSSProperties)
               }

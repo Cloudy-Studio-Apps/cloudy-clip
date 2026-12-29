@@ -49,11 +49,7 @@ export function MenuList({ items, onClose }: MenuListProps) {
         const before = items[index - 1]?.group;
         const newGroup = before !== undefined && item.group !== before;
         return (
-          <div
-            key={item.label}
-            title={item.hint}
-            onPointerEnter={() => setOpen(nested ? item.label : null)}
-          >
+          <div key={item.label} onPointerEnter={() => setOpen(nested ? item.label : null)}>
             {newGroup && <div className="mx-1 my-1 border-t border-dashed border-border-strong" />}
             <button
               type="button"
@@ -62,7 +58,7 @@ export function MenuList({ items, onClose }: MenuListProps) {
               aria-haspopup={nested ? "menu" : undefined}
               aria-expanded={nested ? expanded : undefined}
               className={cn(
-                "flex w-full cursor-pointer items-center gap-2 rounded-xs px-2 py-1 text-left text-sm hover:bg-hover disabled:cursor-default disabled:opacity-50 disabled:hover:bg-transparent",
+                "w-full cursor-pointer rounded-xs px-2 py-1 text-left text-sm hover:bg-hover disabled:cursor-default disabled:hover:bg-transparent",
                 item.destructive ? "text-destructive" : "text-foreground",
                 expanded && "bg-hover",
               )}
@@ -72,19 +68,32 @@ export function MenuList({ items, onClose }: MenuListProps) {
                 item.onSelect?.();
               }}
             >
-              {item.icon && (
-                <item.icon
-                  aria-hidden
-                  className={cn("size-3.5 shrink-0", !item.destructive && "text-muted-foreground")}
-                />
-              )}
-              <span className="min-w-0 flex-1 truncate">{item.label}</span>
-              {item.shortcut && (
-                <span className="ml-3 shrink-0 font-mono text-xs text-subtle-foreground">
-                  {item.shortcut}
+              {/* Only this line dims: the hint says why, and must read. */}
+              <span className={cn("flex items-center gap-2", item.disabled && "opacity-50")}>
+                {item.icon && (
+                  <item.icon
+                    aria-hidden
+                    className={cn(
+                      "size-3.5 shrink-0",
+                      !item.destructive && "text-muted-foreground",
+                    )}
+                  />
+                )}
+                <span className="min-w-0 flex-1 truncate">{item.label}</span>
+                {item.shortcut && (
+                  <span className="ml-3 shrink-0 font-mono text-xs text-subtle-foreground">
+                    {item.shortcut}
+                  </span>
+                )}
+                {nested && <ChevronRight aria-hidden className="size-3.5 shrink-0" />}
+              </span>
+              {item.hint && (
+                <span
+                  className={cn("block text-xs text-muted-foreground", item.icon && "pl-[22px]")}
+                >
+                  {item.hint}
                 </span>
               )}
-              {nested && <ChevronRight aria-hidden className="size-3.5 shrink-0" />}
             </button>
             {expanded && (
               <div

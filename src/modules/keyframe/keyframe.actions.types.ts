@@ -13,8 +13,6 @@ export interface KeyActions {
   reverse(): void;
   /** Gives the segments the selection means a preset curve, and a picked last key too (`selectedCurves`). */
   ease(id: EasePresetId): void;
-  /** Takes the earliest one so many frames on (back when negative), and the rest as far, inside their owners. Nothing where one would meet an unselected key. */
-  nudge(frames: number): void;
 }
 
 /** What the panel's buttons and keys do to the keys it lists. The shell shows why one failed. */
@@ -23,6 +21,11 @@ export interface PanelActions extends KeyActions {
   add(): void;
   /** Takes the playhead to the closest listed key that way. */
   jump(dir: KeyJump): void;
+  /**
+   * Takes the earliest selected key so many frames on (back when negative), and the rest as far, inside
+   * their owners. Nothing where one would meet an unselected key. Again while held; one step when let go (`useNudge`).
+   */
+  nudge(frames: number): void;
   /** Opens the popover of the selected keys, at a point or where they show (`editorPlace`). */
   edit(at?: ScreenPoint): void;
   /** Copies the selected keys `delta` away, or with the earliest at the playhead (brought into its owner), and selects the copies. */

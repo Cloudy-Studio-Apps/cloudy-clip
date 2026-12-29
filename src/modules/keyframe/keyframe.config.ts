@@ -5,8 +5,8 @@ export const keyframeConfig = {
   panel: {
     /** Width of the timeline's header column while the panel is open, in px. */
     headerWidth: 262,
-    /** Width of a row's value, in px: "-1080 px" (8 characters of 6.6) and the box around it (4). */
-    valueWidth: 58,
+    /** Width of a row's value, in px: "-1080.5 px" (10 characters of 6.6) and the box around it (4). */
+    valueWidth: 72,
     /** Height of a property row and its band, in px. */
     rowHeight: 24,
     /** Height of an owner's summary row, in px. */
@@ -23,7 +23,7 @@ export const keyframeConfig = {
     toolbarHeight: 30,
     /** Height of the preset strip under the panel, in px. */
     stripHeight: 46,
-    /** Rows of keys the panel asks room for before it is dragged: more would cut the first lane. */
+    /** Rows of keys the panel keeps room for, before the strip and, maximized, the ruler: more would cut the first lane. */
     leastRows: 2,
     /** Under this height of the panel, in px, the strip is short and shows no names. */
     compactBelow: 190,
@@ -57,8 +57,10 @@ export const keyframeConfig = {
     stepsAcross: 100,
     /** Decimals a dragged value keeps, so steps add up without the noise of floating point. */
     decimals: 6,
-    /** The most decimals a number shows. */
+    /** The most decimals a number shows in a box to type in. */
     shownDecimals: 2,
+    /** The most it shows in a row, which is narrower. */
+    rowDecimals: 1,
     /** The color the picker opens on when the values it is for differ. */
     mixedColor: "#ffffff",
   },

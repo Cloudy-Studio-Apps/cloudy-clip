@@ -14,6 +14,7 @@ export function createKeyframeView(): StoreApi<KeyframeViewState> {
     scope: "selected",
     folded: [],
     selection: [],
+    nudged: null,
     editing: null,
     shown: [],
     primary: null,
