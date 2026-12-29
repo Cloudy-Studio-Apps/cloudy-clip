@@ -48,6 +48,7 @@ export function OwnerGroup({ entry, scale, menus, selectedIds, headersOnly }: Ow
   return (
     <>
       <div
+        data-key-header={owner.id}
         // Stays while its rows scroll, over their keys; the next owner's slides over it.
         className="sticky top-0 z-10 flex border-b border-border bg-surface"
         style={{ height: keyframeConfig.panel.groupHeight }}

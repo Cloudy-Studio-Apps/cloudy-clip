@@ -57,10 +57,11 @@ export const keyframeConfig = {
     stepsAcross: 100,
     /** Decimals a dragged value keeps, so steps add up without the noise of floating point. */
     decimals: 6,
-    /** The most decimals a number shows in a box to type in. */
+    /** The most decimals a number shows in a box to type in, and a small one in a row. */
     shownDecimals: 2,
-    /** The most it shows in a row, which is narrower. */
+    /** The most a number shows in a row, which is narrower, from `rowLarge` as shown (either sign) on. */
     rowDecimals: 1,
+    rowLarge: 10,
     /** The color the picker opens on when the values it is for differ. */
     mixedColor: "#ffffff",
   },

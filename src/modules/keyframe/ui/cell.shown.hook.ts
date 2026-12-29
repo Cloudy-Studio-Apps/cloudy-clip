@@ -1,6 +1,5 @@
 import { useCallback, useImperativeHandle, useLayoutEffect, useMemo, useRef } from "react";
 import type { KeyValue } from "@/modules/project";
-import { keyframeConfig } from "../keyframe.config";
 import type { CellShown, ValueCellProps } from "../keyframe.cell.types";
 import { formatValue } from "../logic/format";
 
@@ -48,8 +47,7 @@ export function useCellText<E extends HTMLElement>({
   const paint = useCallback(
     (next: KeyValue | undefined) => {
       if (text.current)
-        text.current.textContent =
-          next === undefined ? "" : formatValue(next, field, keyframeConfig.cell.rowDecimals);
+        text.current.textContent = next === undefined ? "" : formatValue(next, field, true);
     },
     [field],
   );

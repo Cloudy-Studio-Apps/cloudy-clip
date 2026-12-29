@@ -4,14 +4,17 @@ import { fromDisplay, toDisplay } from "@/modules/element";
 import { inRange } from "@/modules/project";
 import { keyframeConfig } from "../keyframe.config";
 
-const { stepsAcross, decimals, shownDecimals } = keyframeConfig.cell;
+const { stepsAcross, decimals, shownDecimals, rowDecimals, rowLarge } = keyframeConfig.cell;
 
-/** A stored number as it reads, without its unit: "240", "-50" for a pan to the left. */
-export const numberText = (
+/** A stored number as it reads, without its unit: "240", "-50" for a pan to the left. `inRow`, a large one has fewer decimals. */
+export function numberText(
   value: number,
   display: NumberKeyField["display"],
-  most: number = shownDecimals,
-): string => String(roundTo(toDisplay(value, display), most));
+  inRow = false,
+): string {
+  const shown = toDisplay(value, display);
+  return String(roundTo(shown, inRow && Math.abs(shown) >= rowLarge ? rowDecimals : shownDecimals));
+}
 
 /**
  * The number to store for one typed as it is shown, with a point or a comma and its unit or not, brought

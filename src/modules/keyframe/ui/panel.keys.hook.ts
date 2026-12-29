@@ -93,16 +93,28 @@ export function usePanelKeys(root: RefObject<HTMLElement | null>, actions: Panel
         if (refs.length > 0) select(e, refs);
       } else if (e.target.closest("[data-key-plane]")) {
         const additive = e.ctrlKey || e.metaKey || e.shiftKey;
+        // A header lies over rows: a press there clears as on any empty place, but draws no band.
+        if (e.target.closest("[data-key-header]")) {
+          if (!additive) view.setState({ selection: [] });
+          return;
+        }
         startBoxSelect({
           event: e,
           root: panel,
           onDone: (box) => {
+            // An owner's rows scroll up under its header: a key above its lower edge is out of sight.
+            const headers = new Map(
+              [...panel.querySelectorAll<HTMLElement>("[data-key-header]")].map((el) => [
+                el.dataset.keyHeader,
+                el.getBoundingClientRect().bottom,
+              ]),
+            );
             const boxes: KeyBox[] = [
               ...panel.querySelectorAll<HTMLElement>("[data-key-ref]"),
             ].flatMap((el) => {
               const ref = parseRef(el.dataset.keyRef ?? "");
               const r = el.getBoundingClientRect();
-              return ref
+              return ref && (r.top + r.bottom) / 2 >= (headers.get(ref.ownerId) ?? -Infinity)
                 ? [{ ref, box: { left: r.left, top: r.top, right: r.right, bottom: r.bottom } }]
                 : [];
             });

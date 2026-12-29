@@ -72,7 +72,7 @@ export function PropertyRow({
   return (
     <ContextMenu items={items}>
       <div
-        className={cn("flex border-b border-border", primary && "bg-accent-soft")}
+        className="flex border-b border-border"
         style={{ height: keyframeConfig.panel.rowHeight }}
       >
         <div
@@ -93,7 +93,7 @@ export function PropertyRow({
           className={cn(
             "group/cell grid shrink-0 cursor-pointer grid-cols-[10px_minmax(0,1fr)_auto_auto] items-center gap-1 border-r-[1.5px] border-border-strong pl-2 pr-1 text-sm",
             primary
-              ? "text-foreground shadow-[inset_2px_0_0_var(--on)]"
+              ? "bg-accent-soft text-foreground shadow-[inset_2px_0_0_var(--on)]"
               : "bg-muted text-muted-foreground hover:text-foreground",
           )}
           style={{

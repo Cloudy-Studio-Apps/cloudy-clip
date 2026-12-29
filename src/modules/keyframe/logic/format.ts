@@ -9,15 +9,15 @@ const ATTACHED = ["°", "x", "×"];
 
 /**
  * A value as a row shows it, like the inspector: "240 px", "85 %", "90°", "1.5x", "1.2×", "-50 L", "On", "#ff8800", an
- * enum's label; plain objects and lists are "Shape". `decimals` is the most a number shows (a box's by default).
+ * enum's label; plain objects and lists are "Shape". `inRow` as in `numberText`.
  */
 export function formatValue(
   value: KeyValue,
   field: Pick<KeyField, "display" | "labels">,
-  decimals?: number,
+  inRow?: boolean,
 ): string {
   if (typeof value === "number") {
-    const shown = numberText(value, field.display, decimals);
+    const shown = numberText(value, field.display, inRow);
     const { unit, sides } = field.display ?? {};
     const suffix = sides ? sides[Math.sign(value) + 1] : unit;
     if (!suffix) return shown;
