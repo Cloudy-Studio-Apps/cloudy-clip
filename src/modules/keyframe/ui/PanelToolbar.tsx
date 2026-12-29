@@ -67,7 +67,8 @@ export function PanelToolbar({
   const motionPath = useStore(view, (s) => s.motionPath);
   const has = {
     selection: useStore(view, (s) => s.selection.length > 0),
-    rows: rows.length > 0,
+    rows: rows.some(({ fields }) => fields.length > 0),
+    listed: rows.length > 0,
   };
 
   const maximize = (next: boolean) => {

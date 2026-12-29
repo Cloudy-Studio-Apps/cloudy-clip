@@ -113,7 +113,7 @@ export const KEY_ACTIONS = {
     label: "Fit",
     hint: "Zoom the timeline to the listed clips",
     icon: ScanSearch,
-    needs: "rows",
+    needs: "listed",
     run: (actions) => actions.fit(),
   },
 } satisfies Record<string, KeyActionSpec>;

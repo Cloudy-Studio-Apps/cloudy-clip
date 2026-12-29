@@ -37,7 +37,8 @@ export interface KeyActionSpec {
   /** The first is the one shown. They work while the panel has the keyboard; with `eases`, while it is open. */
   shortcuts?: readonly KeyShortcut[];
   /** What must be there for its button to be on. */
-  needs?: "selection" | "rows";
+  /** `rows` are rows with keys; `listed`, any owner the panel lists. */
+  needs?: "selection" | "rows" | "listed";
   /** The sides it eases: its shortcuts are keybindings of the app, which run `keyframe.easeKeys`. */
   eases?: KeySides;
   run(actions: PanelActions): void;

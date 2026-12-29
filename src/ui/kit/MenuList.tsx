@@ -11,29 +11,38 @@ interface MenuListProps {
 
 /** Space kept between a submenu and the window's edges. */
 const EDGE = 6;
+/** Space between a submenu and its entry. */
+const BESIDE = 4;
 
-/** Keeps a submenu inside the window: to the left of its entry when there's no room on the right, and higher near the bottom. */
+/**
+ * Puts a submenu beside its entry, inside the window: to the left when there's no room on the
+ * right, and higher near the bottom. Fixed, so a list that scrolls doesn't clip it.
+ */
 function placeSubmenu(box: HTMLDivElement | null): void {
-  if (!box) return;
-  const { right, bottom } = box.getBoundingClientRect();
-  if (right > window.innerWidth - EDGE) {
-    box.style.left = "auto";
-    box.style.right = "100%";
-    box.style.marginLeft = "0";
-    box.style.marginRight = "4px";
-  }
-  const over = bottom - (window.innerHeight - EDGE);
-  if (over > 0) box.style.top = `${-over}px`;
+  const entry = box?.parentElement?.getBoundingClientRect();
+  if (!box || !entry) return;
+  const { width, height } = box.getBoundingClientRect();
+  const beside = entry.right + BESIDE;
+  const left = beside + width > window.innerWidth - EDGE ? entry.left - BESIDE - width : beside;
+  const top = Math.min(entry.top, window.innerHeight - EDGE - height);
+  box.style.left = `${Math.max(EDGE, left)}px`;
+  box.style.top = `${Math.max(EDGE, top)}px`;
 }
 
 /**
  * The entries of a menu. An entry with `items` opens a submenu to its right (its left when that
- * would leave the window), on hover or click.
+ * would leave the window), on hover or click. A list taller than the window scrolls.
  */
 export function MenuList({ items, onClose }: MenuListProps) {
   const [open, setOpen] = useState<string | null>(null);
   return (
-    <div role="menu" className="flex min-w-44 flex-col">
+    // 28px: the window's edges, and the padding and border of the floating panel around the list.
+    <div
+      role="menu"
+      className="flex max-h-[calc(100vh-28px)] min-w-44 flex-col overflow-y-auto overscroll-contain [&_button]:-outline-offset-2"
+      // An open submenu doesn't follow its entry, so it closes.
+      onScroll={() => setOpen(null)}
+    >
       {items.map((item, index) => {
         const nested = item.items !== undefined;
         const expanded = nested && !item.disabled && open === item.label;
@@ -42,7 +51,6 @@ export function MenuList({ items, onClose }: MenuListProps) {
         return (
           <div
             key={item.label}
-            className="relative"
             title={item.hint}
             onPointerEnter={() => setOpen(nested ? item.label : null)}
           >
@@ -81,7 +89,7 @@ export function MenuList({ items, onClose }: MenuListProps) {
             {expanded && (
               <div
                 ref={placeSubmenu}
-                className="absolute left-full top-0 z-10 ml-1 rounded-sm border border-border-strong bg-popover p-1 shadow-popover"
+                className="fixed left-0 top-0 z-10 rounded-sm border border-border-strong bg-popover p-1 shadow-popover"
               >
                 <MenuList items={item.items!} onClose={onClose} />
               </div>

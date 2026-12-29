@@ -1,9 +1,9 @@
 import { ChevronDown, ChevronRight } from "lucide-react";
-import { useMemo } from "react";
+import { createElement, useMemo } from "react";
 import { useStore } from "zustand";
 import { useModule } from "@/core";
 import { elementRef } from "@/modules/element";
-import { projectRef } from "@/modules/project";
+import { projectRef, type ProjectState } from "@/modules/project";
 import { timeToPx } from "@/modules/timeline";
 import { keyframeConfig } from "../keyframe.config";
 import { keyframeRef } from "../keyframe.ref";
@@ -34,13 +34,15 @@ export function OwnerGroup({ entry, scale, menus, selectedIds, headersOnly }: Ow
   const elements = useModule(elementRef);
   const project = useModule(projectRef).store;
   const folded = useStore(view, (s) => s.folded.includes(owner.id));
-  // A clip is named by its element; any other owner says its own name.
-  const name = useStore(project.api, (s) => {
+  // A clip is named by its element, with its icon: a linked picture and sound share a name.
+  const display = (s: ProjectState) => {
     const clip = s.clips[owner.id];
-    if (!clip) return owner.label ?? owner.kind;
+    if (!clip) return undefined;
     const context = { project: s, track: s.tracks[clip.trackId] };
-    return elements.get(clip.kind)?.definition.display(clip, context).label ?? clip.kind;
-  });
+    return elements.get(clip.kind)?.definition.display(clip, context);
+  };
+  const name = useStore(project.api, (s) => display(s)?.label ?? owner.label ?? owner.kind);
+  const icon = useStore(project.api, (s) => display(s)?.icon);
   const { pxPerSecond, from, to } = scale;
   const times = useMemo(
     () =>
@@ -76,6 +78,11 @@ export function OwnerGroup({ entry, scale, menus, selectedIds, headersOnly }: Ow
             className="flex h-full min-w-0 flex-1 cursor-pointer items-center gap-1 px-2 text-left font-hand text-sm font-bold text-muted-foreground hover:text-foreground"
           >
             <Arrow className="size-3 shrink-0" />
+            {icon &&
+              createElement(icon, {
+                "aria-hidden": true,
+                className: "size-3 shrink-0 text-subtle-foreground",
+              })}
             <span className="truncate">{name}</span>
           </button>
           <AddFieldButton owner={owner} />

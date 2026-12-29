@@ -32,14 +32,12 @@ function OpenPanel() {
   const curves = useStore(view, (s) => s.mode) === "curves";
   const selection = useStore(view, (s) => s.selection);
   const rows = usePanelRows();
-  // Everything but the groups themselves works on keys.
-  const keyed = useMemo(() => rows.filter(({ fields }) => fields.length > 0), [rows]);
   const scale = usePanelWindow(root);
   usePanelScroll(root);
-  const actions = usePanelActions(keyed, root);
+  const actions = usePanelActions(rows, root);
   const menus = useKeyMenus(actions);
   usePanelKeys(root, actions);
-  usePanelSelection(keyed);
+  usePanelSelection(rows);
   const selectedIds = useMemo(() => new Set(selection.map(refId)), [selection]);
 
   const yields = !maximized && panelHeight === null;
@@ -109,7 +107,7 @@ function OpenPanel() {
           onPointerDown={drag}
         />
       )}
-      <PanelToolbar rows={keyed} actions={actions} />
+      <PanelToolbar rows={rows} actions={actions} />
       <div className="flex min-h-0 flex-1">
         <div
           className="min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden"
@@ -151,7 +149,7 @@ function OpenPanel() {
         </div>
         {curves && (
           <ContextMenu items={() => (selection.length > 0 ? menus.selection() : [])}>
-            <CurveGraph rows={keyed} />
+            <CurveGraph rows={rows} />
           </ContextMenu>
         )}
       </div>

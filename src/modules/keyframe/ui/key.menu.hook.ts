@@ -60,7 +60,13 @@ export function useKeyMenus(actions: PanelActions): KeyMenus {
           if (result.ok) view.setState({ selection: result.value.keys });
         };
         // One field's copies, of this field's kind: what `keyframe.paste` takes with a `path`.
-        const fits = copied?.every((k) => k.blend === field.blend && k.path === copied[0]!.path);
+        const off = !copied
+          ? "Copy some keys first"
+          : copied.some((k) => k.path !== copied[0]!.path)
+            ? "Copy the keys of one row to paste them here"
+            : copied.some((k) => k.blend !== field.blend)
+              ? "These keys are for another kind of value"
+              : undefined;
         const loops = keyframeConfig.loops.filter(
           ({ id }) => id !== "offset" || field.blend === "number",
         );
@@ -69,12 +75,8 @@ export function useKeyMenus(actions: PanelActions): KeyMenus {
             label: "Paste keys here",
             group: "paste",
             icon: ClipboardPaste,
-            disabled: !fits,
-            hint: !copied
-              ? "Copy some keys first"
-              : fits
-                ? undefined
-                : "These keys are for another kind of value",
+            disabled: off !== undefined,
+            hint: off,
             onSelect: () => void paste(),
           },
           ...OUTSIDE.map(({ side, label }) => ({

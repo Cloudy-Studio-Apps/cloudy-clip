@@ -23,7 +23,9 @@ function AddFieldMenu({ owner, onClose }: AddFieldProps) {
     const at = playback.getTime();
     const result = await bus.run(setKeys, { ownerId: owner.id, paths: [path], at });
     if (!result.ok) return;
+    const keyId = result.value.keys[path]!;
     view.setState((s) => ({
+      selection: [{ ownerId: owner.id, path, keyId }],
       primary: `${owner.id}:${path}`,
       folded: s.folded.filter((id) => id !== owner.id),
     }));
@@ -46,7 +48,7 @@ export function AddFieldButton({ owner }: { owner: KeyOwner }) {
       trigger={
         <ToolbarButton
           icon={<Plus />}
-          title="Animate another value"
+          title="Animate a value"
           className="h-5 gap-0.5 px-1"
           disabled={!owner.fields.some((field) => isAddable(owner, field))}
         >
