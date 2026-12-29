@@ -16,6 +16,8 @@ export const timelineConfig = {
   },
   /** Height of a track's lane by the track's kind, in px. */
   lane: { video: 64, audio: 44 },
+  /** How many frames an arrow key moves the playhead, alone and with Shift. */
+  step: { frames: 1, shiftFrames: 10 },
   snap: {
     /** Pointer distance (px) within which edits snap to edges and the playhead. */
     px: 8,

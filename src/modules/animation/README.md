@@ -126,7 +126,7 @@ ctx.contribute(
 ```
 
 A `KeyOwner` says where its tracks are (`animation`, `write`), which timeline times its keys may take
-(`start`, `end`), how those become key times (`toKeyTime`, `toTimeline`) and its `fields`. A field's
+(`start`, `end`), its composition's frame length and rate (`frame`: how close two keys merge; `fps`: what moved keys land on), how those become key times (`toKeyTime`, `toTimeline`) and its `fields`. A field's
 `read(clip)` is only called for clips: any other owner answers in its own `read(field, time)`, and
 its fields' `commitStatic` may do nothing. Such a field still needs a `read(clip)`, which is never called.
 

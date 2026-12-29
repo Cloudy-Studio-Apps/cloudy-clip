@@ -140,6 +140,8 @@ export interface KeyShortcut {
 export interface Keybinding extends KeyShortcut {
   /** Unique id, `<module>.<name>`. */
   id: string;
+  /** A held key runs it again. */
+  repeats?: true;
   /** Builds the command at press time. Returning null ignores the press. */
   resolve(): KeybindingAction | null;
 }

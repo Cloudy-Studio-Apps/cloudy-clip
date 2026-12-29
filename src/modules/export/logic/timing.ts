@@ -1,4 +1,5 @@
 import { MICROS_PER_SECOND, type Micros } from "@/core";
+import { frameTime as compositionFrameTime } from "@/modules/project";
 import type { ExportRange } from "../export.types";
 
 /**
@@ -14,6 +15,6 @@ export function frameCount(range: ExportRange, fps: number): number {
 
 /** The moment frame `n` of a stretch shows. */
 export function frameTime(range: ExportRange, fps: number, n: number): Micros {
-  const time = range.start + Math.round((n * MICROS_PER_SECOND) / fps) + INTO_FRAME;
+  const time = range.start + compositionFrameTime(n, fps) + INTO_FRAME;
   return Math.min(time, range.start + range.duration - 1);
 }

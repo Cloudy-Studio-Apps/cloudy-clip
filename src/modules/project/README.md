@@ -42,6 +42,7 @@ lives here, so every change is undoable and readable by agents.
     `findLayoutConflict`, `staleJunctions`.
   - `logic/ease.ts`, `logic/ease/`, `logic/animate.ts`, `logic/plan.ts`, `logic/content.ts`, `logic/keys.ts`: keyframes, see below.
   - `logic/bezier.ts`: Bézier editing of a path's points, in frame px, shared by the path module's canvas overlay and its drawing gestures: `segmentAt`, `segmentCount`, `movePart` (a point or a handle, the other handle kept in line unless asked), `insertPoint` (a de Casteljau split, the shape unchanged) and `removePoint` (unchanged below two points), `warpPoints(points, warp)` (all of them scaled and turned about an anchor, then moved: `PathWarp`), `nearestOnPath`, `pathData` (the SVG `d`). `PointPart` (`point`, `in`, `out`) is in `project.types.ts`.
+  - `logic/frames.ts`: frame times without the drift of adding frame lengths: `frameTime(n, fps)` (what export draws), `nearestFrame(time, fps)` and `stepFrames(time, by, fps)` (never under 0; a time within `projectConfig.frames.slack` of a frame is on it, else the first step lands on the next one that way). `frameDuration` rounds up and is for tolerances only.
   - `logic/fit.ts`: `fitStroke(stroke, tolerance)`, a freehand stroke fitted into a few smooth points (Schneider least-squares Béziers, splitting where one cannot fit).
   - `createProjectModule(initial)` seeds the document in tests.
 - **Invariants:** tracks, clips and junctions stay in flat records with project-wide ids, and a track belongs to one composition, so a clip or track id says which composition it means; track order is top → bottom (higher video tracks are drawn on top);
@@ -123,6 +124,7 @@ logic/
   fields.ts  # How the project's steps are undone out of order (see `StorePolicy`).
   fit.ts  # A freehand stroke as a few smooth path points (Schneider's Bézier fitting): the curve stays within `tolerance` (output px) of every point, splitting…
   follow.ts  # NO_FOLLOW: A clip that follows no path: what the `follow` group holds by default. Also followShift, followedClip, bakeFollow, copyFollowedPaths, scalePath.
+  frames.ts  # Times on a frame grid: each frame's own time, without the drift of adding frame lengths.
   glide.ts  # Speeding up over `up`, an even stretch, slowing down over `down`, as the parts of a `curve`.
   grade.schema.ts  # gradeSchema: A whole grade. Also nodeRefSchema, gradeLimitSchema, correctionValuesSchema, gradeNodeSchema, INPUT_SPACES.
   grade.ts  # GRADE_RANGES: The smallest and largest of every number of a correction, by dotted field path (`lift.x`). Also BUILTIN_LUT_PREFIX, WARPER_POINTS, UNSAFE_KEYS, DEFAULT_CORRECTION, LIMIT_RANGES, gradeOf, correctionOf, minimizeGrade, +1.

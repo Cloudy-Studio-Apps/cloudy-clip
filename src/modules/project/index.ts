@@ -23,6 +23,8 @@ export {
   requireComposition,
   trackClips,
 } from "./project.selectors";
+/** Frame times: frame `n`'s own, the nearest to a time, and stepping by whole frames. */
+export { frameTime, nearestFrame, stepFrames } from "./logic/frames";
 /** The blend modes, in menu order, the marker colors, in picker order, and their fixed hex values, and the ways a trip along a path repeats. */
 export { BLEND_MODES, MARKER_COLORS, MARKER_HEX, PATH_REPEATS } from "./project.types";
 /** Whether a composition holds another, at any depth. */

@@ -32,6 +32,7 @@ function clipOwner(points: PointReader, state: ProjectState, clip: Clip, track: 
   let paths: ReturnType<typeof keyedPaths> | undefined;
   let fields: readonly KeyField[] | undefined;
   const keyed = () => (paths ??= keyedPaths(points, clip, track));
+  const format = formatOfTrack(state, track.id);
   return {
     id: clip.id,
     kind: "clip",
@@ -39,7 +40,8 @@ function clipOwner(points: PointReader, state: ProjectState, clip: Clip, track: 
     animation: clip.animation ?? {},
     start: clip.start,
     end: clip.start + clip.duration - 1,
-    frame: frameDuration(formatOfTrack(state, track.id)),
+    frame: frameDuration(format),
+    fps: format.fps,
     toKeyTime: (time) => contentTime(clip, time),
     toTimeline: (t) => timeOfContent(clip, t),
     get fields() {

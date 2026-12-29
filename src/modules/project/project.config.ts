@@ -8,6 +8,10 @@ const FLAT_CHANGE = 0.0001;
 export const projectConfig = {
   /** Format of what has no composition to take one from: vertical full HD, for short-form video. */
   format: { width: 1080, height: 1920, fps: 30 } as ProjectFormat,
+  frames: {
+    /** A time this close to a frame is on it (µs): frame times are rounded to whole ones. */
+    slack: 1 as Micros,
+  },
   ease: {
     /** The preset the first key of a new animation gets, unless its field says another (`firstEase`). */
     first: "ease" satisfies EasePresetId,

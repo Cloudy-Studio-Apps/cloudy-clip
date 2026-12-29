@@ -16,9 +16,9 @@ export function useKeySnap(): (dragged: readonly KeyRef[]) => (ctrl: boolean) =>
   const { playback } = useModule(previewRef);
   return useCallback(
     (dragged) => {
-      const frame = (dragged[0] && ownerOf(dragged[0].ownerId)?.frame) || 0;
+      const fps = (dragged[0] && ownerOf(dragged[0].ownerId)?.fps) || 0;
       const targets = snapTargets(ownerOf, dragged, playback.getTime());
-      return (ctrl) => ({ targets: ctrl ? [] : targets, frame });
+      return (ctrl) => ({ targets: ctrl ? [] : targets, fps });
     },
     [ownerOf, playback],
   );

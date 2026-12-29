@@ -38,9 +38,9 @@ export function startKeyDrag({
       if (!dragging && Math.abs(dx) < DRAG_PX) return;
       dragging = true;
       const wantedDelta = Math.round((dx / pxPerSecond) * MICROS_PER_SECOND);
-      const { targets, frame } = snap(e.ctrlKey || e.metaKey);
+      const { targets, fps } = snap(e.ctrlKey || e.metaKey);
       const times = moved.map((m) => m.time);
-      const snapped = snapMove(clampDelta(moved, wantedDelta), times, targets, pxPerSecond, frame);
+      const snapped = snapMove(clampDelta(moved, wantedDelta), times, targets, pxPerSecond, fps);
       delta = clampDelta(moved, snapped);
       show((delta / MICROS_PER_SECOND) * pxPerSecond);
     },

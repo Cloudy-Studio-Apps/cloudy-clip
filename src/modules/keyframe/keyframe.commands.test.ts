@@ -124,6 +124,7 @@ const lineOwner = (state: Lined, id: string): KeyOwner | undefined =>
         start: 0,
         end: Number.MAX_SAFE_INTEGER,
         frame: 33_333,
+        fps: 30,
         toKeyTime: (time) => time,
         toTimeline: (t) => t,
         fields: [

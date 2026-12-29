@@ -112,6 +112,7 @@ function lineOf(state: ProjectState, id: string): KeyOwner | undefined {
     start: 0,
     end: Number.MAX_SAFE_INTEGER,
     frame: 33_334,
+    fps: 30,
     toKeyTime: (time) => time,
     toTimeline: (t) => t,
     fields: [volume],

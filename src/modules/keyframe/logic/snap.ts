@@ -1,5 +1,6 @@
 import { MICROS_PER_SECOND, type Micros } from "@/core";
 import type { KeyRef } from "@/modules/animation";
+import { nearestFrame } from "@/modules/project";
 import { timelineConfig } from "@/modules/timeline";
 import type { OwnerOf } from "../keyframe.types";
 import { refId } from "./picking";
@@ -15,7 +16,7 @@ export function snapMove(
   moving: readonly Micros[],
   targets: readonly Micros[],
   pxPerSecond: number,
-  frame: Micros,
+  fps: number,
 ): Micros {
   const reach = (timelineConfig.snap.px / pxPerSecond) * MICROS_PER_SECOND;
   let best: Micros | undefined;
@@ -32,8 +33,8 @@ export function snapMove(
   }
   if (best !== undefined) return best;
   const first = moving[0];
-  if (first === undefined || frame <= 0) return delta;
-  return Math.round((first + delta) / frame) * frame - first;
+  if (first === undefined || fps <= 0) return delta;
+  return nearestFrame(first + delta, fps) - first;
 }
 
 /**

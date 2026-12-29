@@ -32,10 +32,10 @@ export function startCurveDrag({
       }
       let delta = 0;
       if (dx !== 0) {
-        const { targets, frame } = snap(e.ctrlKey || e.metaKey);
+        const { targets, fps } = snap(e.ctrlKey || e.metaKey);
         const wanted = clampDelta(moved, Math.round((dx / pxPerSecond) * MICROS_PER_SECOND));
         const times = moved.map((m) => m.time);
-        delta = clampDelta(moved, snapMove(wanted, times, targets, pxPerSecond, frame));
+        delta = clampDelta(moved, snapMove(wanted, times, targets, pxPerSecond, fps));
       }
       const values = new Map<string, number>();
       if (dy !== 0) {

@@ -62,7 +62,7 @@ automask.types.ts  # Types: AutoTarget, AutoShape, Segment, Want, MadeMatte, Aut
 index.ts  # What this folder exports.
 logic/
   fit.ts  # fitHandles: Path points on `points` (a closed ring) with handles from a closed Catmull-Rom spline turned into Béziers: each handle is a sixth of the way from the… Also pathData.
-  frames.ts  # snapToFrame: `t` moved to the nearest frame of a file at `fps`, the grid the tracker reads frames on. Also snapWithin.
+  frames.ts  # Times on a file's frame grid, the one the tracker reads frames on.
   hash.ts  # FNV-1a (64 bit) over the canonical JSON of `value`: 16 hex chars, the same on every run.
   outline.ts  # Every outline that has an object as path frames with `n` points, in mask space: the picture's own 0..1 turned into output px from its center (`fitted…
   picture.ts  # toSourcePoint: A point of the output (px from the top-left) as 0..1 of the clip's source picture, or null when the clip's transform can't be inverted (mask space is… Also fromSourcePoint.

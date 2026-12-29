@@ -55,6 +55,7 @@ function lineOwner({ kind, ids, path, find, line, store }: LineKind): KeyOwnerKi
       start: 0,
       end: Number.MAX_SAFE_INTEGER,
       frame: frameDuration(found.format),
+      fps: found.format.fps,
       toKeyTime: (time) => time,
       toTimeline: (t) => t,
       fields,

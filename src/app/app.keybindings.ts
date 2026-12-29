@@ -14,13 +14,13 @@ import {
  */
 export function installKeybindings(kernel: Kernel): () => void {
   const onKeyDown = (e: KeyboardEvent) => {
-    if (!isShortcut(e)) return;
     const binding = matchKeybinding(kernel.points.get(keybindings), e);
+    if (!binding || !isShortcut(e, binding.repeats)) return;
     // Plain keys edit the timeline, which a page covers, unless the page keeps playback going.
     const { active } = kernel.modules.require(pagesRef).store.getState();
     const keepsPlayback = kernel.points.get(appPages).find((p) => p.id === active)?.keepsPlayback;
-    if (binding && !binding.mod && active !== EDITOR_PAGE && !keepsPlayback) return;
-    const action = binding?.resolve();
+    if (!binding.mod && active !== EDITOR_PAGE && !keepsPlayback) return;
+    const action = binding.resolve();
     if (!action) return;
     e.preventDefault();
     void kernel.bus.execute(action.command, action.input);

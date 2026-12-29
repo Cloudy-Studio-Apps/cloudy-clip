@@ -95,8 +95,8 @@ export interface FoundKey {
 export interface KeySnap {
   /** Times that pull a moving key: the playhead, clip ends, other keys. Empty with Ctrl held. */
   targets: readonly Micros[];
-  /** One frame of the owner's composition; moved keys land on whole frames. */
-  frame: Micros;
+  /** Frame rate of the owner's composition; moved keys land on its frames. */
+  fps: number;
 }
 
 /** A stretch of timeline time. */

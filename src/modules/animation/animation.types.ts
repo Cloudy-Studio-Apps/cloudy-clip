@@ -133,6 +133,8 @@ export interface KeyOwner {
   end: Micros;
   /** One frame of its composition: half of it is how close two keys merge. */
   frame: Micros;
+  /** Frame rate of its composition: what keys land on. */
+  fps: number;
   /** From timeline time to the time its keys are on. */
   toKeyTime(time: Micros): Micros;
   /** From the time its keys are on to timeline time. */

@@ -30,6 +30,7 @@ import { playheadSplit } from "./logic/split";
 import { clipMenu } from "./timeline.menu";
 import { clipActions, timelineDropHandlers, timelineMenuItems } from "./timeline.points";
 import { timelineRef } from "./timeline.ref";
+import { stepKeys } from "./timeline.step";
 import { createTimelineView } from "./timeline.store";
 import { TimelinePanel } from "./ui";
 import { laneBoxes } from "./ui/lane-boxes";
@@ -88,7 +89,7 @@ export const timelineModule = defineModule({
       clipboardMenu(ctx, timeline),
     );
     ctx.contribute(timelineMenuItems, pasteMenu(ctx, timeline));
-    ctx.contribute(keybindings, ...clipboardKeys(ctx, view));
+    ctx.contribute(keybindings, ...clipboardKeys(ctx, view), ...stepKeys(ctx, scope));
     ctx.contribute(appMenuItems, ...clipboardMenuItems());
 
     const deleteSelection = () => {

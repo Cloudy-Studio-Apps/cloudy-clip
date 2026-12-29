@@ -5,9 +5,8 @@ const SLIDER_KEYS = /^(Arrow|Page|Home$|End$)/;
 
 const isSlider = (target: EventTarget | null) =>
   target instanceof HTMLElement &&
-  target.tagName === "INPUT" &&
-  "type" in target &&
-  target.type === "range";
+  (target.getAttribute("role") === "slider" ||
+    (target.tagName === "INPUT" && "type" in target && target.type === "range"));
 
 /** Whether a key event comes from a field the user is typing in. */
 export function isTyping(target: EventTarget | null): boolean {
@@ -19,12 +18,13 @@ export function isTyping(target: EventTarget | null): boolean {
 }
 
 /**
- * Whether a key press may run a shortcut: not one held down (one press does one thing), not while
- * typing or moving a slider, and not with a dialog open, which covers what the shortcut would change.
+ * Whether a key press may run a shortcut: not one held down (one press does one thing) unless the
+ * shortcut `repeats`, not while typing or moving a slider, and not with a dialog open, which covers
+ * what the shortcut would change.
  */
-export function isShortcut(event: KeyboardEvent): boolean {
+export function isShortcut(event: KeyboardEvent, repeats = false): boolean {
   return (
-    !event.repeat &&
+    (repeats || !event.repeat) &&
     !isTyping(event.target) &&
     !(isSlider(event.target) && SLIDER_KEYS.test(event.key)) &&
     document.querySelector('[aria-modal="true"]') === null
