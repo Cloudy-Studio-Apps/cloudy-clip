@@ -1,6 +1,6 @@
 import { useMemo, type RefObject } from "react";
 import { MICROS_PER_SECOND, notify, useKernel, useModule } from "@/core";
-import type { KeyRef } from "@/modules/animation";
+import { clampToOwner, type KeyRef } from "@/modules/animation";
 import { previewRef, seek } from "@/modules/preview";
 import { projectRef, stepFrames } from "@/modules/project";
 import { timelineRef, timeToPx, useTimelineScope } from "@/modules/timeline";
@@ -15,9 +15,9 @@ import type { KeyActions, PanelActions } from "../keyframe.actions.types";
 import type { PanelOwner } from "../keyframe.types";
 import { openKeyEditor } from "../keyframe.view.store";
 import { allSmooth, smoothChanges } from "../logic/handles";
-import { clampDelta, movedKey } from "../logic/moves";
+import { clampDelta, earliestKey, hitsKeys, movedKey } from "../logic/moves";
 import { listedTimes, neighborTime } from "../logic/neighbor";
-import { findKey } from "../logic/picking";
+import { findKeys } from "../logic/picking";
 import { spanEnd } from "../logic/range";
 import { keysInScope, pasteTargets } from "../logic/scope";
 import { selectedCurves } from "../logic/segments";
@@ -85,14 +85,15 @@ export function useKeyActions(): KeyActions {
       },
       nudge(frames) {
         const keys = selected();
-        const found = keys.flatMap((ref) => findKey(ownerOf, ref) ?? []);
-        const span = selectionSpan(ownerOf, keys);
-        if (!found[0] || !span) return;
+        const found = findKeys(ownerOf, keys);
+        const first = earliestKey(found);
+        if (!first) return;
         // A key can be left before 0, where there are no frames to step by.
-        const from = Math.max(0, span.start);
-        const wanted = stepFrames(from, frames, found[0].owner.fps) - from;
+        const from = Math.max(0, movedKey(first).time);
+        const wanted = stepFrames(from, frames, first.owner.fps) - from;
         const delta = clampDelta(found.map(movedKey), wanted);
-        if (delta !== 0) void bus.run(moveKeys, { keys, delta });
+        // Held down, it would eat every key on its way, one undo step each.
+        if (delta !== 0 && !hitsKeys(found, delta)) void bus.run(moveKeys, { keys, delta });
       },
     };
   }, [bus, view, ownerOf]);
@@ -135,9 +136,10 @@ export function usePanelActions(
       },
       duplicate(delta) {
         const keys = view.getState().selection;
-        const span = selectionSpan(ownerOf, keys);
-        if (!span) return;
-        const input = { keys, delta: delta ?? playback.getTime() - span.start };
+        const first = earliestKey(findKeys(ownerOf, keys));
+        if (!first) return;
+        const at = clampToOwner(first.owner, playback.getTime());
+        const input = { keys, delta: delta ?? at - movedKey(first).time };
         void bus.run(duplicateKeys, input).then(selectMade);
       },
       smooth() {

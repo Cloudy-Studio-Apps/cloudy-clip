@@ -1,4 +1,6 @@
 import type { Micros } from "@/core";
+import { clampToOwner, reachAt, type KeyOwner } from "@/modules/animation";
+import { inReach, type Keyframe, type KeyTrack } from "@/modules/project";
 import type { FoundKey, MovedKey } from "../keyframe.types";
 import { ownerEnd } from "./range";
 
@@ -22,4 +24,45 @@ export function clampDelta(items: readonly MovedKey[], delta: Micros): Micros {
     high = Math.min(high, end - time);
   }
   return Math.min(high, Math.max(low, delta));
+}
+
+/**
+ * Where a key goes when moved by `delta` of timeline time, in key time, as `keyframe.move` stores it: one
+ * that starts inside its owner stops at the edge, one a trim left outside keeps its distance to the others.
+ */
+export function movedTime(owner: KeyOwner, t: Micros, delta: Micros): Micros {
+  const time = owner.toTimeline(t);
+  const inside = clampToOwner(owner, time) === time;
+  return owner.toKeyTime(inside ? clampToOwner(owner, time + delta) : time + delta);
+}
+
+/** The earliest of the keys on the timeline, the first of two at once; undefined with none. */
+export function earliestKey(found: readonly FoundKey[]): FoundKey | undefined {
+  const time = ({ owner, key }: FoundKey) => owner.toTimeline(key.t);
+  return found.reduce<FoundKey | undefined>(
+    (first, next) => (first && time(first) <= time(next) ? first : next),
+    undefined,
+  );
+}
+
+/** Whether moving these keys by `delta` would replace a key of their tracks that isn't one of them, or jump over it. */
+export function hitsKeys(found: readonly FoundKey[], delta: Micros): boolean {
+  const moving = new Set(found.map(({ key }) => key));
+  const still = new Map<KeyTrack, Keyframe[]>();
+  return found.some(({ owner, track, key }) => {
+    const others = still.get(track) ?? track.keys.filter((other) => !moving.has(other));
+    still.set(track, others);
+    if (others.length === 0) return false;
+    const to = movedTime(owner, key.t, delta);
+    const reach = reachAt(owner, to);
+    return others.some(({ t }) => inReach(t, reach) || (t > key.t ? t < to : t > to && t < key.t));
+  });
+}
+
+/** Whether a copy of a key put `delta` away would land on the key itself, replacing it. */
+export function landsOnItself(
+  { owner, key }: Pick<FoundKey, "owner" | "key">,
+  delta: Micros,
+): boolean {
+  return inReach(key.t, reachAt(owner, owner.toKeyTime(owner.toTimeline(key.t) + delta)));
 }

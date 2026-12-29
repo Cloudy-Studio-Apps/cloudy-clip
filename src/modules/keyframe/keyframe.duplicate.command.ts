@@ -1,9 +1,10 @@
 import { z } from "zod";
 import { CommandFailure, createId, defineCommand } from "@/core";
-import { editKeys, reachAt, type KeyRef } from "@/modules/animation";
-import { inReach, segmentsOf, type Keyframe } from "@/modules/project";
+import { editKeys, type KeyRef } from "@/modules/animation";
+import { segmentsOf, type Keyframe } from "@/modules/project";
 import { OWNER_HELP, keyRef } from "./keyframe.guards";
 import { landKeys } from "./logic/land";
+import { landsOnItself } from "./logic/moves";
 
 /** Copies keys to another time on their own fields, without the clipboard. */
 export const duplicateKeys = defineCommand({
@@ -22,7 +23,7 @@ export const duplicateKeys = defineCommand({
         t: owner.toKeyTime(owner.toTimeline(key.t) + delta),
       }));
       // There a copy would replace its own key, which is a move.
-      if (added.some(({ t }, i) => inReach(picked[i]!.t, reachAt(owner, t)))) {
+      if (picked.some((key) => landsOnItself({ owner, key }, delta))) {
         throw new CommandFailure(
           "keyframe.same_place",
           "Move the playhead away from the first of these keys, then duplicate them",

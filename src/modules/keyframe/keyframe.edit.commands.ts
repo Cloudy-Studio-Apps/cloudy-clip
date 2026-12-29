@@ -33,6 +33,7 @@ import {
   time,
 } from "./keyframe.guards";
 import { withLastCurve } from "./logic/last";
+import { movedTime } from "./logic/moves";
 import { refId } from "./logic/picking";
 
 /** Adds a key, or updates the one on that frame. */
@@ -111,7 +112,7 @@ export const removeKeys = defineCommand({
 export const moveKeys = defineCommand({
   id: "keyframe.move",
   label: "Move keyframes",
-  description: `Moves keys, each { ownerId, path, keyId } (owner: ${OWNER_HELP}) with an optional new "value", by "delta" microseconds of timeline time, all together. A key moved past the edge of its owner stops at the edge (as keyframe_set does), so two keys pushed past it can end up on the same time. A moved key replaces an unmoved one it lands on. Fails with animation.owner_not_found, animation.key_not_found, animation.not_keyable (a value for a field that can't be keyed any more) or animation.invalid_value, changing nothing. Returns { moved }.`,
+  description: `Moves keys, each { ownerId, path, keyId } (owner: ${OWNER_HELP}) with an optional new "value", by "delta" microseconds of timeline time, all together. A key inside its owner stops at the edge (as keyframe_set does), so two keys pushed past it can end up on the same time; one already outside, as a trim leaves it, moves by "delta" as it is and may come in. A moved key replaces an unmoved one it lands on. Fails with animation.owner_not_found, animation.key_not_found, animation.not_keyable (a value for a field that can't be keyed any more) or animation.invalid_value, changing nothing. Returns { moved }.`,
   undoable: true,
   input: z.object({
     keys: z.array(keyRef.extend({ value: keyValue.optional() })).min(1),
@@ -126,8 +127,7 @@ export const moveKeys = defineCommand({
       const values = new Map<string, KeyValue>();
       for (const { id: keyId, t } of picked) {
         const place = { ownerId: owner.id, keyId };
-        const to = clampToOwner(owner, owner.toTimeline(t) + delta);
-        moves.set(keyId, owner.toKeyTime(to));
+        moves.set(keyId, movedTime(owner, t, delta));
         const value = asked.get(refId({ ...place, path }))?.value;
         if (value === undefined) continue;
         values.set(keyId, checkKeyValue(requireField(animation, owner, path), value, place));

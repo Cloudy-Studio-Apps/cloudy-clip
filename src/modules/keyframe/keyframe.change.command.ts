@@ -19,7 +19,7 @@ import { findKey, refId } from "./logic/picking";
 export const changeKeys = defineCommand({
   id: "keyframe.change",
   label: "Change keyframes",
-  description: `Changes keys, each { ownerId, path, keyId } (owner: ${OWNER_HELP}), in one step; give at least one of "delta", "value" and "ease". "delta" moves them all by that many microseconds of timeline time, as keyframe_move does: a key stops at the edge of its owner and replaces a key not among "keys" that it lands on. "value" is the new value of them all, what keyframe_set takes, so they must be of one field ("path"), on one owner or several. "ease" is the curve from a key to the next: ${EASE_HELP}. It goes to "easeKeys" when given, else to "keys". ${LAST_EASE_HELP} The curve is set last and stored exactly as given; one for a key that a moved key replaced is left out. Fails with animation.invalid_value (nothing to change, a value the field can't take, or a "value" curve on a field that isn't a number), keyframe.many_fields (a value for keys of several fields), keyframe.unknown_curve (no preset has that id), animation.owner_not_found, animation.key_not_found or animation.not_keyable (a value for a field that can't be keyed any more), changing nothing. Returns { changed }, how many keys were asked to change, each counted once.`,
+  description: `Changes keys, each { ownerId, path, keyId } (owner: ${OWNER_HELP}), in one step; give at least one of "delta", "value" and "ease". "delta" moves them all by that many microseconds of timeline time, as keyframe_move does: a key inside its owner stops at the edge, one already outside moves as it is, and each replaces a key not among "keys" that it lands on. "value" is the new value of them all, what keyframe_set takes, so they must be of one field ("path"), on one owner or several. "ease" is the curve from a key to the next: ${EASE_HELP}. It goes to "easeKeys" when given, else to "keys". ${LAST_EASE_HELP} The curve is set last and stored exactly as given; one for a key that a moved key replaced is left out. Fails with animation.invalid_value (nothing to change, a value the field can't take, or a "value" curve on a field that isn't a number), keyframe.many_fields (a value for keys of several fields), keyframe.unknown_curve (no preset has that id), animation.owner_not_found, animation.key_not_found or animation.not_keyable (a value for a field that can't be keyed any more), changing nothing. Returns { changed }, how many keys were asked to change, each counted once.`,
   undoable: true,
   input: z.object({
     keys: z.array(keyRef).min(1),
@@ -50,7 +50,7 @@ export const changeKeys = defineCommand({
     const edited = delta || value !== undefined ? keys : [];
     if (edited.length > 0) {
       const refs = edited.map((key) => ({ ...key, value }));
-      // Not a move by 0, which brings keys outside their owner to its edge.
+      // Without a delta there is nothing to move.
       if (delta) await ctx.execute(moveKeys, { keys: refs, delta });
       else await ctx.execute(setKeyValues, { keys: refs });
     }

@@ -13,7 +13,7 @@ export interface KeyActions {
   reverse(): void;
   /** Gives the segments the selection means a preset curve, and a picked last key too (`selectedCurves`). */
   ease(id: EasePresetId): void;
-  /** Takes the earliest one so many frames on (back when negative), and the rest as far, inside their owners. */
+  /** Takes the earliest one so many frames on (back when negative), and the rest as far, inside their owners. Nothing where one would meet an unselected key. */
   nudge(frames: number): void;
 }
 
@@ -25,7 +25,7 @@ export interface PanelActions extends KeyActions {
   jump(dir: KeyJump): void;
   /** Opens the popover of the selected keys, at a point or where they show (`editorPlace`). */
   edit(at?: ScreenPoint): void;
-  /** Copies the selected keys `delta` away, or with the earliest at the playhead, and selects the copies. */
+  /** Copies the selected keys `delta` away, or with the earliest at the playhead (brought into its owner), and selects the copies. */
   duplicate(delta?: Micros): void;
   /** Turns on Smooth on the selected keys, or off when they all have it. */
   smooth(): void;

@@ -1,11 +1,11 @@
 import { MICROS_PER_SECOND } from "@/core";
-import { clampToOwner, reachAt, type KeyOwner, type KeyRef } from "@/modules/animation";
+import { reachAt, type KeyOwner, type KeyRef } from "@/modules/animation";
 import { moveTrackKeys, trackValue } from "@/modules/project";
 import type { Keyframe, KeyTrack } from "@/modules/project";
 import { keyframeConfig } from "../keyframe.config";
 import type { KeyBox, PanelOwner } from "../keyframe.types";
 import type { CurveDragKey, CurveSource, ShownCurve, ValueScale } from "../keyframe.graph.types";
-import { movedKey } from "./moves";
+import { movedKey, movedTime } from "./moves";
 import { refId } from "./picking";
 import { spanEnd } from "./range";
 
@@ -151,7 +151,7 @@ export function dragPreview(
     const next = new Map<string, number>();
     for (const key of source.track.keys) {
       if (!dragged.has(id(key))) continue;
-      moves.set(key.id, owner.toKeyTime(clampToOwner(owner, owner.toTimeline(key.t) + delta)));
+      moves.set(key.id, movedTime(owner, key.t, delta));
       const value = values.get(id(key));
       if (value !== undefined) next.set(key.id, value);
     }

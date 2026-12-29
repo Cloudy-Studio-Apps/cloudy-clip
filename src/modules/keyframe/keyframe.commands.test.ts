@@ -334,6 +334,17 @@ describe("keyframe.move", () => {
     expect(keyTime(refA)).toBe(6 * S - 1);
   });
 
+  it("keys outside their clip keep their spacing when moved", async () => {
+    const picked = [refA, { ...refA, keyId: "k2" }];
+    const { keys } = await run(bus().run(duplicateKeys, { keys: picked, delta: 10 * S }));
+    const times = () => keys.map(keyTime);
+    expect(times()).toEqual([11 * S, 12 * S]);
+    await run(bus().run(moveKeys, { keys, delta: -S }));
+    expect(times()).toEqual([10 * S, 11 * S]);
+    await run(bus().run(moveKeys, { keys, delta: -5.5 * S }));
+    expect(times()).toEqual([4.5 * S, 5.5 * S]);
+  });
+
   it("writes nothing when any key is gone", async () => {
     const old = keyTime(refA);
     const failed = await code(

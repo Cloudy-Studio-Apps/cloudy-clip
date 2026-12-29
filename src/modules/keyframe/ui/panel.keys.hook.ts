@@ -8,7 +8,7 @@ import { keyframeRef } from "../keyframe.ref";
 import type { PanelActions } from "../keyframe.actions.types";
 import type { KeyBox, PanelOwner } from "../keyframe.types";
 import { keepListed, openKeyEditor } from "../keyframe.view.store";
-import { movedKey } from "../logic/moves";
+import { landsOnItself, movedKey } from "../logic/moves";
 import { findKeys, keysAtTime, keysInBox, parseRef, refId, toggled } from "../logic/picking";
 import { startBoxSelect } from "./box.gesture";
 import { startKeyDrag } from "./key.gesture";
@@ -34,21 +34,19 @@ export function usePanelKeys(root: RefObject<HTMLElement | null>, actions: Panel
     if (!panel) return;
 
     const drag = (event: PointerEvent, refs: readonly KeyRef[], onClick?: () => void) => {
-      const keys = findKeys(ownerOf, refs).map((found) => ({
-        ref: found.ref,
-        moved: movedKey(found),
-      }));
+      const found = findKeys(ownerOf, refs);
       const copies = event.altKey;
       startKeyDrag({
         event,
         root: panel,
         pxPerSecond: timeline.view.getState().pxPerSecond,
-        keys,
+        keys: found.map((key) => ({ ref: key.ref, moved: movedKey(key) })),
         copies,
         snap: snapFor(refs, copies),
         onDrop: (delta) => {
-          if (copies) actions.duplicate(delta);
-          else void bus.run(moveKeys, { keys: refs.slice(), delta });
+          if (!copies) void bus.run(moveKeys, { keys: refs.slice(), delta });
+          // So short a drag that a copy would still be on its own key is none.
+          else if (!found.some((key) => landsOnItself(key, delta))) actions.duplicate(delta);
         },
         onClick,
       });
