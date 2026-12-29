@@ -1,3 +1,5 @@
+import type { EasePresetId } from "@/modules/project";
+
 /** The numbers and names the keyframe module's screen and tools work with: the panel, the graph, the thumbnails. */
 export const keyframeConfig = {
   panel: {
@@ -103,6 +105,11 @@ export const keyframeConfig = {
     { id: "pingpong", label: "Ping-pong", says: "Plays back and forth" },
     { id: "offset", label: "Loop and add up", says: "Loops and adds up" },
   ],
+  /** Tooltips of the presets on the strip whose name doesn't say which end is slow. */
+  presetHints: {
+    in: "Ease in: starts slowly, ends at full speed",
+    out: "Ease out: starts at full speed, ends slowly",
+  } as Partial<Record<EasePresetId, string>>,
   diamond: {
     /** How far a handle may sit off the straight line and its side still count as straight. */
     straight: 0.001,

@@ -9,7 +9,8 @@ import { ownerEnd } from "./range";
 /**
  * Where a move of keys by `delta` lands once it snaps: the delta that brings a moving key onto the
  * closest target within `timelineConfig.snap.px`, else one that puts the first moving key on a whole frame.
- * Times are timeline times. The result is not clamped; the caller clamps it again.
+ * Times are timeline times. The result is not clamped; the caller clamps it again. With `copies`, no
+ * target holds them where they are: that is on top of their own keys.
  */
 export function snapMove(
   delta: Micros,
@@ -17,6 +18,7 @@ export function snapMove(
   targets: readonly Micros[],
   pxPerSecond: number,
   fps: number,
+  copies = false,
 ): Micros {
   const reach = (timelineConfig.snap.px / pxPerSecond) * MICROS_PER_SECOND;
   let best: Micros | undefined;
@@ -24,6 +26,7 @@ export function snapMove(
   for (const time of moving) {
     for (const target of targets) {
       const wanted = target - time;
+      if (copies && wanted === 0) continue;
       const off = Math.abs(wanted - delta);
       if (off <= reach && off < nearest) {
         nearest = off;
@@ -38,15 +41,17 @@ export function snapMove(
 }
 
 /**
- * What dragged keys snap to: the playhead and the keys of their owners that aren't being dragged,
- * plus the ends of the owners that are clips. Timeline times.
+ * What dragged keys snap to: the playhead and the keys of their owners that aren't being dragged
+ * (all of them for `copies`, which leave theirs behind), plus the ends of the owners that are clips.
+ * Timeline times.
  */
 export function snapTargets(
   ownerOf: OwnerOf,
   dragged: readonly KeyRef[],
   playhead: Micros,
+  copies = false,
 ): Micros[] {
-  const moving = new Set(dragged.map(refId));
+  const moving = new Set(copies ? [] : dragged.map(refId));
   const targets = new Set<Micros>([playhead]);
   for (const ownerId of new Set(dragged.map((ref) => ref.ownerId))) {
     const owner = ownerOf(ownerId);

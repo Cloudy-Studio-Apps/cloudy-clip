@@ -22,6 +22,9 @@ export type KeySide = "in" | "out";
 /** The sides of a key `keyframe.easeKeys` eases: one of them, or both. */
 export type KeySides = KeySide | "both";
 
+/** The way to the next key or the one before. */
+export type KeyJump = "prev" | "next";
+
 /** The shape of one half of a key's diamond: how the value comes in or goes on. */
 export type SideShape = "straight" | "eased" | "hold";
 
@@ -188,6 +191,8 @@ export interface KeyDragOptions {
   pxPerSecond: number;
   /** The keys that move, with their limits. */
   keys: readonly { ref: KeyRef; moved: MovedKey }[];
+  /** Drags copies: the diamonds stay where they are. */
+  copies: boolean;
   /** Snapping, asked at each move; `targets` is empty while Ctrl is held. */
   snap(ctrl: boolean): KeySnap;
   /** Called on release with the clamped delta (never 0). */
@@ -206,7 +211,7 @@ export interface BoxSelectOptions {
 
 /** What a right click offers: on selected keys, and on a row. */
 export interface KeyMenus {
-  /** Edit time and value, Reverse keys, Copy, Delete and the presets, for the selected keys. `at` is the click. */
+  /** The actions on the selected keys (`KEY_ACTIONS`) and the presets. `at` is the click. */
   selection(at: MenuPoint): readonly MenuItem[];
   /** Paste keys here, what the row does outside its keys, and Remove animation. */
   row(owner: KeyOwner, field: KeyField): readonly MenuItem[];

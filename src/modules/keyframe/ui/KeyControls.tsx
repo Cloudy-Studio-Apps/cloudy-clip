@@ -6,7 +6,8 @@ import { previewRef, seek } from "@/modules/preview";
 import type { Keyframe } from "@/modules/project";
 import { IconButton } from "@/ui";
 import { removeKeys, setKeys } from "../keyframe.edit.commands";
-import type { KeyState } from "../keyframe.types";
+import type { KeyJump, KeyState } from "../keyframe.types";
+import { keyTimes, neighborTime } from "../logic/neighbor";
 import { useOwner } from "./owner.hook";
 
 /**
@@ -45,9 +46,10 @@ export function KeyControls({ ownerId, paths, disabled = false }: KeyControlsPro
     const el = root.current;
     if (!el || !owner || keyed.length === 0) return;
     const row = el.closest<HTMLElement>("[data-field-row]");
+    const tracks = keyed.flatMap((p) => owner.animation[p] ?? []);
+    const times = keyTimes(owner, keyed);
     const update = () => {
       const time = playback.getTime();
-      const tracks = keyed.flatMap((p) => owner.animation[p] ?? []);
       const state: KeyState =
         tracks.length === 0
           ? "off"
@@ -56,11 +58,10 @@ export function KeyControls({ ownerId, paths, disabled = false }: KeyControlsPro
             : "animated";
       el.dataset.state = state;
       if (row) row.dataset.keyState = state;
-      const times = tracks.flatMap((t) => t.keys.map((k) => owner.toTimeline(k.t)));
       const before = el.querySelector<HTMLButtonElement>("[data-dir=prev]");
       const after = el.querySelector<HTMLButtonElement>("[data-dir=next]");
-      if (before) before.disabled = disabled || !times.some((t) => t < time);
-      if (after) after.disabled = disabled || !times.some((t) => t > time);
+      if (before) before.disabled = disabled || neighborTime(times, time, "prev") === undefined;
+      if (after) after.disabled = disabled || neighborTime(times, time, "next") === undefined;
     };
     const off = playback.onTime(update);
     return () => {
@@ -84,16 +85,9 @@ export function KeyControls({ ownerId, paths, disabled = false }: KeyControlsPro
     }
     await bus.run(setKeys, { ownerId, paths: keyed, at: time });
   };
-  const jump = (dir: "prev" | "next") => {
-    const time = playback.getTime();
-    const times = keyed.flatMap((p) =>
-      (owner.animation[p]?.keys ?? []).map((k) => owner.toTimeline(k.t)),
-    );
-    const target =
-      dir === "prev"
-        ? Math.max(...times.filter((t) => t < time))
-        : Math.min(...times.filter((t) => t > time));
-    if (Number.isFinite(target)) void bus.run(seek, { time: target });
+  const jump = (dir: KeyJump) => {
+    const time = neighborTime(keyTimes(owner, keyed), playback.getTime(), dir);
+    if (time !== undefined) void bus.run(seek, { time });
   };
   const small = "!size-[18px] [&_svg]:!size-3";
   // The arrows get no `disabled` here: the clock sets it on the element (rule 24), and React would

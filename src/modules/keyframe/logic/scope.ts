@@ -2,6 +2,7 @@ import type { TimelineScopeName } from "@/core";
 import type { KeyOwner, KeyRef } from "@/modules/animation";
 import type { Clip, ProjectState } from "@/modules/project";
 import { clipsInScope } from "@/modules/timeline";
+import type { KeyNeed } from "../keyframe.actions.types";
 import type { ListedOwnersInput, OwnerOf, PanelOwner } from "../keyframe.types";
 
 /**
@@ -43,6 +44,18 @@ export function listedOwners({
     const listed = scope === "all" ? fields.length : owner.fields.length;
     return listed ? [{ owner, fields }] : [];
   });
+}
+
+/** Which needs of an action are met, by what is listed and selected. */
+export function metNeeds(
+  rows: readonly PanelOwner[],
+  selection: readonly KeyRef[],
+): Record<KeyNeed, boolean> {
+  return {
+    selection: selection.length > 0,
+    rows: rows.some(({ fields }) => fields.length > 0),
+    listed: rows.length > 0,
+  };
 }
 
 /** The keys of the owners a timeline scope lists: on `"sound"`, never a picture's. */

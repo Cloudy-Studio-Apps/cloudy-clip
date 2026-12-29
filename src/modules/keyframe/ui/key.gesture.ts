@@ -5,16 +5,28 @@ import { snapMove } from "../logic/snap";
 import { DRAG_PX, startDrag } from "@/ui";
 import type { KeyDragOptions } from "../keyframe.types";
 
+/** A copy of a diamond over it that is no key to anything that looks for one, nor takes the pointer. */
+function cloneDiamond(diamond: HTMLElement): HTMLElement {
+  const clone = diamond.cloneNode(true) as HTMLElement;
+  delete clone.dataset.keyRef;
+  clone.style.pointerEvents = "none";
+  diamond.after(clone);
+  return clone;
+}
+
 /**
  * Drags the selected keys: on move, the diamonds (found once, at the start) slide by the clamped
  * delta straight in the DOM; on release one `onDrop` with the delta. The delta snaps to the
- * playhead, clip ends and other keys (Ctrl turns that off) and to whole frames. A press that moves less than the threshold is a click: `onClick`. Escape cancels.
+ * playhead, clip ends and other keys (Ctrl turns that off) and to whole frames. With `copies` the
+ * diamonds stay and copies of them, made as the drag begins, slide instead. A press that moves less
+ * than the threshold is a click: `onClick`. Escape cancels.
  */
 export function startKeyDrag({
   event,
   root,
   pxPerSecond,
   keys,
+  copies,
   snap,
   onDrop,
   onClick,
@@ -26,9 +38,15 @@ export function startKeyDrag({
   const moved = keys.map((k) => k.moved);
   let delta = 0;
   let dragging = false;
+  let clones: HTMLElement[] = [];
 
   const show = (px: number) => {
-    for (const el of diamonds) el.style.translate = px === 0 ? "" : `${px}px`;
+    const sliding = copies ? clones : diamonds;
+    for (const el of sliding) el.style.translate = px === 0 ? "" : `${px}px`;
+  };
+  const putBack = () => {
+    show(0);
+    for (const clone of clones) clone.remove();
   };
   startDrag({
     event,
@@ -36,19 +54,28 @@ export function startKeyDrag({
     onMove(dx, _dy, e) {
       // Only time moves a key, so only horizontal travel turns a click into a drag.
       if (!dragging && Math.abs(dx) < DRAG_PX) return;
+      // Not at the press: by now the diamonds are drawn as selected.
+      if (!dragging && copies) clones = diamonds.map(cloneDiamond);
       dragging = true;
       const wantedDelta = Math.round((dx / pxPerSecond) * MICROS_PER_SECOND);
       const { targets, fps } = snap(e.ctrlKey || e.metaKey);
       const times = moved.map((m) => m.time);
-      const snapped = snapMove(clampDelta(moved, wantedDelta), times, targets, pxPerSecond, fps);
+      const snapped = snapMove(
+        clampDelta(moved, wantedDelta),
+        times,
+        targets,
+        pxPerSecond,
+        fps,
+        copies,
+      );
       delta = clampDelta(moved, snapped);
       show((delta / MICROS_PER_SECOND) * pxPerSecond);
     },
     onEnd() {
-      show(0);
+      putBack();
       if (!dragging) onClick?.();
       else if (delta !== 0) onDrop(delta);
     },
-    onCancel: () => show(0),
+    onCancel: putBack,
   });
 }

@@ -1,30 +1,47 @@
 import { useMemo, type RefObject } from "react";
 import { MICROS_PER_SECOND, notify, useKernel, useModule } from "@/core";
 import type { KeyRef } from "@/modules/animation";
-import { previewRef } from "@/modules/preview";
-import { projectRef } from "@/modules/project";
+import { previewRef, seek } from "@/modules/preview";
+import { projectRef, stepFrames } from "@/modules/project";
 import { timelineRef, timeToPx, useTimelineScope } from "@/modules/timeline";
 import { copyKeys, pasteKeys } from "../keyframe.clipboard.commands";
+import { duplicateKeys } from "../keyframe.duplicate.command";
 import { easeKeys, setEase } from "../keyframe.ease.commands";
-import { removeKeys, setKeys } from "../keyframe.edit.commands";
+import { moveKeys, removeKeys, setKeys } from "../keyframe.edit.commands";
 import { keyframeConfig } from "../keyframe.config";
 import { keyframeRef } from "../keyframe.ref";
 import { scaleKeys } from "../keyframe.scale.command";
 import type { KeyActions, PanelActions } from "../keyframe.actions.types";
 import type { PanelOwner } from "../keyframe.types";
+import { openKeyEditor } from "../keyframe.view.store";
 import { allSmooth, smoothChanges } from "../logic/handles";
+import { clampDelta, movedKey } from "../logic/moves";
+import { listedTimes, neighborTime } from "../logic/neighbor";
+import { findKey } from "../logic/picking";
 import { spanEnd } from "../logic/range";
 import { keysInScope, pasteTargets } from "../logic/scope";
 import { selectedCurves } from "../logic/segments";
 import { selectionSpan } from "../logic/stretch";
+import { editorPlace } from "./editor.place";
 import { useCurrentOwnerOf } from "./owner.hook";
 
-/** The row Add key works on: the primary one when it is listed, else the first. */
-function targetRow(rows: readonly PanelOwner[], primary: string | null) {
+/**
+ * The row Add key works on, of those listed: the selected keys' when they are all on one, else the
+ * primary one, else the first.
+ */
+function targetRow(
+  rows: readonly PanelOwner[],
+  selection: readonly KeyRef[],
+  primary: string | null,
+) {
   const listed = rows.flatMap(({ owner, fields }) =>
-    fields.map((field) => ({ ownerId: owner.id, path: field.path })),
+    fields.map(({ path }) => ({ ownerId: owner.id, path, id: `${owner.id}:${path}` })),
   );
-  return listed.find((row) => `${row.ownerId}:${row.path}` === primary) ?? listed[0];
+  const picked = new Set(selection.map(({ ownerId, path }) => `${ownerId}:${path}`));
+  return (
+    (picked.size === 1 && listed.find(({ id }) => picked.has(id))) ||
+    (listed.find(({ id }) => id === primary) ?? listed[0])
+  );
 }
 
 /**
@@ -39,6 +56,12 @@ export function useKeyActions(): KeyActions {
   return useMemo(() => {
     const selected = () => view.getState().selection;
     return {
+      async cut() {
+        const keys = selected();
+        if (keys.length === 0) return;
+        const copied = await bus.run(copyKeys, { keys });
+        if (copied.ok) await bus.run(removeKeys, { keys });
+      },
       copy() {
         const keys = selected();
         if (keys.length > 0) void bus.run(copyKeys, { keys });
@@ -60,6 +83,17 @@ export function useKeyActions(): KeyActions {
           void bus.run(setEase, { changes: keys.map((key) => ({ key, ease: id })) });
         }
       },
+      nudge(frames) {
+        const keys = selected();
+        const found = keys.flatMap((ref) => findKey(ownerOf, ref) ?? []);
+        const span = selectionSpan(ownerOf, keys);
+        if (!found[0] || !span) return;
+        // A key can be left before 0, where there are no frames to step by.
+        const from = Math.max(0, span.start);
+        const wanted = stepFrames(from, frames, found[0].owner.fps) - from;
+        const delta = clampDelta(found.map(movedKey), wanted);
+        if (delta !== 0) void bus.run(moveKeys, { keys, delta });
+      },
     };
   }, [bus, view, ownerOf]);
 }
@@ -79,13 +113,32 @@ export function usePanelActions(
   const ownerOf = useCurrentOwnerOf();
 
   return useMemo(() => {
+    const selectMade = (made: { ok: true; value: { keys: KeyRef[] } } | { ok: false }) => {
+      if (made.ok) view.setState({ selection: made.value.keys });
+    };
     return {
       ...keyActions,
       add() {
-        const row = targetRow(rows, view.getState().primary);
+        const { selection, primary } = view.getState();
+        const row = targetRow(rows, selection, primary);
         if (!row) return;
         const at = playback.getTime();
         void bus.run(setKeys, { ownerId: row.ownerId, paths: [row.path], at });
+      },
+      jump(dir) {
+        const time = neighborTime(listedTimes(rows), playback.getTime(), dir);
+        if (time !== undefined) void bus.run(seek, { time });
+      },
+      edit(at) {
+        const place = at ?? (root.current && editorPlace(root.current));
+        if (place) openKeyEditor(view, place);
+      },
+      duplicate(delta) {
+        const keys = view.getState().selection;
+        const span = selectionSpan(ownerOf, keys);
+        if (!span) return;
+        const input = { keys, delta: delta ?? playback.getTime() - span.start };
+        void bus.run(duplicateKeys, input).then(selectMade);
       },
       smooth() {
         const { selection } = view.getState();
@@ -105,9 +158,7 @@ export function usePanelActions(
         if (ownerIds.length === 0) {
           return notify("info", "Select a clip or a volume line's key to paste onto.");
         }
-        void bus.run(pasteKeys, { at: playback.getTime(), ownerIds }).then((result) => {
-          if (result.ok) view.setState({ selection: result.value.keys });
-        });
+        void bus.run(pasteKeys, { at: playback.getTime(), ownerIds }).then(selectMade);
       },
       selectAll() {
         const all: KeyRef[] = rows.flatMap(({ owner, fields }) =>

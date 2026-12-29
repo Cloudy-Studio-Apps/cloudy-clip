@@ -1,12 +1,11 @@
 import { useEffect, type RefObject } from "react";
-import { LOCAL_ACTOR, matchKeybinding, useKernel, useModule } from "@/core";
+import { useKernel, useModule } from "@/core";
 import type { KeyRef } from "@/modules/animation";
-import { timelineRef, useOwnShortcut, useTimelineScope, timelineConfig } from "@/modules/timeline";
+import { timelineConfig, timelineRef, useTimelineScope } from "@/modules/timeline";
 import { DRAG_PX, inPopup } from "@/ui";
-import { KEY_ACTIONS } from "../keyframe.actions";
 import { moveKeys } from "../keyframe.edit.commands";
 import { keyframeRef } from "../keyframe.ref";
-import type { KeyActionSpec, PanelActions } from "../keyframe.actions.types";
+import type { PanelActions } from "../keyframe.actions.types";
 import type { KeyBox, PanelOwner } from "../keyframe.types";
 import { keepListed, openKeyEditor } from "../keyframe.view.store";
 import { movedKey } from "../logic/moves";
@@ -17,18 +16,17 @@ import { useCurrentOwnerOf } from "./owner.hook";
 import { useKeySnap } from "./snap.hook";
 
 /**
- * The panel's pointer and keyboard: presses select keys and start drags and rubber bands, a press
- * inside sets `focused` and one outside clears it (not one that only scrubs), and, while focused
- * with keys selected, Delete, Ctrl+C and Ctrl+V act on the keys before the app's shortcuts see them.
- * A double-click on a diamond opens the popover that edits its keys.
+ * The panel's pointer: presses select keys and start drags (with Alt, of copies) and rubber bands, a
+ * press inside sets `focused`, which gives the panel the keyboard (`usePanelShortcuts`), and one
+ * outside clears it (not one that only scrubs). A double-click on a diamond opens the popover that
+ * edits its keys.
  */
 export function usePanelKeys(root: RefObject<HTMLElement | null>, actions: PanelActions): void {
   const { bus } = useKernel();
-  const { view, clipboard } = useModule(keyframeRef);
+  const { view } = useModule(keyframeRef);
   const ownerOf = useCurrentOwnerOf();
   const timeline = useModule(timelineRef);
   const scope = useTimelineScope();
-  const isOwn = useOwnShortcut();
   const snapFor = useKeySnap();
 
   useEffect(() => {
@@ -40,13 +38,18 @@ export function usePanelKeys(root: RefObject<HTMLElement | null>, actions: Panel
         const found = findKey(ownerOf, ref);
         return found ? [{ ref, moved: movedKey(found) }] : [];
       });
+      const copies = event.altKey;
       startKeyDrag({
         event,
         root: panel,
         pxPerSecond: timeline.view.getState().pxPerSecond,
         keys,
-        snap: snapFor(refs),
-        onDrop: (delta) => void bus.run(moveKeys, { keys: refs.slice(), delta }),
+        copies,
+        snap: snapFor(refs, copies),
+        onDrop: (delta) => {
+          if (copies) actions.duplicate(delta);
+          else void bus.run(moveKeys, { keys: refs.slice(), delta });
+        },
         onClick,
       });
     };
@@ -137,48 +140,15 @@ export function usePanelKeys(root: RefObject<HTMLElement | null>, actions: Panel
       if (!e.target.closest(timelineConfig.selectors.scrub)) view.setState({ focused: false });
     };
 
-    // The last thing copied is what Ctrl+V pastes; only the editor's timeline pastes clips.
-    const pastesKeys = () => {
-      const keys = clipboard.get(LOCAL_ACTOR)?.copiedAt;
-      if (keys === undefined) return false;
-      return scope !== "all" || keys > (timeline.clipboard.get(LOCAL_ACTOR)?.copiedAt ?? 0);
-    };
-
-    const entries: readonly KeyActionSpec[] = Object.values(KEY_ACTIONS);
-    // The easing keys are the app's: they work with the last press outside the panel too.
-    const shortcuts = entries.flatMap((action) =>
-      action.eases ? [] : (action.shortcuts ?? []).map((keys) => ({ ...keys, action })),
-    );
-    // Delete with a modifier held is still Delete: the canvas's takes it so, and would lose a mask.
-    const actionOf = (e: KeyboardEvent): KeyActionSpec | undefined => {
-      const bare = { key: e.key, ctrlKey: false, metaKey: false, shiftKey: false };
-      return matchKeybinding(KEY_ACTIONS.remove.shortcuts, bare)
-        ? KEY_ACTIONS.remove
-        : matchKeybinding(shortcuts, e)?.action;
-    };
-
-    const onKey = (e: KeyboardEvent) => {
-      // The editor's panel stays mounted under a page with its own: only the one in view answers.
-      const action = isOwn(e) ? actionOf(e) : undefined;
-      const { focused, selection } = view.getState();
-      const answers = action === KEY_ACTIONS.paste ? pastesKeys() : focused && selection.length > 0;
-      if (!action || !answers) return;
-      e.preventDefault();
-      e.stopImmediatePropagation();
-      action.run(actions);
-    };
-
     panel.addEventListener("pointerdown", onDown);
     panel.addEventListener("dblclick", onDouble);
     window.addEventListener("pointerdown", onAnyDown, true);
-    window.addEventListener("keydown", onKey, true);
     return () => {
       panel.removeEventListener("pointerdown", onDown);
       panel.removeEventListener("dblclick", onDouble);
       window.removeEventListener("pointerdown", onAnyDown, true);
-      window.removeEventListener("keydown", onKey, true);
     };
-  }, [root, bus, view, clipboard, ownerOf, timeline, scope, isOwn, actions, snapFor]);
+  }, [root, bus, view, ownerOf, timeline, scope, actions, snapFor]);
 }
 
 /**

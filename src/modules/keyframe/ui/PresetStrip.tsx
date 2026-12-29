@@ -50,7 +50,7 @@ export function PresetStrip() {
           key={preset.id}
           type="button"
           disabled={none}
-          title={preset.label}
+          title={keyframeConfig.presetHints[preset.id] ?? preset.label}
           className={cn(
             "flex shrink-0 cursor-pointer flex-col items-center rounded-xs border px-1.5 pb-0.5 text-muted-foreground hover:bg-hover hover:text-foreground disabled:cursor-default disabled:opacity-35 disabled:hover:bg-transparent",
             current === preset.id ? "border-mark text-foreground" : "border-transparent",

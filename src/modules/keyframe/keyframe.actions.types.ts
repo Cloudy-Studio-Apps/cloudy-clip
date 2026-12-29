@@ -1,22 +1,32 @@
 import type { LucideIcon } from "lucide-react";
-import type { KeyShortcut } from "@/core";
+import type { KeyShortcut, Micros } from "@/core";
 import type { EasePresetId } from "@/modules/project";
-import type { KeySides } from "./keyframe.types";
+import type { KeyJump, KeySides, ScreenPoint } from "./keyframe.types";
 
 /** What the panel's buttons, keys and menus do to the selected keys. The shell shows why one failed. */
 export interface KeyActions {
+  /** Copies them, and deletes them once that worked. */
+  cut(): void;
   copy(): void;
   remove(): void;
   /** Flips the selection around its middle, reversing its curves. */
   reverse(): void;
   /** Gives the segments the selection means a preset curve, and a picked last key too (`selectedCurves`). */
   ease(id: EasePresetId): void;
+  /** Takes the earliest one so many frames on (back when negative), and the rest as far, inside their owners. */
+  nudge(frames: number): void;
 }
 
 /** What the panel's buttons and keys do to the keys it lists. The shell shows why one failed. */
 export interface PanelActions extends KeyActions {
-  /** Adds a key at the playhead on the primary row, or on the first one when that isn't listed. */
+  /** Adds a key at the playhead on the selected keys' row, else the primary one, else the first (`targetRow`). */
   add(): void;
+  /** Takes the playhead to the closest listed key that way. */
+  jump(dir: KeyJump): void;
+  /** Opens the popover of the selected keys, at a point or where they show (`editorPlace`). */
+  edit(at?: ScreenPoint): void;
+  /** Copies the selected keys `delta` away, or with the earliest at the playhead, and selects the copies. */
+  duplicate(delta?: Micros): void;
   /** Turns on Smooth on the selected keys, or off when they all have it. */
   smooth(): void;
   /** Eases the selected keys on a side, or on both (`keyframe.easeKeys`). */
@@ -26,20 +36,43 @@ export interface PanelActions extends KeyActions {
   fit(): void;
 }
 
-/** An action of the panel (`KEY_ACTIONS`): what its button, menu entry, tooltip and shortcut are made from. */
-export interface KeyActionSpec {
+/** What an action can need: keys selected, rows with keys, or any owner listed. */
+export type KeyNeed = "selection" | "rows" | "listed";
+
+interface KeyActionBase {
   /** Unique id, `keyframe.<name>`. A keybinding made from it adds the place of its shortcut. */
   id: string;
   label: string;
+  /**
+   * The first is the one shown. They work while the panel has the keyboard; with `eases` or `jumps`
+   * they are keybindings of the app, which work while it is open or, to jump, always.
+   */
+  shortcuts?: readonly KeyShortcut[];
+  /** A held shortcut runs it again. */
+  repeats?: true;
+  /** What must be there for its button to be on and its shortcut to do something. */
+  needs?: KeyNeed;
+  /** The sides it eases, for its keybindings (`keyframe.easeKeys`). */
+  eases?: KeySides;
+  /** The way it takes the playhead, for its keybindings (`preview.seek`). Its button shows only the icon. */
+  jumps?: KeyJump;
+  /** The view whose toolbar has its button; missing means both. */
+  view?: "keys" | "curves";
+  run(actions: PanelActions): void;
+}
+
+/** An action with a button or a menu entry. */
+export interface ShownKeyAction extends KeyActionBase {
   /** The tooltip, without the name or the shortcut: the toolbar adds them. */
   hint: string;
   icon: LucideIcon;
-  /** The first is the one shown. They work while the panel has the keyboard; with `eases`, while it is open. */
-  shortcuts?: readonly KeyShortcut[];
-  /** What must be there for its button to be on. */
-  /** `rows` are rows with keys; `listed`, any owner the panel lists. */
-  needs?: "selection" | "rows" | "listed";
-  /** The sides it eases: its shortcuts are keybindings of the app, which run `keyframe.easeKeys`. */
-  eases?: KeySides;
-  run(actions: PanelActions): void;
+  keyboardOnly?: never;
 }
+
+/** An action with neither: only its shortcut runs it. */
+interface KeyboardAction extends KeyActionBase {
+  keyboardOnly: true;
+}
+
+/** An action of the panel (`KEY_ACTIONS`): what its button, menu entry, tooltip and shortcut are made from. */
+export type KeyActionSpec = ShownKeyAction | KeyboardAction;

@@ -1,4 +1,4 @@
-import { roundTo } from "@/core";
+import { clamp, roundTo } from "@/core";
 import type { NumberKeyField } from "@/modules/animation";
 import { fromDisplay, toDisplay } from "@/modules/element";
 import { inRange } from "@/modules/project";
@@ -37,6 +37,18 @@ function stepOf({ display, min = -Infinity, max = Infinity }: NumberKeyField): n
   if (display?.step) return display.step;
   const across = Math.abs(toDisplay(max - min, display)) / stepsAcross;
   return Math.abs(fromDisplay(Math.min(1, 10 ** Math.floor(Math.log10(across || 1))), display));
+}
+
+/**
+ * The steps a drag from `start` has counted, stopped where they reach the end of the range, so the way
+ * back begins there. A field with `wrap` has no end.
+ */
+export function limitSteps(start: number, dragged: number, field: NumberKeyField): number {
+  const { min = -Infinity, max = Infinity, wrap } = field;
+  if (wrap) return dragged;
+  const step = stepOf(field);
+  const from = Math.round(start / step);
+  return clamp(dragged, Math.floor(min / step) - from, Math.ceil(max / step) - from);
 }
 
 /** The number a drag of so many steps gives, whole ones counted, kept in the field's range. */

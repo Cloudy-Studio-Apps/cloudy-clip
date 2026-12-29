@@ -65,7 +65,16 @@ export const keybindings = definePoint<Keybinding>("shell.keybindings", {
   keyOf: (binding) => binding.id,
 });
 
-const KEY_NAMES: Record<string, string> = { " ": "Space", delete: "Del", home: "Home" };
+const KEY_NAMES: Record<string, string> = {
+  " ": "Space",
+  delete: "Del",
+  home: "Home",
+  enter: "Enter",
+  arrowleft: "←",
+  arrowright: "→",
+  arrowup: "↑",
+  arrowdown: "↓",
+};
 
 /** How a shortcut reads in a menu or a tooltip: `Ctrl+Shift+S`. */
 export function shortcutOf({ key, mod, shift, alt }: KeyShortcut): string {

@@ -10,7 +10,7 @@ import { pagesSpan } from "../logic/range";
  * Keeps the panel on the timeline's scroll: sets `--panel-scroll` (px) on the element, which the
  * bands shift by, and forwards the wheel over the panel: sideways or with Shift scrolls the
  * timeline, with Ctrl zooms around the pointer. Over the toolbar (`data-own-wheel`) it scrolls that
- * instead. No renders.
+ * sideways instead, a plain wheel too. No renders.
  */
 export function usePanelScroll(ref: RefObject<HTMLElement | null>): void {
   const timeline = useModule(timelineRef);
@@ -23,6 +23,7 @@ export function usePanelScroll(ref: RefObject<HTMLElement | null>): void {
     const offScroll = timeline.onScroll(sync);
     const offZoom = timeline.view.subscribe(sync);
     const onWheel = (e: WheelEvent) => {
+      const own = e.target instanceof Element && e.target.closest("[data-own-wheel]");
       if (e.ctrlKey || e.metaKey) {
         e.preventDefault();
         const before = timeline.view.getState().pxPerSecond;
@@ -30,8 +31,9 @@ export function usePanelScroll(ref: RefObject<HTMLElement | null>): void {
           e.clientX,
           before * Math.exp(-e.deltaY * timelineConfig.zoom.perWheelPixel),
         );
-      } else if (e.target instanceof Element && e.target.closest("[data-own-wheel]")) {
-        return; // the toolbar scrolls itself
+      } else if (own) {
+        // Sideways, or with Shift, it scrolls itself.
+        if (e.deltaX === 0 && !e.shiftKey) own.scrollLeft += e.deltaY;
       } else if (e.deltaX !== 0 || e.shiftKey) {
         e.preventDefault();
         timeline.setScrollLeft(timeline.scrollLeft() + (e.deltaX !== 0 ? e.deltaX : e.deltaY));

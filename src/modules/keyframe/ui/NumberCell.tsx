@@ -11,7 +11,7 @@ import type { KeyValue } from "@/modules/project";
 import { startDrag, TypedField } from "@/ui";
 import { keyframeConfig } from "../keyframe.config";
 import type { ValueCellProps } from "../keyframe.types";
-import { draggedNumber, numberText, typedNumber } from "../logic/value";
+import { draggedNumber, limitSteps, numberText, typedNumber } from "../logic/value";
 import { CellButton } from "./CellButton";
 import { useCellText } from "./cell.shown.hook";
 
@@ -91,7 +91,8 @@ export function NumberCell(props: ValueCellProps<NumberKeyField>) {
         }
         if (typeof start !== "number") return;
         // Counted move by move, so Shift only changes what comes after it.
-        steps += ((dx - lastDx) / pxPerStep) * (shiftKey ? shiftSteps : 1);
+        const moved = ((dx - lastDx) / pxPerStep) * (shiftKey ? shiftSteps : 1);
+        steps = limitSteps(start, steps + moved, field);
         lastDx = dx;
         next = draggedNumber(start, steps, field);
         shown.hold(next);

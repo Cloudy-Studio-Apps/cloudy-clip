@@ -1,4 +1,4 @@
-import { Check, ClipboardPaste, Pencil, Trash2 } from "lucide-react";
+import { Check, ClipboardPaste, Trash2 } from "lucide-react";
 import { useMemo } from "react";
 import { LOCAL_ACTOR, useKernel, useModule } from "@/core";
 import { previewRef } from "@/modules/preview";
@@ -10,9 +10,8 @@ import { clearKeys } from "../keyframe.commands";
 import { pasteKeys } from "../keyframe.clipboard.commands";
 import { keyframeConfig } from "../keyframe.config";
 import { keyframeRef } from "../keyframe.ref";
-import type { KeyActionSpec, PanelActions } from "../keyframe.actions.types";
+import type { PanelActions, ShownKeyAction } from "../keyframe.actions.types";
 import type { KeyMenus } from "../keyframe.types";
-import { openKeyEditor } from "../keyframe.view.store";
 import { actionShortcut } from "../logic/format";
 import { selectedSegments } from "../logic/segments";
 import { useCurrentOwnerOf } from "./owner.hook";
@@ -30,7 +29,8 @@ export function useKeyMenus(actions: PanelActions): KeyMenus {
   const ownerOf = useCurrentOwnerOf();
 
   return useMemo(() => {
-    const entry = (action: KeyActionSpec): MenuItem => ({
+    const entry = (group: string, action: ShownKeyAction): MenuItem => ({
+      group,
       label: action.label,
       icon: action.icon,
       shortcut: actionShortcut(action),
@@ -39,14 +39,16 @@ export function useKeyMenus(actions: PanelActions): KeyMenus {
     return {
       selection: ({ clientX, clientY }) => [
         {
-          label: "Edit time and value…",
-          icon: Pencil,
-          group: "edit",
-          onSelect: () => openKeyEditor(view, { x: clientX, y: clientY }),
+          ...entry("edit", KEY_ACTIONS.edit),
+          onSelect: () => actions.edit({ x: clientX, y: clientY }),
         },
-        entry(KEY_ACTIONS.reverse),
-        entry(KEY_ACTIONS.copy),
-        { ...entry(KEY_ACTIONS.remove), destructive: true },
+        entry("shape", KEY_ACTIONS.ease),
+        entry("shape", KEY_ACTIONS.smooth),
+        entry("shape", KEY_ACTIONS.reverse),
+        entry("keys", KEY_ACTIONS.cut),
+        entry("keys", KEY_ACTIONS.copy),
+        entry("keys", KEY_ACTIONS.duplicate),
+        { ...entry("keys", KEY_ACTIONS.remove), destructive: true },
         {
           label: "Curve between keys",
           disabled: selectedSegments(ownerOf, view.getState().selection).length === 0,

@@ -18,6 +18,7 @@ import { usePanelActions } from "./panel.actions.hook";
 import { usePanelKeys, usePanelSelection } from "./panel.keys.hook";
 import { usePanelRows } from "./panel.rows.hook";
 import { usePanelScroll, usePanelWindow } from "./panel.scroll.hook";
+import { usePanelShortcuts } from "./panel.shortcuts.hook";
 
 /** The dock under the tracks: every listed owner of keys, with its keys, on the timeline's own scale. Nothing in Normal. */
 export function KeyPanel() {
@@ -42,6 +43,7 @@ function OpenPanel() {
   const actions = usePanelActions(rows, root);
   const menus = useKeyMenus(actions);
   usePanelKeys(root, actions);
+  usePanelShortcuts(rows, actions);
   usePanelSelection(rows);
   const selectedIds = useMemo(() => new Set(selection.map(refId)), [selection]);
 
