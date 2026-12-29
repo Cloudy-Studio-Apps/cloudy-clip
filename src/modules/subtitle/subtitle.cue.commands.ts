@@ -48,7 +48,8 @@ export const addCue = defineCommand({
     if (trackId !== undefined && findOverlap(state, trackId, input.start, input.duration)) {
       throw new CommandFailure(
         "subtitle.overlap",
-        `A clip on track "${trackId}" is in the way of this cue.`,
+        `A clip on track "${state.tracks[trackId]?.name}" is in the way of this subtitle.`,
+        { trackId },
       );
     }
     if (trackId === undefined) {
@@ -125,7 +126,8 @@ export const mergeCues = defineCommand({
     if (first.trackId !== second.trackId || Math.abs(gap) > 1) {
       throw new CommandFailure(
         "subtitle.not_adjacent",
-        `Cue "${secondId}" does not start where "${firstId}" ends on the same track.`,
+        "Those subtitles don't touch on one track: the second must start where the first ends.",
+        { clipIds: [firstId, secondId] },
       );
     }
     const joined = text ?? `${words(first).trimEnd()} ${words(second).trimStart()}`;

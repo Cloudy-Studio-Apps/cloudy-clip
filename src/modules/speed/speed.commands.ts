@@ -8,6 +8,7 @@ import {
   applyMoves,
   canChangeSpeed,
   clipComposite,
+  clipName,
   clipTransform,
   partnersOf,
   projectRef,
@@ -40,7 +41,7 @@ export function groupsOf(state: ProjectState, clipIds: readonly string[]): Clip[
       if (!canChangeSpeed(state, one)) {
         throw new CommandFailure(
           "speed.unsupported",
-          `Clip "${one.id}" doesn't play a video or sound file, so it has no speed.`,
+          `Can't change the speed of ${clipName(state, one)}: it doesn't play a video or sound file.`,
           { clipId: one.id },
         );
       }

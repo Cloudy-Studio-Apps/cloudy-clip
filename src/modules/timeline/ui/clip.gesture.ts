@@ -81,6 +81,10 @@ export function startClipGesture(options: {
   }));
   const strips = stripsOfClip(clip.id);
   const groupIds = new Set(group.map((c) => c.id));
+  // The junctions between two clips that move keep their place on the cut.
+  const chips = Object.values(mode === "move" ? state.junctions : {})
+    .filter((j) => groupIds.has(j.leftClipId) && groupIds.has(j.rightClipId))
+    .flatMap((j) => [...root.querySelectorAll<HTMLElement>(`[data-junction-id="${j.id}"]`)]);
   const durationOf = (id: string) =>
     media.pictureMeta(id)?.duration ?? media.getProbe(id)?.duration;
   const candidates = snapCandidates(
@@ -128,6 +132,7 @@ export function startClipGesture(options: {
       element.style.transform = `translate(${offsetX}px, ${offsetY}px)`;
       element.dataset.invalid = valid ? "false" : "true";
       for (const strip of strips) strip.style.transform = element.style.transform;
+      for (const chip of chips) chip.style.transform = `translate(${offsetX}px, 0)`;
       showSnap(start, start + clip.duration);
       for (const { element: other, strips: otherStrips } of others) {
         for (const strip of otherStrips) strip.style.transform = `translate(${offsetX}px, 0)`;
@@ -178,6 +183,7 @@ export function startClipGesture(options: {
     const zoom = view.getState().pxPerSecond;
     element.style.zIndex = "";
     snapLine.setState({ at: null });
+    for (const chip of chips) chip.style.transform = "";
     for (const strip of [...strips, ...others.flatMap((o) => o.strips)]) {
       strip.style.transform = "";
       strip.style.zIndex = "";

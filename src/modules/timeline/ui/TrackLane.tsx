@@ -17,6 +17,7 @@ import { CutPreviewMark } from "./CutPreviewMark";
 import { JunctionChip } from "./JunctionChip";
 import { StripRow } from "./StripRow";
 import { TimelineClip } from "./TimelineClip";
+import { useLandingTime } from "./landing.hook";
 import { useTimelineScope } from "./scope.hook";
 import { useSnapCandidates } from "./snap.hook";
 
@@ -62,6 +63,7 @@ export const TrackLane = memo(function TrackLane({
   const timeline = useModule(timelineRef);
   const ref = useRef<HTMLDivElement>(null);
   const snapCandidates = useSnapCandidates();
+  const landing = useLandingTime();
   const allChips = useTrackChips(track.id);
   const cutPreview = useStore(timeline.view, (s) =>
     s.cutPreview?.cut.trackId === track.id ? s.cutPreview : null,
@@ -113,7 +115,7 @@ export const TrackLane = memo(function TrackLane({
           e.target instanceof Element && e.target.matches("[data-track-id], [data-strip-track]");
         if (e.button !== 0 || !empty) return;
         timeline.selectClip(null);
-        playback.seek(timeAt(e.currentTarget, e.clientX, pxPerSecond));
+        playback.seek(landing(timeAt(e.currentTarget, e.clientX, pxPerSecond)));
       }}
     >
       <div

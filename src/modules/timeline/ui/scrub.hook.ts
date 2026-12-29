@@ -7,13 +7,15 @@ import { pxToTime } from "../logic/geometry";
 import { snapTime } from "../logic/placement";
 import { timelineConfig } from "../timeline.config";
 import { timelineRef } from "../timeline.ref";
+import { useLandingTime } from "./landing.hook";
 import { useSnapCandidates } from "./snap.hook";
 
 /**
  * Starts a scrub drag: the playhead follows the pointer, snapping to clip edges, cuts and markers
- * unless Ctrl (Cmd) is held, and each move plays a slice of sound (`PreviewApi.scrub`, silent
- * while a recording runs). `target`'s left edge is time 0; the pointer is captured on it until the
- * release. Escape puts the playhead back where it was. Nothing is written to the project.
+ * unless Ctrl (Cmd) is held, on whole frames but for sound (`useLandingTime`), and each move plays
+ * a slice of sound (`PreviewApi.scrub`, silent while a recording runs). `target`'s left edge is
+ * time 0; the pointer is captured on it until the release. Escape puts the playhead back where it
+ * was. Nothing is written to the project.
  */
 export function useScrubDrag(): (down: PointerEvent, target: HTMLElement) => void {
   const preview = useModule(previewRef);
@@ -21,6 +23,7 @@ export function useScrubDrag(): (down: PointerEvent, target: HTMLElement) => voi
   const timeline = useModule(timelineRef);
   const compositionId = useOpenComposition()?.id;
   const snapCandidates = useSnapCandidates();
+  const landing = useLandingTime();
 
   return useCallback(
     (down, target) => {
@@ -33,9 +36,8 @@ export function useScrubDrag(): (down: PointerEvent, target: HTMLElement) => voi
       const scrubTo = (event: PointerEvent) => {
         const time = Math.max(0, pxToTime(event.clientX - target.getBoundingClientRect().left, px));
         const free = event.ctrlKey || event.metaKey;
-        playback.seek(
-          free ? time : snapTime(time, candidates, pxToTime(timelineConfig.snap.px, px)),
-        );
+        const to = free ? time : snapTime(time, candidates, pxToTime(timelineConfig.snap.px, px));
+        playback.seek(landing(to));
         preview.scrub(playback.getTime());
       };
       scrubTo(down);
@@ -47,6 +49,6 @@ export function useScrubDrag(): (down: PointerEvent, target: HTMLElement) => voi
         onCancel: () => playback.seek(from),
       });
     },
-    [preview, project, timeline, compositionId, snapCandidates],
+    [preview, project, timeline, compositionId, snapCandidates, landing],
   );
 }

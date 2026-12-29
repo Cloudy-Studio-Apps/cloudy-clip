@@ -3,6 +3,7 @@ import { CommandFailure, type Micros } from "@/core";
 import { durationLimits } from "@/modules/junction";
 import {
   applyMoves,
+  clipName,
   formatOf,
   junctionsOfClip,
   rampOf,
@@ -76,6 +77,7 @@ export function settleRamp(
 ): ProjectState {
   if (!group.some((clip) => rampOf(clip))) return state;
   const clipId = group[0]!.id;
+  const name = clipName(state, group[0]!);
   if (input.dropRamp) {
     return produce(state, (draft) => {
       for (const clip of group) flattenRamp(draft.clips[clip.id]!, rampedSpan(clip));
@@ -84,15 +86,15 @@ export function settleRamp(
   if (input.rate) {
     throw new CommandFailure(
       "speed.ramped",
-      `Clip "${clipId}" has a speed ramp, so its keys set its speed. Remove them with keyframe_clear on "speed.rate" first.`,
-      { clipId },
+      `The speed of ${name} has keyframes, which set it. Remove its keyframes first.`,
+      { clipId, path: KEY_PATHS.speed, tool: "keyframe_clear" },
     );
   }
   if (input.reversed) {
     throw new CommandFailure(
       "speed.reversed_ramp",
-      `Clip "${clipId}" has a speed ramp, which can't play backwards. Remove its keys first.`,
-      { clipId },
+      `The speed of ${name} has keyframes, so it can't play backwards. Remove its keyframes first.`,
+      { clipId, path: KEY_PATHS.speed, tool: "keyframe_clear" },
     );
   }
   return state;
@@ -104,7 +106,7 @@ export function refuseJoinedEnd(state: ProjectState, group: readonly Clip[]): vo
     if (junctionsOfClip(state, clip.id).some((j) => j.leftClipId === clip.id)) {
       throw new CommandFailure(
         "speed.joined",
-        `Clip "${clip.id}" has a transition on its end, which would change without Ripple timeline. Turn Ripple timeline on, or remove the transition.`,
+        `The transition at the end of ${clipName(state, clip)} would change. Turn Ripple timeline on, or remove the transition.`,
         { clipId: clip.id },
       );
     }
@@ -128,8 +130,8 @@ function refuseShortJoin(
   group: readonly Clip[],
   kindOf: JunctionKindOf,
 ): void {
-  for (const { id } of group) {
-    for (const junction of junctionsOfClip(state, id)) {
+  for (const clip of group) {
+    for (const junction of junctionsOfClip(state, clip.id)) {
       const kind = kindOf(junction.kind);
       const left = state.clips[junction.leftClipId];
       const right = state.clips[junction.rightClipId];
@@ -137,8 +139,8 @@ function refuseShortJoin(
       if (junction.duration <= durationLimits(kind, state, left, right).max) continue;
       throw new CommandFailure(
         "speed.joined",
-        `Clip "${id}" would be too short for its transition. Turn Ripple timeline on, or remove the transition.`,
-        { clipId: id },
+        `That would leave ${clipName(state, clip)} too short for its transition. Turn Ripple timeline on, or remove the transition.`,
+        { clipId: clip.id },
       );
     }
   }

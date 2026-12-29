@@ -91,7 +91,8 @@ async function run(ctx: CommandContext, input: z.output<typeof applyInput>): Pro
     if (existing.kind !== "transition") {
       throw new CommandFailure(
         "junction.exists",
-        `These clips already have junction "${existing.id}" (${existing.kind}); remove it first.`,
+        `There is a ${existing.kind} between these clips already. Remove it first: click it on the timeline and press Delete.`,
+        { junctionId: existing.id },
       );
     }
     id = existing.id;

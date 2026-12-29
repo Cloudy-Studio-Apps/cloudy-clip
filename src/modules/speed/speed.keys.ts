@@ -5,6 +5,7 @@ import { defineKeyTarget, keyField, type KeyTarget } from "@/modules/animation";
 import {
   KEY_PATHS,
   canChangeSpeed,
+  clipName,
   formatOf,
   projectRef,
   rampContentAt,
@@ -61,7 +62,7 @@ function onRamp(
   if (length < minClipDuration(formatOf(state, clip))) {
     throw new CommandFailure(
       "speed.out_of_range",
-      `That ramp would leave clip "${clip.id}" shorter than one frame.`,
+      `That ramp would leave ${clipName(state, clip)} shorter than one frame.`,
       { clipId: clip.id },
     );
   }
@@ -133,7 +134,7 @@ export function speedKeys(
       if (track && speedOf(clip).reversed) {
         throw new CommandFailure(
           "speed.reversed_ramp",
-          `Clip "${ownerId}" plays backwards, which can't take a speed ramp. Turn Reverse off first.`,
+          `Can't put keyframes on the speed of ${clipName(state, clip)}: it plays backwards. Turn Reverse off first.`,
           { clipId: ownerId },
         );
       }

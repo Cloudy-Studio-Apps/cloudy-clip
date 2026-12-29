@@ -15,6 +15,7 @@ import {
   type ProjectState,
   compositionClips,
   clipHasKeys,
+  clipName,
   contentTime,
   followsFileTime,
   formatOf,
@@ -144,7 +145,7 @@ export const splitAt = defineCommand({
     if (inOverlap) {
       throw new CommandFailure(
         "junction.split_in_overlap",
-        `Clip "${inOverlap.id}" can't be split at ${formatTimecode(at)}: that is inside a junction's overlap. Split before or after it, or remove the junction first.`,
+        `Can't split ${clipName(state, inOverlap)} at ${formatTimecode(at)}: that is inside a transition. Split before or after it, or remove it first: click its cross on the timeline and press Delete.`,
         { clipId: inOverlap.id },
       );
     }

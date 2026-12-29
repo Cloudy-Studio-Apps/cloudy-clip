@@ -3,6 +3,7 @@ import { CommandFailure, createId, defineCommand } from "@/core";
 import {
   copyFollowedPaths,
   clipHasKeys,
+  clipName,
   contentTime,
   filePlayed,
   projectRef,
@@ -52,7 +53,7 @@ export const groupClips = defineCommand({
     if ("blocked" in plan) {
       throw new CommandFailure(
         "composition.group_blocked",
-        `Clip "${plan.blocked.id}" is in the way. Select it too, or move it first.`,
+        `Another clip is in the way: ${clipName(store.getState(), plan.blocked)}. Select it too, or move it first.`,
         { clipId: plan.blocked.id },
       );
     }

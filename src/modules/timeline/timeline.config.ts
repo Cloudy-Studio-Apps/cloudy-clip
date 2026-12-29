@@ -61,6 +61,8 @@ export const timelineConfig = {
     max: 400,
     /** How much a wheel step zooms per pixel of `deltaY`. */
     perWheelPixel: 0.002,
+    /** How many times closer a press on the magnifier with a plus goes, and farther the other. */
+    buttonFactor: 1.5,
     /** A step of the zoom slider, which runs from 0 to 1. */
     sliderStep: 0.001,
   },

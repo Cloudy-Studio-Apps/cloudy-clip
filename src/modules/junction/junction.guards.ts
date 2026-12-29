@@ -61,7 +61,8 @@ export function requireCut(
     if (!cut) {
       throw new CommandFailure(
         "junction.no_cut",
-        `Clips "${input.leftClipId}" and "${input.rightClipId}" don't touch on one track (the right clip must start where the left one ends).`,
+        "Those clips don't touch on one track: the right one must start where the left one ends.",
+        { leftClipId: input.leftClipId, rightClipId: input.rightClipId },
       );
     }
   } else if (input.trackId !== undefined && input.at !== undefined) {
@@ -102,7 +103,8 @@ export function requireNoJunction(state: ProjectState, cut: Cut): void {
   if (existing) {
     throw new CommandFailure(
       "junction.exists",
-      `Clips "${cut.left.id}" and "${cut.right.id}" already have junction "${existing.id}" (${existing.kind}); change it with junction.set.`,
+      `There is a ${existing.kind} between ${clipName(state, cut.left)} and ${clipName(state, cut.right)} already. Click it on the timeline to change it.`,
+      { junctionId: existing.id, leftClipId: cut.left.id, rightClipId: cut.right.id },
     );
   }
 }

@@ -13,6 +13,7 @@ import {
 import { findOverlap, freeTrack, minClipDuration, sortClipIds, trackEnd } from "./logic/placement";
 import {
   mediaDuration,
+  namePair,
   overlapError,
   requireClip,
   requireSameComposition,
@@ -171,10 +172,11 @@ export const unlinkClips = defineCommand({
     });
     const conflict = findLayoutConflict(next);
     if (conflict) {
+      const { names, details } = namePair(state, conflict);
       throw new CommandFailure(
         "timeline.unlink_joined",
-        `Clips "${conflict.clip.id}" and "${conflict.other.id}" overlap under a junction (transition) of their linked clips; unlinked, nothing would cover that overlap. Remove the junction first.`,
-        { clipId: conflict.other.id },
+        `Can't unlink: ${names} overlap under the transition of their linked clips. Remove it first: click its cross on the timeline and press Delete.`,
+        details,
       );
     }
     ctx.mutate(ctx.require(projectRef).store, (draft) => {

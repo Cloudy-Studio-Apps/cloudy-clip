@@ -3,7 +3,7 @@ import { useLayoutEffect, useMemo, useRef } from "react";
 import { useKernel, useModule, type Micros } from "@/core";
 import { animationRef, clampToOwner, type KeyOwner } from "@/modules/animation";
 import { previewRef, seek } from "@/modules/preview";
-import type { Keyframe } from "@/modules/project";
+import { nearestFrame, type Keyframe } from "@/modules/project";
 import { IconButton } from "@/ui";
 import { removeKeys, setKeys } from "../keyframe.edit.commands";
 import type { KeyJump, KeyState } from "../keyframe.types";
@@ -11,12 +11,12 @@ import { keyTimes, neighborTime } from "../logic/neighbor";
 import { useOwner } from "./owner.hook";
 
 /**
- * Whether a key sits on the frame at `time`. Times round, so through a ramp a jump to a key can
- * land a little off its content time; the same frame is the same timeline time too.
+ * Whether a key sits on the frame at `time`: both have the same nearest frame. A key may sit between
+ * two (a freely placed one, the last microsecond of a clip, a rounded jump through a ramp).
  */
 function onFrame(owner: KeyOwner, key: Keyframe, time: Micros): boolean {
-  const at = clampToOwner(owner, time);
-  return key.t === owner.toKeyTime(at) || owner.toTimeline(key.t) === at;
+  const frame = (at: Micros) => nearestFrame(at, owner.fps);
+  return frame(owner.toTimeline(key.t)) === frame(clampToOwner(owner, time));
 }
 
 /** What the controls act on: an owner of keys and the paths of one row. */

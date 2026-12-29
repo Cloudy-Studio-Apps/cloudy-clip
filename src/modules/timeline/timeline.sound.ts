@@ -40,7 +40,7 @@ export async function editSoundOnly<T>(
     if (error instanceof CommandFailure && error.code === "timeline.unlink_joined") {
       throw new CommandFailure(
         error.code,
-        "This sound overlaps another under a transition between their pictures, so it can't be edited alone. Remove the transition first (junction_remove, or the Edit page).",
+        "This sound overlaps another under a transition between their pictures, so it can't be edited alone. Remove it first: on the Edit page, click its cross on the timeline and press Delete.",
         error.details,
       );
     }

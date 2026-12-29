@@ -10,7 +10,7 @@ import {
   type TrackKind,
 } from "@/modules/project";
 import { nextTrackName } from "./logic/naming";
-import { requireTrack } from "./timeline.guards";
+import { namePair, requireTrack } from "./timeline.guards";
 import { timelineConfig } from "./timeline.config";
 
 /** Where a new track may go: video stays above the first audio track, audio below the last video. */
@@ -87,10 +87,11 @@ export const removeTrack = defineCommand({
     };
     const conflict = findLayoutConflict(produce(state, apply));
     if (conflict) {
+      const { names, details } = namePair(state, conflict);
       throw new CommandFailure(
         "timeline.remove_joined",
-        `Removing track "${track.name}" would leave clips "${conflict.clip.id}" and "${conflict.other.id}" overlapping under a transition that is removed with it. Remove the transitions on that track first.`,
-        { clipId: conflict.other.id },
+        `Removing track "${track.name}" would leave ${names} overlapping, since their transition goes with it. Remove the transitions on that track first: click each cross and press Delete.`,
+        details,
       );
     }
     ctx.mutate(ctx.require(projectRef).store, apply);

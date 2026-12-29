@@ -9,6 +9,7 @@ import {
   type Clip,
   type ClipId,
   type Composition,
+  type LayoutConflict,
   type ProjectState,
   type Track,
 } from "@/modules/project";
@@ -67,6 +68,14 @@ export function mediaDuration(media: MediaApi, mediaId: string): Micros {
     );
   }
   return known;
+}
+
+/** Two clips that overlap, as a message names them, and for its details. */
+export function namePair(state: ProjectState, { clip, other }: LayoutConflict) {
+  return {
+    names: `${clipName(state, clip)} and ${clipName(state, other)}`,
+    details: { clipId: other.id, otherClipId: clip.id },
+  };
 }
 
 /** The failure for a spot that overlaps `other`, with where it is. */

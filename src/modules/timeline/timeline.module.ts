@@ -9,7 +9,7 @@ import {
 } from "@/core";
 import { removeJunction } from "@/modules/junction";
 import { partnersOf, projectRef } from "@/modules/project";
-import { previewRef } from "@/modules/preview";
+import { previewRef, seek } from "@/modules/preview";
 import {
   addClip,
   addElement,
@@ -77,6 +77,14 @@ export const timelineModule = defineModule({
     };
     ctx.onDispose(compositions.store.subscribe(followOpen));
     ctx.onDispose(project.subscribe(followOpen));
+    // A step, Home or a jump to a key is a `preview.seek` of the user: the view goes along. A scrub
+    // and playback move the clock directly, so neither gets here.
+    ctx.onDispose(
+      ctx.bus.onExecuted(({ commandId, actor, result }) => {
+        if (commandId !== seek.id || actor !== LOCAL_ACTOR || !result.ok) return;
+        timeline.scrollToTime(ctx.require(previewRef).playback.getTime());
+      }),
+    );
     ctx.contribute(layoutPanels, {
       id: "timeline.panel",
       title: "Timeline",

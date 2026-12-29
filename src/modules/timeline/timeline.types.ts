@@ -184,7 +184,7 @@ export interface TimelineApi {
   panelBox(): ScreenBox | null;
   /** Calls `listener` when the timeline scrolls. Returns the unsubscribe. */
   onScroll(listener: () => void): () => void;
-  /** Brings a time into view. */
+  /** Brings a time into view; does nothing while it is in it. */
   scrollToTime(time: Micros): void;
   /**
    * The scope of the active page's timeline (`AppPage.timelineScope`, `"all"` on the editor, null
