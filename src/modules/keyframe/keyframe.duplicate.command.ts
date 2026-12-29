@@ -1,0 +1,39 @@
+import { z } from "zod";
+import { CommandFailure, createId, defineCommand } from "@/core";
+import { editKeys, type KeyRef } from "@/modules/animation";
+import { segmentsOf, type Keyframe } from "@/modules/project";
+import { OWNER_HELP, keyRef } from "./keyframe.guards";
+import { landKeys } from "./logic/land";
+
+/** Copies keys to another time on their own fields, without the clipboard. */
+export const duplicateKeys = defineCommand({
+  id: "keyframe.duplicate",
+  label: "Duplicate keyframes",
+  description: `Copies keys, each { ownerId, path, keyId } (owner: ${OWNER_HELP}), "delta" microseconds of timeline time later (earlier when negative), on the same owner and field, with their values and curves. The keys copied stay, and your clipboard (keyframe_copy) isn't touched. A copy replaces any key within half a frame of where it lands, one of the copied keys included, and copies may end up outside their owner. A key named twice is copied once. Fails with keyframe.same_place when "delta" is 0, animation.owner_not_found or animation.key_not_found, changing nothing. Returns { keys }, the copies, each { ownerId, path, keyId }.`,
+  undoable: true,
+  input: z.object({ keys: z.array(keyRef).min(1), delta: z.number().int() }),
+  async run(ctx, { keys, delta }) {
+    if (delta === 0) {
+      throw new CommandFailure(
+        "keyframe.same_place",
+        "Move the playhead away from the first of these keys, then duplicate them",
+      );
+    }
+    const copies: KeyRef[] = [];
+    await editKeys(ctx, keys, ({ owner, path, track, picked }) => {
+      const ids = new Map(picked.map((key) => [key.id, createId("key")]));
+      const added = picked.map((key): Keyframe => ({
+        ...key,
+        id: ids.get(key.id)!,
+        t: owner.toKeyTime(owner.toTimeline(key.t) + delta),
+      }));
+      copies.push(...added.map(({ id }) => ({ ownerId: owner.id, path, keyId: id })));
+      const from = segmentsOf(track).flatMap((segment) => {
+        const id = ids.get(segment.id);
+        return id ? [{ ...segment, id }] : [];
+      });
+      return landKeys(owner, track, added, from);
+    });
+    return { keys: copies };
+  },
+});

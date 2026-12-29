@@ -33,6 +33,8 @@ export interface KeyframeApi {
 /** One copied key: its path, its content-time distance from the earliest copied key, and its look. */
 export interface CopiedKey {
   path: string;
+  /** What its field takes: it goes only on a field of the same kind. */
+  blend: KeyTrack["blend"];
   offset: Micros;
   value: KeyValue;
   /** The value of the key after it, which its curve was made for. Missing on a track's last key. */

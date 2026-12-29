@@ -190,6 +190,7 @@ export type {
   KeyEase,
   KeyLoop,
   KeyReach,
+  KeySegment,
   SharedMotion,
   KeyTrack,
   KeyValue,

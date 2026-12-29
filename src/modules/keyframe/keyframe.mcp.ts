@@ -3,8 +3,10 @@ import { commandTool, defineMcpTool, errorResult, textResult } from "@/core";
 import { animationRef, requireField, requireOwner, trackAt } from "@/modules/animation";
 import { EASE_PRESETS, projectRef } from "@/modules/project";
 import { copyKeys, pasteKeys } from "./keyframe.clipboard.commands";
+import { changeKeys } from "./keyframe.change.command";
 import { clearKeys } from "./keyframe.commands";
 import { keyframeConfig } from "./keyframe.config";
+import { duplicateKeys } from "./keyframe.duplicate.command";
 import { easeKeys, setEase, setLoop } from "./keyframe.ease.commands";
 import { scaleKeys } from "./keyframe.scale.command";
 import { moveKeys, removeKeys, setKey, setKeys, setKeyValues } from "./keyframe.edit.commands";
@@ -112,6 +114,8 @@ export const keyframeMcpTools = [
   commandTool(removeKeys, { name: "keyframe_remove" }),
   commandTool(moveKeys, { name: "keyframe_move" }),
   commandTool(setKeyValues, { name: "keyframe_set_values" }),
+  commandTool(changeKeys, { name: "keyframe_change" }),
+  commandTool(duplicateKeys, { name: "keyframe_duplicate" }),
   commandTool(writeKeySpan, { name: "keyframe_write_span" }),
   commandTool(clearKeys, { name: "keyframe_clear" }),
   commandTool(setEase, { name: "keyframe_set_ease" }),

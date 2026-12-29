@@ -5,16 +5,18 @@ import {
   checkKeyValue,
   clampToOwner,
   emptyTrack,
+  invalidValue,
   requireKey,
   requireOwner,
-  reachAt,
   trackAt,
   type KeyEdit,
+  type KeyRef,
 } from "@/modules/animation";
-import { inReach, projectRef, reshape, segmentsOf, type Keyframe } from "@/modules/project";
+import { projectRef, type Keyframe } from "@/modules/project";
 import { OWNER_HELP, keyRef, ownerId, time } from "./keyframe.guards";
 import { keyframeRef } from "./keyframe.ref";
 import type { CopiedKey } from "./keyframe.types";
+import { landKeys } from "./logic/land";
 
 /** Copies keys to your own clipboard. Changes nothing in the project. */
 export const copyKeys = defineCommand({
@@ -37,6 +39,7 @@ export const copyKeys = defineCommand({
       const next = track.keys[track.keys.indexOf(key) + 1];
       copied.set(`${ref.path} ${key.t - first}`, {
         path: ref.path,
+        blend: track.blend,
         offset: key.t - first,
         value: key.value,
         ...(next && { next: next.value }),
@@ -50,31 +53,48 @@ export const copyKeys = defineCommand({
   },
 });
 
-/** Pastes the copied keys onto owners, on the fields they have in common. */
+/** Pastes the copied keys onto owners, on the fields they have in common or on the one named. */
 export const pasteKeys = defineCommand({
   id: "keyframe.paste",
   label: "Paste keyframes",
-  description: `Pastes what you copied (keyframe_copy) onto "ownerIds" (each ${OWNER_HELP}), one or more: the earliest copied key goes at "at" (a timeline time, microseconds; brought into the owner), the others keep their spacing on each owner's own time. Only fields the owner can key are pasted; a key on the same frame is replaced. Fails with keyframe.clipboard_empty, animation.owner_not_found, animation.invalid_value (a field that can't hold a copied value), or keyframe.no_target when none of them takes any key (keyframe_list_fields lists what each can), changing nothing. Returns { pasted }, the number of keys written.`,
+  description: `Pastes what you copied (keyframe_copy) onto "ownerIds" (each ${OWNER_HELP}), one or more: the earliest copied key goes at "at" (a timeline time, microseconds; brought into the owner), the others keep their spacing on each owner's own time. Each goes on the field it was copied from, or, with "path", all on that field: then they must be copies of one field, and "path" of the same "blend" (a number's keys on another number). Only fields the owner can key are pasted; a key on the same frame is replaced. Fails with keyframe.clipboard_empty, keyframe.many_fields ("path" with copies of several fields), animation.owner_not_found, animation.invalid_value (a field of another "blend", or that can't hold a copied value), or keyframe.no_target when none of them takes any key (keyframe_list_fields lists what each can), changing nothing. Returns { pasted, keys }: how many keys were written, and which, each { ownerId, path, keyId }.`,
   undoable: true,
-  input: z.object({ at: time, ownerIds: z.array(ownerId).min(1) }),
+  input: z.object({
+    at: time,
+    ownerIds: z.array(ownerId).min(1),
+    path: z.string().optional().describe("The field to paste onto; without it, the copied ones"),
+  }),
   async run(ctx, input) {
     const copied = ctx.require(keyframeRef).clipboard.get(ctx.actor);
     if (!copied) {
       throw new CommandFailure("keyframe.clipboard_empty", "No keyframes have been copied.");
     }
+    const paths = new Set(copied.keys.map((k) => k.path));
+    if (input.path !== undefined && paths.size > 1) {
+      throw new CommandFailure(
+        "keyframe.many_fields",
+        "The copied keys are of several fields: copy keys of one field to paste them on another",
+      );
+    }
     const state = ctx.require(projectRef).store.getState();
     const animation = ctx.require(animationRef);
     const edits: KeyEdit[] = [];
-    let pasted = 0;
+    const pasted: KeyRef[] = [];
     for (const id of new Set(input.ownerIds)) {
       const owner = requireOwner(animation, state, id);
       const base = owner.toKeyTime(clampToOwner(owner, input.at));
       const edit: KeyEdit = { ownerId: id, tracks: {} };
-      const paths = new Set(copied.keys.map((k) => k.path));
-      for (const path of paths) {
+      for (const from of paths) {
+        const path = input.path ?? from;
         const field = animation.field(owner, path);
         if (!field) continue;
-        const own = copied.keys.filter((k) => k.path === path);
+        const own = copied.keys.filter((k) => k.path === from);
+        const other = own.find(({ blend }) => blend !== field.blend);
+        if (other) {
+          throw invalidValue(path, `takes ${field.blend} keys, not ${other.blend}`, {
+            ownerId: id,
+          });
+        }
         const added: Keyframe[] = own.map((k) => ({
           id: createId("key"),
           t: base + k.offset,
@@ -82,18 +102,12 @@ export const pasteKeys = defineCommand({
           ...(k.ease && { ease: k.ease }),
           ...(k.smooth && { smooth: k.smooth }),
         }));
-        const existing = trackAt(owner, path) ?? emptyTrack(field);
-        const landings = added.map(({ t }) => reachAt(owner, t));
-        const kept = existing.keys.filter((k) => !landings.some((reach) => inReach(k.t, reach)));
-        const keys = [...kept, ...added].sort((a, b) => a.t - b.t);
         const copiedFrom = own.flatMap(({ value, next }, i) =>
           next === undefined ? [] : [{ id: added[i]!.id, from: value, to: next }],
         );
-        edit.tracks[path] = reshape({ ...existing, keys }, [
-          ...segmentsOf(existing),
-          ...copiedFrom,
-        ]);
-        pasted += added.length;
+        const existing = trackAt(owner, path) ?? emptyTrack(field);
+        edit.tracks[path] = landKeys(owner, existing, added, copiedFrom);
+        pasted.push(...added.map((key) => ({ ownerId: id, path, keyId: key.id })));
       }
       if (Object.keys(edit.tracks).length > 0) edits.push(edit);
     }
@@ -104,6 +118,6 @@ export const pasteKeys = defineCommand({
       );
     }
     await animation.write(ctx, edits);
-    return { pasted };
+    return { pasted: pasted.length, keys: pasted };
   },
 });

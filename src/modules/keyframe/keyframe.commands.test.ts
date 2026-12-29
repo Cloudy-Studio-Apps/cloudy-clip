@@ -39,7 +39,9 @@ import {
   type KeyValue,
 } from "@/modules/project";
 import { copyKeys, pasteKeys } from "./keyframe.clipboard.commands";
+import { changeKeys } from "./keyframe.change.command";
 import { clearKeys } from "./keyframe.commands";
+import { duplicateKeys } from "./keyframe.duplicate.command";
 import { easeKeys, setEase, setLoop } from "./keyframe.ease.commands";
 import { moveKeys, removeKeys, setKey, setKeys, setKeyValues } from "./keyframe.edit.commands";
 import { keyframeModule } from "./keyframe.module";
@@ -588,6 +590,22 @@ describe("keyframe.scale", () => {
     expect(after[0]!.ease).toBeUndefined();
   });
 
+  it("a flipped key keeps its curve to the key after it", async () => {
+    // Taller than any preset, so it keeps its size: the value goes 10 up to k3 before, and 20 after.
+    const tall = { kind: "bezier", x1: 0.25, y1: 3.25, x2: 0.75, y2: 0.75 } as const;
+    const onward = { kind: "bezier", x1: 0.25, y1: 1.75, x2: 0.75, y2: 0.75 };
+    const changes = [
+      { key: k("k1"), ease: eased },
+      { key: k("k2"), ease: tall },
+    ];
+    await run(bus().run(setEase, { changes }));
+    await run(bus().run(scaleKeys, { keys: [k("k1"), k("k2")], pivot: 3.5 * S, factor: -1 }));
+    const after = trackOf("a", "transform.x").keys;
+    expect(after.map((x) => x.id)).toEqual(["k2", "k1", "k3"]);
+    expect(after[0]!.ease).toEqual(mirrorEase(eased));
+    expect(after[1]!.ease).toEqual(onward);
+  });
+
   it("refuses a stretch that puts keys on one time", async () => {
     expect(
       await code(bus().run(scaleKeys, { keys: [k("k1"), k("k2")], pivot: 0, factor: 1e-9 })),
@@ -627,6 +645,32 @@ describe("keyframe.copy and paste", () => {
     ]);
   });
 
+  it("pastes one field's keys on another of the same kind, and refuses the rest", async () => {
+    const paste = (path: string) => bus().run(pasteKeys, { at: 3 * S, ownerIds: ["plain"], path });
+    await run(bus().run(copyKeys, { keys: [xKey, { ...xKey, keyId: "k2" }] }));
+    const { pasted, keys } = await run(paste("transform.y"));
+    expect(pasted).toBe(2);
+    const { animation } = clipOf("plain");
+    expect(Object.keys(animation!)).toEqual(["transform.y"]);
+    expect(animation!["transform.y"]!.keys.map(({ t, value }) => [t, value])).toEqual([
+      [S, 10],
+      [2 * S, 20],
+    ]);
+    expect(keys).toEqual(
+      animation!["transform.y"]!.keys.map(({ id }) => ({
+        ownerId: "plain",
+        path: "transform.y",
+        keyId: id,
+      })),
+    );
+    expect(await code(paste("glow.color"))).toBe("animation.invalid_value");
+    const color = { ownerId: "a", path: "glow.color" };
+    const { key: keyId } = await run(bus().run(setKey, { ...color, at: 3 * S }));
+    await run(bus().run(copyKeys, { keys: [xKey, { ...color, keyId }] }));
+    expect(await code(paste("transform.y"))).toBe("keyframe.many_fields");
+    expect(clipOf("plain").animation).toEqual(animation);
+  });
+
   it("fails with no target when no copied field is on the clip", async () => {
     await run(bus().run(copyKeys, { keys: [xKey] }));
     expect(await code(bus().run(pasteKeys, { at: 0, ownerIds: ["bare"] }))).toBe(
@@ -637,6 +681,64 @@ describe("keyframe.copy and paste", () => {
   it("keeps each actor's copy apart", async () => {
     await run(bus().run(copyKeys, { keys: [xKey] }));
     expect(api().clipboard.get("agent:other" as never)).toBeUndefined();
+  });
+});
+
+describe("keyframe.duplicate", () => {
+  it("duplicates keys on their own rows, naming the copies", async () => {
+    // Both clips have a "k2", as the halves of a split clip do.
+    const picked = ["a", "b"].map((ownerId) => ({ ownerId, path: "transform.x", keyId: "k2" }));
+    const before = picked.map(({ ownerId }) => trackOf(ownerId, "transform.x"));
+    const { keys } = await run(bus().run(duplicateKeys, { keys: picked, delta: S / 2 }));
+    expect(keys.map(({ ownerId, path }) => [ownerId, path])).toEqual([
+      ["a", "transform.x"],
+      ["b", "transform.x"],
+    ]);
+    expect(keys.map(keyTime)).toEqual([2.5 * S, 2.5 * S]);
+    expect(new Set(keys.map(({ keyId }) => keyId)).size).toBe(2);
+    picked.forEach(({ ownerId }, i) => {
+      const copies = trackOf(ownerId, "transform.x").keys;
+      expect(copies).toEqual(expect.arrayContaining(before[i]!.keys));
+      expect(copies).toHaveLength(before[i]!.keys.length + 1);
+    });
+    expect(api().clipboard.get(LOCAL_ACTOR)).toBeUndefined();
+    kernel.history.undo();
+    expect(picked.map(({ ownerId }) => trackOf(ownerId, "transform.x"))).toEqual(before);
+    expect(await code(bus().run(duplicateKeys, { keys: picked, delta: 0 }))).toBe(
+      "keyframe.same_place",
+    );
+  });
+});
+
+describe("keyframe.change", () => {
+  const k = (keyId: string) => ({ ownerId: "a", path: "transform.x", keyId });
+
+  it("changes time, value and curve in one undo step", async () => {
+    const before = trackOf("a", "transform.x");
+    // k2 lands on k3, which goes away though its curve was asked for too.
+    const input = {
+      keys: [k("k2")],
+      delta: S,
+      value: 70,
+      ease: "snap",
+      easeKeys: [k("k1"), k("k3")],
+    };
+    expect(await run(bus().run(changeKeys, input))).toEqual({ changed: 3 });
+    const after = trackOf("a", "transform.x").keys;
+    expect(after.map(({ id, t, value }) => [id, t, value])).toEqual([
+      ["k1", S, 10],
+      ["k2", 3 * S, 70],
+    ]);
+    expect(presetOf(after[0]!.ease)).toBe("snap");
+    kernel.history.undo();
+    expect(trackOf("a", "transform.x")).toEqual(before);
+    expect(kernel.history.getSnapshot().past).toHaveLength(0);
+  });
+
+  it("leaves the time of a key outside its clip when only the value changes", async () => {
+    await run(bus().run(scaleKeys, { keys: [k("k3")], pivot: 2 * S, factor: 3 }));
+    await run(bus().run(changeKeys, { keys: [k("k3")], value: 70 }));
+    expect(keyTime(k("k3"))).toBe(9 * S);
   });
 });
 

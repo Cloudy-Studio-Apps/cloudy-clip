@@ -105,7 +105,9 @@ export function usePanelActions(
         if (ownerIds.length === 0) {
           return notify("info", "Select a clip or a volume line's key to paste onto.");
         }
-        void bus.run(pasteKeys, { at: playback.getTime(), ownerIds });
+        void bus.run(pasteKeys, { at: playback.getTime(), ownerIds }).then((result) => {
+          if (result.ok) view.setState({ selection: result.value.keys });
+        });
       },
       selectAll() {
         const all: KeyRef[] = rows.flatMap(({ owner, fields }) =>

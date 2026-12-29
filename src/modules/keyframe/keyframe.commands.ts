@@ -10,7 +10,9 @@ import {
 } from "@/modules/animation";
 import { projectRef, trackValue } from "@/modules/project";
 import { OWNER_HELP, ownerId, time } from "./keyframe.guards";
+import { changeKeys } from "./keyframe.change.command";
 import { copyKeys, pasteKeys } from "./keyframe.clipboard.commands";
+import { duplicateKeys } from "./keyframe.duplicate.command";
 import { easeKeys, setEase, setLoop } from "./keyframe.ease.commands";
 import { scaleKeys } from "./keyframe.scale.command";
 import { moveKeys, removeKeys, setKey, setKeys, setKeyValues } from "./keyframe.edit.commands";
@@ -50,6 +52,8 @@ export const keyframeCommands = [
   removeKeys,
   moveKeys,
   setKeyValues,
+  changeKeys,
+  duplicateKeys,
   writeKeySpan,
   clearKeys,
   setEase,
