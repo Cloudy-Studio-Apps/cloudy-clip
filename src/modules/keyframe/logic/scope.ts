@@ -2,7 +2,7 @@ import type { TimelineScopeName } from "@/core";
 import type { KeyOwner, KeyRef } from "@/modules/animation";
 import type { Clip, ProjectState } from "@/modules/project";
 import { clipsInScope } from "@/modules/timeline";
-import type { OwnerOf } from "../keyframe.types";
+import type { ListedOwnersInput, OwnerOf, PanelOwner } from "../keyframe.types";
 
 /**
  * The owners a timeline scope lists: a clip where the timeline draws it, any other owner on
@@ -17,6 +17,31 @@ export function ownersInScope(
     const clip = state.clips[owner.id];
     if (clip) return clipsInScope(state, [clip], scope).length > 0;
     return scope === "all" || (scope === "sound" && owner.sound);
+  });
+}
+
+/**
+ * What the panel lists, each owner with its fields that have keys. With scope `selected`, every
+ * selected owner that can key something, with keys or without; with `all`, only those with keys.
+ */
+export function listedOwners({
+  state,
+  animation,
+  scope,
+  selection,
+  open,
+  timelineScope,
+}: ListedOwnersInput): PanelOwner[] {
+  const owners =
+    scope === "all"
+      ? open
+        ? animation.animated(state, open)
+        : []
+      : selection.flatMap((id) => animation.owner(state, id) ?? []);
+  return ownersInScope(state, owners, timelineScope).flatMap((owner) => {
+    const fields = owner.fields.filter((f) => owner.animation[f.path]);
+    const listed = scope === "all" ? fields.length : owner.fields.length;
+    return listed ? [{ owner, fields }] : [];
   });
 }
 

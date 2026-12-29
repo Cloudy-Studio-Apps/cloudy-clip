@@ -4,7 +4,7 @@ import { useStore } from "zustand";
 import { useModule } from "@/core";
 import { clampToOwner, type KeyField, type KeyOwner } from "@/modules/animation";
 import { previewRef } from "@/modules/preview";
-import { trackValue, type KeyLoop, type KeyTrack } from "@/modules/project";
+import { trackValue, type KeyTrack } from "@/modules/project";
 import { cn, ContextMenu, type MenuPoint } from "@/ui";
 import { keyframeConfig } from "../keyframe.config";
 import { keyframeRef } from "../keyframe.ref";
@@ -13,13 +13,6 @@ import type { KeyMenus, PanelWindow } from "../keyframe.types";
 import { KeyBand } from "./KeyBand";
 import { parseRef, refId } from "../logic/picking";
 import { KeyControls } from "./KeyControls";
-
-/** What the row's repeat icon says. */
-const LOOP_LABELS: Record<KeyLoop, string> = {
-  loop: "Loops",
-  pingpong: "Plays back and forth",
-  offset: "Loops and adds up",
-};
 
 interface PropertyRowProps {
   owner: KeyOwner;
@@ -48,7 +41,7 @@ export function PropertyRow({
   const { playback } = useModule(previewRef);
   const { view } = useModule(keyframeRef);
   const id = `${owner.id}:${field.path}`;
-  const loop = track.after ?? track.before;
+  const loop = keyframeConfig.loops.find((l) => l.id === (track.after ?? track.before));
   const primary = useStore(view, (s) => s.primary === id);
   const shown = useStore(view, (s) => s.shown.includes(id));
   const paths = useMemo(() => [field.path], [field.path]);
@@ -109,8 +102,8 @@ export function PropertyRow({
             <span className="truncate" title={field.label}>
               {field.label}
             </span>
-            {loop !== undefined && (
-              <Repeat aria-label={LOOP_LABELS[loop]} className="size-3 shrink-0 text-on" />
+            {loop && "says" in loop && (
+              <Repeat aria-label={loop.says} className="size-3 shrink-0 text-on" />
             )}
           </span>
           <span

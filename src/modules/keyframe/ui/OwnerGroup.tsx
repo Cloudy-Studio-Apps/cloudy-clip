@@ -10,6 +10,7 @@ import { keyframeRef } from "../keyframe.ref";
 import type { KeyMenus, PanelOwner, PanelWindow } from "../keyframe.types";
 import { keysAtTime, refId } from "../logic/picking";
 import { keysInWindow, ownerEnd, summaryTimes } from "../logic/range";
+import { AddFieldButton } from "./AddFieldButton";
 import { KeyDiamond } from "./KeyDiamond";
 import { SCROLLED } from "./KeyBand";
 import { PropertyRow } from "./PropertyRow";
@@ -23,7 +24,10 @@ interface OwnerGroupProps {
   headersOnly?: boolean;
 }
 
-/** An owner of keys in the panel: a fold arrow, its name and a summary band, then a row per animated field. */
+/**
+ * An owner of keys in the panel: a fold arrow, its name, + Add and a summary band, then a row per
+ * animated field, or one saying nothing moves yet.
+ */
 export function OwnerGroup({ entry, scale, menus, selectedIds, headersOnly }: OwnerGroupProps) {
   const { owner, fields } = entry;
   const { view } = useModule(keyframeRef);
@@ -56,21 +60,26 @@ export function OwnerGroup({ entry, scale, menus, selectedIds, headersOnly }: Ow
         className="flex border-b border-border bg-surface"
         style={{ height: keyframeConfig.panel.groupHeight }}
       >
-        <button
-          type="button"
-          onClick={() =>
-            view.setState((s) => ({
-              folded: s.folded.includes(owner.id)
-                ? s.folded.filter((id) => id !== owner.id)
-                : [...s.folded, owner.id],
-            }))
-          }
-          className="flex shrink-0 cursor-pointer items-center gap-1 border-r-[1.5px] border-border-strong px-2 text-left font-hand text-sm font-bold text-muted-foreground hover:text-foreground"
+        <div
+          className="flex shrink-0 items-center border-r-[1.5px] border-border-strong pr-1"
           style={{ width: keyframeConfig.panel.headerWidth }}
         >
-          <Arrow className="size-3 shrink-0" />
-          <span className="truncate">{name}</span>
-        </button>
+          <button
+            type="button"
+            onClick={() =>
+              view.setState((s) => ({
+                folded: s.folded.includes(owner.id)
+                  ? s.folded.filter((id) => id !== owner.id)
+                  : [...s.folded, owner.id],
+              }))
+            }
+            className="flex h-full min-w-0 flex-1 cursor-pointer items-center gap-1 px-2 text-left font-hand text-sm font-bold text-muted-foreground hover:text-foreground"
+          >
+            <Arrow className="size-3 shrink-0" />
+            <span className="truncate">{name}</span>
+          </button>
+          <AddFieldButton owner={owner} />
+        </div>
         {!headersOnly && (
           <div className="relative min-w-0 flex-1 overflow-hidden">
             <div data-key-plane className="absolute inset-0 will-change-transform" style={SCROLLED}>
@@ -97,6 +106,24 @@ export function OwnerGroup({ entry, scale, menus, selectedIds, headersOnly }: Ow
           </div>
         )}
       </div>
+      {!folded && fields.length === 0 && (
+        <div
+          className="flex border-b border-border text-sm text-subtle-foreground"
+          style={{ height: keyframeConfig.panel.rowHeight }}
+        >
+          <div
+            className="flex shrink-0 items-center border-r-[1.5px] border-border-strong bg-muted px-2"
+            style={{ width: keyframeConfig.panel.headerWidth }}
+          >
+            Nothing moves yet
+          </div>
+          {!headersOnly && (
+            <div className="flex min-w-0 flex-1 items-center px-3">
+              <span className="truncate">Press + Add to animate this clip</span>
+            </div>
+          )}
+        </div>
+      )}
       {!folded &&
         fields.map((field) => {
           const track = owner.animation[field.path];

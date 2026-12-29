@@ -32,12 +32,14 @@ function OpenPanel() {
   const curves = useStore(view, (s) => s.mode) === "curves";
   const selection = useStore(view, (s) => s.selection);
   const rows = usePanelRows();
+  // Everything but the groups themselves works on keys.
+  const keyed = useMemo(() => rows.filter(({ fields }) => fields.length > 0), [rows]);
   const scale = usePanelWindow(root);
   usePanelScroll(root);
-  const actions = usePanelActions(rows, root);
+  const actions = usePanelActions(keyed, root);
   const menus = useKeyMenus(actions);
   usePanelKeys(root, actions);
-  usePanelSelection(rows);
+  usePanelSelection(keyed);
   const selectedIds = useMemo(() => new Set(selection.map(refId)), [selection]);
 
   const yields = !maximized && panelHeight === null;
@@ -107,7 +109,7 @@ function OpenPanel() {
           onPointerDown={drag}
         />
       )}
-      <PanelToolbar rows={rows} actions={actions} />
+      <PanelToolbar rows={keyed} actions={actions} />
       <div className="flex min-h-0 flex-1">
         <div
           className="min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden"
@@ -116,7 +118,7 @@ function OpenPanel() {
           <div className="relative flex min-h-full flex-col">
             {rows.length === 0 ? (
               <p className="px-3 py-2 text-sm text-subtle-foreground">
-                {scope === "all" ? "Nothing has keys yet." : "Select a clip that has keys."}
+                {scope === "all" ? "Nothing has keys yet." : "Select a clip to animate it."}
               </p>
             ) : (
               rows.map((entry) => (
@@ -149,7 +151,7 @@ function OpenPanel() {
         </div>
         {curves && (
           <ContextMenu items={() => (selection.length > 0 ? menus.selection() : [])}>
-            <CurveGraph rows={rows} />
+            <CurveGraph rows={keyed} />
           </ContextMenu>
         )}
       </div>

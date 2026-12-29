@@ -72,6 +72,13 @@ export const keyframeConfig = {
     /** How opaque a curve that isn't the primary one is. */
     curveAlpha: 0.6,
   },
+  /** What a field can do outside its keys: `label` in the row's menu, `says` on its repeat icon. */
+  loops: [
+    { id: "hold", label: "Hold" },
+    { id: "loop", label: "Loop", says: "Loops" },
+    { id: "pingpong", label: "Ping-pong", says: "Plays back and forth" },
+    { id: "offset", label: "Loop and add up", says: "Loops and adds up" },
+  ],
   diamond: {
     /** How far a handle may sit off the straight line and its side still count as straight. */
     straight: 0.001,

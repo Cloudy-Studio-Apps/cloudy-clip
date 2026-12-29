@@ -1,9 +1,16 @@
 import type { StoreApi } from "zustand";
-import type { ActorId, Micros } from "@/core";
-import type { KeyField, KeyOwner, KeyRef } from "@/modules/animation";
+import type { ActorId, Micros, TimelineScopeName } from "@/core";
+import type { AnimationApi, KeyField, KeyOwner, KeyRef } from "@/modules/animation";
 import type { ScreenBox } from "@/modules/timeline";
 import type { MenuItem } from "@/ui";
-import type { KeyEase, Keyframe, KeyTrack, KeyValue } from "@/modules/project";
+import type {
+  CompositionId,
+  KeyEase,
+  Keyframe,
+  KeyTrack,
+  KeyValue,
+  ProjectState,
+} from "@/modules/project";
 
 /** Whether the keyed paths of a row have keys: none, some, or one on the playhead's frame. */
 export type KeyState = "off" | "animated" | "on-key";
@@ -77,10 +84,28 @@ export interface KeyframeViewState {
   motionPath: boolean;
 }
 
-/** An owner of keys the panel lists (a clip, or anything else), with the fields that have keys. */
+/** An owner of keys the panel lists (a clip, or anything else), with the fields that have keys, if any. */
 export interface PanelOwner {
   owner: KeyOwner;
   fields: readonly KeyField[];
+}
+
+/** What the panel's list is made from. */
+export interface ListedOwnersInput {
+  state: ProjectState;
+  animation: AnimationApi;
+  scope: KeyframeViewState["scope"];
+  /** The selected clips' ids. */
+  selection: readonly string[];
+  /** The open composition. */
+  open: CompositionId | undefined;
+  timelineScope: TimelineScopeName;
+}
+
+/** One submenu of the Add menu: a section and its fields. */
+export interface AddSection {
+  section: string;
+  fields: KeyField[];
 }
 
 /** Finds an owner of keys by id, in one project state: `animation.owner` with the state given. */
@@ -174,7 +199,7 @@ export interface BoxSelectOptions {
 export interface KeyMenus {
   /** Reverse keys, Copy, Delete and the presets, for the selected keys. */
   selection(): readonly MenuItem[];
-  /** What the row does after its last key, and Remove animation. */
+  /** Paste keys here, what the row does outside its keys, and Remove animation. */
   row(owner: KeyOwner, field: KeyField): readonly MenuItem[];
 }
 

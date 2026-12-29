@@ -103,6 +103,8 @@ export const maskKeys = defineKeyTarget({
             const found = at.masks?.[id];
             return (found && read(found)) ?? 0;
           },
+          // A point's coordinates: keyed from the canvas, too many for a menu.
+          ...(key === "" && { quiet: true as const }),
           commitStatic,
         });
       const auto = mask.shape.kind === "auto"; // moved or rotated never: only feather, expansion, opacity

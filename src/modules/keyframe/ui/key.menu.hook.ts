@@ -1,12 +1,14 @@
-import { Check, Trash2 } from "lucide-react";
+import { Check, ClipboardPaste, Trash2 } from "lucide-react";
 import { useMemo } from "react";
-import { useKernel, useModule } from "@/core";
+import { LOCAL_ACTOR, useKernel, useModule } from "@/core";
 import { previewRef } from "@/modules/preview";
 import { EASE_PRESETS } from "@/modules/project";
 import type { MenuItem } from "@/ui";
 import { KEY_ACTIONS } from "../keyframe.actions";
 import { setLoop } from "../keyframe.ease.commands";
 import { clearKeys } from "../keyframe.commands";
+import { pasteKeys } from "../keyframe.clipboard.commands";
+import { keyframeConfig } from "../keyframe.config";
 import { keyframeRef } from "../keyframe.ref";
 import type { KeyActionSpec, PanelActions } from "../keyframe.actions.types";
 import type { KeyMenus } from "../keyframe.types";
@@ -14,17 +16,16 @@ import { actionShortcut } from "../logic/format";
 import { selectedSegments } from "../logic/segments";
 import { useCurrentOwnerOf } from "./owner.hook";
 
-const AFTER = [
-  { id: "hold", label: "Hold" },
-  { id: "loop", label: "Loop" },
-  { id: "pingpong", label: "Ping-pong" },
+const OUTSIDE = [
+  { side: "before", label: "Before the first key" },
+  { side: "after", label: "After the last key" },
 ] as const;
 
 /** The context menus of the panel's keys and rows. Each entry runs a command through the bus. */
 export function useKeyMenus(actions: PanelActions): KeyMenus {
   const { bus } = useKernel();
   const { playback } = useModule(previewRef);
-  const { view } = useModule(keyframeRef);
+  const { view, clipboard } = useModule(keyframeRef);
   const ownerOf = useCurrentOwnerOf();
 
   return useMemo(() => {
@@ -50,34 +51,58 @@ export function useKeyMenus(actions: PanelActions): KeyMenus {
         },
       ],
       row: (owner, field) => {
-        const current = owner.animation[field.path]?.after ?? "hold";
-        const items: MenuItem[] = [];
-        // A field that can't loop (speed) has nothing to choose after its last key.
-        if (field.loops !== false) {
-          items.push({
-            label: "After the last key",
-            items: AFTER.map(({ id, label }) => ({
+        const track = owner.animation[field.path];
+        const copied = clipboard.get(LOCAL_ACTOR)?.keys;
+        const paste = async () => {
+          const at = playback.getTime();
+          const input = { at, ownerIds: [owner.id], path: field.path };
+          const result = await bus.run(pasteKeys, input);
+          if (result.ok) view.setState({ selection: result.value.keys });
+        };
+        // One field's copies, of this field's kind: what `keyframe.paste` takes with a `path`.
+        const fits = copied?.every((k) => k.blend === field.blend && k.path === copied[0]!.path);
+        const loops = keyframeConfig.loops.filter(
+          ({ id }) => id !== "offset" || field.blend === "number",
+        );
+        return [
+          {
+            label: "Paste keys here",
+            group: "paste",
+            icon: ClipboardPaste,
+            disabled: !fits,
+            hint: !copied
+              ? "Copy some keys first"
+              : fits
+                ? undefined
+                : "These keys are for another kind of value",
+            onSelect: () => void paste(),
+          },
+          ...OUTSIDE.map(({ side, label }) => ({
+            label,
+            group: "outside",
+            disabled: field.loops === false,
+            hint: field.loops === false ? "Speed and volume lines can't repeat" : undefined,
+            items: loops.map(({ id, label }) => ({
               label,
-              icon: id === current ? Check : undefined,
+              icon: id === (track?.[side] ?? "hold") ? Check : undefined,
               onSelect: () =>
-                void bus.run(setLoop, { ownerId: owner.id, path: field.path, after: id }),
+                void bus.run(setLoop, { ownerId: owner.id, path: field.path, [side]: id }),
             })),
-          });
-        }
-        items.push({
-          label: "Remove animation",
-          icon: Trash2,
-          destructive: true,
-          group: "remove",
-          onSelect: () =>
-            void bus.run(clearKeys, {
-              ownerId: owner.id,
-              paths: [field.path],
-              at: playback.getTime(),
-            }),
-        });
-        return items;
+          })),
+          {
+            label: "Remove animation",
+            icon: Trash2,
+            destructive: true,
+            group: "remove",
+            onSelect: () =>
+              void bus.run(clearKeys, {
+                ownerId: owner.id,
+                paths: [field.path],
+                at: playback.getTime(),
+              }),
+          },
+        ];
       },
     };
-  }, [bus, playback, actions, view, ownerOf]);
+  }, [bus, playback, actions, view, clipboard, ownerOf]);
 }

@@ -32,6 +32,8 @@ interface KeyFieldBase {
   section: string;
   /** The value sits under its own key on the clip (`transform.x`), not in `props`. */
   shared?: true;
+  /** Can be keyed, but left out of the panel's Add menu: too many to pick from (a mask point's). */
+  quiet?: true;
   /** False where a track can't loop (speed). */
   loops?: false;
   /** The preset its first key gets. Missing means `projectConfig.ease.first`. */

@@ -87,6 +87,8 @@ An owner deleted by step 3 or 4 is skipped from there on.
 A field's first key eases (`projectConfig.ease.first`), and the keys added after it carry its curve on. A
 field whose moves should be even says `firstEase: "linear"` (any preset's id works), as volume, pan, the
 volume lines and speed do; `step` fields jump, so they get none. A field whose keys all went counts as new.
+A field too fine to pick from a menu (a mask point's coordinate) says `quiet`: it can be keyed, and the
+keyframe panel's Add menu leaves it out.
 
 ```ts
 // A value of a clip, stored under its own key (`clip.glow`), as `sound` is.
