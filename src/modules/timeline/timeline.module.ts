@@ -162,12 +162,13 @@ export const timelineModule = defineModule({
     );
 
     // Drop selected clips and junctions that no longer exist (deleted, undone, removed by an agent),
-    // and the other half of a selected pair that was unlinked.
+    // and keep a selected clip with its partners as its link breaks and returns.
     const offProject = project.subscribe((state, previous) => {
       const { selection, junctionSelection } = view.getState();
       if (state.clips !== previous.clips) {
-        const kept = selectionAfter(previous, state, selection);
-        if (kept.length !== selection.length) view.setState({ selection: kept });
+        const next = selectionAfter(previous, state, selection);
+        const same = next.length === selection.length && next.every((id) => selection.includes(id));
+        if (!same) view.setState({ selection: next });
       }
       if (state.junctions !== previous.junctions) {
         const kept = junctionSelection.filter((id) => state.junctions[id]);

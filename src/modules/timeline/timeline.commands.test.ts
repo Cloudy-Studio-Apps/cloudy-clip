@@ -588,7 +588,7 @@ describe("linked clips", () => {
     expect(doc()).toEqual(before);
   });
 
-  it("a selected pair keeps only its first clip selected once unlinked", async () => {
+  it("a selected pair keeps only its first clip selected once unlinked, and undo selects both", async () => {
     const { video, audio } = await pair();
     const { selectClip, view } = kernel.modules.require(timelineRef);
     selectClip(audio.id);
@@ -596,6 +596,8 @@ describe("linked clips", () => {
     expect(view.getState().selection).toEqual([audio.id, video.id]);
     await run(kernel.bus.run(moveClip, { clipId: audio.id, start: 20 * S, soundOnly: true }));
     expect(view.getState().selection).toEqual([audio.id]);
+    kernel.history.undo();
+    expect(view.getState().selection).toEqual([audio.id, video.id]);
   });
 
   it("unlinking leaves a larger selection as it is", async () => {
