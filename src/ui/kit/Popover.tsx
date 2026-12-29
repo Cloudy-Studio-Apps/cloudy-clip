@@ -17,15 +17,16 @@ type PopoverAnchor =
       /** The element that opens it; it receives the click handler and aria props. */
       trigger: ReactElement;
       at?: undefined;
+      open?: boolean;
     }
   | {
-      /** A place on screen instead, in client px: nothing opens it but its owner, with `open`. */
+      /** A place on screen instead, in client px: it is open for as long as it is mounted. */
       at: { x: number; y: number };
       trigger?: undefined;
+      open?: undefined;
     };
 
 type PopoverProps = PopoverAnchor & {
-  open?: boolean;
   onOpenChange?(open: boolean): void;
   /** Where it opens relative to the trigger or the place. Default `bottom`. */
   side?: "bottom" | "left" | "right";
@@ -36,9 +37,10 @@ const GAP = 6;
 
 /**
  * A floating panel anchored to a trigger, or to a place on screen. It renders in `document.body`,
- * closes on an outside pointer press or Escape, and returns focus to the trigger, also when its owner
- * closes it. Controlled with `open`, or on its own. A popover or menu opened from inside it is part of
- * it: a press there keeps it open, and Escape closes that one first.
+ * closes on an outside pointer press or Escape, and returns focus to the trigger (or to what had it
+ * before one at a place), also when its owner closes it. Controlled with `open`, or on its own. A
+ * popover or menu opened from inside it is part of it: a press there keeps it open, and Escape closes
+ * that one first.
  */
 export function Popover({
   trigger,
@@ -49,7 +51,7 @@ export function Popover({
   children,
 }: PopoverProps) {
   const [inner, setInner] = useState(false);
-  const isOpen = open ?? inner;
+  const isOpen = at !== undefined || (open ?? inner);
   const anchor = useRef<HTMLSpanElement>(null);
   const panel = useRef<HTMLDivElement>(null);
 
@@ -95,6 +97,15 @@ export function Popover({
     }
     wasOpen.current = isOpen;
   }, [isOpen]);
+
+  // Without a trigger the focus goes back to what had it, read before a box inside takes it.
+  const [before] = useState(() => (at ? document.activeElement : null));
+  useEffect(
+    () => () => {
+      if (document.activeElement === document.body && before instanceof HTMLElement) before.focus();
+    },
+    [before],
+  );
 
   // An event of its own, so a render doesn't move its listener behind that of a popover inside it.
   const close = useEffectEvent(() => setOpen(false));

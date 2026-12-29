@@ -229,12 +229,14 @@ export interface EditorState {
   curveKeys: KeyRef[];
 }
 
-/** What the popover's boxes hold. `value` and `ease` are undefined while the keys differ. */
+/** What the popover holds. `value` and `ease` are undefined while the keys differ. */
 export interface EditorForm {
   /** As typed. */
   time: string;
   value: KeyValue | undefined;
   ease: KeyEase | undefined;
+  /** The text that can't be read, by its box (`time`, `value`, a curve's number). Nothing is saved with any. */
+  unread: Readonly<Record<string, string>>;
 }
 
 /** What `keyframe.change` takes. */

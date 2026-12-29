@@ -1,17 +1,22 @@
-import { useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
-import { formatTimecode, useKernel } from "@/core";
+import type { KeyboardEvent, ReactNode } from "react";
+import { parseTimecode } from "@/core";
 import { EASE_PRESETS, presetEase, presetOf } from "@/modules/project";
-import { SelectField, TypedField } from "@/ui";
-import { changeKeys } from "../keyframe.change.command";
+import { Button, SelectField } from "@/ui";
 import { keyframeConfig } from "../keyframe.config";
 import type { EditorForm, EditorState } from "../keyframe.types";
-import { editorChange, typedTime } from "../logic/edit";
+import { formatValue } from "../logic/format";
 import { typedNumber } from "../logic/value";
 import { EaseFields } from "./EaseFields";
+import { EditorBox } from "./EditorBox";
+import { useEditorForm } from "./editor.form.hook";
 import { useOwnerDisplay } from "./owner.hook";
 import { ValueCell } from "./ValueCell";
 
 const PRESETS = EASE_PRESETS.map(({ id, label }) => ({ value: id as string, label }));
+
+/** The unread text without that of a curve's numbers, which goes when another curve is picked. */
+const keptText = (unread: EditorForm["unread"]): EditorForm["unread"] =>
+  Object.fromEntries(Object.entries(unread).filter(([box]) => box === "time" || box === "value"));
 
 /** One line of the form: its name, and what edits it. */
 function Row({ label, children }: { label: string; children: ReactNode }) {
@@ -24,66 +29,49 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
 }
 
 interface KeyEditorFormProps {
-  state: EditorState;
+  /** The keys as they were when the popover opened. */
+  opened: EditorState;
   onClose(): void;
 }
 
 /**
- * Time, Value and Curve of the keys. Nothing reaches the project until Enter, which saves what changed
- * in one step and closes; with a time that can't be read it stays open. Escape closes and saves nothing.
+ * Time, Value and Curve of the keys. Nothing reaches the project until Enter or Save, which write what
+ * changed in one step and close; with text that can't be read, or a save that fails, it stays open as
+ * it was. Escape closes and saves nothing.
  */
-export function KeyEditorForm({ state, onClose }: KeyEditorFormProps) {
-  const { bus } = useKernel();
-  const { name } = useOwnerDisplay(state.owner);
-  const [form, setForm] = useState<EditorForm>(() => ({
-    time: formatTimecode(state.time),
-    value: state.value,
-    ease: state.ease,
-  }));
-  /** The form as it is now: Enter saves right after the box it was pressed in has given its text. */
-  const latest = useRef(form);
-  const timeRow = useRef<HTMLDivElement>(null);
-  const valueRow = useRef<HTMLDivElement>(null);
-  const put = (patch: Partial<EditorForm>) => {
-    latest.current = { ...latest.current, ...patch };
-    setForm(latest.current);
-  };
+export function KeyEditorForm({ opened, onClose }: KeyEditorFormProps) {
+  const { name } = useOwnerDisplay(opened.owner);
+  const { form, put, setUnread, touch, save } = useEditorForm(opened, onClose);
 
-  const { keys, field, curveKeys } = state;
-  const isNumber = field?.blend === "number";
-  // A number opens ready to be typed over: pressing its cell is what opens the box.
-  useLayoutEffect(() => {
-    if (isNumber) valueRow.current?.querySelector("button")?.click();
-  }, [isNumber]);
-
-  const save = () => {
-    if (typedTime(state, latest.current.time) === null) {
-      return timeRow.current?.querySelector("input")?.focus();
-    }
-    const change = editorChange(state, latest.current);
-    onClose();
-    if (change) void bus.run(changeKeys, change);
-  };
-
-  // Before the boxes, which take Escape for themselves and put back a number they can't read.
+  // Before the boxes, which take Escape for themselves.
   const onBoxKey = (event: KeyboardEvent) => {
     const box = event.target;
     // A picker opened from here is drawn elsewhere, but its keys come through here too.
     if (!(box instanceof HTMLInputElement) || !event.currentTarget.contains(box)) return;
-    if (event.key === "Escape") {
-      event.stopPropagation();
-      onClose();
-    } else if (event.key === "Enter" && isNumber && valueRow.current?.contains(box)) {
-      const unread = box.value.trim() !== "" && typedNumber(box.value, field) === undefined;
-      if (unread) event.stopPropagation();
-    }
+    if (event.key !== "Escape") return;
+    event.stopPropagation();
+    onClose();
   };
   const onKey = (event: KeyboardEvent) => {
-    // No key pressed in here is a shortcut; Escape is the popover's.
-    if (event.key !== "Escape") event.stopPropagation();
-    if (event.key !== "Enter" || !event.currentTarget.contains(event.target as Node)) return;
+    const from = event.target as HTMLElement;
+    if (event.key !== "Enter" || !event.currentTarget.contains(from)) return;
     event.preventDefault();
-    save();
+    if (event.repeat) from.focus();
+    else void save(from);
+  };
+
+  const { keys, field, curveKeys } = opened;
+  const isNumber = field?.blend === "number";
+  const { unread } = form;
+  /** A number is typed in a box like the others; what else there is, in its cell. */
+  const typeValue = (text: string) => {
+    if (!isNumber) return false;
+    const value = typedNumber(text, field);
+    // Emptied, keys that differ keep their own values.
+    const emptied = text.trim() === "" && opened.value === undefined;
+    if (value === undefined && !emptied) return false;
+    put({ value });
+    return true;
   };
 
   const several = keys.length > 1;
@@ -99,34 +87,46 @@ export function KeyEditorForm({ state, onClose }: KeyEditorFormProps) {
     <div
       role="group"
       aria-label={title}
+      // No shortcut runs while this is open, wherever the focus is.
+      data-own-keys=""
       // Takes the focus of a press between the boxes, so the keys pressed next still come here.
       tabIndex={-1}
       className="flex flex-col gap-1.5 px-1.5 py-1 outline-none"
       style={{ width: keyframeConfig.editor.width }}
       onKeyDownCapture={onBoxKey}
       onKeyDown={onKey}
+      onInput={touch}
     >
       <h4 className="truncate font-hand text-sm font-bold">{title}</h4>
       <Row label="Time">
-        <div ref={timeRow} className="flex min-w-0 flex-1">
-          <TypedField
-            label="Time"
-            value={form.time}
-            autoFocus={!isNumber}
-            invalid={typedTime(state, form.time) === null}
-            onCommit={(time) => {
-              put({ time });
-              return true;
-            }}
-          />
-        </div>
+        <EditorBox
+          label="Time"
+          shown={form.time}
+          unread={unread.time}
+          autoFocus={!isNumber}
+          onUnread={(text) => setUnread("time", text)}
+          onType={(time) => {
+            if (parseTimecode(time) === null) return false;
+            put({ time });
+            return true;
+          }}
+        />
       </Row>
       {field && (
         <Row label="Value">
           {form.value === undefined && <span className="text-subtle-foreground">mixed</span>}
-          <div ref={valueRow} className="min-w-0 flex-1">
+          {isNumber ? (
+            <EditorBox
+              label="Value"
+              shown={form.value === undefined ? "" : formatValue(form.value, field)}
+              unread={unread.value}
+              autoFocus
+              onUnread={(text) => setUnread("value", text)}
+              onType={typeValue}
+            />
+          ) : (
             <ValueCell field={field} value={form.value} onCommit={(value) => put({ value })} />
-          </div>
+          )}
         </Row>
       )}
       {curveKeys.length > 0 ? (
@@ -139,11 +139,18 @@ export function KeyEditorForm({ state, onClose }: KeyEditorFormProps) {
               options={curves}
               onChange={(id) => {
                 const ease = presetEase(id);
-                if (ease) put({ ease });
+                if (ease) put({ ease, unread: keptText(unread) });
               }}
             />
           </Row>
-          {form.ease && <EaseFields ease={form.ease} onChange={(ease) => put({ ease })} />}
+          {form.ease && (
+            <EaseFields
+              ease={form.ease}
+              unread={unread}
+              onChange={(ease) => put({ ease })}
+              onUnread={setUnread}
+            />
+          )}
         </>
       ) : (
         field &&
@@ -153,10 +160,15 @@ export function KeyEditorForm({ state, onClose }: KeyEditorFormProps) {
           </Row>
         )
       )}
-      <p className="text-xs text-subtle-foreground">
-        Enter saves, Escape leaves it as it was.
-        {several && " Time moves them together, from the first."}
-      </p>
+      <div className="flex items-end gap-2">
+        <p className="flex-1 text-xs text-subtle-foreground">
+          Enter saves, Escape leaves it as it was.
+          {several && " Time moves them together, from the first."}
+        </p>
+        <Button size="sm" onClick={(event) => void save(event.currentTarget)}>
+          Save
+        </Button>
+      </div>
     </div>
   );
 }

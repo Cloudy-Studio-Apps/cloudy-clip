@@ -14,7 +14,10 @@ export const numberText = (value: number, display: NumberKeyField["display"]): s
  * The number to store for one typed as it is shown, with a point or a comma and its unit or not, brought
  * into the field's range (by whole turns where it wraps). A side typed after it ("50 L") decides its sign. Undefined for text that isn't a number.
  */
-export function typedNumber(text: string, field: NumberKeyField): number | undefined {
+export function typedNumber(
+  text: string,
+  field: Pick<NumberKeyField, "display" | "min" | "max" | "wrap">,
+): number | undefined {
   const { unit, sides = [] } = field.display ?? {};
   const typed = text.trim();
   const ends = (end: string | undefined) =>

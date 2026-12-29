@@ -7,16 +7,19 @@ import { editorState } from "../logic/edit";
 import { KeyEditorForm } from "./KeyEditorForm";
 import { useCurrentOwnerOf } from "./owner.hook";
 
-/** The popover that edits the time, value and curve of the selected keys, as they are when it opens. */
+/** The popover that edits the time, value and curve of the selected keys. */
 export function KeyEditor({ at }: { at: ScreenPoint }) {
   const { view } = useModule(keyframeRef);
   const ownerOf = useCurrentOwnerOf();
-  const [state] = useState(() => editorState(ownerOf, view.getState().selection));
-  const close = useCallback(() => view.setState({ editing: null }), [view]);
-  if (!state) return null;
+  const [opened] = useState(() => editorState(ownerOf, view.getState().selection));
+  const close = useCallback(() => {
+    // Not one opened since, when a save ends after this one is gone.
+    if (view.getState().editing === at) view.setState({ editing: null });
+  }, [view, at]);
+  if (!opened) return null;
   return (
-    <Popover at={at} open onOpenChange={close}>
-      <KeyEditorForm state={state} onClose={close} />
+    <Popover at={at} onOpenChange={close}>
+      <KeyEditorForm opened={opened} onClose={close} />
     </Popover>
   );
 }

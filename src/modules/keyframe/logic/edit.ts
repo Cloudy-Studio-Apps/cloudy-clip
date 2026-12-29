@@ -2,6 +2,7 @@ import { deepEqual, formatTimecode, parseTimecode, type Micros } from "@/core";
 import type { KeyRef } from "@/modules/animation";
 import { nearestFrame, type KeyEase } from "@/modules/project";
 import type { EditorForm, EditorState, KeyChange, OwnerOf } from "../keyframe.types";
+import { clampDelta, movedKey } from "./moves";
 import { findKey } from "./picking";
 import { selectedCurves, selectedSegments } from "./segments";
 
@@ -38,26 +39,37 @@ export function editorState(
   };
 }
 
-/**
- * The time the text of the Time box means, on a frame; null when it can't be read. The box shows
- * hundredths, so the time it opened with is the key's own, on a frame or not.
- */
-export function typedTime({ time, owner }: EditorState, text: string): Micros | null {
+/** Whether a text of the Time box means this time: it shows hundredths, so a key between two reads as one. */
+function says(text: string, time: Micros): boolean {
   const shown = formatTimecode(time);
-  if (text === shown) return time;
   const typed = parseTimecode(text);
-  if (typed === null) return null;
-  return typed === parseTimecode(shown) ? time : nearestFrame(typed, owner.fps);
+  return text === shown || (typed !== null && typed === parseTimecode(shown));
 }
 
-/** The input of `keyframe.change` with only what the form changed, or null when that is nothing. */
-export function editorChange(state: EditorState, form: EditorForm): KeyChange | null {
-  const delta = (typedTime(state, form.time) ?? state.time) - state.time;
-  const { value, ease } = form;
+/**
+ * The input of `keyframe.change` for what the form changed since it opened, or null when that is
+ * nothing. `now` is the same keys read again as it is saved: a typed time is where the earliest one
+ * lands from where it is by then, on a frame, and as in a drag the keys keep their distances and none
+ * leaves its owner.
+ */
+export function editorChange(
+  ownerOf: OwnerOf,
+  opened: EditorState,
+  now: EditorState,
+  { time, value, ease }: EditorForm,
+): KeyChange | null {
+  const typed = parseTimecode(time);
+  const moves = typed !== null && !says(time, opened.time) && !says(time, now.time);
+  const moved = now.keys.flatMap((ref) => {
+    const found = findKey(ownerOf, ref);
+    return found ? [movedKey(found)] : [];
+  });
+  const delta = moves ? clampDelta(moved, nearestFrame(typed, now.owner.fps) - now.time) : 0;
+  const eases = ease && !deepEqual(ease, opened.ease) && now.curveKeys.length > 0;
   const change = {
     ...(delta !== 0 && { delta }),
-    ...(value !== undefined && !deepEqual(value, state.value) && { value }),
-    ...(ease && !deepEqual(ease, state.ease) && { ease, easeKeys: state.curveKeys }),
+    ...(value !== undefined && !deepEqual(value, opened.value) && { value }),
+    ...(eases && { ease, easeKeys: now.curveKeys }),
   };
-  return Object.keys(change).length > 0 ? { keys: state.keys, ...change } : null;
+  return Object.keys(change).length > 0 ? { keys: now.keys, ...change } : null;
 }

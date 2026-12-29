@@ -53,6 +53,8 @@ export const keyframeConfig = {
     width: 232,
     /** Decimals a curve's number shows; the ones hidden stay until it is changed. */
     decimals: 2,
+    /** The numbers a linear curve shows, to start one of your own from: they draw the same line. */
+    straight: { kind: "bezier", x1: 0, y1: 0, x2: 1, y2: 1 },
   },
   graph: {
     /** Room above and below the plane for the value labels, in px. */

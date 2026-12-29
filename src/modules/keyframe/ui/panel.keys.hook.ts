@@ -9,8 +9,8 @@ import { keyframeRef } from "../keyframe.ref";
 import type { KeyActionSpec, PanelActions } from "../keyframe.actions.types";
 import type { KeyBox, PanelOwner } from "../keyframe.types";
 import { keepListed, openKeyEditor } from "../keyframe.view.store";
+import { movedKey } from "../logic/moves";
 import { findKey, keysAtTime, keysInBox, parseRef, refId, toggled } from "../logic/picking";
-import { ownerEnd } from "../logic/range";
 import { startBoxSelect } from "./box.gesture";
 import { startKeyDrag } from "./key.gesture";
 import { useCurrentOwnerOf } from "./owner.hook";
@@ -38,10 +38,7 @@ export function usePanelKeys(root: RefObject<HTMLElement | null>, actions: Panel
     const drag = (event: PointerEvent, refs: readonly KeyRef[], onClick?: () => void) => {
       const keys = refs.flatMap((ref) => {
         const found = findKey(ownerOf, ref);
-        if (!found) return [];
-        const { owner, key } = found;
-        const moved = { time: owner.toTimeline(key.t), start: owner.start, end: ownerEnd(owner) };
-        return [{ ref, moved }];
+        return found ? [{ ref, moved: movedKey(found) }] : [];
       });
       startKeyDrag({
         event,
@@ -161,8 +158,6 @@ export function usePanelKeys(root: RefObject<HTMLElement | null>, actions: Panel
     };
 
     const onKey = (e: KeyboardEvent) => {
-      // While the popover is open the keys pressed are for it.
-      if (view.getState().editing) return;
       // The editor's panel stays mounted under a page with its own: only the one in view answers.
       const action = isOwn(e) ? actionOf(e) : undefined;
       const { focused, selection } = view.getState();

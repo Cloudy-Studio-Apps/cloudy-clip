@@ -20,13 +20,14 @@ export function isTyping(target: EventTarget | null): boolean {
 /**
  * Whether a key press may run a shortcut: not one held down (one press does one thing) unless the
  * shortcut `repeats`, not while typing or moving a slider, and not with a dialog open, which covers
- * what the shortcut would change.
+ * what the shortcut would change, or a form that keeps the keyboard while it is (`data-own-keys`),
+ * wherever the focus is.
  */
 export function isShortcut(event: KeyboardEvent, repeats = false): boolean {
   return (
     (repeats || !event.repeat) &&
     !isTyping(event.target) &&
     !(isSlider(event.target) && SLIDER_KEYS.test(event.key)) &&
-    document.querySelector('[aria-modal="true"]') === null
+    document.querySelector('[aria-modal="true"], [data-own-keys]') === null
   );
 }

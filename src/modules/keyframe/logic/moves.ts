@@ -1,5 +1,13 @@
 import type { Micros } from "@/core";
-import type { MovedKey } from "../keyframe.types";
+import type { FoundKey, MovedKey } from "../keyframe.types";
+import { ownerEnd } from "./range";
+
+/** What limits a key that is moved. */
+export const movedKey = ({ owner, key }: Pick<FoundKey, "owner" | "key">): MovedKey => ({
+  time: owner.toTimeline(key.t),
+  start: owner.start,
+  end: ownerEnd(owner),
+});
 
 /**
  * Limits a move of keys, in timeline time. A key that starts inside its owner stays inside; one

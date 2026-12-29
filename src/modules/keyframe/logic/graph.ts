@@ -5,8 +5,9 @@ import type { Keyframe, KeyTrack } from "@/modules/project";
 import { keyframeConfig } from "../keyframe.config";
 import type { KeyBox, PanelOwner } from "../keyframe.types";
 import type { CurveDragKey, CurveSource, ShownCurve, ValueScale } from "../keyframe.graph.types";
+import { movedKey } from "./moves";
 import { refId } from "./picking";
-import { ownerEnd, spanEnd } from "./range";
+import { spanEnd } from "./range";
 
 /** The number a key holds, or undefined for a key that isn't one. */
 export function numeric(value: unknown): number | undefined {
@@ -192,11 +193,7 @@ export function dragKeys(curves: readonly ShownCurve[], list: readonly KeyRef[])
         ? [
             {
               ref: { ownerId: curve.owner.id, path: curve.path, keyId: key.id },
-              moved: {
-                time: curve.owner.toTimeline(key.t),
-                start: curve.owner.start,
-                end: ownerEnd(curve.owner),
-              },
+              moved: movedKey({ owner: curve.owner, key }),
               scale: curve.scale,
               value: key.value,
               ...(curve.track.min !== undefined && { min: curve.track.min }),
