@@ -4,7 +4,7 @@ import { useKernel, useModule } from "@/core";
 import { timeToPx } from "@/modules/timeline";
 import { keyframeRef } from "../keyframe.ref";
 import { scaleKeys } from "../keyframe.scale.command";
-import { findKey, refId } from "../logic/picking";
+import { findKeys, refId } from "../logic/picking";
 import { selectionSpan } from "../logic/stretch";
 import { SCROLLED } from "./KeyBand";
 import { useOwnerOf } from "./owner.hook";
@@ -43,10 +43,9 @@ export function StretchBracket({ pxPerSecond, root }: StretchBracketProps) {
     const anchor = side === "start" ? span.end : span.start;
     const grabbed = side === "start" ? span.start : span.end;
     const times = new Map(
-      selection.flatMap((ref) => {
-        const found = findKey(ownerOf, ref);
-        return found ? [[refId(ref), found.owner.toTimeline(found.key.t)] as const] : [];
-      }),
+      findKeys(ownerOf, selection).map(
+        ({ ref, owner, key }) => [refId(ref), owner.toTimeline(key.t)] as const,
+      ),
     );
     const diamonds = [...panel.querySelectorAll<HTMLElement>("[data-key-ref]")].flatMap((el) => {
       const time = times.get(el.dataset.keyRef ?? "");

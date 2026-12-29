@@ -4,7 +4,6 @@ import { nearestFrame } from "@/modules/project";
 import { timelineConfig } from "@/modules/timeline";
 import type { OwnerOf } from "../keyframe.types";
 import { refId } from "./picking";
-import { ownerEnd } from "./range";
 
 /**
  * Where a move of keys by `delta` lands once it snaps: the delta that brings a moving key onto the
@@ -58,7 +57,7 @@ export function snapTargets(
     if (!owner) continue;
     if (owner.kind === "clip") {
       targets.add(owner.start);
-      targets.add(ownerEnd(owner));
+      targets.add(owner.end);
     }
     for (const [path, track] of Object.entries(owner.animation)) {
       for (const key of track.keys) {

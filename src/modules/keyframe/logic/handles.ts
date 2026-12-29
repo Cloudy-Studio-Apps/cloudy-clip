@@ -15,7 +15,7 @@ import type {
 } from "../keyframe.graph.types";
 import type { KeySide, OwnerOf } from "../keyframe.types";
 import { keyPoint, numeric } from "./graph";
-import { findKey, findKeys, refId } from "./picking";
+import { findKeys, refId } from "./picking";
 import { forwardBezier } from "./sides";
 
 const round = (n: number) => roundTo(n, projectConfig.ease.decimals);
@@ -213,12 +213,10 @@ export function smoothChanges(
     changes.set(id, found);
     return found;
   };
-  for (const ref of selection) {
-    const found = findKey(ownerOf, ref);
-    if (!found || found.track.blend !== "number") continue;
+  for (const { ref, track, key } of findKeys(ownerOf, selection)) {
+    if (track.blend !== "number") continue;
     edit(ref).smooth = on;
     if (!on) continue;
-    const { track, key } = found;
     const i = track.keys.indexOf(key);
     const before = track.keys[i - 1];
     if (track.keys[i + 1] && !bends(key)) edit(ref).ease = bezierOf(undefined);

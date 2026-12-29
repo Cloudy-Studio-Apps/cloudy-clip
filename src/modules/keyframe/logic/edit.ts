@@ -2,8 +2,8 @@ import { deepEqual, formatTimecode, parseTimecode, type Micros } from "@/core";
 import type { KeyRef } from "@/modules/animation";
 import { nearestFrame, type KeyEase } from "@/modules/project";
 import type { EditorForm, EditorState, KeyChange, OwnerOf } from "../keyframe.types";
-import { clampDelta, movedKey } from "./moves";
-import { findKey } from "./picking";
+import { clampDelta, earliestKey, movedKey } from "./moves";
+import { findKeys } from "./picking";
 import { selectedCurves, selectedSegments } from "./segments";
 
 const LINEAR: KeyEase = { kind: "linear" };
@@ -17,12 +17,9 @@ export function editorState(
   ownerOf: OwnerOf,
   selection: readonly KeyRef[],
 ): EditorState | undefined {
-  const found = selection.flatMap((ref) => {
-    const hit = findKey(ownerOf, ref);
-    return hit ? [{ ...hit, ref, time: hit.owner.toTimeline(hit.key.t) }] : [];
-  });
-  if (found.length === 0) return undefined;
-  const first = found.reduce((a, b) => (b.time < a.time ? b : a));
+  const found = findKeys(ownerOf, selection);
+  const first = earliestKey(found);
+  if (!first) return undefined;
   const oneField = found.every(
     ({ ref, track }) => ref.path === first.ref.path && track.blend === first.track.blend,
   );
@@ -30,11 +27,11 @@ export function editorState(
   return {
     keys: found.map(({ ref }) => ref),
     owner: first.owner,
-    time: first.time,
+    time: first.owner.toTimeline(first.key.t),
     value: oneField ? shared(found.map(({ key }) => key.value)) : undefined,
     field: oneField ? first.owner.fields.find(({ path }) => path === first.ref.path) : undefined,
     // Not the last key's own curve, which no segment shows.
-    ease: shared(segments.map((ref) => findKey(ownerOf, ref)?.key.ease ?? LINEAR)),
+    ease: shared(findKeys(ownerOf, segments).map(({ key }) => key.ease ?? LINEAR)),
     curveKeys: selectedCurves(ownerOf, selection),
   };
 }
@@ -60,10 +57,7 @@ export function editorChange(
 ): KeyChange | null {
   const typed = parseTimecode(time);
   const moves = typed !== null && !says(time, opened.time) && !says(time, now.time);
-  const moved = now.keys.flatMap((ref) => {
-    const found = findKey(ownerOf, ref);
-    return found ? [movedKey(found)] : [];
-  });
+  const moved = findKeys(ownerOf, now.keys).map(movedKey);
   const delta = moves ? clampDelta(moved, nearestFrame(typed, now.owner.fps) - now.time) : 0;
   const eases = ease && !deepEqual(ease, opened.ease) && now.curveKeys.length > 0;
   const change = {

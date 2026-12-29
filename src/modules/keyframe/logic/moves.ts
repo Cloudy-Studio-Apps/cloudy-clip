@@ -2,13 +2,12 @@ import type { Micros } from "@/core";
 import { clampToOwner, reachAt, type KeyOwner } from "@/modules/animation";
 import { inReach, type Keyframe, type KeyTrack } from "@/modules/project";
 import type { FoundKey, MovedKey } from "../keyframe.types";
-import { ownerEnd } from "./range";
 
 /** What limits a key that is moved. */
 export const movedKey = ({ owner, key }: Pick<FoundKey, "owner" | "key">): MovedKey => ({
   time: owner.toTimeline(key.t),
   start: owner.start,
-  end: ownerEnd(owner),
+  end: owner.end,
 });
 
 /**

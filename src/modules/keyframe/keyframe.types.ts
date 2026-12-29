@@ -179,7 +179,7 @@ export interface WindowSpan {
 export interface MovedKey {
   time: Micros;
   start: Micros;
-  /** Just past the owner's last microsecond (`ownerEnd`). */
+  /** The owner's last microsecond: a moved key stops here. */
   end: Micros;
 }
 

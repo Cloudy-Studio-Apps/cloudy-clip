@@ -121,6 +121,8 @@ export function Popover({
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== "Escape") return;
       if (panel.current && popupsOver(panel.current).length > 0) return;
+      // The popover's own Escape: it doesn't also reach what listens on `window`.
+      event.stopPropagation();
       close();
     };
     document.addEventListener("pointerdown", onDown, true);

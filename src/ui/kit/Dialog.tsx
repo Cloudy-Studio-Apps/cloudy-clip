@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useEffectEvent, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { cn } from "../lib/cn";
+import { popupsOver } from "../lib/popup";
 
 interface DialogProps {
   title: string;
@@ -12,7 +13,10 @@ interface DialogProps {
   size?: "default" | "wide";
 }
 
-/** A modal panel over a dim backdrop. Closes on Escape or a press outside it. */
+/**
+ * A modal panel over a dim backdrop. Closes on Escape or a press outside it; Escape closes a popover
+ * or menu open over it first.
+ */
 export function Dialog({ title, onClose, children, footer, size = "default" }: DialogProps) {
   const panelRef = useRef<HTMLDivElement>(null);
 
@@ -30,13 +34,19 @@ export function Dialog({ title, onClose, children, footer, size = "default" }: D
     };
   }, [before]);
 
+  // An event of its own, so a render doesn't move its listener behind that of a popover over it,
+  // which would be gone by the time the dialog looked for it.
+  const escape = useEffectEvent(() => {
+    if (panelRef.current && popupsOver(panelRef.current).length > 0) return;
+    onClose();
+  });
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
+      if (event.key === "Escape") escape();
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
-  }, [onClose]);
+  }, []);
 
   return createPortal(
     <div

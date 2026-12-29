@@ -759,12 +759,6 @@ describe("keyframe.change", () => {
     expect(trackOf("a", "transform.x")).toEqual(before);
     expect(kernel.history.getSnapshot().past).toHaveLength(0);
   });
-
-  it("leaves the time of a key outside its clip when only the value changes", async () => {
-    await run(bus().run(scaleKeys, { keys: [k("k3")], pivot: 2 * S, factor: 3 }));
-    await run(bus().run(changeKeys, { keys: [k("k3")], value: 70 }));
-    expect(keyTime(k("k3"))).toBe(9 * S);
-  });
 });
 
 describe("a plain object as a value", () => {

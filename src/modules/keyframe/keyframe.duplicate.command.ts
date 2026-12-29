@@ -26,7 +26,7 @@ export const duplicateKeys = defineCommand({
       if (picked.some((key) => landsOnItself({ owner, key }, delta))) {
         throw new CommandFailure(
           "keyframe.same_place",
-          "Move the playhead away from the first of these keys, then duplicate them",
+          "Put the playhead inside the clip, away from the first of these keys, then duplicate them",
         );
       }
       copies.push(...added.map(({ id }) => ({ ownerId: owner.id, path, keyId: id })));
