@@ -145,7 +145,7 @@ export interface KeySpan {
   end: Micros;
 }
 
-/** Where a looping track plays again: each repeated key's time, or a stretch too dense for them. */
+/** Where a looping track plays again: the stretch of each repeated side, and its keys' times. */
 export interface Repeats {
   times: Micros[];
   lines: KeySpan[];

@@ -1,6 +1,6 @@
 import { createStore, type StoreApi } from "zustand/vanilla";
 import type { KeyframeViewState, OwnerOf, ScreenPoint } from "./keyframe.types";
-import { findKey } from "./logic/picking";
+import { findKeys } from "./logic/picking";
 
 /**
  * The panel's state, per kernel and never in history. The popover that edits the selected keys closes
@@ -36,7 +36,7 @@ export function openKeyEditor(view: StoreApi<KeyframeViewState>, at: ScreenPoint
 /** Drops the selected keys that no longer exist (after an undo, or an agent's delete). */
 export function pruneSelection(view: StoreApi<KeyframeViewState>, ownerOf: OwnerOf): void {
   const { selection } = view.getState();
-  const kept = selection.filter((ref) => findKey(ownerOf, ref));
+  const kept = findKeys(ownerOf, selection).map(({ ref }) => ref);
   if (kept.length !== selection.length) view.setState({ selection: kept });
 }
 

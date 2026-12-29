@@ -23,8 +23,8 @@ export const keyframeConfig = {
     toolbarHeight: 30,
     /** Height of the preset strip under the panel, in px. */
     stripHeight: 46,
-    /** Rows of keys the panel asks room for before it is dragged. */
-    leastRows: 3,
+    /** Rows of keys the panel asks room for before it is dragged: more would cut the first lane. */
+    leastRows: 2,
     /** Under this height of the panel, in px, the strip is short and shows no names. */
     compactBelow: 190,
     /** Height of the short strip, in px: a thumbnail and its border. */
@@ -45,7 +45,7 @@ export const keyframeConfig = {
   repeats: {
     /** Side of a repeated key's diamond before it is turned, in px: smaller than a key's. */
     size: 6,
-    /** Repeated keys closer than this, in px, are drawn as a dotted line. */
+    /** Repeated keys closer than this, in px, aren't drawn: only their side's dashed line. */
     minGap: 8,
   },
   cell: {

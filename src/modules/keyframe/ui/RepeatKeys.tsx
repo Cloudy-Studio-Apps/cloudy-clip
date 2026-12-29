@@ -15,7 +15,7 @@ interface RepeatKeysProps {
   scale: PanelWindow;
 }
 
-/** The keys a loop plays again, dotted, or a dotted line where they are too close. Not keys to press. */
+/** A loop's continued movement: a dashed line, with the keys it plays again dotted on it. Not to press. */
 export function RepeatKeys({ owner, track, scale }: RepeatKeysProps) {
   const { pxPerSecond, from, to } = scale;
   const { times, lines } = useMemo(
@@ -27,7 +27,7 @@ export function RepeatKeys({ owner, track, scale }: RepeatKeysProps) {
       {lines.map(({ start, end }) => (
         <i
           key={start}
-          className="pointer-events-none absolute border-dotted border-border-strong"
+          className="pointer-events-none absolute border-dashed border-border-strong"
           style={{
             top: (rowHeight - segmentHeight) / 2,
             borderTopWidth: segmentHeight,
