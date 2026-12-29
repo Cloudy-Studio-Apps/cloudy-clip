@@ -2,13 +2,13 @@ import { useEffect, type RefObject } from "react";
 import { LOCAL_ACTOR, matchKeybinding, useKernel, useModule } from "@/core";
 import type { KeyRef } from "@/modules/animation";
 import { timelineRef, useOwnShortcut, useTimelineScope, timelineConfig } from "@/modules/timeline";
-import { inPopup } from "@/ui";
+import { DRAG_PX, inPopup } from "@/ui";
 import { KEY_ACTIONS } from "../keyframe.actions";
 import { moveKeys } from "../keyframe.edit.commands";
 import { keyframeRef } from "../keyframe.ref";
 import type { KeyActionSpec, PanelActions } from "../keyframe.actions.types";
 import type { KeyBox, PanelOwner } from "../keyframe.types";
-import { keepListed } from "../keyframe.view.store";
+import { keepListed, openKeyEditor } from "../keyframe.view.store";
 import { findKey, keysAtTime, keysInBox, parseRef, refId, toggled } from "../logic/picking";
 import { ownerEnd } from "../logic/range";
 import { startBoxSelect } from "./box.gesture";
@@ -20,6 +20,7 @@ import { useKeySnap } from "./snap.hook";
  * The panel's pointer and keyboard: presses select keys and start drags and rubber bands, a press
  * inside sets `focused` and one outside clears it (not one that only scrubs), and, while focused
  * with keys selected, Delete, Ctrl+C and Ctrl+V act on the keys before the app's shortcuts see them.
+ * A double-click on a diamond opens the popover that edits its keys.
  */
 export function usePanelKeys(root: RefObject<HTMLElement | null>, actions: PanelActions): void {
   const { bus } = useKernel();
@@ -67,19 +68,31 @@ export function usePanelKeys(root: RefObject<HTMLElement | null>, actions: Panel
       drag(event, next, narrows ? () => view.setState({ selection: refs.slice() }) : undefined);
     };
 
+    /** The keys a diamond stands for: its own, or on a summary one every key of its owner at that time. */
+    const keysOf = (diamond: HTMLElement): readonly KeyRef[] => {
+      const { keyRef, keySummary = "" } = diamond.dataset;
+      if (keyRef !== undefined) {
+        const ref = parseRef(keyRef);
+        return ref ? [ref] : [];
+      }
+      const [ownerId, time] = keySummary.split("|");
+      const owner = ownerId ? ownerOf(ownerId) : undefined;
+      return owner && time ? keysAtTime(owner, Number(time)) : [];
+    };
+    const diamondAt = (target: Element) =>
+      target.closest<HTMLElement>("[data-key-ref], [data-key-summary]");
+
+    /** Where the last press began. */
+    let pressX = 0;
     const onDown = (e: PointerEvent) => {
       if (!(e.target instanceof Element)) return;
       view.setState({ focused: true });
       if (e.button !== 0) return;
-      const diamond = e.target.closest<HTMLElement>("[data-key-ref]");
-      const summary = e.target.closest<HTMLElement>("[data-key-summary]");
+      pressX = e.clientX;
+      const diamond = diamondAt(e.target);
       if (diamond) {
-        const ref = parseRef(diamond.dataset.keyRef ?? "");
-        if (ref) select(e, [ref]);
-      } else if (summary) {
-        const [ownerId, time] = (summary.dataset.keySummary ?? "").split("|");
-        const owner = ownerId ? ownerOf(ownerId) : undefined;
-        if (owner && time) select(e, keysAtTime(owner, Number(time)));
+        const refs = keysOf(diamond);
+        if (refs.length > 0) select(e, refs);
       } else if (e.target.closest("[data-key-plane]")) {
         const additive = e.ctrlKey || e.metaKey || e.shiftKey;
         startBoxSelect({
@@ -105,6 +118,16 @@ export function usePanelKeys(root: RefObject<HTMLElement | null>, actions: Panel
           },
         });
       }
+    };
+
+    // After both presses, which only select: the second one ends before this comes.
+    const onDouble = (e: MouseEvent) => {
+      const diamond = e.target instanceof Element ? diamondAt(e.target) : null;
+      const toggles = e.ctrlKey || e.metaKey || e.shiftKey;
+      const dragged = Math.abs(e.clientX - pressX) >= DRAG_PX;
+      if (!diamond || toggles || dragged) return;
+      view.setState({ selection: keysOf(diamond).slice() });
+      openKeyEditor(view, { x: e.clientX, y: e.clientY });
     };
 
     // A press anywhere else (a track, the preview) hands the shortcuts back to the clips, but not
@@ -138,6 +161,8 @@ export function usePanelKeys(root: RefObject<HTMLElement | null>, actions: Panel
     };
 
     const onKey = (e: KeyboardEvent) => {
+      // While the popover is open the keys pressed are for it.
+      if (view.getState().editing) return;
       // The editor's panel stays mounted under a page with its own: only the one in view answers.
       const action = isOwn(e) ? actionOf(e) : undefined;
       const { focused, selection } = view.getState();
@@ -149,10 +174,12 @@ export function usePanelKeys(root: RefObject<HTMLElement | null>, actions: Panel
     };
 
     panel.addEventListener("pointerdown", onDown);
+    panel.addEventListener("dblclick", onDouble);
     window.addEventListener("pointerdown", onAnyDown, true);
     window.addEventListener("keydown", onKey, true);
     return () => {
       panel.removeEventListener("pointerdown", onDown);
+      panel.removeEventListener("dblclick", onDouble);
       window.removeEventListener("pointerdown", onAnyDown, true);
       window.removeEventListener("keydown", onKey, true);
     };

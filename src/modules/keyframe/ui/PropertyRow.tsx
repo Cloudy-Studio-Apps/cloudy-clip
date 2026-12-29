@@ -50,14 +50,15 @@ export function PropertyRow({
   const edit = useValueEdit(owner, field);
 
   // A right click on a key opens the selection's menu (taking the key in first); elsewhere, the row's.
-  const items = ({ clientX, clientY }: MenuPoint) => {
+  const items = (point: MenuPoint) => {
+    const { clientX, clientY } = point;
     const hit = document.elementFromPoint(clientX, clientY)?.closest<HTMLElement>("[data-key-ref]");
     const ref = hit ? parseRef(hit.dataset.keyRef ?? "") : undefined;
     if (!ref) return menus.row(owner, field);
     if (!view.getState().selection.some((s) => refId(s) === refId(ref))) {
       view.setState({ selection: [ref], focused: true });
     }
-    return menus.selection();
+    return menus.selection(point);
   };
 
   // Off the row's own track: `owner.read` builds the whole animated clip, too slow per row.

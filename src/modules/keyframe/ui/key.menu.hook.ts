@@ -1,4 +1,4 @@
-import { Check, ClipboardPaste, Trash2 } from "lucide-react";
+import { Check, ClipboardPaste, Pencil, Trash2 } from "lucide-react";
 import { useMemo } from "react";
 import { LOCAL_ACTOR, useKernel, useModule } from "@/core";
 import { previewRef } from "@/modules/preview";
@@ -12,6 +12,7 @@ import { keyframeConfig } from "../keyframe.config";
 import { keyframeRef } from "../keyframe.ref";
 import type { KeyActionSpec, PanelActions } from "../keyframe.actions.types";
 import type { KeyMenus } from "../keyframe.types";
+import { openKeyEditor } from "../keyframe.view.store";
 import { actionShortcut } from "../logic/format";
 import { selectedSegments } from "../logic/segments";
 import { useCurrentOwnerOf } from "./owner.hook";
@@ -36,7 +37,13 @@ export function useKeyMenus(actions: PanelActions): KeyMenus {
       onSelect: () => action.run(actions),
     });
     return {
-      selection: () => [
+      selection: ({ clientX, clientY }) => [
+        {
+          label: "Edit time and value…",
+          icon: Pencil,
+          group: "edit",
+          onSelect: () => openKeyEditor(view, { x: clientX, y: clientY }),
+        },
         entry(KEY_ACTIONS.reverse),
         entry(KEY_ACTIONS.copy),
         { ...entry(KEY_ACTIONS.remove), destructive: true },

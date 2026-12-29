@@ -40,6 +40,14 @@ function flip(n: number): number {
   return roundTo(n, decimals) === n ? roundTo(1 - n, decimals) : 1 - n;
 }
 
+/** `x` is a part of the way in time; `y` is free, so a curve can overshoot. */
+const params = {
+  x1: { label: "X1", min: 0, max: 1, step: 0.01 },
+  y1: { label: "Y1", min: -Infinity, max: Infinity, step: 0.01 },
+  x2: { label: "X2", min: 0, max: 1, step: 0.01 },
+  y2: { label: "Y2", min: -Infinity, max: Infinity, step: 0.01 },
+};
+
 export const bezier: EaseKind<Extract<KeyEase, { kind: "bezier" }>> = {
   schema: z
     .object({
@@ -50,7 +58,7 @@ export const bezier: EaseKind<Extract<KeyEase, { kind: "bezier" }>> = {
       y2: z.number(),
     })
     .refine(({ x1, x2 }) => goesForward(x1, x2), BACKWARDS),
-  params: {},
+  params,
   progress: ({ x1, y1, x2, y2 }, u) =>
     u === 0 || u === 1
       ? u

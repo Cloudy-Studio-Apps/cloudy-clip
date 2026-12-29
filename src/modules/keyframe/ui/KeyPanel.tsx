@@ -1,10 +1,12 @@
 import { useMemo, useRef, type CSSProperties } from "react";
 import { useStore } from "zustand";
 import { clamp, useModule } from "@/core";
+import { timelineRef, useTimelineScope } from "@/modules/timeline";
 import { cn, ContextMenu, startDrag } from "@/ui";
 import { keyframeConfig } from "../keyframe.config";
 import { keyframeRef } from "../keyframe.ref";
 import { refId } from "../logic/picking";
+import { KeyEditor } from "./KeyEditor";
 import { OwnerGroup } from "./OwnerGroup";
 import { CurveGraph } from "./CurveGraph";
 import { PanelPlayhead } from "./PanelPlayhead";
@@ -31,6 +33,9 @@ function OpenPanel() {
   const scope = useStore(view, (s) => s.scope);
   const curves = useStore(view, (s) => s.mode) === "curves";
   const selection = useStore(view, (s) => s.selection);
+  const editing = useStore(view, (s) => s.editing);
+  const timeline = useModule(timelineRef);
+  const timelineScope = useTimelineScope();
   const rows = usePanelRows();
   const scale = usePanelWindow(root);
   usePanelScroll(root);
@@ -148,12 +153,14 @@ function OpenPanel() {
           </div>
         </div>
         {curves && (
-          <ContextMenu items={() => (selection.length > 0 ? menus.selection() : [])}>
+          <ContextMenu items={(at) => (selection.length > 0 ? menus.selection(at) : [])}>
             <CurveGraph rows={rows} />
           </ContextMenu>
         )}
       </div>
       <PresetStrip />
+      {/* The editor's panel stays mounted under a page with its own: only the one in view opens it. */}
+      {editing && timeline.activeScope() === timelineScope && <KeyEditor at={editing} />}
     </div>
   );
 }

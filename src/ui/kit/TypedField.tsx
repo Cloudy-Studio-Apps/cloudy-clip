@@ -11,6 +11,8 @@ interface TypedFieldProps {
   onCommit(text: string): boolean;
   /** The box was left with nothing saved: Escape, unchanged text or a refused one. */
   onCancel?(): void;
+  /** Marks the box: its text can't be used. */
+  invalid?: boolean;
   /** Takes focus with its text selected. */
   autoFocus?: boolean;
   className?: string;
@@ -23,6 +25,7 @@ export function TypedField({
   disabled,
   onCommit,
   onCancel,
+  invalid,
   autoFocus,
   className,
 }: TypedFieldProps) {
@@ -45,12 +48,14 @@ export function TypedField({
     <label
       className={cn(
         "flex h-7 min-w-0 flex-1 items-center border-b border-border-strong px-0.5 focus-within:border-ring",
+        invalid && "border-destructive focus-within:border-destructive",
         className,
       )}
     >
       <input
         ref={input}
         aria-label={label}
+        aria-invalid={invalid}
         defaultValue={value}
         disabled={disabled}
         autoFocus={autoFocus}

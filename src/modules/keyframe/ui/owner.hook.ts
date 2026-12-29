@@ -2,7 +2,8 @@ import { useCallback, useEffect, useRef } from "react";
 import { useStore } from "zustand";
 import { useModule } from "@/core";
 import { animationRef, type KeyOwner } from "@/modules/animation";
-import { projectRef } from "@/modules/project";
+import { elementRef } from "@/modules/element";
+import { projectRef, type ProjectState } from "@/modules/project";
 import type { OwnerOf } from "../keyframe.types";
 
 /** Finds owners in the current project; a new function each time the project changes. */
@@ -17,6 +18,21 @@ export function useCurrentOwnerOf(): OwnerOf {
   const animation = useModule(animationRef);
   const project = useModule(projectRef).store;
   return useCallback((id: string) => animation.owner(project.getState(), id), [animation, project]);
+}
+
+/** An owner's name and icon. A clip takes its element's: a linked picture and sound share a name. */
+export function useOwnerDisplay(owner: KeyOwner) {
+  const elements = useModule(elementRef);
+  const { api } = useModule(projectRef).store;
+  const display = (s: ProjectState) => {
+    const clip = s.clips[owner.id];
+    if (!clip) return undefined;
+    const context = { project: s, track: s.tracks[clip.trackId] };
+    return elements.get(clip.kind)?.definition.display(clip, context);
+  };
+  const name = useStore(api, (s) => display(s)?.label ?? owner.label ?? owner.kind);
+  const icon = useStore(api, (s) => display(s)?.icon);
+  return { name, icon };
 }
 
 /**

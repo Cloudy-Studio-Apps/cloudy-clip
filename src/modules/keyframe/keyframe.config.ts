@@ -48,6 +48,12 @@ export const keyframeConfig = {
     /** The color the picker opens on when the values it is for differ. */
     mixedColor: "#ffffff",
   },
+  editor: {
+    /** Width of the popover that edits keys, in px: room for a curve's four numbers side by side. */
+    width: 232,
+    /** Decimals a curve's number shows; the ones hidden stay until it is changed. */
+    decimals: 2,
+  },
   graph: {
     /** Room above and below the plane for the value labels, in px. */
     padding: 26,

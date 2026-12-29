@@ -3,7 +3,7 @@ import type { StoreApi } from "zustand";
 import type { ActorId, Micros, TimelineScopeName } from "@/core";
 import type { AnimationApi, KeyField, KeyOwner, KeyRef } from "@/modules/animation";
 import type { ScreenBox } from "@/modules/timeline";
-import type { MenuItem } from "@/ui";
+import type { MenuItem, MenuPoint } from "@/ui";
 import type {
   CompositionId,
   KeyEase,
@@ -64,6 +64,12 @@ export interface KeyframeClipboard {
   set(actor: ActorId, copied: CopiedKeys): void;
 }
 
+/** A place on screen, in client px. */
+export interface ScreenPoint {
+  x: number;
+  y: number;
+}
+
 /** How the keyframe panel looks, per kernel and never in history. */
 export interface KeyframeViewState {
   mode: "normal" | "keys" | "curves";
@@ -74,6 +80,8 @@ export interface KeyframeViewState {
   /** Ids of the owners whose rows are folded. */
   folded: string[];
   selection: KeyRef[];
+  /** Where the popover that edits the selected keys is open, on screen; null while it is closed. */
+  editing: ScreenPoint | null;
   /** `ownerId:path` of curves on show. */
   shown: string[];
   primary: string | null;
@@ -198,10 +206,44 @@ export interface BoxSelectOptions {
 
 /** What a right click offers: on selected keys, and on a row. */
 export interface KeyMenus {
-  /** Reverse keys, Copy, Delete and the presets, for the selected keys. */
-  selection(): readonly MenuItem[];
+  /** Edit time and value, Reverse keys, Copy, Delete and the presets, for the selected keys. `at` is the click. */
+  selection(at: MenuPoint): readonly MenuItem[];
   /** Paste keys here, what the row does outside its keys, and Remove animation. */
   row(owner: KeyOwner, field: KeyField): readonly MenuItem[];
+}
+
+/** The keys the popover edits, as they were when it opened. */
+export interface EditorState {
+  keys: KeyRef[];
+  /** The earliest key's owner: its name shows, and a typed time lands on its frames. */
+  owner: KeyOwner;
+  /** The earliest key's timeline time. */
+  time: Micros;
+  /** Undefined when the keys' values differ. */
+  value: KeyValue | undefined;
+  /** Undefined with keys of several paths or kinds: they have no value in common to edit. */
+  field: KeyField | undefined;
+  /** The curve of the segments the strip would change, linear when they have none; undefined when they differ. */
+  ease: KeyEase | undefined;
+  /** The keys a new curve goes to (`selectedCurves`). */
+  curveKeys: KeyRef[];
+}
+
+/** What the popover's boxes hold. `value` and `ease` are undefined while the keys differ. */
+export interface EditorForm {
+  /** As typed. */
+  time: string;
+  value: KeyValue | undefined;
+  ease: KeyEase | undefined;
+}
+
+/** What `keyframe.change` takes. */
+export interface KeyChange {
+  keys: KeyRef[];
+  delta?: Micros;
+  value?: KeyValue;
+  ease?: KeyEase;
+  easeKeys?: KeyRef[];
 }
 
 /** What a stretch of the selected keys needs. Times are timeline times. */

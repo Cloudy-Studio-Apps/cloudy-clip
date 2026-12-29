@@ -13,7 +13,10 @@ export interface SegmentHandles {
 /** What a kind of curve can do. One file per kind, all of them in `EASE_KINDS`. */
 export interface EaseKind<E extends KeyEase> {
   schema: EaseSchema<E>;
-  /** Its numbers with their ranges; none for handles, which follow a rule instead. */
+  /**
+   * Its numbers with the ranges to edit them in; none for a kind without numbers, or with ones in the
+   * value's units or in parts. The schema decides what is allowed: a `bezier` that was cut may hold an `x` past its range.
+   */
   params: Readonly<Record<string, { label: string; min: number; max: number; step: number }>>;
   /** How far along the way it is at `u` (0 to 1). */
   progress(ease: E, u: number): number;

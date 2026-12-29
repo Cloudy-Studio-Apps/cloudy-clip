@@ -2,8 +2,6 @@ import { ChevronDown, ChevronRight } from "lucide-react";
 import { createElement, useMemo } from "react";
 import { useStore } from "zustand";
 import { useModule } from "@/core";
-import { elementRef } from "@/modules/element";
-import { projectRef, type ProjectState } from "@/modules/project";
 import { timeToPx } from "@/modules/timeline";
 import { keyframeConfig } from "../keyframe.config";
 import { keyframeRef } from "../keyframe.ref";
@@ -13,6 +11,7 @@ import { keysInWindow, ownerEnd, summaryTimes } from "../logic/range";
 import { AddFieldButton } from "./AddFieldButton";
 import { KeyDiamond } from "./KeyDiamond";
 import { SCROLLED } from "./KeyBand";
+import { useOwnerDisplay } from "./owner.hook";
 import { PropertyRow } from "./PropertyRow";
 
 interface OwnerGroupProps {
@@ -31,18 +30,8 @@ interface OwnerGroupProps {
 export function OwnerGroup({ entry, scale, menus, selectedIds, headersOnly }: OwnerGroupProps) {
   const { owner, fields } = entry;
   const { view } = useModule(keyframeRef);
-  const elements = useModule(elementRef);
-  const project = useModule(projectRef).store;
   const folded = useStore(view, (s) => s.folded.includes(owner.id));
-  // A clip is named by its element, with its icon: a linked picture and sound share a name.
-  const display = (s: ProjectState) => {
-    const clip = s.clips[owner.id];
-    if (!clip) return undefined;
-    const context = { project: s, track: s.tracks[clip.trackId] };
-    return elements.get(clip.kind)?.definition.display(clip, context);
-  };
-  const name = useStore(project.api, (s) => display(s)?.label ?? owner.label ?? owner.kind);
-  const icon = useStore(project.api, (s) => display(s)?.icon);
+  const { name, icon } = useOwnerDisplay(owner);
   const { pxPerSecond, from, to } = scale;
   const times = useMemo(
     () =>
