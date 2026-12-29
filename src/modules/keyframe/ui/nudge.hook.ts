@@ -10,14 +10,16 @@ import { findKeys } from "../logic/picking";
 import { findDiamonds, slideDiamonds } from "./key.gesture";
 import { useCurrentOwnerOf } from "./owner.hook";
 
+const ARROWS = ["ArrowLeft", "ArrowRight"];
 /** Keys that go with a nudge held down: pressing one is no other action. */
-const HELD = ["ArrowLeft", "ArrowRight", "Alt", "Shift", "Control", "Meta"];
+const HELD = [...ARROWS, "Alt", "Shift", "Control", "Meta"];
 
 /**
  * Moves the selected keys by frames while an arrow is held, as one step: each call only shows them
  * further (the diamonds slide, the graph reads `view.nudged`), and one `keyframe.move` runs when a
  * key is let go, the window loses the focus, or a press or another key begins something else. Escape
- * puts them back. After either of the last two, what is still held does nothing until it is let go.
+ * puts them back. An arrow still held after any of these does nothing until it is let go: without Alt
+ * its repeats would step the playhead.
  */
 export function useNudge(root: RefObject<HTMLElement | null>): (frames: number) => void {
   const { bus } = useKernel();
@@ -52,26 +54,30 @@ export function useNudge(root: RefObject<HTMLElement | null>): (frames: number) 
     };
     return {
       step(frames: number) {
-        if (now.spent) return;
         const keys = now.held?.keys ?? view.getState().selection;
         const delta = nudgedBy(findKeys(ownerOf, keys), now.held?.delta ?? 0, frames);
         show({ keys, delta }, keys);
       },
       listen() {
         const onKeyDown = (event: KeyboardEvent) => {
-          if (event.key === "Escape" && (now.held || (now.spent && event.repeat))) {
+          const { key, repeat } = event;
+          const isArrow = ARROWS.includes(key);
+          const cancels = key === "Escape" && now.held !== null;
+          if (cancels || (now.spent && repeat && (isArrow || key === "Escape"))) {
             event.preventDefault();
             event.stopImmediatePropagation();
             interrupt(cancel);
-          } else if (!HELD.includes(event.key)) interrupt(save);
+          } else if (isArrow) now.spent = false;
+          else if (!HELD.includes(key)) interrupt(save);
         };
         const letGo = () => {
           now.spent = false;
           save();
         };
-        // Any key but Shift, which only changes the step: Alt with Shift held may come as another one.
-        const onKeyUp = (event: KeyboardEvent) => {
-          if (event.key !== "Shift") letGo();
+        const onKeyUp = ({ key }: KeyboardEvent) => {
+          if (ARROWS.includes(key)) letGo();
+          // Not Shift, which only changes the step. Alt with Shift held may come as another key.
+          else if (key !== "Shift") interrupt(save);
         };
         const onPress = () => interrupt(save);
         window.addEventListener("keydown", onKeyDown, true);

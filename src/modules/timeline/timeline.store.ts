@@ -118,7 +118,7 @@ export function createTimelineView(
       const visible = scroller.clientWidth - header();
       if (
         x < scroller.scrollLeft ||
-        x > scroller.scrollLeft + visible - timelineConfig.scroll.reach
+        x > scroller.scrollLeft + visible - timelineConfig.scroll.margin
       ) {
         scroller.scrollLeft = Math.max(0, x - timelineConfig.scroll.margin);
       }

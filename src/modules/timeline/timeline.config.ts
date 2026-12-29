@@ -43,9 +43,7 @@ export const timelineConfig = {
     tailSeconds: 30,
     /** Room the horizontal scrollbar takes (`data-scroll="wide"`), kept under the rows and lanes, in px. */
     scrollbar: 12,
-    /** A time asked into view this near the right edge, or past it, is scrolled to, in px. */
-    reach: 200,
-    /** Room kept before a time that is scrolled to, and after a playing playhead, in px. */
+    /** Room kept before a time that is scrolled to, and after one that counts as in view, in px. */
     margin: 40,
     /** Width of a page of clips until the panel is measured, in px. */
     pageWidth: 1200,
