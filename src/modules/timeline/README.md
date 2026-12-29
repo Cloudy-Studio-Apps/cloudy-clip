@@ -24,11 +24,11 @@ clips, playhead and the toolbar (split, delete, add track, zoom).
 - **Files:**
   - `timeline.config.ts`: `timelineConfig` (exported), every number and name of the module (`header`, `rows`, `lane`, `snap`, `clip`, `junction`, `scroll`, `zoom`, `ruler`, `element`, `track`, `emptyHint`, `create`, `selectors`). `timeline.layout.ts`: `rowsAbove(scope)` and `trackHeight(kind)`, read from it.
   - `timeline.track.commands.ts` (tracks), `timeline.clip.commands.ts` (add, unlink),
-    `timeline.move.commands.ts` (move, trim), `timeline.split.commands.ts` (split, delete), `timeline.sound.ts` (`editSoundOnly`, shared by move, trim and delete, and exported for a module's own sound edit: `sound.stripSilence`), shared
+    `timeline.move.commands.ts` (move one clip or several, both through `shiftClips`), `timeline.trim.command.ts` (trim), `timeline.split.commands.ts` (split, delete), `timeline.sound.ts` (`editSoundOnly`, shared by move, trim and delete, and exported for a module's own sound edit: `sound.stripSilence`), shared
     checks in `timeline.guards.ts` (`checkLayout`: the whole layout through `project`'s
     `findLayoutConflict`); `timeline.commands.ts` lists them.
   - `timeline.ripple.command.ts`, `timeline.link.command.ts`, `timeline.enable.command.ts`, `timeline.clipboard.commands.ts`; pure parts in `logic/ripple.ts` (`rippleDeleteMoves`) and `logic/paste.ts` (`clipboardEntry`, which also copies the shot groups the clips name so a cut that empties one doesn't lose its grade: paste restores any missing group before the clips land; `pastePlan`). A pasted clip following a motion path that isn't in the target composition is baked there (`bakeFollow` at its first frame, `project`): it keeps its place and stops following. Masks always come along; a `matte` stays only when its track is in the target composition and is dropped otherwise (`validate` refuses a matte naming another composition's track).
-  - `timeline.junctions.ts`: what the clip commands share to keep junctions valid: `moveClips`,
+  - `timeline.junctions.ts`: what the clip commands share to keep junctions valid: `placeClips`,
     `followMove`, `rippleTrim`, `fitJunctions`, `junctionsOverlapping`, and `commitState` (writes
     a state worked out with `project`'s pure helpers as one undo step).
   - `timeline.element.command.ts`: `timeline.addElement` (`kind`, optional `props`, `start`
@@ -40,6 +40,7 @@ clips, playhead and the toolbar (split, delete, add track, zoom).
     is written, then stored through a nested `element.setProps` (minimized).
   - `logic/`: pure functions: overlap checks, trim clamping, snapping, geometry, links
     (`links.ts`: `selectionSubject`; `partnersOf`/`withPartners` now live in `project`) and linked trims (`trim.ts`).
+    `moving.ts`: `clipsToMove` (what a drag moves) and `fits` (whether it can land there).
     `naming.ts`: `nextTrackName(state, compositionId, kind, base?)` (exported), the name `timeline.addTrack` gives a new track (`Audio 3`: one more than the tracks of that kind), or with a `base` the first free `<base> n` (`sound` names its new recording tracks `Voice 1`, `Voice 2`…). `trackHeight(kind)` (`timeline.layout.ts`) is exported too, for an overlay that draws a lane of its own.
   - `ui/`: page-virtualized lanes (`TimelinePanel`, with `TimelineLanes` for the track rows; `panel.scroller.hook.ts` holds its scroller: visible page, attach, Ctrl+wheel zoom, media drop; `scope.hook.ts` the scope context), `clip.gesture.ts` (DOM feedback while dragging, Escape puts it back,
     one command on release), the playhead positioned by `playhead.hook.ts` without renders.
@@ -93,6 +94,7 @@ clips, playhead and the toolbar (split, delete, add track, zoom).
   to the source media, neighbours and a one-frame minimum; clips only move between tracks of the
   same kind; a split keeps the clip's transform, composite and `follow` (its motion path, with the Progress keys), masks (`masks`, `maskOrder`) and `matte` on both halves, and its grade (`grade`, `gradeVersions`, `gradeVersion`, `gradeGroup`, cloned) with the `grade.*` key tracks; only audio tracks can be muted.
   `snapCandidates` include each junction's cut (the middle of its overlap).
+- **Several clips at once:** `timeline.moveClips` (`clipIds`, `delta`) moves clips and their linked partners by one offset, each on its own track, in one undo step; they are never in each other's way. It fails like `timeline.moveClip`, changing nothing (`timeline.overlap` names the clip in the way), and with `timeline.other_composition` for clips of several compositions; it returns `moved` and `removedJunctions`. Dragging a clip of a selection of several moves what the panel's scope lists of it (`"subtitle"`: cues, `"sound"`: sounds without their pictures) plus linked partners outside `"sound"`, drawn or not. Only the dragged clip's edges snap, and the group stops where its first clip reaches 0. Only a clip dragged alone (with its partners) changes track. A plain press on one of several selected clips keeps the selection, and a release without a drag narrows it to that clip; a Ctrl, Cmd or Shift press that takes the clip out of the selection starts no drag. A trim is always of one clip and its partners.
 - **Junctions** (junction rules 2, 7, 10): after every clip command no junction is stale
   (`staleJunctions` is empty).
   - **Move:** a junction whose clips both moved by the same offset is kept; a different overlap
@@ -131,7 +133,7 @@ clips, playhead and the toolbar (split, delete, add track, zoom).
 - **Subtitle scope:** `TimelinePanel({ scope: "subtitle" })` (the Subtitles page) lists the video tracks that hold at least one cue and draws only the cues, the clips marked with `Clip.subtitle` (`trackInScope(track, scope, state)` and `clipInScope(clip, scope)`, `logic/scope.ts`, exported; `clipsInScope` applies both). The Video track button, Unlink and the track inserts are hidden (`kindInScope` is false for every kind), and the rows above the lanes are the ruler plus a context row of `timelineConfig.rows.context` = 44 px (`rowsAbove("subtitle")`): the panel leaves that room empty and the `subtitle` module draws the row, sticky under the ruler, as a `timelineOverlays` entry, with the exported `PlayheadHead bare` in it so the playhead line runs through. Opted in to `["all", "sound", "subtitle"]`: `timeline.clip` and its Split entry, `marker.flags`, `collab.playheads` and the composition tabs. Track headers are the editor's (only `"sound"` has its own), without the hide and remove buttons, which act on a whole track and so on clips the page never draws. Split (key, toolbar and clip menu) cuts the selected cues, else the cues under the playhead, else nothing (`playheadSplit`). Delete (toolbar and key) acts on the selected cues only, and removes no junction, since the selection is shared with the Edit page; a selection with no cue does nothing. The loop band shows (`loop={scope !== "sound"}`). Snapping is unchanged: clip edges of every track and the playhead are candidates.
 - **Page panels:** `TimelinePanel({ scope, focus })` is exported for a page of its own (the Sound page). `focus` (`TrackFocus`: `selected`, `select(trackId)`, through `ui/track.focus.hook.ts`) marks a track's header (`--mark` edge), scrolls it into view when it becomes selected, and reports header clicks (not those on its buttons); the editor passes none. Snapping can be turned off per scope with `setSnap(scope, on)` (`view.unsnapped`); `useSnapCandidates()` gives nothing then, so clip drags, trims, drops, the ruler scrub and marker drags in that panel move freely. The editor has no switch and always snaps.
 - **Split at the playhead:** `playheadSplit(state, at, selection, scope, compositionId)` (`logic/split.ts`, exported) is the one input of a split at the playhead (the selection, or every clip under it; on `"subtitle"` the selected cues, else the cues under it, else null for nothing): the S key, the toolbar's Split and the clip menu's Split send it (on the Sound page too).
-- **Sound only:** `timeline.moveClip`, `timeline.trimClip` and `timeline.deleteClips` take `soundOnly`. With it, the command acts on the named clips that sit on audio tracks only (`editSoundOnly` in `timeline.sound.ts`, through `kindInScope`): picture clips named with them (a selection holds a sound and its picture) are left alone, and naming no sound at all fails with `timeline.not_sound` (move and trim of a picture, delete of pictures only). The linked sounds are first unlinked by a nested `timeline.unlinkClips`, so the unlink and the edit are one undo step and the picture is untouched. An unlink that fails (`timeline.unlink_joined`, its message sending you to the Edit page to remove the transition) fails the command unchanged. The first such unlink of a session (`view.soundUnlinkTold`) shows "Sound unlinked from its picture". `timeline.splitAt` has no flag: a cut changes no picture. `sound.stripSilence` (`sound`) runs its edits inside `editSoundOnly` the same way. The panel's Delete button, the Delete and Backspace keys (scope from the active page; on a sound scope a selected junction is not removed) and the clip gestures (scope of the panel; the picture doesn't follow the drag) send `soundOnly` on a `"sound"` scope. MCP tools keep today's behaviour unless the caller passes it.
+- **Sound only:** `timeline.moveClip`, `timeline.moveClips`, `timeline.trimClip` and `timeline.deleteClips` take `soundOnly`. With it, the command acts on the named clips that sit on audio tracks only (`editSoundOnly` in `timeline.sound.ts`, through `kindInScope`): picture clips named with them (a selection holds a sound and its picture) are left alone, and naming no sound at all fails with `timeline.not_sound` (move and trim of a picture, delete of pictures only). The linked sounds are first unlinked by a nested `timeline.unlinkClips`, so the unlink and the edit are one undo step and the picture is untouched. An unlink that fails (`timeline.unlink_joined`, its message sending you to the Edit page to remove the transition) fails the command unchanged. The first such unlink of a session (`view.soundUnlinkTold`) shows "Sound unlinked from its picture". `timeline.splitAt` has no flag: a cut changes no picture. `sound.stripSilence` (`sound`) runs its edits inside `editSoundOnly` the same way. The panel's Delete button, the Delete and Backspace keys (scope from the active page; on a sound scope a selected junction is not removed) and the clip gestures (scope of the panel; the picture doesn't follow the drag) send `soundOnly` on a `"sound"` scope. MCP tools keep today's behaviour unless the caller passes it.
 - **Not yet:** markers, groups, magnetic main track.
 
 | Command                     | MCP tool                      |
@@ -141,6 +143,7 @@ clips, playhead and the toolbar (split, delete, add track, zoom).
 | `timeline.addClip`          | `timeline_add_clip`           |
 | `timeline.addElement`       | `timeline_add_element`        |
 | `timeline.moveClip`         | `timeline_move_clip`          |
+| `timeline.moveClips`        | `timeline_move_clips`         |
 | `timeline.trimClip`         | `timeline_trim_clip`          |
 | `timeline.splitAt`          | `timeline_split`              |
 | `timeline.deleteClips`      | `timeline_delete_clips`       |
@@ -169,18 +172,18 @@ junction.display.ts  # The chips of a track's junctions, worked out once per pro
 timeline.clip.commands.ts  # addClip: Places a media item on the timeline. Also unlinkClips.
 timeline.clipboard.commands.ts  # copyClips: Copies clips and their linked clips to your own clipboard. Also cutClips, pasteClips, duplicateClips.
 timeline.clipboard.menu.ts  # clipboardMenu: Clipboard entries of a clip's menu. Also pasteMenu, clipboardKeys, clipboardMenuItems.
-timeline.commands.ts  # Every command the timeline registers: tracks (`timeline.track.commands.ts`) and clips (add and unlink in `timeline.clip.commands.ts`, move/trim and s…
+timeline.commands.ts  # Every command the timeline registers: tracks (`timeline.track.commands.ts`) and clips (add and unlink in `timeline.clip.commands.ts`, move, trim and…
 timeline.config.ts  # The numbers and names the timeline's panel, gestures and commands work with.
 timeline.element.command.ts  # Adds a clip of an element without a source file (text, a plugin's element).
 timeline.enable.command.ts  # Turns clips off and on: an off clip stays on the timeline but isn't seen or heard.
 timeline.guards.ts  # time: Input schema for a time on the timeline. Also requireClip, requireTrack, targetComposition, requireSameComposition, mediaDuration, overlapError, checkLayout.
-timeline.junctions.ts  # junctionKindOf: The kernel's junction kinds; a kind no loaded module registers is undefined (junction rule 7). Also moveClips, followMove, fitJunctions, rippleTrim, junctionsOverlapping, commitState.
+timeline.junctions.ts  # junctionKindOf: The kernel's junction kinds; a kind no loaded module registers is undefined (junction rule 7). Also placeClips, followMove, fitJunctions, rippleTrim, junctionsOverlapping, commitState.
 timeline.layout.ts  # rowsAbove: Height of the rows above the first lane, in px: the ruler, plus the marks row on a sound-scope timeline. Also trackHeight.
 timeline.link.command.ts  # Links a picture and its sound again: the opposite of `timeline.unlinkClips`.
 timeline.mcp.ts  # Every timeline edit is available to agents, with the same rules as the UI.
 timeline.menu.ts  # The entries of a clip's menu that the timeline's own commands run.
 timeline.module.ts  # Tracks and clips editing: commands, tools and the timeline panel.
-timeline.move.commands.ts  # moveClip: Moves a clip in time and, optionally, to another track of the same kind. Also trimClip.
+timeline.move.commands.ts  # moveClip: Moves a clip in time and, optionally, to another track of the same kind. Also moveClips.
 timeline.points.ts  # timelineOverlays: Layers over the lanes (collaborators' playheads). Also timelineTabs, timelineMenuItems, timelineDropHandlers, clipActions, clipStrips, timelineTools, timelineSnapTargets, timelineDocks, +1.
 timeline.ref.ts  # Handle of the timeline module: pass it to `require` / `useModule`.
 timeline.ripple.command.ts  # Deletes clips and closes the time they freed on their tracks.
@@ -189,6 +192,7 @@ timeline.split.commands.ts  # splitClips: `state` with the clips split at a time
 timeline.step.ts  # The arrow keys: the playhead steps by frames of the open composition, further with Shift.
 timeline.store.ts  # Creates the timeline view state (zoom and selection) of one kernel.
 timeline.track.commands.ts  # addTrack: Adds an empty track at `index`; without one, video goes on top and audio at the bottom. Also removeTrack, setTrackMuted, setTrackHidden.
+timeline.trim.command.ts  # Moves one edge of a clip.
 timeline.types.ts  # Types: Scoped, TimelineViewState, TrackFocus, TimelineLane, CutPreview, TrimEdge, DropTarget, LaneBox, +28.
 logic/
   cut.ts  # The cut (two clips touching, or overlapping by their junction) on a track within `tolerancePx` of a lane x coordinate (0 is time 0), or undefined.
@@ -197,6 +201,7 @@ logic/
   joined.ts  # Whether `left` and `right` (same track, `left` first) may overlap by `overlap` after a move, the way `timeline.moveClip` decides: the current junctio…
   links.ts  # selectionSubject: The one clip a selection is about: the only selected clip, or the first one when the selection is exactly one linked group (a video's picture and sou… Also linkPair, sameTiming.
   menu.ts  # A clip's menu entries from any module, in the menu's order.
+  moving.ts  # clipsToMove: What a drag on `clipId` moves: the clip first, then the rest of the selection when the clip is in it, then their linked partners. Also fits.
   naming.ts  # The name of a new track of `kind` in a composition: `Video n` / `Audio n`, n being one more than the tracks of that kind.
   paste.ts  # pastePlan: Where a paste lands: everything from one track stays together, on the track it came from when that is in `composition` and free, else on the first fr… Also clipboardEntry.
   placement.ts  # minClipDuration: Smallest clip length allowed: one frame at the composition's frame rate. Also findOverlap, freeTrack, trackEnd, sortClipIds, neighbourBounds, clampTrim, snapTime, snapSpan, +2.

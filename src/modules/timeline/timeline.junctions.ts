@@ -33,7 +33,7 @@ function junctionsOf(state: ProjectState, clipIds: Iterable<ClipId>): Junction[]
 }
 
 /** `state` with the clips moved (start, and track for those that change it); orders stay sorted. */
-export function moveClips(state: ProjectState, moves: readonly ClipTrackMove[]): ProjectState {
+export function placeClips(state: ProjectState, moves: readonly ClipTrackMove[]): ProjectState {
   const retracked = produce(state, (draft) => {
     for (const move of moves) {
       const clip = draft.clips[move.clipId];

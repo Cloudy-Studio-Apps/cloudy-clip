@@ -13,6 +13,7 @@ export {
   duplicateClips,
   linkClips,
   moveClip,
+  moveClips,
   pasteClips,
   removeTrack,
   rippleDelete,

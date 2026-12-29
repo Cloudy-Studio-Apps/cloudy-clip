@@ -1,10 +1,12 @@
-import { produce } from "immer";
 import { z } from "zod";
-import { CommandFailure, defineCommand } from "@/core";
-import { mediaRef } from "@/modules/media";
-import { partnersOf, projectRef, compositionOf } from "@/modules/project";
-import { clampTrim } from "./logic/placement";
-import { linkedTrimEdge, trimLimits } from "./logic/trim";
+import { CommandFailure, defineCommand, type CommandContext } from "@/core";
+import {
+  compositionOf,
+  partnersOf,
+  projectRef,
+  withPartners,
+  type ProjectState,
+} from "@/modules/project";
 import {
   checkLayout,
   requireClip,
@@ -12,14 +14,9 @@ import {
   requireTrack,
   time,
 } from "./timeline.guards";
-import {
-  commitState,
-  followMove,
-  junctionKindOf,
-  moveClips,
-  rippleTrim,
-} from "./timeline.junctions";
+import { commitState, followMove, junctionKindOf, placeClips } from "./timeline.junctions";
 import { editSoundOnly } from "./timeline.sound";
+import type { ClipTrackMove, JunctionEdit } from "./timeline.types";
 
 /**
  * Moves a clip in time and, optionally, to another track of the same kind. Linked clips move by
@@ -58,64 +55,61 @@ export const moveClip = defineCommand({
         start: c.start + delta,
         trackId: c.id === clipId ? targetId : c.trackId,
       }));
-      if (moves.some((move) => move.start < 0)) {
-        throw new CommandFailure(
-          "timeline.out_of_range",
-          "A linked clip would start before the beginning of the timeline",
-        );
-      }
-      const movedIds = moves.map((move) => move.clipId);
-      const { state: next, removed } = followMove(
-        moveClips(state, moves),
-        movedIds,
-        junctionKindOf(ctx),
-      );
-      checkLayout(next, new Set(movedIds));
-      commitState(ctx, state, next);
+      const { state: next, removed } = shiftClips(ctx, state, moves);
       return { ...next.clips[clipId]!, removedJunctions: removed };
     }),
 });
 
-/**
- * Moves one edge of a clip. The result is clamped: a clip never grows past its source media,
- * never overlaps its neighbours, and never gets shorter than one frame. Linked clips get the
- * same edge (the tightest of their limits). A joined edge (shorter or longer) ripples the clips
- * after it so the junction's overlap stays; a junction too long for the new lengths shrinks to its maximum.
- */
-export const trimClip = defineCommand({
-  id: "timeline.trimClip",
-  label: "Trim clip",
+/** Moves several clips, and their linked partners, by one offset. Each stays on its track. */
+export const moveClips = defineCommand({
+  id: "timeline.moveClips",
+  label: "Move clips",
   description:
-    'Moves the "start" or "end" edge of a clip to a timeline time. Clamped to the source media length, the neighbouring clips (except one joined by a junction on that edge), and a one-frame minimum. Linked clips (a video\'s picture and sound) are trimmed to the same edge, the tightest of their limits. Trimming an edge joined by a junction (transition: the end of the left clip or the start of the right one), shorter or longer, keeps the start of the right clip where the overlap needs it and moves its end and everything after it on that track (with linked partners) by the change, so the overlap stays (fails with timeline.overlap if something unlinked is in the way); if a clip gets too short for the junction, its duration shrinks to the new maximum (later clips shift by the difference). Returns the resulting clip. With soundOnly, the clip must be on an audio track (else timeline.not_sound); if linked it is unlinked first and trimmed alone, leaving its picture as it is (one undo step).',
+    "Moves several clips by the same offset in time, each on its own track, in one undo step. Linked clips (a video's picture and sound) come along. The moved clips are never in each other's way, and a junction (transition) between two of them stays as it is; one with a clip that stays behind follows the rules of timeline.moveClip. Fails, changing nothing, if any clip would overlap one that isn't moving (timeline.overlap, naming it), start before 0 (timeline.out_of_range) or leave a junction with a length its kind doesn't allow (junction.invalid_duration), or if the clips are in different compositions (timeline.other_composition). Returns moved (the ids of every clip moved) and removedJunctions (ids). With soundOnly, only the named clips on audio tracks move (timeline.not_sound if there are none); linked ones are unlinked first, leaving their pictures where they are.",
   undoable: true,
   input: z.object({
-    clipId: z.string(),
-    edge: z.enum(["start", "end"]),
-    time,
+    clipIds: z.array(z.string()).min(1),
+    delta: z.number().int().describe("Microseconds; negative moves the clips earlier"),
     soundOnly: z.boolean().optional(),
   }),
-  run: (ctx, { clipId, edge, time: to, soundOnly }) =>
-    editSoundOnly(ctx, [clipId], soundOnly, () => {
+  run: (ctx, { clipIds, delta, soundOnly }) =>
+    editSoundOnly(ctx, clipIds, soundOnly, (ids) => {
       const state = ctx.require(projectRef).store.getState();
-      const clip = requireClip(state, clipId);
-      const media = ctx.require(mediaRef);
-      const durationOf = (id: string) =>
-        media.pictureMeta(id)?.duration ?? media.getProbe(id)?.duration;
-      const group = [clip, ...partnersOf(state, clipId)];
-      const edgeTime = linkedTrimEdge(state, group, edge, to, durationOf);
-      const trimmed = produce(state, (draft) => {
-        for (const c of group) {
-          Object.assign(
-            draft.clips[c.id]!,
-            clampTrim(c, edge, edgeTime, trimLimits(state, c, durationOf, edge)),
-          );
-        }
+      const composition = compositionOf(
+        state,
+        requireTrack(state, requireClip(state, ids[0]!).trackId),
+      );
+      for (const id of ids) {
+        requireSameComposition(requireTrack(state, requireClip(state, id).trackId), composition);
+      }
+      const moved = withPartners(state, ids);
+      const moves = moved.map((id) => {
+        const { start, trackId } = requireClip(state, id);
+        return { clipId: id, start: start + delta, trackId };
       });
-      const groupIds = group.map((c) => c.id);
-      const next = rippleTrim(state, trimmed, groupIds, edge, junctionKindOf(ctx));
-      checkLayout(next, new Set(groupIds));
-      commitState(ctx, state, next);
-      // The store's settle may adjust the clip (fades clamped), so return what was stored.
-      return ctx.require(projectRef).store.getState().clips[clipId];
+      const { removed } = shiftClips(ctx, state, moves);
+      return { moved, removedJunctions: removed };
     }),
 });
+
+/**
+ * Writes the moves as one edit, junctions following (`followMove`), or fails with nothing written
+ * when a clip would start before 0 or land on one that isn't moving.
+ */
+function shiftClips(
+  ctx: CommandContext,
+  state: ProjectState,
+  moves: readonly ClipTrackMove[],
+): JunctionEdit {
+  if (moves.some((move) => move.start < 0)) {
+    throw new CommandFailure(
+      "timeline.out_of_range",
+      "A clip would start before the beginning of the timeline",
+    );
+  }
+  const movedIds = moves.map((move) => move.clipId);
+  const edit = followMove(placeClips(state, moves), movedIds, junctionKindOf(ctx));
+  checkLayout(edit.state, new Set(movedIds));
+  commitState(ctx, state, edit.state);
+  return edit;
+}

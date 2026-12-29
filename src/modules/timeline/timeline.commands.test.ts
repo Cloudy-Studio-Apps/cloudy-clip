@@ -36,6 +36,7 @@ import {
   deleteClips,
   linkClips,
   moveClip,
+  moveClips,
   removeTrack,
   rippleDelete,
   setClipsDisabled,
@@ -72,6 +73,27 @@ async function pair(start = 0) {
 
 const trackOfKind = (kind: "video" | "audio", nth = 0) =>
   doc().compositions.c1!.trackOrder.filter((id) => doc().tracks[id]!.kind === kind)[nth]!;
+
+/** Puts a text clip on the first video track (adding text is the text module's command). */
+function addText(start: number, duration: number) {
+  const store = kernel.modules.require(projectRef).store;
+  const trackId = trackOfKind("video");
+  store.api.setState((s) => ({
+    clips: {
+      ...s.clips,
+      t: {
+        id: "t",
+        kind: "text",
+        props: { text: "Text" },
+        trackId,
+        start,
+        sourceIn: 0,
+        duration,
+      },
+    },
+    tracks: { ...s.tracks, [trackId]: { ...s.tracks[trackId]!, clipIds: ["t"] } },
+  }));
+}
 
 beforeEach(async () => {
   kernel = await createKernel();
@@ -406,27 +428,6 @@ describe("keys on a clip", () => {
 });
 
 describe("text clips", () => {
-  /** Puts a text clip on the first video track (adding text is the text module's command). */
-  function addText(start: number, duration: number) {
-    const store = kernel.modules.require(projectRef).store;
-    const trackId = trackOfKind("video");
-    store.api.setState((s) => ({
-      clips: {
-        ...s.clips,
-        t: {
-          id: "t",
-          kind: "text",
-          props: { text: "Text" },
-          trackId,
-          start,
-          sourceIn: 0,
-          duration,
-        },
-      },
-      tracks: { ...s.tracks, [trackId]: { ...s.tracks[trackId]!, clipIds: ["t"] } },
-    }));
-  }
-
   it("splits a text clip into two text clips", async () => {
     addText(0, 4 * S);
     const { created } = await run(kernel.bus.run(splitAt, { at: S }));
@@ -458,6 +459,68 @@ describe("text clips", () => {
     addText(2 * S, 4 * S);
     await run(kernel.bus.run(trimClip, { clipId: "t", edge: "start", time: 3 * S }));
     expect(doc().clips.t).toMatchObject({ start: 3 * S, duration: 3 * S, sourceIn: 0 });
+  });
+});
+
+describe("moving several clips", () => {
+  it("moves several clips and their partners by one offset, in one undo step", async () => {
+    addText(12 * S, 3 * S);
+    const { video, audio } = await pair();
+    const before = doc();
+    const { moved } = await run(
+      kernel.bus.run(moveClips, { clipIds: [video.id, "t"], delta: 2 * S }),
+    );
+    expect(new Set(moved)).toEqual(new Set([video.id, audio.id, "t"]));
+    expect(doc().clips[video.id]!.start).toBe(2 * S);
+    expect(doc().clips[audio.id]!.start).toBe(2 * S);
+    expect(doc().clips.t!.start).toBe(14 * S);
+    kernel.history.undo();
+    expect(doc()).toEqual(before);
+  });
+
+  it("moves neighbors past each other's old place", async () => {
+    const a = await place({ mediaId: "ma", start: 0, duration: 4 * S });
+    const b = await place({ mediaId: "ma", start: 4 * S, duration: 4 * S });
+    await run(kernel.bus.run(moveClips, { clipIds: [a.id, b.id], delta: 2 * S }));
+    expect(doc().clips[a.id]!.start).toBe(2 * S);
+    expect(doc().clips[b.id]!.start).toBe(6 * S);
+  });
+
+  it("moves nothing when one of them doesn't fit", async () => {
+    const a = await place({ mediaId: "ma", start: 0, duration: 4 * S });
+    const b = await place({ mediaId: "ma", start: 4 * S, duration: 4 * S });
+    const inTheWay = await place({ mediaId: "ma", start: 9 * S, duration: 4 * S });
+    const before = doc();
+    const result = await kernel.bus.run(moveClips, { clipIds: [a.id, b.id], delta: 2 * S });
+    expect(result).toMatchObject({
+      ok: false,
+      error: { code: "timeline.overlap", details: { clipId: inTheWay.id } },
+    });
+    expect(doc()).toBe(before);
+  });
+
+  it("keeps a transition between two clips moved together", async () => {
+    const a = await place({ mediaId: "ma", start: 0, duration: 4 * S });
+    const b = await place({ mediaId: "ma", start: 4 * S, duration: 4 * S });
+    const junction = {
+      id: "j",
+      kind: "test.dissolve",
+      trackId: a.trackId,
+      leftClipId: a.id,
+      rightClipId: b.id,
+      duration: S,
+      props: {},
+    };
+    kernel.modules.require(projectRef).store.api.setState((s) => ({
+      clips: { ...s.clips, [b.id]: { ...b, start: 3 * S } },
+      junctions: { j: junction },
+    }));
+    const { removedJunctions } = await run(
+      kernel.bus.run(moveClips, { clipIds: [a.id, b.id], delta: 2 * S }),
+    );
+    expect(removedJunctions).toEqual([]);
+    expect(doc().junctions).toEqual({ j: junction });
+    expect(doc().clips[b.id]!.start).toBe(5 * S);
   });
 });
 

@@ -12,6 +12,7 @@ import {
   projectRef,
   rampOf,
   speedOf,
+  withPartners,
 } from "@/modules/project";
 import { previewRef } from "@/modules/preview";
 import { cn, ContextMenu } from "@/ui";
@@ -124,7 +125,15 @@ export const TimelineClip = memo(function TimelineClip({
         onPointerDown={(e) => {
           if (e.button !== 0 || !ref.current || !rootRef.current) return;
           e.stopPropagation();
-          timeline.selectClip(clip.id, e.shiftKey || e.metaKey || e.ctrlKey);
+          const additive = e.shiftKey || e.metaKey || e.ctrlKey;
+          const { selection } = timeline.view.getState();
+          const own = withPartners(project.getState(), [clip.id]);
+          // A plain press on one of several selected clips keeps them, to drag them together.
+          const keeps =
+            !additive && selection.includes(clip.id) && selection.some((id) => !own.includes(id));
+          if (!keeps) timeline.selectClip(clip.id, additive);
+          // A press that took the clip out of the selection drags nothing.
+          if (!timeline.view.getState().selection.includes(clip.id)) return;
           startClipGesture({
             bus,
             clip,
@@ -136,9 +145,10 @@ export const TimelineClip = memo(function TimelineClip({
             media,
             project,
             kindOf: (kind) => junctions.get(kind)?.definition,
-            soundOnly: scope === "sound",
+            scope,
             snapLine: timeline.snapLine,
             snapCandidates,
+            onClick: keeps ? () => timeline.selectClip(clip.id) : undefined,
           });
         }}
       >
