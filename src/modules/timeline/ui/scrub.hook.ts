@@ -37,8 +37,10 @@ export function useScrubDrag(): (down: PointerEvent, target: HTMLElement) => voi
         const time = Math.max(0, pxToTime(event.clientX - target.getBoundingClientRect().left, px));
         const free = event.ctrlKey || event.metaKey;
         const to = free ? time : snapTime(time, candidates, pxToTime(timelineConfig.snap.px, px));
-        // A cut or a marker may sit between two frames: snapped, the playhead stays exactly on it.
-        playback.seek(to === time ? landing(time) : to);
+        // A cut or a marker may sit between two frames: on one, snapped or pressed right on it, the
+        // playhead stays exactly there.
+        const snapped = !free && candidates.includes(to);
+        playback.seek(snapped ? to : landing(to));
         preview.scrub(playback.getTime());
       };
       scrubTo(down);
