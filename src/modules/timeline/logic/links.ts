@@ -22,6 +22,23 @@ export function selectionSubject(
   return sameGroup ? first : undefined;
 }
 
+/**
+ * What stays selected after the project changed: the clips that still exist. When the selection was
+ * exactly one linked group and its link broke, only the first clip, the one that was clicked, so
+ * the next drag moves it alone.
+ */
+export function selectionAfter(
+  previous: ProjectState,
+  state: ProjectState,
+  selection: readonly ClipId[],
+): ClipId[] {
+  const kept = selection.filter((id) => state.clips[id]);
+  const first = selectionSubject(previous, selection);
+  if (first === undefined || !state.clips[first]) return kept;
+  const group = withPartners(state, [first]);
+  return kept.filter((id) => group.includes(id));
+}
+
 /** The picture and sound of a selection that could be linked: one of each, both unlinked. */
 export function linkPair(
   state: ProjectState,

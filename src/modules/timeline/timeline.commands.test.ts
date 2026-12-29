@@ -588,6 +588,26 @@ describe("linked clips", () => {
     expect(doc()).toEqual(before);
   });
 
+  it("a selected pair keeps only its first clip selected once unlinked", async () => {
+    const { video, audio } = await pair();
+    const { selectClip, view } = kernel.modules.require(timelineRef);
+    selectClip(audio.id);
+    await run(kernel.bus.run(splitAt, { at: 5 * S, clipIds: [audio.id] }));
+    expect(view.getState().selection).toEqual([audio.id, video.id]);
+    await run(kernel.bus.run(moveClip, { clipId: audio.id, start: 20 * S, soundOnly: true }));
+    expect(view.getState().selection).toEqual([audio.id]);
+  });
+
+  it("unlinking leaves a larger selection as it is", async () => {
+    const { video, audio } = await pair();
+    const other = await place({ mediaId: "ma", start: 12 * S, duration: S });
+    const { selectClip, view } = kernel.modules.require(timelineRef);
+    selectClip(video.id);
+    selectClip(other.id, true);
+    await run(kernel.bus.run(unlinkClips, { clipIds: [video.id] }));
+    expect(view.getState().selection).toEqual([video.id, audio.id, other.id]);
+  });
+
   it("unlink fails when nothing is linked", async () => {
     const clip = await place({ mediaId: "ma" });
     const result = await kernel.bus.run(unlinkClips, { clipIds: [clip.id] });

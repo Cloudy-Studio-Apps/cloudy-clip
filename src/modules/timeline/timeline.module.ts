@@ -25,6 +25,7 @@ import {
   clipboardMenuItems,
   pasteMenu,
 } from "./timeline.clipboard.menu";
+import { selectionAfter } from "./logic/links";
 import { activeScope, clipInScope } from "./logic/scope";
 import { playheadSplit } from "./logic/split";
 import { clipMenu } from "./timeline.menu";
@@ -160,11 +161,12 @@ export const timelineModule = defineModule({
       addTrackEntry("audio", "Add audio track", 20),
     );
 
-    // Drop selected clips and junctions that no longer exist (deleted, undone, removed by an agent).
+    // Drop selected clips and junctions that no longer exist (deleted, undone, removed by an agent),
+    // and the other half of a selected pair that was unlinked.
     const offProject = project.subscribe((state, previous) => {
       const { selection, junctionSelection } = view.getState();
       if (state.clips !== previous.clips) {
-        const kept = selection.filter((id) => state.clips[id]);
+        const kept = selectionAfter(previous, state, selection);
         if (kept.length !== selection.length) view.setState({ selection: kept });
       }
       if (state.junctions !== previous.junctions) {

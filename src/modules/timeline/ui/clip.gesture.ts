@@ -172,21 +172,22 @@ export function startClipGesture(options: {
 
   function putBack(): void {
     if (element.hasPointerCapture(down.pointerId)) element.releasePointerCapture(down.pointerId);
-    // Restore the committed geometry; the command (if any) re-renders the clip.
+    // Restore the committed geometry as it is now: an undo or an agent may have changed it during
+    // the hold. The command (if any) re-renders the clip.
+    const { clips } = project.getState();
+    const zoom = view.getState().pxPerSecond;
     element.style.zIndex = "";
     snapLine.setState({ at: null });
     for (const strip of [...strips, ...others.flatMap((o) => o.strips)]) {
       strip.style.transform = "";
       strip.style.zIndex = "";
     }
-    for (const [c, el] of [
-      [clip, element] as const,
-      ...others.map((o) => [o.clip, o.element] as const),
-    ]) {
-      if (!el) continue;
+    for (const { clip: held, element: el } of [{ clip, element }, ...others]) {
+      const now = clips[held.id];
+      if (!el || !now) continue;
       el.style.transform = "";
-      el.style.left = `${timeToPx(c.start, pxPerSecond)}px`;
-      el.style.width = `${timeToPx(c.duration, pxPerSecond)}px`;
+      el.style.left = `${timeToPx(now.start, zoom)}px`;
+      el.style.width = `${timeToPx(now.duration, zoom)}px`;
       delete el.dataset.invalid;
     }
   }
