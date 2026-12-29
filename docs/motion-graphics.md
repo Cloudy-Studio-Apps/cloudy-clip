@@ -30,9 +30,9 @@ An estimate of how much of the feature a user has today, in five steps:
 
 | Feature                 | Description                                        | We have it? | % done | What is missing                                                                                                    |
 | ----------------------- | -------------------------------------------------- | ----------- | ------ | ------------------------------------------------------------------------------------------------------------------ |
-| Keyframes               | Change a value over time                           | Yes         | 50     | Adding a property, typing values and nudging keys in the panel; keys on gradients, on a solid's size and on words  |
+| Keyframes               | Change a value over time                           | Yes         | 75     | Keys on gradients, on a solid's size and on words                                                                  |
 | Easing and curves       | Control how a move speeds up and settles           | Yes         | 75     | A speed graph; zoom in the graph; curves between equal values, spring and steps in the app; saving your own curves |
-| Looping keys            | Repeat an animation without copying keys           | Yes         | 75     | Looping before the first key and loops that keep adding up, in the app (agents have both)                          |
+| Looping keys            | Repeat an animation without copying keys           | Yes         | 100    | —                                                                                                                  |
 | Motion paths            | Move a clip along a drawn curve                    | Yes         | 90     | A path that changes shape over time; a line that draws itself in the picture                                       |
 | Transitions             | Animated change between two clips                  | Yes         | 75     | Using one at the start or end of a single clip                                                                     |
 | Timing to music         | Land moves on the beat                             | Yes         | 100    | —                                                                                                                  |
@@ -105,7 +105,7 @@ Each stage is useful on its own and gets its own design and plan. Keyframes have
 
 | Stage | What                                                                                               | Why here                                                                    |
 | ----- | -------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
-| First | Keyframes: a new core and easing (done), then the panel, the graph, and saved curves and gradients | Everything below moves with keys and curves, so they come first             |
+| First | Keyframes: a new core, easing and the panel (done), then the graph, and saved curves and gradients | Everything below moves with keys and curves, so they come first             |
 | 1     | In / Out / Loop presets, stagger                                                                   | Most visible gain, on top of keyframes and curves we already have           |
 | 2     | Text animators and text animation presets                                                          | The core of motion graphics. Uses the same presets, by letter, word or line |
 | 3     | Shape clips, strokes, self-drawing lines                                                           | Opens logos, callouts, underlines and arrows                                |

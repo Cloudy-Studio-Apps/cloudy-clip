@@ -859,7 +859,7 @@ passing and its READMEs updated.
 | ----- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
 | 1     | **Core.** Data, blending, the four curves, splitting, loops, the fast reader, file version 8, the `animation` module, `ownerId` everywhere, volume lines as owners, mask shape tracks, clear names | Adding a key keeps the motion. Clear row names. Fast masks               |
 | 2     | **Easing (done).** `easeKeys`, F9 keys, first curves, the strip on segments, diamonds that show their curves                                                                                       | Easing works on both sides, and new animations look right from the start |
-| 3     | **Panel.** Add, editing in place, the key popover, nudge, cut, duplicate, paste on another field, loops menu                                                                                       | A whole animation can be made without leaving the panel                  |
+| 3     | **Panel (done).** Add, editing in place, the key popover, nudge, cut, duplicate, paste on another field, loops menu                                                                                | A whole animation can be made without leaving the panel                  |
 | 4     | **Graph.** Zoom, axis, readout, all handles, `value` curves, speed view, progress curves                                                                                                           | Curves with real control                                                 |
 | 5     | **Curves and gradients.** `easePresets`, Spring and Steps, saved curves, gradient keys                                                                                                             | Your own curves, animated gradients                                      |
 
@@ -872,8 +872,6 @@ masks.
 
 Stage 1 is done. What it settled or left for later, so the next stages don't have to find it again:
 
-- **Stage 3:** Reverse on two of three keys leaves the last one without its curve to the third. A key that
-  is dragged drifts slightly from whole frames far into a long timeline, because `frameDuration` rounds up.
 - **Stage 4:** a half that is nearly flat gets very tall handles when its curve is cut.
 - **Stage 5:** a half with several parts that ends exactly where it starts becomes linear when it is cut.
 - A speed key that is dragged lands elsewhere than where it is let go, since the ramp changes under it.
@@ -897,36 +895,21 @@ Stage 2 is done. Where it differs from this document, and what it left:
   shape made by `mask.setPoints`, ease.
 - Only `keyframe` and `project` have a config file. The other modules get one when next changed
   (`composition`'s defaults, written twice, go with its own).
-- **Stage 3:** choosing the shared preset (`sharedPreset`) is quadratic: 93 ms with 5,000 keys selected.
-  In a timeline near 140 px, a maximized panel cuts the strip and dragging the divider can store a
-  height of 75.
-- **Stage 3, from trying it in the app:** at the least timeline height (141 px, with the composition
-  tabs) the strip loses 12 px and its names. In a window too narrow for its buttons the toolbar scrolls
-  only with Shift + wheel, and nothing says so. **Ease in** on the strip and **Ease into key** on the
-  toolbar ease opposite ends. At the default height one row of keys is in view. Summary diamonds past
-  the clip's end aren't dimmed, while the rows' are.
-- **Stage 3:** **Smooth** beside **Ease** reads alike: look at the names together with **Ease in** and
-  **Ease into key**.
-- **Stage 3:** **Add key** uses the first row when no row's name was pressed, though a key of another row
-  is selected, and nothing says so: it should follow the selected key's row.
-- **Stage 3:** **Smooth** looks the same on and off (no pressed state).
-- **Stage 3:** maximized at 1366 px, **Restore tracks** partly covers **Motion path**.
 - **Stage 4:** the graph keeps its own handle code until then. `setEase` keeps `smooth` on a corner
   while `easeKeys` drops it (they need one shared check), and a smooth key beside a replaced hold can
   lose `smooth` although its handles are in line (rare).
 - **Stage 4:** in Curves, pressing a row's name to highlight it can also hide its curve.
 - **Stage 4:** where two curves cross at a key, a drag takes the other row's key although one is selected.
-- **Stage 3, from an editor's test:** on the Sound page a track's volume row has no **After the last key**
-  (Hold, Loop, Ping-pong), which the Edit page's rows have. Pasted keys aren't selected.
-- **No stage, from the same test, missing in the timeline:** selected clips don't move together, no key
-  steps one frame (the arrow keys scroll the timeline, past the end too), no **fill the frame**, no
-  values to edit with several clips selected, and a press near the playhead's head doesn't move it.
+- **No stage, from an editor's test, still missing:** **fill the frame**, values to edit with several
+  clips selected, and (not checked again since) a press near the playhead's head doesn't move it.
 - **No stage, older, found on the way:** `speed.set` with the values a clip already has leaves an empty undo step,
   and removing the last `follow.progress` key of a clip that follows no path leaves an empty `follow`.
 - **No stage:** two failures still show twice, in the shell's words and in `sound`'s fuller ones: a fader
   pass that wasn't written, and Match target when its command is refused.
 - **No stage:** the message for a failed call reads badly for five tools without a `label`:
   `automask_status`, `automask_look`, `tint_scopes`, `export_capabilities` and `subtitle_to_srt`.
+
+Stage 3 is done. What it left is under **Not there yet** in `src/modules/keyframe/README.md`.
 
 ## Tests
 

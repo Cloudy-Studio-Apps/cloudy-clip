@@ -34,6 +34,29 @@ Read in [English](CHANGELOG.md).
   seleccionadas y arranca suave al salir; **Ease into key** (Shift+F9) solo al llegar y **Ease out of
   key** (Ctrl+Shift+F9) solo al salir. Los tres son botones del panel de fotogramas clave.
 - Los agentes tienen `keyframe_ease_keys`.
+- **Anima sin salir del panel de fotogramas clave.** Aparecen todos los clips seleccionados, se muevan
+  o no: **+ Add**, junto a su nombre, empieza una animación.
+- **Los valores se editan en su fila:** arrastra un número hacia los lados (Mayús para pasos más
+  grandes) o haz clic y escríbelo, elige un color o una opción, activa o desactiva algo. Se pone una
+  clave en el cabezal.
+- **Una ventana emergente para cada clave:** haz doble clic en ella, o pulsa Intro, y escribe su
+  **Time** (tiempo), su **Value** (valor) y los números de su **Curve** (curva). Con varias claves
+  seleccionadas las cambia juntas.
+- **Más cosas con las claves:** cortar (Ctrl+X), duplicar en el cabezal (Ctrl+D) o con Alt+arrastrar,
+  moverlas un fotograma con Alt+Izquierda y Alt+Derecha (diez con Mayús) y saltar entre ellas con
+  Mayús+J y Mayús+K.
+- **Paste keys here:** clic derecho en una fila para pegar claves en otro valor del mismo tipo, como
+  la opacidad de un clip en su rotación.
+- **Before the first key** (antes de la primera clave) y **After the last key** (después de la última),
+  en el menú de la fila: **Hold**, **Loop**, **Ping-pong** o **Loop and add up** (repetir sumando). Las
+  claves que se repiten se dibujan punteadas.
+- **Los clips seleccionados se mueven juntos:** arrastra uno y los demás lo siguen, en un solo paso de
+  deshacer.
+- **Izquierda y Derecha mueven el cabezal un fotograma** (diez con Mayús), y la línea de tiempo lo
+  mantiene a la vista.
+- Las lupas junto al deslizador de zoom de la línea de tiempo ahora alejan y acercan.
+- Los agentes tienen `timeline_move_clips`, `keyframe_duplicate` y `keyframe_change`, y
+  `keyframe_paste` admite un `path` para pegar en otro valor.
 - **Una barra para las trayectorias en la línea de tiempo.** Un clip que sigue una trayectoria tiene
   debajo una barra que muestra cuándo sale y cuándo llega. Arrastra un extremo para alargar o acortar el
   viaje, o el centro para moverlo. El viaje siempre dura toda la barra.
@@ -83,8 +106,13 @@ Read in [English](CHANGELOG.md).
   puntos de las líneas de volumen también.
 - El panel de fotogramas clave deja sitio para una pista al abrirse por primera vez, y un clic en su
   divisor no cambia nada.
-- Los botones de la barra de fotogramas clave caben en una ventana de 1440 px: **Add key**, **Smooth** y
-  **Select all** tienen nombres más cortos.
+- La barra de fotogramas clave tiene un orden nuevo y cabe en una ventana de 1440 px: la clave anterior
+  y la siguiente rodean a **Add key**, **Cut**, **Paste** y **Duplicate** acompañan a **Copy**,
+  **Smooth** solo aparece en Curves y se queda iluminado cuando está activo, y para seleccionar todas
+  las claves ahora basta Ctrl+A.
+- **Add key** añade en la fila de las claves seleccionadas.
+- Un clic o un arrastre en la regla, y un clic en una pista vacía, caen en fotogramas enteros. La página
+  Sonido sigue libre, para cortar más fino que un fotograma.
 - El panel de fotogramas clave nombra cada fila por completo («Posición X») y muestra los valores como
   el inspector.
 - Las máscaras de trayectoria animadas son mucho más rápidas, y la forma entera tiene sus claves en

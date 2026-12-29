@@ -80,6 +80,19 @@ Two keys of a field merge when they are half a frame apart or less on the timeli
 | (read)                | `keyframe_list_fields` | Every field of an owner that can hold keys (`path`, `label`, `section`, `blend`, `min`, `max`, `display`, `values`, `loops`, `animated`): the element's and those of `audio`, `speed`, `tint` and `mask`. `loops` and `animated` only when not the default; `prefix` and `animated: true` filter; a field `group` is folded into one `{ prefix, label, fields, animated }` entry unless `prefix` reaches into it or `animated: true`. `animation.owner_not_found`                                                                                                                                                                                                                                                                                                                                                                                                        |
 | (read)                | `keyframe_list_eases`  | The ease presets, in order                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 
+- **Not there yet:**
+  - A color correction's long row names are cut (hovering shows the whole name).
+  - While playing, **Previous key** stays on one key: playback passes it again before the next press.
+  - Copying or cutting the same field's keys at the same time on two clips keeps one copy; Cut deletes both.
+  - A value dragged in a row is live in the picture, not in the inspector's number.
+  - A key at its clip's end reads a hundredth less: it sits on the clip's last microsecond.
+  - K doesn't scroll the tracks to the selected clip's.
+  - **+ Add** offers **Follow path** and **Path** on a clip that follows no path.
+  - Some messages of `tint`, `mask`, `path`, `audio`, `sound`'s tools and `automask` still show ids.
+  - Volume lines don't loop, on purpose (`loops: false`).
+  - **Ease in** on the strip and **Ease into key** on the toolbar ease opposite ends.
+  - The diamonds on a clip's header row aren't dimmed past the clip's end, as the rows' are.
+
 ## File tree
 
 <!-- file-tree:start (pnpm docs:tree) -->

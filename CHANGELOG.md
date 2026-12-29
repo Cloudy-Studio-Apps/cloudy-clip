@@ -31,6 +31,23 @@ Leer en [español](CHANGELOG.es.md).
   **Ease into key** (Shift+F9) only on the way in and **Ease out of key** (Ctrl+Shift+F9) only on the
   way out. All three are buttons in the Keyframes panel.
 - Agents get `keyframe_ease_keys`.
+- **Animate without leaving the Keyframes panel.** Every selected clip is listed, moving or not:
+  **+ Add** on its name starts an animation.
+- **Values edited in their rows:** drag a number sideways (Shift for bigger steps) or click and type
+  it, pick a color or a choice, switch something on or off. A key is written at the playhead.
+- **A popover for a key:** double-click it, or press Enter, and type its **Time**, **Value** and
+  **Curve** numbers. With several keys selected it changes them together.
+- **More to do with keys:** cut (Ctrl+X), duplicate at the playhead (Ctrl+D) or with Alt+drag, nudge
+  a frame with Alt+Left and Alt+Right (ten with Shift), and jump between them with Shift+J and Shift+K.
+- **Paste keys here:** right-click a row to paste keys onto another value of the same kind, such as
+  one clip's opacity onto its rotation.
+- **Before the first key** and **After the last key**, in a row's menu: **Hold**, **Loop**,
+  **Ping-pong** or **Loop and add up**. The keys that repeat are drawn dotted.
+- **Selected clips move together:** drag one and the others follow, in one undo step.
+- **Left and Right step the playhead one frame** (ten with Shift), and the timeline keeps it in view.
+- The magnifiers beside the timeline's zoom slider now zoom out and in.
+- Agents get `timeline_move_clips`, `keyframe_duplicate` and `keyframe_change`, and `keyframe_paste`
+  takes a `path` to paste onto another value.
 - **A bar for paths on the timeline.** A clip that follows a path has a bar under it that shows when it
   leaves and when it arrives. Drag an end to make the trip longer or shorter, drag the middle to move it.
   The trip always lasts the whole bar.
@@ -74,8 +91,12 @@ Leer en [español](CHANGELOG.es.md).
   curved in when eased, square when it holds. Points on volume lines show it too.
 - The Keyframes panel leaves room for a track when it first opens, and a click on its divider changes
   nothing.
-- The Keyframes toolbar's buttons fit a 1440 px window: **Add key**, **Smooth** and **Select all** have
-  shorter names.
+- The Keyframes toolbar is in a new order and fits a 1440 px window: previous and next key sit around
+  **Add key**, **Cut**, **Paste** and **Duplicate** join **Copy**, **Smooth** shows only in Curves and
+  stays lit when it is on, and selecting all keys is now just Ctrl+A.
+- **Add key** adds to the row of the selected keys.
+- A click or drag on the ruler, and a click on an empty lane, land on whole frames. The Sound page
+  stays free, for cuts finer than a frame.
 - The Keyframes panel names each row in full ("Position X") and shows values as the inspector does.
 - Animated path masks are much faster, and the whole shape is keyed as one "Shape" row.
 - Dragging a volume point up or down no longer removes the points right next to it.
