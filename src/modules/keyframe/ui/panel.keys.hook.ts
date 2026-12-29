@@ -2,7 +2,7 @@ import { useEffect, type RefObject } from "react";
 import { LOCAL_ACTOR, matchKeybinding, useKernel, useModule } from "@/core";
 import type { KeyRef } from "@/modules/animation";
 import { timelineRef, useOwnShortcut, useTimelineScope, timelineConfig } from "@/modules/timeline";
-import { inMenu } from "@/ui";
+import { inPopup } from "@/ui";
 import { KEY_ACTIONS } from "../keyframe.actions";
 import { moveKeys } from "../keyframe.edit.commands";
 import { keyframeRef } from "../keyframe.ref";
@@ -113,7 +113,7 @@ export function usePanelKeys(root: RefObject<HTMLElement | null>, actions: Panel
     const onAnyDown = (e: PointerEvent) => {
       // The editor's panel stays mounted under a page with its own, where every press is outside it.
       if (timeline.activeScope() !== scope) return;
-      if (!(e.target instanceof Element) || panel.contains(e.target) || inMenu(e.target)) return;
+      if (!(e.target instanceof Element) || panel.contains(e.target) || inPopup(e.target)) return;
       if (!e.target.closest(timelineConfig.selectors.scrub)) view.setState({ focused: false });
     };
 

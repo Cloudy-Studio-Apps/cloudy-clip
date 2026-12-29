@@ -116,6 +116,7 @@ export function PropertyRow({
               ref={cell}
               field={field}
               value={valueNow()}
+              onStart={edit.start}
               onLive={edit.live}
               onCommit={edit.commit}
               onCancel={edit.cancel}

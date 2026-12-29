@@ -4,22 +4,28 @@ import { fromDisplay, toDisplay } from "@/modules/element";
 import { inRange } from "@/modules/project";
 import { keyframeConfig } from "../keyframe.config";
 
-const { pxPerStep, stepsAcross, decimals, shownDecimals } = keyframeConfig.cell;
+const { stepsAcross, decimals, shownDecimals } = keyframeConfig.cell;
 
 /** A stored number as it reads, without its unit: "240", "-50" for a pan to the left. */
 export const numberText = (value: number, display: NumberKeyField["display"]): string =>
   String(roundTo(toDisplay(value, display), shownDecimals));
 
 /**
- * The number to store for one typed as it is shown, its unit or not, with a point or a comma, brought
- * into the field's range (by whole turns where it wraps). Undefined for text that isn't a number.
+ * The number to store for one typed as it is shown, with a point or a comma and its unit or not, brought
+ * into the field's range (by whole turns where it wraps). A side typed after it ("50 L") decides its sign. Undefined for text that isn't a number.
  */
 export function typedNumber(text: string, field: NumberKeyField): number | undefined {
-  const unit = field.display?.unit ?? "";
+  const { unit, sides = [] } = field.display ?? {};
   const typed = text.trim();
-  const digits = (unit && typed.endsWith(unit) ? typed.slice(0, -unit.length) : typed).trim();
-  const shown = Number(digits.replace(",", "."));
-  if (digits === "" || !Number.isFinite(shown)) return undefined;
+  const ends = (end: string | undefined) =>
+    !!end && typed.toLowerCase().endsWith(end.toLowerCase());
+  const side = sides.findIndex(ends);
+  const suffix = side >= 0 ? sides[side]! : ends(unit) ? unit! : "";
+  const digits = typed.slice(0, typed.length - suffix.length).trim();
+  const number = Number(digits.replace(",", "."));
+  if (digits === "" || !Number.isFinite(number)) return undefined;
+  // `sides` are below zero, zero and above.
+  const shown = side >= 0 ? Math.abs(number) * (side - 1) : number;
   return inRange(field, fromDisplay(shown, field.display));
 }
 
@@ -30,9 +36,9 @@ function stepOf({ display, min = -Infinity, max = Infinity }: NumberKeyField): n
   return Math.abs(fromDisplay(Math.min(1, 10 ** Math.floor(Math.log10(across || 1))), display));
 }
 
-/** The number a drag of `dx` px gives: whole steps from where it began, kept in the field's range. */
-export function draggedNumber(start: number, dx: number, field: NumberKeyField): number {
-  const steps = Math.round(dx / pxPerStep);
+/** The number a drag of so many steps gives, whole ones counted, kept in the field's range. */
+export function draggedNumber(start: number, dragged: number, field: NumberKeyField): number {
+  const steps = Math.round(dragged);
   if (steps === 0) return start;
   const step = stepOf(field);
   return inRange(field, roundTo((Math.round(start / step) + steps) * step, decimals));

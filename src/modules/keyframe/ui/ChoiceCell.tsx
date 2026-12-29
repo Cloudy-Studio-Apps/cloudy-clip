@@ -10,7 +10,7 @@ import { useCellText } from "./cell.shown.hook";
 
 /** One of a field's values, from a menu; a field without them is true or false, and a press turns it. */
 export function ChoiceCell(props: ValueCellProps<StepKeyField>) {
-  const { field, onCommit, disabled } = props;
+  const { field, onStart, onCommit, disabled } = props;
   const { text, shown } = useCellText<HTMLButtonElement>(props);
   /** The value the menu opened on; null while it is closed. */
   const [menu, setMenu] = useState<{ current: KeyValue | undefined } | null>(null);
@@ -21,14 +21,20 @@ export function ChoiceCell(props: ValueCellProps<StepKeyField>) {
         ref={text}
         title={field.label}
         disabled={disabled}
-        onClick={() => onCommit(shown.read() !== true)}
+        onClick={() => {
+          onStart?.();
+          onCommit(shown.read() !== true);
+        }}
       />
     );
   }
   return (
     <Popover
       open={menu !== null && !disabled}
-      onOpenChange={(open) => setMenu(open ? { current: shown.read() } : null)}
+      onOpenChange={(open) => {
+        if (open) onStart?.();
+        setMenu(open ? { current: shown.read() } : null);
+      }}
       trigger={<CellButton ref={text} title={field.label} disabled={disabled} />}
     >
       <MenuList

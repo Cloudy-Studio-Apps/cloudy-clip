@@ -9,10 +9,10 @@
 export { cn } from "./lib/cn";
 
 /**
- * Whether an event's target is inside an open menu. For a listener that lets go of something on a
+ * Whether an event's target is inside an open menu, popover or floating panel. For a listener that lets go of something on a
  * press elsewhere: choosing an entry is still working on what the menu was opened on.
  */
-export { inMenu } from "./lib/menu";
+export { inPopup } from "./lib/popup";
 
 /** Shrinks a picture (a data URL or base64 PNG) to a width as a JPEG data URL. */
 export { shrinkDataUrl } from "./lib/image";

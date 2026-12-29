@@ -12,7 +12,7 @@ const colorOf = (value: KeyValue | undefined): string =>
 
 /** A color: its swatch and hex open the picker, and each pick or finished drag in it is saved once. */
 export function ColorCell(props: ValueCellProps<ColorKeyField>) {
-  const { field, value, onLive, onCommit, onCancel, disabled } = props;
+  const { field, value, onStart, onLive, onCommit, onCancel, disabled } = props;
   const swatch = useRef<HTMLElement>(null);
   const hex = useRef<HTMLSpanElement>(null);
   const paint = useCallback((next: KeyValue | undefined) => {
@@ -29,18 +29,23 @@ export function ColorCell(props: ValueCellProps<ColorKeyField>) {
     setSeen(value);
     if (color !== null) setColor(colorOf(value));
   }
-  /** Where a drag in the picker is, until it is saved. */
-  const dragged = useRef<string>(undefined);
+  /** A drag in the picker isn't finished. */
+  const dragging = useRef(false);
 
   const save = (next: string) => {
-    dragged.current = undefined;
+    dragging.current = false;
     shown.release();
     if (next === shown.read()) onCancel?.();
     else onCommit(next);
   };
   const toggle = (open: boolean) => {
+    if (open) onStart?.();
     setColor(open ? colorOf(shown.read()) : null);
-    if (!open && dragged.current !== undefined) save(dragged.current);
+    if (open || !dragging.current) return;
+    // Escape in the middle of a drag drops it.
+    dragging.current = false;
+    shown.release();
+    onCancel?.();
   };
 
   return (
@@ -65,7 +70,7 @@ export function ColorCell(props: ValueCellProps<ColorKeyField>) {
             setColor(next);
             return save(next);
           }
-          dragged.current = next;
+          dragging.current = true;
           shown.hold(next);
           onLive?.(next);
         }}

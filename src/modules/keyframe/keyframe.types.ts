@@ -223,6 +223,8 @@ export interface ValueCellProps<F extends KeyField = KeyField> {
   field: F;
   /** Undefined when the values it is for differ: the cell is empty, and can still be edited. */
   value: KeyValue | undefined;
+  /** An edit begins: a drag, or a box, picker or menu that opens. */
+  onStart?(): void;
   /** Each step of a drag, before it is saved. */
   onLive?(value: KeyValue): void;
   /** A finished edit that changed the value. */
@@ -250,6 +252,8 @@ export interface CellShown {
 
 /** Edits one field's value at the playhead. */
 export interface ValueEdit {
+  /** Pauses playback, so the value lands on the frame shown. */
+  start(): void;
   live(value: KeyValue): void;
   commit(value: KeyValue): void;
   cancel(): void;

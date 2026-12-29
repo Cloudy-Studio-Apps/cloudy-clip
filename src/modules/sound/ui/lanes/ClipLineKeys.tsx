@@ -2,7 +2,7 @@ import { useEffect } from "react";
 import { useKernel, useModule } from "@/core";
 import { keyframeRef, removeKeys } from "@/modules/keyframe";
 import { useOwnShortcut } from "@/modules/timeline";
-import { inMenu } from "@/ui";
+import { inPopup } from "@/ui";
 
 /**
  * The keyboard of the volume lines, drawn nowhere: while a point of a line (a clip's, a track's or
@@ -25,7 +25,7 @@ export function ClipLineKeys() {
     };
     const onDown = (e: PointerEvent) => {
       const { mode, focused } = view.getState();
-      if (mode !== "normal" || !focused || inMenu(e.target)) return;
+      if (mode !== "normal" || !focused || inPopup(e.target)) return;
       if (e.target instanceof Element && e.target.closest("[data-clipline-point]")) return;
       view.setState({ focused: false, selection: [] });
     };

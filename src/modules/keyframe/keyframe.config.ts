@@ -3,8 +3,8 @@ export const keyframeConfig = {
   panel: {
     /** Width of the timeline's header column while the panel is open, in px. */
     headerWidth: 262,
-    /** Width of a row's value, in px: seven characters and the box around them. */
-    valueWidth: 56,
+    /** Width of a row's value, in px: "-1080 px" (8 characters of 6.6) and the box around it (4). */
+    valueWidth: 58,
     /** Height of a property row and its band, in px. */
     rowHeight: 24,
     /** Height of an owner's summary row, in px. */
@@ -37,6 +37,8 @@ export const keyframeConfig = {
   cell: {
     /** How far a value is dragged for one step of it, in px. */
     pxPerStep: 1,
+    /** How many steps each one counts for while Shift is held. */
+    shiftSteps: 10,
     /** A field that names no step crosses its range in at least this many, by a round step of at most 1 as shown. */
     stepsAcross: 100,
     /** Decimals a dragged value keeps, so steps add up without the noise of floating point. */

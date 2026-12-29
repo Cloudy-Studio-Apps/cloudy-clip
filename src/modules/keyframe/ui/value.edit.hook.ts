@@ -2,13 +2,13 @@ import { useLayoutEffect, useMemo } from "react";
 import { useKernel, useModule } from "@/core";
 import type { KeyField, KeyOwner } from "@/modules/animation";
 import { pathPatch } from "@/modules/inspector";
-import { previewRef } from "@/modules/preview";
+import { pause, previewRef } from "@/modules/preview";
 import type { KeyValue } from "@/modules/project";
 import { setKey } from "../keyframe.edit.commands";
 import type { ValueEdit } from "../keyframe.types";
 
 /**
- * Edits a field's value at the playhead: `live` only draws it, in a field that can (`KeyField.live`),
+ * Edits a field's value at the playhead: `start` pauses playback, `live` only draws it, in a field that can (`KeyField.live`),
  * and `commit` sets one key there. The preview is let go once that is stored, on `cancel`, and when
  * the row goes; a drag that outlives its row does nothing.
  */
@@ -32,6 +32,9 @@ export function useValueEdit(owner: KeyOwner, field: KeyField): ValueEdit {
           now.mounted = false;
           cancel();
         };
+      },
+      start() {
+        if (playback.isPlaying()) void bus.run(pause, {});
       },
       live(value: KeyValue) {
         if (!now.mounted || !live) return;
