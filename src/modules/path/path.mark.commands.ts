@@ -14,7 +14,7 @@ import {
 import { isAt, markTime, moveMark } from "./logic/marks";
 import { tripOf, withTrip } from "./logic/trip";
 import { PARTS_HELP } from "./path.follow.commands";
-import { requireFollower, tripEdits } from "./path.trip.commands";
+import { requireFollower, tripEdits, writeTrips } from "./path.trip.commands";
 
 /** When marks of a clip are, by the ids of their keys in it, or `path.nothing`. */
 function marksOf(owner: KeyOwner, keyIds: readonly string[]): Micros[] {
@@ -57,7 +57,7 @@ export const markPath = defineCommand({
         const next = moveMark(owner, track, from!, to, place === undefined ? undefined : valueOf);
         return withTrip(next, tripOf(track, follow.laps), follow.laps);
       });
-      await animation.write(ctx, moves);
+      await writeTrips(ctx, moves);
       return { keyId: moved };
     }
     const when = clamp(at, follower.leaves, follower.arrives);
@@ -80,7 +80,7 @@ export const markPath = defineCommand({
       if (clip.id === clipId) keyId = keyNear(marked, t, reach)!.id;
       return withTrip(marked, trip, follow.laps);
     });
-    await animation.write(ctx, edits);
+    await writeTrips(ctx, edits);
     return { keyId };
   },
 });
@@ -106,6 +106,6 @@ export const unmarkPath = defineCommand({
       const rest = withoutKeys(track, new Set(gone.map(({ id }) => id)))!;
       return withTrip(rest, tripOf(track, laps), laps);
     });
-    await animation.write(ctx, edits);
+    await writeTrips(ctx, edits);
   },
 });

@@ -108,7 +108,6 @@ export function choicesOf(clip: Clip): Trip {
 /**
  * The trip with these choices; a null side is left as it is. With only two keys one curve holds both
  * sides, so where one is given a null other becomes the usual one (`trip.first`).
- * A mark beside a choice stops being smooth.
  */
 export function withTrip(track: KeyTrack, { leave, arrive }: Trip, laps: number): KeyTrack {
   const last = track.keys.length - 1;
@@ -126,8 +125,5 @@ export function withTrip(track: KeyTrack, { leave, arrive }: Trip, laps: number)
     ...key,
     ...(eases.has(i) && { ease: eases.get(i) }),
   }));
-  // A smooth mark would turn the choice's curve to keep its line, and it would read back as made by hand.
-  if (last > 1 && leave) delete keys[1]!.smooth;
-  if (last > 1 && arrive) delete keys[last - 1]!.smooth;
   return { ...track, keys };
 }

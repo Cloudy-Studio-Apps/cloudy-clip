@@ -62,12 +62,12 @@ the tracks themselves are `project`'s, so a project plays without it.
 removes it) and, in `statics`, the value each field keeps where its track went (not used where a track is
 left). Several edits of one owner apply in order. All of it is one undo step of the calling command:
 
-1. Smooth keys are settled (**Smooth keys**), then everything is checked, and a failure changes nothing. A path that gets a track needs a field, unless
-   it already had a track. New values are stored as `checkKeyValue` returns them (colors in lower case);
-   those the owner's track already holds always pass, so an old key past its range never blocks an edit.
-   A track that couldn't be opened again is refused: a `blend` that is neither the field's nor the current
-   track's, a time that isn't finite, two keys with one id, a `value` curve off a number track. Keys out
-   of order are sorted. Removing a track needs no field.
+1. Keys out of order are sorted and smooth keys settled (**Smooth keys**). Then everything is checked,
+   and a failure changes nothing. A path that gets a track needs a field, unless it already had a track.
+   New values are stored as `checkKeyValue` returns them (colors in lower case); those the owner's track
+   already holds always pass, so an old key past its range never blocks an edit. A track that couldn't be
+   opened again is refused: a `blend` that is neither the field's nor the current track's, a time that
+   isn't finite, two keys with one id, a `value` curve off a number track. Removing a track needs no field.
 2. The tracks that changed are stored in one `ctx.mutate`.
 3. `commitStatic` of each field that lost its track (a whole value before what is inside it, as playing
    applies them), with a number brought into its range as playing

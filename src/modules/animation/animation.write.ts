@@ -109,7 +109,8 @@ function planned(
 /**
  * Writes the edits in one `ctx.mutate`, then makes the static values and runs each owner's
  * `afterWrite`, all inside the calling command (one undo step). Smooth keys are settled first
- * (`settleSmooth`), unless `settle` is false. Everything is checked before anything is written. What is unchanged isn't written.
+ * (`settleSmooth`), unless `settle` is false. Everything is checked before anything is written. What
+ * is unchanged isn't written.
  */
 export async function writeKeys(
   api: AnimationApi,

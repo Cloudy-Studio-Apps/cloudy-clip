@@ -488,4 +488,45 @@ describe("trips", () => {
     await ok(kernel.bus.run(setTrip, { clipIds: ["a"], leave: "now" }));
     expect(tripOf(trackOf("a"), 1)).toEqual({ leave: "now", arrive: "stop" });
   });
+
+  it("a choice stays as it is beside a smooth mark when a ramped trip moves", async () => {
+    const pathId = await pathWith("a", "above");
+    await ok(kernel.bus.run(setTrip, { clipIds: ["above"], leave: "now", arrive: "stop" }));
+    const { leaves, arrives } = followers(pathId)[1]!;
+    // On the even line, so the first one is in line though both its sides are straight.
+    for (const place of [0.25, 0.5]) {
+      const at = leaves + (arrives - leaves) * place;
+      await ok(kernel.bus.run(markPath, { clipId: "above", at, place }));
+    }
+    await editProgress("above", (keys) => void (keys[1]!.smooth = true));
+    await ok(kernel.bus.run(setTrip, { clipIds: ["above"], repeat: "loop" }));
+    expect(keysOf("above")[1]!.smooth).toBe(true);
+    await ok(
+      kernel.bus.run(edit, (draft: ProjectState) => {
+        draft.clips.above!.animation![KEY_PATHS.speed] = {
+          blend: "number",
+          shared: true,
+          keys: [
+            // Even at first: a straight ramp would stretch a trip that keeps its length alike all along.
+            { id: "even", t: 0, value: 1 },
+            { id: "slow", t: 0.6 * S, value: 1 },
+            { id: "fast", t: 2 * S, value: 3 },
+          ],
+        };
+      }),
+    );
+    const choices = { leave: "now", arrive: "stop" };
+    const before = trackOf("above");
+    for (const move of [
+      () => kernel.bus.run(retimePath, { clipId: "above", leaves: S / 2, arrives: S }),
+      () => kernel.bus.run(spacePath, { pathId, delay: S / 2 }),
+    ]) {
+      await ok(move());
+      expect(trackOf("above")).not.toEqual(before);
+      expect(choicesOf(doc().clips.above!)).toEqual(choices);
+      // The ramp took it out of line.
+      expect(keysOf("above")[1]).not.toHaveProperty("smooth");
+      kernel.history.undo();
+    }
+  });
 });

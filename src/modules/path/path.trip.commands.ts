@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { clamp, CommandFailure, defineCommand } from "@/core";
+import { clamp, CommandFailure, defineCommand, type CommandContext } from "@/core";
 import {
   animationRef,
   requireField,
@@ -54,6 +54,21 @@ export function tripEdits(
   });
 }
 
+/**
+ * Writes trips, their clips' laps already stored. The curves of a choice are `given`, so a smooth mark
+ * beside one never turns it: it would read back as made by hand.
+ */
+export async function writeTrips(ctx: CommandContext, edits: readonly KeyEdit[]): Promise<void> {
+  const { clips } = ctx.require(projectRef).store.getState();
+  const given = edits.flatMap(({ ownerId, tracks }) => {
+    const track = tracks[KEY_PATHS.progress]!;
+    const { leave, arrive } = tripOf(track, clips[ownerId]!.follow!.laps);
+    const held = [leave && track.keys[0], arrive && track.keys.at(-2)];
+    return held.flatMap((key) => (key ? [key.id] : []));
+  });
+  await ctx.require(animationRef).write(ctx, edits, { given: new Set(given) });
+}
+
 /** How a trip repeats after the change: once is always one lap, and anything else two or more. */
 function repeated(
   follow: ClipFollow,
@@ -105,7 +120,7 @@ export const setTrip = defineCommand({
     ctx.mutate(store, (draft) => {
       for (const [id, follow] of follows) Object.assign(draft.clips[id]!.follow!, follow);
     });
-    await animation.write(ctx, edits);
+    await writeTrips(ctx, edits);
   },
 });
 
@@ -133,7 +148,7 @@ export const retimePath = defineCommand({
         `A trip lasts one frame or more. Clip "${clipId}" has room for it from ${from} to ${to}.`,
       );
     }
-    await animation.write(
+    await writeTrips(
       ctx,
       tripEdits(animation, state, follower, (track, owner) => seat(owner, track, trip)),
     );
@@ -162,7 +177,7 @@ export const spacePath = defineCommand({
       draft.paths![pathId]!.delay = delay;
       draft.pathDelay = delay;
     });
-    await animation.write(ctx, edits);
+    await writeTrips(ctx, edits);
     return {
       short: places.filter(({ short }) => short).map(({ follower }) => follower.clips[0]!.id),
     };
