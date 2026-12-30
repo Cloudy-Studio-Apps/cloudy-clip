@@ -10,7 +10,13 @@ import {
   type ClipPlacement,
   type ProjectFormat,
 } from "@/modules/project";
-import { toFramePoint, topmostAt, useLayerMoves, useVisibleLayers } from "@/modules/transform";
+import {
+  toFramePoint,
+  topmostAt,
+  useLayerMoves,
+  useTakeCanvas,
+  useVisibleLayers,
+} from "@/modules/transform";
 import { Button } from "@/ui";
 import { canFollow } from "../logic/clips";
 import { pathRef } from "../path.ref";
@@ -34,6 +40,7 @@ export function PickOverlay() {
 /** Mounted only while picking, so the layers are followed only then. */
 function PickFrame() {
   const { ui } = useModule(pathRef);
+  useTakeCanvas("path.picking");
   const elements = useModule(elementRef);
   const project = useModule(projectRef).store.api;
   const { toggle, done, cancel } = usePicking();

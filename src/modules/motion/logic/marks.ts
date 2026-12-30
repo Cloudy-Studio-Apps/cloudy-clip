@@ -1,5 +1,5 @@
 /** Where the marks of a clip's motion sit on the timeline, and what they draw. */
-import { MICROS_PER_SECOND, type Micros } from "@/core";
+import { clamp, MICROS_PER_SECOND, type Micros } from "@/core";
 import {
   easeProgress,
   motionSpans,
@@ -13,13 +13,16 @@ import { motionConfig } from "../motion.config";
 import type { EdgeDepth, EdgeSide, LoopWave } from "../motion.marks.types";
 import type { Block, MotionPresets } from "../motion.types";
 
-const { marks, parts } = motionConfig;
+const { marks, parts, timing } = motionConfig;
 
 /** In and Out, each from its own edge of the clip. */
 export const EDGES: Record<DragEdge, EdgeSide> = {
-  in: { side: "left", cut: "before", there: (progress) => progress },
-  out: { side: "right", cut: "after", there: (progress) => 1 - progress },
+  in: { other: "out", side: "left", cut: "before", there: (progress) => progress },
+  out: { other: "in", side: "right", cut: "after", there: (progress) => 1 - progress },
 };
+
+/** Their names, In first. */
+export const EDGE_NAMES = Object.keys(EDGES) as DragEdge[];
 
 type Moving = Pick<Clip, "duration" | "motion">;
 
@@ -34,7 +37,10 @@ export function depthOf(clip: Moving, edge: DragEdge): EdgeDepth {
   return span ? DEPTHS[edge](span, clip.duration) : { wait: 0, line: 0 };
 }
 
-/** Where all of a clip's marks and handles sit, as CSS variables: a drag writes them on their root by hand. */
+/**
+ * Where all of a clip's marks and handles sit, as CSS variables: a drag writes them on their root by hand. Waits
+ * and lengths are shares of the clip, which a zoom doesn't change; only the handles are in px.
+ */
 export function markVars(clip: Moving, pxPerSecond: number): Record<string, string> {
   const px = (time: Micros) => timeToPx(time, pxPerSecond);
   const [enter, leave] = [depthOf(clip, "in"), depthOf(clip, "out")];
@@ -44,9 +50,10 @@ export function markVars(clip: Moving, pxPerSecond: number): Record<string, stri
     px(leave.line),
     timelineConfig.clip.trimHandle,
   );
+  const share = (time: Micros) => `${(time / clip.duration) * 100}%`;
   const of = (edge: DragEdge, { wait, line }: EdgeDepth) => ({
-    [`--${edge}-wait`]: `${px(wait)}px`,
-    [`--${edge}-length`]: `${Math.max(0, px(line - wait))}px`,
+    [`--${edge}-wait`]: share(wait),
+    [`--${edge}-length`]: share(Math.max(0, line - wait)),
     [`--${edge}-grip`]: `${boxes[edge].left}px`,
     [`--${edge}-grip-width`]: `${boxes[edge].size}px`,
   });
@@ -54,13 +61,21 @@ export function markVars(clip: Moving, pxPerSecond: number): Record<string, stri
 }
 
 /**
- * The length a drag of a part's line starts from. On the piece of a cut part, whose new length makes it
- * whole again, the one that leaves the line where it is.
+ * The length that puts a part's line this far from its own edge of the clip. When In and Out don't fit, both
+ * shrink by `whole / (length + beside)`, so the stored length has to be longer than the one seen. What was cut
+ * off on the part's own side doesn't count: a new length makes the part whole.
  */
-export function gripLength(clip: Clip, edge: DragEdge): Micros {
+export function lengthTo(clip: Clip, edge: DragEdge, line: Micros): Micros {
   const { delay, duration } = clip.motion![edge]!;
-  const isCut = Boolean(clip.motion!.cut?.[EDGES[edge].cut]);
-  return isCut ? Math.max(0, depthOf(clip, edge).line - delay) : duration;
+  const { other } = EDGES[edge];
+  const next = clip.motion![other];
+  const beside = next ? next.delay + next.duration : 0;
+  const whole = clip.duration + (clip.motion!.cut?.[EDGES[other].cut] ?? 0);
+  const length = line + beside > whole ? (line * beside) / (whole - line) : line;
+  // As the tab's Speed slider, but never past the clip's own length or the one it has.
+  const least = Math.min(timing.edge.min * MICROS_PER_SECOND, duration);
+  const most = Math.max(timing.edge.max * MICROS_PER_SECOND, clip.duration, duration);
+  return Math.round(clamp(length - delay, least, most));
 }
 
 /** How many still pictures a part has room for. */

@@ -2,7 +2,13 @@ import { useMemo, useRef } from "react";
 import { useStore } from "zustand";
 import { useKernel, useModule, usePoint } from "@/core";
 import { previewRef } from "@/modules/preview";
-import { clipPlacement, projectRef, useOpenFormat, type ClipTransform } from "@/modules/project";
+import {
+  clipPlacement,
+  projectRef,
+  useOpenFormat,
+  type ClipId,
+  type ClipTransform,
+} from "@/modules/project";
 import { selectionSubject, timelineRef } from "@/modules/timeline";
 import { canvasMoves } from "../transform.points";
 import { transformRef } from "../transform.ref";
@@ -24,7 +30,7 @@ export function TransformOverlay() {
   const project = useModule(projectRef).store;
   const timeline = useModule(timelineRef);
   const preview = useModule(previewRef);
-  const boxHidden = useModule(transformRef).boxHidden;
+  const { boxHidden, takeCanvas } = useModule(transformRef);
   const hidden = useStore(boxHidden, (s) => s.owners.length > 0);
   const moves = usePoint(canvasMoves);
   const { bus } = useKernel();
@@ -62,6 +68,11 @@ export function TransformOverlay() {
     if (layer && boxRef.current) boxPicture(boxRef.current, layer, format);
   }, frameRef);
 
+  const showLive = (clipId: ClipId, transform: ClipTransform | null) => {
+    preview.previewTransform(clipId, transform);
+    takeCanvas("transform", transform !== null);
+  };
+
   const onPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     const frame = frameRef.current;
     if (e.button !== 0 || !frame) return;
@@ -93,7 +104,7 @@ export function TransformOverlay() {
     if (mode === "move" && !e.shiftKey) {
       const { clipId, source, fit } = target;
       const show = (transform: ClipTransform | null) => {
-        preview.previewTransform(clipId, transform);
+        showLive(clipId, transform);
         // Read now: a clip selected by this press gets its box after it.
         if (!transform || !boxRef.current) return;
         boxPicture(boxRef.current, { source, transform, fit }, format);
@@ -103,9 +114,10 @@ export function TransformOverlay() {
     }
     // A click still selects; a picture that can't move isn't dragged.
     if (mode === "move" && !target.fields.has("x") && !target.fields.has("y")) return;
+    const { clipId } = target;
     startTransformGesture({
       mode,
-      clipId: target.clipId,
+      clipId,
       start: target.transform,
       source: target.source,
       fit: target.fit,
@@ -118,6 +130,7 @@ export function TransformOverlay() {
       guides: { vertical: verticalRef.current, horizontal: horizontalRef.current },
       down: e.nativeEvent,
       preview,
+      show: (transform) => showLive(clipId, transform),
       bus,
     });
   };

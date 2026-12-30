@@ -3,6 +3,7 @@ import { useStore } from "zustand";
 import { useKernel, useModule } from "@/core";
 import { pause } from "@/modules/preview";
 import { fitStroke, useOpenFormat, type PathPoint } from "@/modules/project";
+import { useTakeCanvas } from "@/modules/transform";
 import { Button, SegmentedControl } from "@/ui";
 import { createPath } from "../path.commands";
 import { pathRef } from "../path.ref";
@@ -60,6 +61,7 @@ export function PathDrawing() {
   const finishPen = (closed = false) => create(distinct(pen.current), closed);
 
   const active = drawing !== null;
+  useTakeCanvas("path.drawing", active);
   useEffect(() => {
     if (!active) return;
     void bus.run(pause, {});

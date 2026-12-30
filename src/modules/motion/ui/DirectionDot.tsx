@@ -1,16 +1,20 @@
-import { useMemo, type KeyboardEvent, type PointerEvent, type RefObject } from "react";
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  type KeyboardEvent,
+  type PointerEvent,
+  type RefObject,
+} from "react";
 import { useModule } from "@/core";
 import { projectRef, type Clip, type ProjectFormat, type Vec2 } from "@/modules/project";
 import type { DragEdge } from "@/modules/timeline";
-import { toFramePoint } from "@/modules/transform";
+import { pressHandle, toFramePoint } from "@/modules/transform";
 import { cn, startDrag } from "@/ui";
 import { directionOption, nearestWay, waysOf } from "../logic/trail";
 import { motionConfig } from "../motion.config";
 import { motionRef } from "../motion.ref";
 import { useMotionEdit } from "./motion.edit.hook";
-
-/** Which way round an arrow key turns it. */
-const TURNS: Record<string, number> = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 };
 
 interface DirectionDotProps {
   clip: Clip;
@@ -26,13 +30,16 @@ interface DirectionDotProps {
 
 /**
  * The red dot at the far end of a part whose preset has a direction: a drag turns it to the nearest of the
- * preset's, live, and the release is one `motion.set`; Escape puts it back. The arrow keys turn it too.
+ * preset's, live, and the release is one `motion.set`; Escape puts it back, and so does the clip being
+ * deselected. The arrow keys turn it too. A handle of the clip's box under it keeps its presses.
  */
 export function DirectionDot({ clip, edge, format, frame, off, restNow }: DirectionDotProps) {
   const project = useModule(projectRef).store;
   const presets = useModule(motionRef);
   const clips = useMemo(() => [clip], [clip]);
   const { live } = useMotionEdit(clips, edge);
+  const endDrag = useRef<() => void>(null);
+  useEffect(() => () => endDrag.current?.(), []);
   const block = clip.motion?.[edge];
   const preset = presets.find(block?.preset ?? "");
   const option = preset && directionOption(preset);
@@ -49,10 +56,11 @@ export function DirectionDot({ clip, edge, format, frame, off, restNow }: Direct
     if (e.button !== 0 || !frame.current || !rest) return;
     e.preventDefault();
     e.stopPropagation();
+    if (pressHandle(e.nativeEvent)) return;
     const box = frame.current;
     const all = ways();
     let picked = current;
-    startDrag({
+    endDrag.current = startDrag({
       event: e.nativeEvent,
       onMove(_dx, _dy, { clientX, clientY }) {
         const { x, y } = toFramePoint(box, format, clientX, clientY);
@@ -66,7 +74,7 @@ export function DirectionDot({ clip, edge, format, frame, off, restNow }: Direct
     });
   };
   const turn = (e: KeyboardEvent) => {
-    const by = TURNS[e.key];
+    const by = motionConfig.trail.turns[e.key];
     if (by === undefined || e.ctrlKey || e.metaKey || e.altKey) return;
     // Not the playhead's step.
     e.preventDefault();

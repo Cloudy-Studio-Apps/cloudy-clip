@@ -11,6 +11,7 @@ import {
   useOpenFormat,
 } from "@/modules/project";
 import { textFont, textLayout, textPadding, textStyleOf, clipText } from "../logic/layout";
+import { useTakeCanvas } from "@/modules/transform";
 import { canvasTextMeasure, paintCss, setProps } from "@/modules/element";
 import { EDIT_HIDDEN_STYLE, editCommitAction } from "../logic/editing";
 
@@ -29,6 +30,7 @@ interface TextEditorProps {
 export function TextEditor({ clip, onDone }: TextEditorProps) {
   const { bus } = useKernel();
   const preview = useModule(previewRef);
+  useTakeCanvas("text.editor");
   const format = useOpenFormat();
   const style = useMemo(() => textStyleOf(clip, format), [clip, format]);
   const { paint } = style.fill;

@@ -10,7 +10,7 @@ text element: Content, Font, Fill, Outline, Background, Shadow, then Transform.
 - **Tier:** feature
 - **Requires:** `project`, `element` (the text element, `element.setProps`), `preview` (the
   playhead, live props), `timeline` (`addElement`, `CreateTiles`), `transform` (the
-  shared group presets place), `fonts` (face checks against `knownFamilies()`, family list),
+  shared group presets place, `useTakeCanvas` while words are typed), `fonts` (face checks against `knownFamilies()`, family list),
   `inspector` (`propertyControls`, `inspectorTabs`, `FieldRow`)
 - **Contributes:** element `text`; controls `font-picker`, `font-weight`, `font-italic` (fields)
   and `preset-row` (command); panel `text.panel` (side, icon `Type`); preview overlay

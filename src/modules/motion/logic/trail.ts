@@ -25,15 +25,14 @@ const { trail, directionControl } = motionConfig;
 /** How much of the way from `rest` to `far` stays inside the frame. */
 function shareInside(rest: Vec2, far: Vec2, { width, height }: ProjectFormat): number {
   const margin = trail.margin * Math.min(width, height);
-  const along = (from: number, to: number, size: number) =>
-    to < margin
-      ? (margin - from) / (to - from)
-      : to > size - margin
-        ? (size - margin - from) / (to - from)
-        : 1;
+  const along = (from: number, to: number, size: number) => {
+    const edge = clamp(to, margin, size - margin);
+    // An axis it doesn't move on (by a pixel) shortens nothing, even past the margin.
+    return edge === to || Math.round(to - from) === 0 ? 1 : (edge - from) / (to - from);
+  };
   const share = Math.min(along(rest.x, far.x, width), along(rest.y, far.y, height));
-  // A clip that rests outside the frame has none of its way in it.
-  return Number.isFinite(share) ? clamp(share, 0, 1) : 0;
+  // One that rests past the margin and goes farther out has none of its way inside.
+  return clamp(share, 0, 1);
 }
 
 /**

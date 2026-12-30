@@ -45,6 +45,7 @@ export function startTransformGesture(options: TransformGestureOptions): void {
     guides,
     down,
     preview,
+    show,
     bus,
   } = options;
   // Fields the element doesn't support stay where they started.
@@ -88,7 +89,7 @@ export function startTransformGesture(options: TransformGestureOptions): void {
       );
     }
     current = supported(current);
-    preview.previewTransform(clipId, current);
+    show(current);
     if (box) boxPicture(box, { source, transform: current, fit }, format);
   };
 
@@ -106,7 +107,7 @@ export function startTransformGesture(options: TransformGestureOptions): void {
           at: preview.playback.getTime(),
         })
       : null;
-    preview.previewTransform(clipId, null);
+    show(null);
     // On failure (or no change) React won't re-render the box: put it back where it was.
     if (box && !result?.ok) boxPicture(box, { source, transform: start, fit }, format);
   };

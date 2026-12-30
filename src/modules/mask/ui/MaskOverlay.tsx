@@ -14,6 +14,7 @@ import {
 import {
   transformRef,
   useLayerMoves,
+  useTakeCanvas,
   useVisibleLayers,
   type VisibleLayer,
 } from "@/modules/transform";
@@ -45,6 +46,8 @@ export function MaskOverlay() {
   const drawing = useStore(ui, (s) => s.drawing !== null);
   const tab = useStore(inspector.view.store, (s) => (clip ? s.tabs[clip.kind] : undefined));
   const selected = chosen !== null && clip?.masks?.[chosen] ? chosen : null;
+
+  useTakeCanvas("mask", selected !== null);
 
   // A mask stays selected only while its clip is the one selected.
   const clipId = clip?.id;

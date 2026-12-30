@@ -15,7 +15,20 @@ export interface TransformApi {
   /** Hides the selection box for `owner` while `hidden` is true; it shows again when no owner hides it. */
   hideBox(owner: string, hidden: boolean): void;
   /** Who hides the box now (the overlay draws no box while any owner does; pictures still take presses). */
-  readonly boxHidden: StoreApi<{ owners: readonly string[] }>;
+  readonly boxHidden: StoreApi<CanvasOwners>;
+  /**
+   * Says that `owner` works on the canvas while `taken` is true: a tool that draws, picks or types there,
+   * or a drag of a picture. A component says it with `useTakeCanvas`. A path or a clip that is only
+   * selected doesn't.
+   */
+  takeCanvas(owner: string, taken: boolean): void;
+  /** Who works on the canvas now: what only informs over the frame (`motion`'s steps) hides while anyone does. */
+  readonly canvasTaken: StoreApi<CanvasOwners>;
+}
+
+/** Who asks for the same thing at once, by the names they gave. */
+export interface CanvasOwners {
+  owners: readonly string[];
 }
 
 /** A point in output pixels (the project's frame). */
@@ -109,6 +122,8 @@ export interface TransformGestureOptions {
   guides: { vertical: HTMLElement | null; horizontal: HTMLElement | null };
   down: PointerEvent;
   preview: PreviewApi;
+  /** Draws the clip with a live transform; null goes back to the saved one, once the drag is over. */
+  show(transform: ClipTransform | null): void;
   bus: CommandBus;
 }
 

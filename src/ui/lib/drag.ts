@@ -26,7 +26,8 @@ export function dropClick(): void {
 /**
  * Follows a press on `window` until release or cancel; Escape (and `cancelsOn`) cancels and goes no further. Until the
  * button is let go, also after Escape, the press selects no text and starts no drag of the webview's
- * own, which would keep the release to itself.
+ * own, which would keep the release to itself. Returns what cancels it (nothing once it is over): for one
+ * whose element goes away meanwhile.
  */
 export function startDrag({
   event,
@@ -36,10 +37,11 @@ export function startDrag({
   onEnd,
   cancelsOn,
   onCancel,
-}: DragOptions): void {
+}: DragOptions): () => void {
   const startX = event.clientX;
   const startY = event.clientY;
   let dragged = false;
+  let over = false;
   let frame = 0;
   let pending: PointerEvent | undefined;
   const held = new AbortController();
@@ -52,6 +54,7 @@ export function startDrag({
     if (e) onMove(e.clientX - startX, e.clientY - startY, e);
   };
   const stop = () => {
+    over = true;
     window.removeEventListener("pointermove", move);
     window.removeEventListener("pointerup", up);
     window.removeEventListener("pointercancel", cancel);
@@ -71,6 +74,7 @@ export function startDrag({
     onEnd(dragged, e);
   }
   function cancel() {
+    if (over) return;
     stop();
     onCancel?.();
   }
@@ -89,4 +93,5 @@ export function startDrag({
   window.addEventListener("pointerup", up);
   window.addEventListener("pointercancel", cancel);
   window.addEventListener("keydown", key, true);
+  return cancel;
 }

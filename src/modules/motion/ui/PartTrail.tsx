@@ -4,6 +4,7 @@ import { useModule } from "@/core";
 import { previewRef } from "@/modules/preview";
 import { projectRef, useOpenFormat, type Clip, type PlacedLive } from "@/modules/project";
 import type { DragEdge } from "@/modules/timeline";
+import { transformRef } from "@/modules/transform";
 import { cn } from "@/ui";
 import { drawPlaced } from "../logic/draw";
 import { trailOf } from "../logic/trail";
@@ -16,7 +17,8 @@ const { least, size } = motionConfig.trail;
 /**
  * An In or Out over the frame: faded steps of the clip toward its rest, a dotted line along its way and, when
  * the preset has a direction, the dot that turns it. It is painted by hand on an edit, also an unsaved one,
- * and hidden while the preview plays.
+ * and hidden while the preview plays or something works on the canvas (`canvasTaken`): a tool, words being
+ * typed, a drag of the clip.
  */
 export function PartTrail({ clip, edge }: { clip: Clip; edge: DragEdge }) {
   const project = useModule(projectRef).store;
@@ -26,6 +28,8 @@ export function PartTrail({ clip, edge }: { clip: Clip; edge: DragEdge }) {
     picture?.look.id === clip.id ? picture : null,
   );
   const [playing, setPlaying] = useState(preview.playback.isPlaying);
+  const taking = useStore(useModule(transformRef).canvasTaken, (s) => s.owners.length > 0);
+  const off = playing || taking;
   const root = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const line = useRef<SVGLineElement>(null);
@@ -69,8 +73,8 @@ export function PartTrail({ clip, edge }: { clip: Clip; edge: DragEdge }) {
 
   if (!taken) return null;
   return (
-    // Faded out and not taken away while it plays, or the dot would lose the keyboard's focus.
-    <div ref={root} data-motion-trail className={cn("absolute inset-0", playing && "opacity-0")}>
+    // Faded out and not taken away, or the dot would lose the keyboard's focus.
+    <div ref={root} data-motion-trail className={cn("absolute inset-0", off && "opacity-0")}>
       <canvas
         ref={canvas}
         width={Math.round(width * scale)}
@@ -93,7 +97,7 @@ export function PartTrail({ clip, edge }: { clip: Clip; edge: DragEdge }) {
         edge={edge}
         format={format}
         frame={root}
-        off={playing}
+        off={off}
         restNow={() => trailNow()?.rest}
       />
     </div>

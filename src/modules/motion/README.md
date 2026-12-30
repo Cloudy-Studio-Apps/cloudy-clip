@@ -9,7 +9,7 @@ person does it.
 - **Requires:** `project`, `animation` (finding and writing keys), `element` (a preset's options, whether
   a clip has `transform` and `composite`), `keyframe` (curves by id, the curve picker, opening its panel),
   `inspector` (the tab and its rows), `preview` (live motion, playing a part, a clip's picture), `timeline`
-  (the selection, dragging a length), `transform` (a press as a point of the frame), `media` and `fonts` (a clip's picture)
+  (the selection, dragging a length), `transform` (a press as a point of the frame, `pressHandle`, who works on the canvas), `media` and `fonts` (a clip's picture)
 - **Contributes:** the fourteen built-in presets, to its own point; the inspector tab `motion` (Animation)
   with one bare section, `motion.tab`, which also shows with several clips; the control `motion-direction`; the
   `clipActions` badge `motion.marks` (Edit only) and the `previewOverlays` entry `motion.trail`
@@ -113,26 +113,31 @@ sticker that takes longer than `picture.limit` is drawn as it can be, and again 
 motion at least `marks.minWidth` wide: the wait hatched, In and Out shaded with their curve, or as up to three still
 pictures on the selected clip when the tab has taken its picture, and a Loop as a wave with its turns, rest and
 count (one turn drawn, as a pattern). A piece of a cut part shows as much as the clip has of it. A part a
-transition replaces is dimmed, says so and has no line. All places are CSS variables on one element (`markVars`), so
-a zoom renders neither part and a drag writes them by hand. They sit under the other badges (`-z-10`).
+transition replaces is dimmed, says so and has no line. All places are CSS variables on one element (`markVars`), the
+waits and lengths as shares of the clip, so a zoom touches neither part (a trim stretches them until its release) and
+a drag writes them by hand. They sit under the other badges (`-z-10`).
 
 - **The white line** at a part's end, on a selected or hovered clip, drags its length (`ui/mark.drag.hook.ts`): live
   on the timeline and in the picture, one `motion.set` on release, Escape puts it back. It stays inside the trim
   handles. The press selects the clip and picks the part in the tab. It stops at the shortest the tab's Speed
-  slider takes; too long, both parts shrink as the command has them. Nothing plays after it, unlike in the tab: the
+  slider takes; where the two parts shrink to fit, it stores
+  the longer length that puts the line under the pointer (`lengthTo`), up to the slider's longest or the clip's length. Nothing plays after it, unlike in the tab: the
   playhead stays where the person works. The line of a cut piece starts from where it is and makes the part whole,
   as any new length does. None where the end isn't in the clip.
 
 **The trail on the canvas** (`ui/MotionTrail.tsx`, `logic/trail.ts`): with one clip picked, the Animation tab open
 and an In or Out that moves, grows or turns it, three faded steps toward its rest and a dotted line, and a red dot
 at the far end when the preset has an option with the control `motion-direction`. DOM only, so never in a capture or
-an export, and painted by hand. Hidden while it plays and where a transition plays instead. The steps go through
+an export, and painted by hand. Hidden while it plays, while something works on the canvas
+(`transform`'s `canvasTaken`: words being typed, a mask or a path being drawn, a drag of the clip) and where a
+transition plays instead. The steps go through
 `placedClip` and `clipPlacement`, evenly along the way, about the place the part rests at: the clip's keys and path
 don't bend them. A far place outside the frame shortens the way, dot and steps, to what is inside.
 
 - **The dot** (`ui/DirectionDot.tsx`) turns to the preset's direction nearest to the pointer, by where each would
   take the clip; the release is one `motion.set` and the part plays, as with the tab's arrows. The arrow keys turn it
-  too. Only the dot takes presses. While the clip's box is dragged the trail stays until the release.
+  too. Only the dot takes presses, and a handle of the clip's box under it keeps its own. Deselecting the clip ends the
+  drag.
 
 ## File tree
 

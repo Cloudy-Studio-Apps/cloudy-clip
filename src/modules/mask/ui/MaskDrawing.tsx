@@ -3,7 +3,7 @@ import { useStore } from "zustand";
 import { notify, useKernel, useModule } from "@/core";
 import { startFreehand, startPenPoint } from "@/modules/path";
 import { fitStroke, useOpenFormat, type PathPoint } from "@/modules/project";
-import { useLayerReader } from "@/modules/transform";
+import { useLayerReader, useTakeCanvas } from "@/modules/transform";
 import { Button, SegmentedControl } from "@/ui";
 import { frameMapping, invertible, pointsToMask } from "../logic/mapping";
 import { addMask } from "../mask.commands";
@@ -62,6 +62,7 @@ function DrawingLayer() {
   );
   const ready =
     drawing !== null && clip !== undefined && mapping !== undefined && invertible(mapping);
+  useTakeCanvas("mask.drawing");
   const layersNow = useLayerReader();
   const line = useRef<SVGPathElement>(null);
   const pen = useRef<PathPoint[]>([]);

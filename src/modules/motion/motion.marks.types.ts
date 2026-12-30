@@ -1,5 +1,6 @@
 import type { Micros } from "@/core";
 import type { ClipPlacement, Vec2 } from "@/modules/project";
+import type { DragEdge } from "@/modules/timeline";
 
 /** How far from its own edge of the clip an In or Out begins (its wait) and ends (its line); under 0 it was cut off. */
 export interface EdgeDepth {
@@ -9,6 +10,7 @@ export interface EdgeDepth {
 
 /** What In and Out mirror on a clip's marks. */
 export interface EdgeSide {
+  other: DragEdge;
   /** The CSS side it is measured from. */
   side: "left" | "right";
   /** What a split cut off there. */

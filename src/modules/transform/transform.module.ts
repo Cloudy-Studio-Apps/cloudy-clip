@@ -1,4 +1,3 @@
-import { createStore } from "zustand/vanilla";
 import { defineModule } from "@/core";
 import { sharedGroups } from "@/modules/element";
 import { previewOverlays } from "@/modules/preview";
@@ -9,6 +8,7 @@ import { transformGroup } from "./transform.group";
 import { transformMcpTools } from "./transform.mcp";
 import { transformMenu } from "./transform.menu";
 import { transformRef } from "./transform.ref";
+import { createOwners } from "./transform.store";
 import { TransformOverlay } from "./ui";
 
 /**
@@ -29,17 +29,14 @@ export const transformModule = defineModule({
     contribute(sharedGroups, compositeGroup);
     contribute(clipActions, transformMenu(ctx, ctx.require(timelineRef).view));
     contribute(previewOverlays, { id: "transform.overlay", component: TransformOverlay });
-    const boxHidden = createStore<{ owners: readonly string[] }>(() => ({ owners: [] }));
+    const hiding = createOwners();
+    const taking = createOwners();
     return {
       api: {
-        boxHidden,
-        hideBox(owner, hidden) {
-          const { owners } = boxHidden.getState();
-          if (owners.includes(owner) === hidden) return;
-          boxHidden.setState({
-            owners: hidden ? [...owners, owner] : owners.filter((o) => o !== owner),
-          });
-        },
+        boxHidden: hiding.store,
+        hideBox: hiding.set,
+        canvasTaken: taking.store,
+        takeCanvas: taking.set,
       },
     };
   },

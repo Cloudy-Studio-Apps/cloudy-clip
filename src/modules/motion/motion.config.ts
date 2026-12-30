@@ -245,5 +245,9 @@ export const motionConfig = {
     margin: 0.06,
     /** A way shorter than this share of the frame's shorter side has no line. */
     least: 0.02,
+    /** Which way round the arrow keys turn the dot. */
+    turns: { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 } as Partial<
+      Record<string, number>
+    >,
   },
 } as const;

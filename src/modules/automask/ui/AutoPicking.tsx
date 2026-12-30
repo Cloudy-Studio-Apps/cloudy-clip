@@ -4,7 +4,7 @@ import { useKernel, useModule } from "@/core";
 import { maskRef } from "@/modules/mask";
 import { previewRef } from "@/modules/preview";
 import { projectRef, useOpenFormat } from "@/modules/project";
-import { transformRef, useVisibleLayers } from "@/modules/transform";
+import { transformRef, useTakeCanvas, useVisibleLayers } from "@/modules/transform";
 import { addAutoMask, setAutoPrompt } from "../automask.commands";
 import { automaskRef } from "../automask.ref";
 import { FollowChip } from "./FollowChip";
@@ -64,6 +64,7 @@ function PickingLayer({ subject, picking }: { subject: PickingSubject; picking: 
   usePickingFrame({ canvas, root, clip, mask, layer, format, picking });
   usePickingFollow(clip, maskId && `${subject.clipId}/${maskId}`);
 
+  useTakeCanvas("automask", Boolean(picking));
   useEffect(() => {
     if (!picking) return;
     transform.hideBox("automask", true);

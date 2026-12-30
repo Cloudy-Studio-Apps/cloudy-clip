@@ -17,5 +17,9 @@ function passTo(selector: string, event: PointerEvent): boolean {
  */
 export const pressBox = (event: PointerEvent): boolean => passTo(`${overlay} [data-handle]`, event);
 
+/** The same for a handle at the box's edge only (scale, stretch, rotate); false when none is there. */
+export const pressHandle = (event: PointerEvent): boolean =>
+  passTo(`${overlay} [data-handle]:not([data-handle="move"], [data-handle="pivot"])`, event);
+
 /** Hands a press on something drawn over the pictures to the canvas tools, which take the top-most one there. */
 export const pressPicture = (event: PointerEvent): boolean => passTo(overlay, event);
