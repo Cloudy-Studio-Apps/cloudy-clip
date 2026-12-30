@@ -4,27 +4,23 @@ import { clampToOwner, type KeyRef } from "@/modules/animation";
 import { previewRef, seek } from "@/modules/preview";
 import { projectRef } from "@/modules/project";
 import { timelineRef, timeToPx, useTimelineScope } from "@/modules/timeline";
-import { copyKeys, pasteKeys } from "../keyframe.clipboard.commands";
+import { pasteKeys } from "../keyframe.clipboard.commands";
 import { duplicateKeys } from "../keyframe.duplicate.command";
 import { easeKeys, setEase } from "../keyframe.ease.commands";
-import { removeKeys, setKeys } from "../keyframe.edit.commands";
+import { setKeys } from "../keyframe.edit.commands";
 import { keyframeConfig } from "../keyframe.config";
 import { keyframeRef } from "../keyframe.ref";
-import { scaleKeys } from "../keyframe.scale.command";
-import type { KeyActions, PanelActions } from "../keyframe.actions.types";
+import type { PanelActions } from "../keyframe.actions.types";
 import type { PanelOwner } from "../keyframe.types";
 import { openKeyEditor } from "../keyframe.view.store";
-import { handleRemoval } from "../logic/handles";
 import { earliestKey, movedKey } from "../logic/moves";
 import { listedTimes, neighborTime } from "../logic/neighbor";
 import { findKeys, rowId } from "../logic/picking";
 import { spanEnd } from "../logic/range";
 import { keysInScope, pasteTargets } from "../logic/scope";
-import { selectedCurves } from "../logic/segments";
 import { allSmooth, smoothChanges } from "../logic/smooth";
-import { selectionSpan } from "../logic/stretch";
-import { sideState, switched } from "../logic/switches";
 import { editorPlace } from "./editor.place";
+import { useKeyActions } from "./key.actions.hook";
 import { useNudge } from "./nudge.hook";
 import { useCurrentOwnerOf } from "./owner.hook";
 
@@ -45,67 +41,6 @@ function targetRow(
     (picked.size === 1 && listed.find(({ id }) => picked.has(id))) ||
     (listed.find(({ id }) => id === primary) ?? listed[0])
   );
-}
-
-/**
- * The actions on the selected keys, for the panel and the strip. Commands run on the bus; the shell
- * shows a failed one's message, so nothing here does.
- */
-export function useKeyActions(): KeyActions {
-  const { bus } = useKernel();
-  const { view } = useModule(keyframeRef);
-  const ownerOf = useCurrentOwnerOf();
-
-  return useMemo(() => {
-    const selected = () => view.getState().selection;
-    return {
-      async cut() {
-        const keys = selected();
-        if (keys.length === 0) return;
-        const copied = await bus.run(copyKeys, { keys });
-        if (copied.ok) await bus.run(removeKeys, { keys });
-      },
-      copy() {
-        const keys = selected();
-        if (keys.length > 0) void bus.run(copyKeys, { keys });
-      },
-      remove() {
-        const { selection: keys, handle } = view.getState();
-        if (handle) {
-          const changes = handleRemoval(ownerOf, keys, handle);
-          // Gone after an undo: this press only lets go of it, so it never deletes a key by surprise.
-          if (!changes) view.setState({ handle: null });
-          else if (changes.length > 0) void bus.run(setEase, { changes });
-          return;
-        }
-        if (keys.length > 0) void bus.run(removeKeys, { keys });
-      },
-      reverse() {
-        const keys = selected();
-        const span = selectionSpan(ownerOf, keys);
-        if (!span) return;
-        const pivot = Math.round((span.start + span.end) / 2);
-        void bus.run(scaleKeys, { keys, pivot, factor: -1 });
-      },
-      ease(id) {
-        const keys = selectedCurves(ownerOf, selected());
-        if (keys.length > 0) {
-          void bus.run(setEase, { changes: keys.map((key) => ({ key, ease: id })) });
-        }
-      },
-      async switchSides(what, sides) {
-        const found = findKeys(ownerOf, selected());
-        const { why } = sideState(found, sides, what);
-        if (why !== undefined) return notify("info", why);
-        const made = await bus.run(setEase, { changes: switched(found, sides, what) });
-        const { selection, handle } = view.getState();
-        // A picked handle with nothing left to take off went with the switch.
-        if (made.ok && handle && !handleRemoval(ownerOf, selection, handle)?.length) {
-          view.setState({ handle: null });
-        }
-      },
-    };
-  }, [bus, view, ownerOf]);
 }
 
 /** The panel's actions over the keys it lists. Commands run on the bus; the view only selects. */

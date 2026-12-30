@@ -140,16 +140,35 @@ export function withoutSide({ side, change, ease }: SideHandle): KeyEase {
 }
 
 /**
+ * How far a handle without a reach comes out: as an even move's, but not past the end of the other one,
+ * where the speed it takes would throw the value outside the move.
+ */
+function comingReach(handles: SegmentHandles, side: KeySide): number {
+  const even = reachOf(projectConfig.ease.evenHandles, side);
+  const reach = Math.min(even, 1 - reachOf(handles, otherSide(side)));
+  return reach < leastReach ? even : reach;
+}
+
+/**
  * The segment's curve with this side's handle at another speed and as long in time as it is. One without a
- * reach comes out as long as an even move's. For a curve that has `handles`.
+ * reach comes out (`comingReach`). For a curve that has `handles`.
  */
 export function turned(at: SideHandle, speed: number): KeyEase {
   const { side, seconds, handles = OFF } = at;
-  const { evenHandles, decimals } = projectConfig.ease;
   // Rounded as it is saved, so the speed is the one asked for.
-  const x = roundTo((at.reach < leastReach ? evenHandles : handles)[side].x, decimals);
+  const long = at.reach < leastReach ? comingReach(handles, side) : at.reach;
+  const x = roundTo(side === "out" ? long : 1 - long, projectConfig.ease.decimals);
   const reach = reachOf({ ...handles, [side]: { x, v: 0 } }, side);
   return withSide(at, { x, v: signOf(side) * speed * reach * seconds });
+}
+
+/** The segment's curve with this side's handle out, at the speed the curve has there. The other one keeps its shape. */
+export function withOwnSide(at: SideHandle): KeyEase {
+  const { side, ease } = at;
+  const change = readingChange(ease, at.change);
+  const handles = segmentHandles(ease, change) ?? OFF;
+  // Over a segment one second long, so the speed is the slope.
+  return turned({ ...at, change, handles, seconds: 1 }, handleSlope(handles, side, change));
 }
 
 /** How far off a side's speed can be because its curve is saved with `decimals`: its reach and height by half of the last one. */

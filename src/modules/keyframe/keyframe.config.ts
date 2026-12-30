@@ -142,8 +142,9 @@ export const keyframeConfig = {
     /** The box of a side's picture, in px. */
     sideWidth: 100,
     sideHeight: 54,
-    /** Half the diagonal of the key in it, and the radii of a handle's knob and of the dot of one that is off, in px. */
-    keyRadius: 8,
+    /** How much larger the key in it is than on a row. */
+    keyScale: 1.3,
+    /** Radii of a handle's knob and of the dot of one that is off, in px. */
     knobRadius: 5.5,
     dotRadius: 3,
     /** Widths of its lines, in px: the curve, a handle's arm and the outline of its knob. */

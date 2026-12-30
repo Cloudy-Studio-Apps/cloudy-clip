@@ -1,15 +1,16 @@
 // What a side of a key can have or not (a handle, a hold), and turning it on and off.
 import { presetEase, presetOf, projectConfig, type Keyframe } from "@/modules/project";
 import type { EaseChange, SideSwitch, SideSwitchId } from "../keyframe.graph.types";
-import type { FoundKey, KeySide } from "../keyframe.types";
+import type { FoundKey, KeySide, KeySides } from "../keyframe.types";
 import { gatherChanges } from "./edits";
 import { rowId } from "./picking";
-import { isOff, sideHandle, turned, withoutSide } from "./slopes";
+import { isOff, sideHandle, withOwnSide, withoutSide } from "./slopes";
 
 /** Said of a side without a segment, and of a value that jumps. */
-const NO_CURVE: Record<KeySide, string> = {
+const NO_CURVE: Record<KeySides, string> = {
   in: "There is no curve on the left of the key.",
   out: "There is no curve on the right of the key.",
+  both: "There is no curve on either side of the key.",
 };
 
 /** Everything a side of a key can switch: the pictures, their tooltips, the shortcuts and the menu follow it. */
@@ -27,8 +28,7 @@ export const SIDE_SWITCHES: Record<SideSwitchId, SideSwitch> = {
         : "This curve has no handles, like Hold, Bounce and Elastic. Choose Ease or Linear first.";
     },
     isOn: (side) => side.handles !== undefined && !isOff(side),
-    // At the speed the curve has there, so a straight line moves as before.
-    on: (side) => turned(side, side.speed),
+    on: withOwnSide,
     off: withoutSide,
   },
   hold: {
@@ -63,7 +63,10 @@ export function sideState(
   });
   const able = all.filter(({ why }) => why === undefined);
   // A curve that can't have it says more than a side without a curve.
-  if (able.length === 0) return { on: false, why: (all.find(({ at }) => at) ?? all[0])?.why };
+  if (able.length === 0) {
+    const none = sides.length > 1 ? NO_CURVE.both : all[0]?.why;
+    return { on: false, why: all.find(({ at }) => at)?.why ?? none };
+  }
   return { on: able.every(({ at }) => at && what.isOn(at)) };
 }
 

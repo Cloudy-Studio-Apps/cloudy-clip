@@ -494,13 +494,21 @@ describe("keyframe.setEase", () => {
   };
 
   it("keeps a key smooth when a pull brings out its other handle, which was off", async () => {
-    const eases = [
-      { key: refA, ease: "in" },
-      { key: refB, ease: "out", smooth: true },
-    ];
-    await run(bus().run(setEase, { changes: eases }));
-    for (const side of [0, 1]) {
-      expect(await pulled(refB, side, 13, 37)).toEqual({ smooth: true, inLine: true });
+    // The far handle's reach: past two thirds it leaves the one that comes out less room.
+    for (const reach of [0.42, 0.9, 0.998]) {
+      const eases = [
+        { key: refA, ease: { kind: "bezier" as const, x1: reach, y1: 0, x2: 1, y2: 1 } },
+        {
+          key: refB,
+          ease: { kind: "bezier" as const, x1: 0, y1: 0, x2: 1 - reach, y2: 1 },
+          smooth: true,
+        },
+      ];
+      await run(bus().run(setEase, { changes: eases }));
+      for (const side of [0, 1]) {
+        const still = { smooth: true, inLine: true };
+        expect(await pulled(refB, side, 13, 37), `${side}, ${reach}`).toEqual(still);
+      }
     }
   });
 

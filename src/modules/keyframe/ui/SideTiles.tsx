@@ -7,11 +7,12 @@ import { keyframeConfig } from "../keyframe.config";
 import type { SidePicture, SideSwitchId } from "../keyframe.graph.types";
 import { keyframeRef } from "../keyframe.ref";
 import type { KeySide } from "../keyframe.types";
+import { DIAMOND_PATHS } from "../logic/diamond";
 import { actionShortcut } from "../logic/format";
 import { findKeys } from "../logic/picking";
 import { SIDE_SWITCHES, sideState } from "../logic/switches";
+import { useKeyActions } from "./key.actions.hook";
 import { useOwnerOf } from "./owner.hook";
-import { useKeyActions } from "./panel.actions.hook";
 import { PictureButton } from "./PictureButton";
 
 const ACTIONS: readonly KeyActionSpec[] = Object.values(CURVE_ACTIONS);
@@ -86,7 +87,8 @@ function SideDrawing({ id, side, on }: { id: SideSwitchId; side: KeySide; on: bo
           <circle cx={dot.x} cy={dot.y} r={sizes.dotRadius} className="fill-subtle-foreground" />
         )}
         <path
-          d={`M${key.x} ${key.y - sizes.keyRadius}l${sizes.keyRadius} ${sizes.keyRadius}l${-sizes.keyRadius} ${sizes.keyRadius}l${-sizes.keyRadius} ${-sizes.keyRadius}z`}
+          d={DIAMOND_PATHS.straight.straight}
+          transform={`translate(${key.x} ${key.y}) scale(${sizes.keyScale})`}
           className="fill-mark [button:disabled_&]:fill-subtle-foreground"
         />
       </g>

@@ -3,7 +3,7 @@ import { keyframeConfig } from "../keyframe.config";
 import { EaseThumb } from "./EaseThumb";
 import { usePickedCurve } from "./picked.curve.hook";
 import { PictureButton } from "./PictureButton";
-import { useKeyActions } from "./panel.actions.hook";
+import { useKeyActions } from "./key.actions.hook";
 
 /**
  * Every preset as a picture, the one the picked segments share on: a press gives it to them. All off with
