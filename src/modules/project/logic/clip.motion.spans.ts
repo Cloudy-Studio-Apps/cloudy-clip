@@ -46,9 +46,10 @@ export function isJoined(state: ProjectState, clip: Clip, part: "in" | "out"): b
 /**
  * The motion each half keeps of a clip split `offset` after its start, so the picture stays the same
  * on every frame. In stays on the left, Out on the right, and one that is cut, its wait included, is
- * on both, with the time cut off in `cut`. Their lengths are written as they play, shrunk or not. The
- * half away from a junction doesn't get the part the junction replaces. The right half's Loop goes on
- * where it was, the turns it counts included. A half with nothing left has none.
+ * on both, with the time cut off in `cut`. Their lengths are written as they play, shrunk or not. A
+ * part that a junction replaces stays only on the half next to it, and whole, to play once the junction
+ * goes. The right half's Loop goes on where it was, the turns it counts included. A half with nothing
+ * left has none.
  */
 export function splitMotion(
   state: ProjectState,
@@ -69,12 +70,20 @@ export function splitMotion(
   const enter = motion.in && played(motion.in, spans.in!, spans.in!.from + before);
   const leave = motion.out && played(motion.out, spans.out!, end - spans.out!.to);
 
+  const joined = { in: isJoined(state, clip, "in"), out: isJoined(state, clip, "out") };
+
   const half = (from: Micros, to: Micros): ClipMotion | undefined => {
-    const enters = enter && spans.in!.to > from && !(from > 0 && isJoined(state, clip, "in"));
-    const leaves =
-      leave && spans.out!.from < to && !(to < duration && isJoined(state, clip, "out"));
-    const starts = Math.min(enters ? -before : from, leaves ? spans.out!.from : from);
-    const ends = Math.max(enters ? spans.in!.to : to, leaves ? end : to);
+    const enters = enter && spans.in!.to > from && !(from > 0 && joined.in);
+    const leaves = leave && spans.out!.from < to && !(to < duration && joined.out);
+    // What was cut off before a replaced part goes too, unless the other part needs it not to shrink.
+    const starts = Math.min(
+      enters && (!joined.in || leaves) ? -before : from,
+      leaves && !joined.out ? spans.out!.from : from,
+    );
+    const ends = Math.max(
+      enters && !joined.in ? spans.in!.to : to,
+      leaves && (!joined.out || enters) ? end : to,
+    );
     const cut = {
       before: starts < from ? from + before : 0,
       after: ends > to ? end - to : 0,
@@ -92,14 +101,20 @@ export function splitMotion(
   return { ...(left && { left }), ...(right && { right }) };
 }
 
-/** The motion of two clips made one: how the first enters and loops and how the last leaves, both whole. */
+/**
+ * The motion of two clips made one: how the first enters and loops and how the last leaves, with what
+ * was cut off on the outer sides.
+ */
 export function joinMotion(
   first: ClipMotion | undefined,
   last: ClipMotion | undefined,
 ): ClipMotion | undefined {
+  const cut = { before: first?.cut?.before ?? 0, after: last?.cut?.after ?? 0 };
+  const isCut = (first?.in || last?.out) && (cut.before > 0 || cut.after > 0);
   const joined: ClipMotion = {
     ...(first?.in && { in: first.in }),
     ...(last?.out && { out: last.out }),
+    ...(isCut && { cut }),
     ...(first?.loop && { loop: first.loop }),
   };
   return Object.keys(joined).length > 0 ? joined : undefined;

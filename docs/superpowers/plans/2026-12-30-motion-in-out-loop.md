@@ -50,6 +50,8 @@ interface MotionBlock<C> {
   options: Record<string, unknown>;
   /** The preset's own values and what "Add to it" mixes in. */
   channels: C[];
+  /** What "Add to it" mixes in, kept so the channels can be written again: size a factor, turn in degrees. */
+  add?: { fade?: true; size?: number; turn?: number };
   /** Blur mixed in at the far end, 0..1. Missing means none. */
   blur?: number;
   /** The point that stays in place while it grows or turns, as shares of the picture from its center (-0.5..0.5). Missing means the center. */
@@ -76,7 +78,7 @@ interface ClipMotion {
 - **Before In starts (`delay`) and after Out ends, the clip isn't drawn.**
 - **Too short a clip:** when In and Out (with their delays) don't fit, both shrink in proportion. Worked out when read, never stored.
 - **A transition wins.** On an edge with a junction, that part doesn't play: the transition already brings the clip in or takes it out. The block stays, its mark is dimmed and the tab says why.
-- **A cut never changes the picture.** The left half keeps In, the right one Out, both keep Loop, whose turns go on where they were. A cut inside In or Out (its wait included) leaves that part on both halves, each playing its piece: `motion.cut` (`{ before, after }`) says how much time was cut off on each side, and the part plays on the clip plus that time. The lengths are first written as they really play, when the two had shrunk to fit. **Freeze frame** is such a cut with a still piece between, without motion, that shows the picture as it was. A new preset on a side forgets that side's cut; joining cues forgets both. **Copy, duplicate, placing in another composition:** it comes along. **Speed, trim:** durations are timeline time and don't change.
+- **A cut never changes the picture.** The left half keeps In, the right one Out, both keep Loop, whose turns go on where they were. A cut inside In or Out (its wait included) leaves that part on both halves, each playing its piece: `motion.cut` (`{ before, after }`) says how much time was cut off on each side, and the part plays on the clip plus that time. The lengths are first written as they really play, when the two had shrunk to fit. **Freeze frame** is such a cut with a still piece between, without motion, that shows the picture as it was. A new preset on a side forgets that side's cut; joining cues keeps the outer sides. **Copy, duplicate, placing in another composition:** it comes along. **Speed, trim:** durations are timeline time and don't change.
 - **Only clips on video tracks** whose element supports `transform` and `composite`.
 - **Curves** are stored as shapes, as in a key. Choosing one uses the `keyframe` module's list, so built-in, addon and saved curves are all there.
 - **Presets** are items of a point, `motionPresets`, made with `defineMotionPreset`:

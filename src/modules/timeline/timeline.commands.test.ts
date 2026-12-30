@@ -528,7 +528,8 @@ describe("keys on a clip", () => {
       }));
       set(id, { motion: roomy });
       const next = splitMotion(doc(), clipOf(id), S);
-      expect(next.left).toMatchObject({ in: roomy.in });
+      // Without `cut`: whole, once the transition is removed.
+      expect(next.left).toEqual({ in: roomy.in });
       expect(next.right).toEqual({ out: roomy.out });
     });
   });

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { seedProject } from "../project.testing";
 import type { Clip, ClipMotion, EdgeBlock, KeyEase } from "../project.types";
 import { motionAt, placedClip } from "./clip.motion";
-import { motionSpans } from "./clip.motion.spans";
+import { joinMotion, motionSpans, splitMotion } from "./clip.motion.spans";
 import { presetEase } from "./ease";
 
 const S = 1_000_000;
@@ -103,6 +103,25 @@ describe("motionAt", () => {
     for (const clips of without) {
       const alone = { ...joined, clips: { a: clip(motion), ...clips } };
       expect(pose(motion, 1.5 * S, alone)!.x).toBe(-500);
+    }
+  });
+});
+
+describe("joinMotion", () => {
+  it("plays a cut In on as before when its two later pieces are joined", () => {
+    const whole = clip({ in: edge([{ field: "x", away: -1 }], { duration: 2 * S }) });
+    const later = (from: Clip, offset: number, duration: number): Clip => ({
+      ...from,
+      start: from.start + offset,
+      duration,
+      motion: splitMotion(state, from, offset).right,
+    });
+    const middle = later(whole, S, 9 * S);
+    const last = later(middle, S / 2, 8.5 * S);
+    const kept = splitMotion(state, middle, S / 2).left;
+    const joined = { ...middle, motion: joinMotion(kept, last.motion) };
+    for (const at of [3.2 * S, 3.7 * S, 5 * S]) {
+      expect(motionAt(state, joined, at)).toEqual(motionAt(state, whole, at));
     }
   });
 });
