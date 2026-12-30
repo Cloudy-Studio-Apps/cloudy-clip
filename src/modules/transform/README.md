@@ -50,7 +50,8 @@ pivot. Click empty space to deselect.
     that `except`s fields: the box hides the corners without `scale`, the side handles without `scaleX` / `scaleY`, the
     crosshair without both `pivotX` and `pivotY`, and the rotate handle without
     `rotation`, and a picture without `x` and `y` is selected by a click but not dragged.
-- **Keys and paths:** `visibleLayers` reads each clip through `followedClip(clip, time, paths, live)` (`project`), so the box sits on the picture the engine draws, on a follower's motion path too; the live patch goes in as its live values. A follower's layer carries `shift` (what its path adds now), and a gesture takes it off before committing (`unshift`, `logic/commit.ts`), since a follower stores its offset from the path: dragging, rotating or moving the pivot of a follower edits its offset and it doesn't jump on release.
+- **Keys, paths and motion:** `visibleLayers` reads each clip through `placedClip(state, clip, time, live)` (`project`), so the box sits on the picture the engine draws, on a follower's path and in the middle of an In, Out or Loop too; the live patch goes in as its live values. A layer carries `shift` (`CanvasShift`: what its path and its motion add now, `scale` being a factor), and a gesture takes it off before committing (`unshift`, `logic/commit.ts`), since the clip stores its offset from the path and its place at rest: a move changes `x`/`y` by the drag, a corner multiplies the scale by the same factor (the limits are those of the clip's own scale) and a turn adds the same angle, so nothing jumps on release or when the part ends. Moving the pivot keeps the picture at rest in place (`still`, the layer's transform without its motion), so while a part scales or turns the clip the drawn picture shifts a little: it now grows from another point. A clip its motion hides, or shrinks under `transformConfig.box.leastScale`, has no layer: no box, no hit.
+- **Known limit:** while a part turns the picture about its own `origin`, a side handle stretches by the drag but may not stay right under the pointer.
 - **Mattes:** `visibleLayers` keeps clips on a matte track (`matteTracks`, `project`) but marks them `matte: true`; a canvas click skips them, while a selected matte clip still gets its box.
 - **Keyed rotation:** a new track of `transform.rotation` carries `wrap` (`transformConfig.rotation.fullTurn`, 360), so past ±3600° it goes on by whole turns instead of stopping; a track made before has none and stops there. Known limit: a key added where the value has wrapped takes the wrapped number, so the motion around it turns the other way.
 - **Not yet:** fill the frame, crop, a switch on the Composite band, keeping an off-center pivot in place when a composition is resized with `scale` and its aspect changes (`composition/logic/resize.ts`).
@@ -76,11 +77,11 @@ transform.menu.ts  # Flip and Reset transform in a clip's menu: for pictures, wh
 transform.module.ts  # Placing pictures in the frame: the `transform` shared group (edited with `element.setProps`), `transform.reset` (MCP `transform_reset`) and the canva…
 transform.points.ts  # Who takes over a plain drag of a picture on the canvas (a clip on a path).
 transform.ref.ts  # Handle of the transform module: pass it to `require` / `useModule`.
-transform.types.ts  # Types: TransformApi, FramePoint, ScreenRect, VisibleLayer, FlipAxis, TransformField, TransformGestureMode, BoxSide, +3.
+transform.types.ts  # Types: TransformApi, FramePoint, ScreenRect, CanvasShift, VisibleLayer, FlipAxis, TransformField, TransformGestureMode, +4.
 logic/
   commit.ts  # TRANSFORM_KEYS: Every field of a clip's transform, in the identity's order. Also transformPatch, unshift.
   frame.ts  # screenToFrame: A screen point as a point in the frame, in output pixels. Also toFramePoint.
-  gestures.ts  # moveTransform: Moves by a frame-pixel delta; an axis within `snap` px of the frame's center snaps to it. Also scaleTransform, rotateTransform, stretchTransform, pivotTransform.
+  gestures.ts  # moveTransform: Moves by a frame-pixel delta; an axis within `snap` px of the frame's center snaps to it. Also clampScale, scaleTransform, rotateTransform, stretchTransform, pivotTransform.
   layers.ts  # Pictures on screen at `time` (media clips and elements that draw themselves), top-most first (the order to hit-test in).
   picking.ts  # containsPoint: Whether a frame point falls inside a (possibly rotated) placed picture. Also topmostAt.
 ui/

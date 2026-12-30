@@ -106,6 +106,7 @@ export function TransformOverlay() {
       fit: target.fit,
       fields: target.fields,
       shift: target.shift,
+      still: target.still,
       format,
       frame,
       box: target === selected ? boxRef.current : null,

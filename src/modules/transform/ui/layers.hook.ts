@@ -13,7 +13,8 @@ const keyOf = (layers: readonly VisibleLayer[]) =>
   layers
     .map((l) => {
       const t = TRANSFORM_KEYS.map((key) => l.transform[key]).join(",");
-      return `${l.clipId}${l.matte ? "m" : ""}:${l.source.width}x${l.source.height}@${t}`;
+      const about = Object.values(l.transform.about ?? {}).join(",");
+      return `${l.clipId}${l.matte ? "m" : ""}:${l.source.width}x${l.source.height}@${t}/${about}`;
     })
     .join("|");
 

@@ -4,8 +4,7 @@ import {
   clipComposite,
   clipPlacement,
   clipTransform,
-  followedClip,
-  type FollowLive,
+  type PlacedLive,
   formatOf,
   type Clip,
   dbToLinear,
@@ -13,7 +12,6 @@ import {
   heardDenoise,
   pitchShift,
   soundOf,
-  type ClipComposite,
   type ClipMask,
   type BusId,
   type ClipId,
@@ -223,6 +221,7 @@ export class HtmlMediaEngine implements PreviewEngine {
     const frame = resolveFrame(project, composition.id, time, {
       pictureOnly: this.pictureOnly,
       preloadAhead: PRELOAD_AHEAD,
+      live: propsOverrides as ReadonlyMap<ClipId, PlacedLive>,
     });
     const needed = new Set<string>();
     const placements = new Set<string>();
@@ -573,11 +572,7 @@ export class HtmlMediaEngine implements PreviewEngine {
     }
     /** Paints a clip; where its mask space sits, or null when nothing was drawn. */
     const paint = (on: CanvasRenderingContext2D, clip: Clip): MaskMapping | null => {
-      // A live edit (a slider being dragged) is in the clip's own terms: placed through its path again.
-      const live = propsOverrides.get(clip.id) as FollowLive | undefined;
-      const saved = project.clips[clip.id];
-      const placed = live && saved ? followedClip(saved, time, project.paths, live) : clip;
-      const transform = transforms.get(clip.id) ?? clipTransform(placed);
+      const transform = transforms.get(clip.id) ?? clipTransform(clip);
       const subject = { clip, project, path: pathOf(clip), time };
       const box = { on, format, kx, ky };
       const inner = inners.get(clip.id);
@@ -600,8 +595,10 @@ export class HtmlMediaEngine implements PreviewEngine {
     const drawWith =
       (matted: boolean): ClipDrawer =>
       (on, clip, blend = true) => {
+        const composite = clipComposite(clip);
+        // Nothing to see: faded out, or hidden by its motion.
+        if (composite.opacity === 0) return;
         const live = propsOverrides.get(clip.id);
-        const composite = clipComposite(clip, live?.composite as Partial<ClipComposite>);
         const mode = blend ? composite.mode : "normal";
         const all =
           only === null

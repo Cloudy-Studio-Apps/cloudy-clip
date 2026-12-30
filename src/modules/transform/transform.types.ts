@@ -27,6 +27,12 @@ export interface FramePoint {
 /** The size and position of the frame on screen (e.g. `getBoundingClientRect()`). */
 export type ScreenRect = Pick<DOMRect, "left" | "top" | "width" | "height">;
 
+/** What is added to a clip's own transform where it is drawn: by its path and by its motion. */
+export interface CanvasShift extends FollowShift {
+  /** The factor its motion scales it by. */
+  scale: number;
+}
+
 /** A video clip whose picture is on screen at the playhead. */
 export interface VisibleLayer {
   clipId: ClipId;
@@ -38,8 +44,10 @@ export interface VisibleLayer {
   transform: ClipTransform;
   /** The transform fields its element supports (without its `except` fields). */
   fields: ReadonlySet<TransformField>;
-  /** What its motion path adds to `transform` now (a follower), else undefined. */
-  shift?: FollowShift;
+  /** What its path and its motion add to `transform` now, else undefined. */
+  shift?: CanvasShift;
+  /** `transform` without what its motion adds, while it plays one. */
+  still?: ClipTransform;
   /** Its track is used as a matte: not picked by a click on the canvas, but boxed when selected. */
   matte?: true;
 }
@@ -88,8 +96,10 @@ export interface TransformGestureOptions {
   fit: ClipFit;
   /** The fields the clip's element supports; the others stay at `start`. */
   fields: ReadonlySet<TransformField>;
-  /** What the clip's motion path adds to `start`: taken off again before committing. */
-  shift?: FollowShift;
+  /** What the clip's path and motion add to `start`: taken off again before committing. */
+  shift?: CanvasShift;
+  /** `start` without what the clip's motion adds, when it plays one: what a pivot drag keeps in place. */
+  still?: ClipTransform;
   format: ProjectFormat;
   /** The overlay, which covers the frame exactly. */
   frame: HTMLElement;

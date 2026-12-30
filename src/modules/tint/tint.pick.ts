@@ -3,12 +3,13 @@ import type { MediaApi } from "@/modules/media";
 import type { PreviewApi } from "@/modules/preview";
 import {
   animatedClip,
-  followedClip,
   clipEnd,
   clipPlacement,
   clipTransform,
   formatOf,
   gradeOf,
+  motionAt,
+  placedClip,
   type Clip,
   type ClipPlacement,
   type ProjectApi,
@@ -25,7 +26,7 @@ import type { LutFiles, TintApi, TintCut } from "./tint.types";
  * (`TintApi.clipFrame`): captures the clip alone and ungraded (`captureAt` with `only` and
  * `bypassFilters`), decodes it and reads points through the corrections above a node
  * (`logic/pick.ts`). The capture has the clip where the viewer shows it, so the clicked point is
- * read as it is; the clip's placement (`clipPlacement` with its keyed transform and, for a file,
+ * read as it is; the clip's placement (`clipPlacement` of `placedClip` and, for a file,
  * the probed picture size) tells whether the point is on the picture and where (`at`). Clips
  * whose size isn't known here (a composition placed in another) are read without that test. LUTs
  * that are read apply; one still loading or missing is left out, as the preview does. One per kernel.
@@ -44,12 +45,15 @@ export function createPicker(
     return { state, clip, compositionId };
   };
   const placementOf = (state: ProjectState, clip: Clip, time: Micros): ClipPlacement | null => {
+    if (motionAt(state, clip, time)?.hidden) {
+      throw new Error("Its animation hides that clip at this time.");
+    }
     const probe = clip.mediaId ? media.probes.getState().probes[clip.mediaId] : undefined;
     return probe?.width && probe.height
       ? clipPlacement(
           formatOf(state, clip),
           { width: probe.width, height: probe.height },
-          clipTransform(followedClip(clip, time, state.paths)),
+          clipTransform(placedClip(state, clip, time)),
         )
       : null;
   };

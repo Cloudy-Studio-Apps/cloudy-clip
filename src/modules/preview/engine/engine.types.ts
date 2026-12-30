@@ -23,6 +23,7 @@ import type {
 import type {
   BusId,
   Clip,
+  ClipId,
   ClipSound,
   ClipSpeed,
   Composition,
@@ -30,6 +31,7 @@ import type {
   MasterMix,
   MediaId,
   PictureSize,
+  PlacedLive,
   ProjectFormat,
   ProjectState,
   SoundEffect,
@@ -487,6 +489,8 @@ export interface FrameOptions {
   pictureOnly: boolean;
   /** How far ahead a clip counts as upcoming. */
   preloadAhead: Micros;
+  /** Unsaved values of clips of the composition itself; those inside a placement are as saved. */
+  live?: ReadonlyMap<ClipId, PlacedLive>;
 }
 
 /** One video track to draw at `time`. */

@@ -19,7 +19,7 @@ text element: Content, Font, Fill, Outline, Background, Shadow, then Transform.
 - **API:** none (`TextApi` is empty). Exports `textElement`, `applyTextPreset`, `presetStyle`,
   `presetTransform`, `textLayout`, `isTextClip`, `normalizeTextStyle`, `defaultTextStyle`,
   `textStyleOf`.
-- **Keys:** the in-place editor places its box with `followedClip(clip, time, paths)` at the playhead as the editor opens (on a motion path too), so it sits on the text as drawn.
+- **Keys:** the in-place editor places its box with `placedClip(state, clip, time)` at the playhead as the editor opens (on a path and in the middle of its motion too), so it sits on the text as drawn.
 - **Fill:** `fill.paint` is a `#rrggbb` color or a gradient (`Paint`), one value that can be keyed. A gradient spans the text box. `fill.opacity` multiplies either one, and the fill's control shows it for both; in-place editing hides the canvas text with `fill: { opacity: 0 }`. Presets set a color and full opacity. The editor shows the gradient with `background-clip: text`.
 - **Files:**
   - `text.config.ts`: `textConfig`, the module's numbers and defaults: a new text's look, the values'

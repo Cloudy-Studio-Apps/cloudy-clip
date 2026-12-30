@@ -144,7 +144,7 @@ export function drawTrack(
       drawClip(ctx, clip);
       continue;
     }
-    const left = project.clips[junction.leftClipId];
+    const left = clips.find(({ id }) => id === junction.leftClipId);
     const a = canvases.a();
     const b = canvases.b();
     if (left) drawClip(a, left, false);

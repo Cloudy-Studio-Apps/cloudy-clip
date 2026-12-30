@@ -114,9 +114,16 @@ function loopValue({ points }: LoopChannel, share: number | undefined): number {
 
 /**
  * What motion adds to a clip at a timeline time: its In or Out, if one plays there, and its Loop.
- * `hidden` before In starts and after Out ends. Undefined when nothing plays.
+ * `hidden` before In starts and after Out ends. Undefined when nothing plays. The parts in `live` (an
+ * unsaved edit) replace the clip's own.
  */
-export function motionAt(state: ProjectState, clip: Clip, time: Micros): MotionPose | undefined {
+export function motionAt(
+  state: ProjectState,
+  saved: Clip,
+  time: Micros,
+  live?: ClipMotion,
+): MotionPose | undefined {
+  const clip = live ? { ...saved, motion: { ...saved.motion, ...live } } : saved;
   const { motion } = clip;
   if (!motion) return undefined;
   const t = time - clip.start;
@@ -158,9 +165,10 @@ export function motionAt(state: ProjectState, clip: Clip, time: Micros): MotionP
  */
 export function placedClip(state: ProjectState, clip: Clip, time: Micros, live?: PlacedLive): Clip {
   let placed = followedClip(clip, time, state.paths, live);
+  // Most clips: nothing more to work out, on every frame.
+  if (!live && !clip.motion) return placed;
   if (live?.composite) placed = { ...placed, composite: clipComposite(placed, live.composite) };
-  const moving = live?.motion ? { ...clip, motion: { ...clip.motion, ...live.motion } } : clip;
-  const pose = motionAt(state, moving, time);
+  const pose = motionAt(state, clip, time, live?.motion);
   if (!pose) return placed;
   const own = clipTransform(placed);
   const composite = clipComposite(placed);

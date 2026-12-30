@@ -1,6 +1,6 @@
 import type { Micros } from "@/core";
 import {
-  followedClip,
+  placedClip,
   type Clip,
   type CompositionId,
   type ProjectState,
@@ -77,8 +77,9 @@ function resolveLevel(
       const path = pathOf(prefix, clip.id);
       if (clip.start <= time && time < clip.start + clip.duration) {
         const inner = inside(project, clip, track, time, options, path, matte);
+        const live = prefix ? undefined : options.live?.get(clip.id);
         clips.push({
-          clip: followedClip(clip, time, project.paths),
+          clip: placedClip(project, clip, time, live),
           path,
           time,
           ...(inner && { inner }),
@@ -90,7 +91,7 @@ function resolveLevel(
         else
           upcoming.push({
             path,
-            clip: followedClip(clip, clip.start, project.paths),
+            clip: placedClip(project, clip, clip.start),
             track,
             time: clip.start,
           });
@@ -103,7 +104,9 @@ function resolveLevel(
 /**
  * A composition at a time, as a tree: its tracks, the clips under `time` on each, and inside each
  * placement what its own composition shows at its local time. Every clip has a path of placement
- * ids, because one original can be on screen twice and a clip id no longer says which.
+ * ids, because one original can be on screen twice and a clip id no longer says which. Clips come as they
+ * are placed (`placedClip`: keys, live values, path and motion); one its motion hides is there too, at
+ * opacity 0, so its media is ready when it shows.
  */
 export function resolveFrame(
   project: ProjectState,

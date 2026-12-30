@@ -175,7 +175,7 @@ export interface TintApi {
   /**
    * The clip alone and ungraded at `time` (`captureAt` with `only` and `bypassFilters`), decoded,
    * with its placement, video range and LUTs: what reading its picture through its grade needs (`pickColor` at the clip level, `tint.match`). Rejects as `captureAt` does, or
-   * when the clip is gone.
+   * when the clip is gone or its motion hides it at `time`.
    */
   clipFrame(clipId: ClipId, time: Micros): Promise<ClipFrame>;
   /**

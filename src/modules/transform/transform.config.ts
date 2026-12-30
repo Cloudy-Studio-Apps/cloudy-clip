@@ -12,6 +12,10 @@ export const transformConfig = {
     slider: 4,
     step: 0.01,
   },
+  box: {
+    /** Motion that makes a picture smaller than this share of its size leaves it without a box. */
+    leastScale: 0.01,
+  },
   stretch: {
     /** Largest Width or Height either way: a side drag and the property accept the same. */
     max: 20,

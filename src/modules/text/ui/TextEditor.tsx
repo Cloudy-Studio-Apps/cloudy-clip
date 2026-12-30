@@ -5,7 +5,7 @@ import {
   type Clip,
   clipPlacement,
   clipTransform,
-  followedClip,
+  placedClip,
   projectRef,
   type PictureSize,
   useOpenFormat,
@@ -35,9 +35,9 @@ export function TextEditor({ clip, onDone }: TextEditorProps) {
   // Where the playhead is as the editor opens: the box stays put while typing.
   const [openedAt] = useState(() => preview.playback.getTime());
   const project = useModule(projectRef).store;
-  // On a motion path, the box sits where the text is drawn.
+  // The box sits where its path and its motion have the text drawn.
   const transform = useMemo(
-    () => clipTransform(followedClip(clip, openedAt, project.getState().paths)),
+    () => clipTransform(placedClip(project.getState(), clip, openedAt)),
     [clip, openedAt, project],
   );
   const box = useRef<HTMLDivElement>(null);
@@ -56,13 +56,14 @@ export function TextEditor({ clip, onDone }: TextEditorProps) {
       if (!element || !frame) return;
       const size: PictureSize = textLayout(words, style, measure).box;
       const placement = clipPlacement(format, size, transform, "none");
-      const k = frame.clientWidth / format.width;
+      const k =
+        (frame.clientWidth / format.width) * transform.scale * (transform.about?.scale ?? 1);
       Object.assign(element.style, {
         left: `${(placement.cx / format.width) * 100}%`,
         top: `${(placement.cy / format.height) * 100}%`,
         width: `${size.width}px`,
         height: `${size.height}px`,
-        transform: `translate(-50%, -50%) rotate(${placement.rotation}deg) scale(${k * transform.scale * transform.scaleX}, ${k * transform.scale * transform.scaleY})`,
+        transform: `translate(-50%, -50%) rotate(${placement.rotation}deg) scale(${k * transform.scaleX}, ${k * transform.scaleY})`,
       });
     },
     [style, transform, format, measure],

@@ -1,7 +1,7 @@
 import { CommandFailure, type McpToolContext } from "@/core";
 import { mediaRef } from "@/modules/media";
 import { previewRef } from "@/modules/preview";
-import { MARKER_HEX, animatedClip, clipTransform, formatOf, projectRef } from "@/modules/project";
+import { MARKER_HEX, clipTransform, formatOf, placedClip, projectRef } from "@/modules/project";
 import { frameSource } from "./automask.frame";
 import { automaskRef } from "./automask.ref";
 import type { AutomaskUi } from "./automask.types";
@@ -53,7 +53,7 @@ export async function lookAtMask(
     await preview.captureAt(time, project.view.requireOpen(ctx.caller.key).id, { only: clipId }),
   );
   const format = formatOf(state, clip);
-  const layer = { source: picture, transform: clipTransform(animatedClip(clip, time)) };
+  const layer = { source: picture, transform: clipTransform(placedClip(state, clip, time)) };
   const auto = ctx.require(automaskRef);
   const source = frameSource(auto.service, ctx.require(mediaRef), state, clip, mask.shape, time);
   const loaded = source ? await source.load() : null;

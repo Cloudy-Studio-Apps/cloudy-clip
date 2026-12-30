@@ -38,6 +38,7 @@ export function startTransformGesture(options: TransformGestureOptions): void {
     fit,
     fields,
     shift,
+    still = start,
     format,
     frame,
     box,
@@ -54,6 +55,7 @@ export function startTransformGesture(options: TransformGestureOptions): void {
   const at = (e: PointerEvent) => toFramePoint(frame, format, e.clientX, e.clientY);
   const from = at(down);
   const startPlacement = clipPlacement(format, source, start, fit);
+  const stillPlacement = clipPlacement(format, source, still, fit);
   // Scale, stretch and rotation turn about the pivot, which sits at x/y.
   const pivot = { x: format.width / 2 + start.x, y: format.height / 2 + start.y };
   const crosshair = box?.querySelector<HTMLElement>('[data-handle="pivot"]') ?? null;
@@ -72,11 +74,11 @@ export function startTransformGesture(options: TransformGestureOptions): void {
       current = moved.transform;
       showGuides(moved.snappedX, moved.snappedY);
     } else if (mode === "scale") {
-      current = scaleTransform(start, pivot, from, to);
+      current = scaleTransform(start, pivot, from, to, shift?.scale);
     } else if (mode === "stretchX" || mode === "stretchY") {
       current = stretchTransform(start, pivot, mode === "stretchX" ? "x" : "y", from, to);
     } else if (mode === "pivot") {
-      current = pivotTransform(start, startPlacement, { x: to.x - from.x, y: to.y - from.y });
+      current = pivotTransform(start, stillPlacement, { x: to.x - from.x, y: to.y - from.y });
     } else {
       current = rotateTransform(
         start,

@@ -1,5 +1,6 @@
-import { IDENTITY_TRANSFORM, type ClipTransform, type FollowShift } from "@/modules/project";
-import type { TransformField } from "../transform.types";
+import { IDENTITY_TRANSFORM, normalizeRotation, type ClipTransform } from "@/modules/project";
+import type { CanvasShift, TransformField } from "../transform.types";
+import { clampScale } from "./gestures";
 
 /** Every field of a clip's transform, in the identity's order. */
 export const TRANSFORM_KEYS = Object.keys(IDENTITY_TRANSFORM) as TransformField[];
@@ -21,15 +22,19 @@ export function transformPatch(
 }
 
 /**
- * A transform drawn on a motion path back in the clip's own terms: the path's `shift` taken off
- * its position and rotation, since a follower stores its offset from the path.
+ * A transform as drawn back in the clip's own terms: what its path and its motion add (`shift`, and
+ * `about`) taken off, since the clip stores its offset from the path and its place at rest.
  */
-export function unshift(transform: ClipTransform, shift: FollowShift | undefined): ClipTransform {
+export function unshift(transform: ClipTransform, shift: CanvasShift | undefined): ClipTransform {
   if (!shift) return transform;
   return {
     ...transform,
     x: transform.x - shift.x,
     y: transform.y - shift.y,
-    rotation: transform.rotation - shift.rotation,
+    // Within one turn: a spinning loop can be whole turns away.
+    rotation: normalizeRotation(transform.rotation - shift.rotation),
+    // Dividing can end a hair past the limit, which the command would refuse.
+    scale: shift.scale === 1 ? transform.scale : clampScale(transform.scale / shift.scale),
+    about: undefined,
   };
 }

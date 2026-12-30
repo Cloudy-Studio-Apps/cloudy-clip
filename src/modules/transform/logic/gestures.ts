@@ -21,21 +21,25 @@ export function moveTransform(
 
 const clamp = (value: number, limit: number) => Math.min(limit, Math.max(-limit, value));
 
-/** Scales about the pivot (`center`), by how much further from it the pointer is than at the start. */
+/** Brings a clip's own scale into what the property takes. */
+export const clampScale = (scale: number): number =>
+  Math.min(transformConfig.scale.max, Math.max(transformConfig.scale.min, scale));
+
+/**
+ * Scales about the pivot (`center`), by how much further from it the pointer is than at the start.
+ * `by` is the part of the scale that isn't the clip's own (its motion's), which the limits leave out.
+ */
 export function scaleTransform(
   start: ClipTransform,
   center: FramePoint,
   from: FramePoint,
   to: FramePoint,
+  by = 1,
 ): ClipTransform {
   const before = Math.hypot(from.x - center.x, from.y - center.y);
   if (before === 0) return start;
   const after = Math.hypot(to.x - center.x, to.y - center.y);
-  const scale = Math.min(
-    transformConfig.scale.max,
-    Math.max(transformConfig.scale.min, (start.scale * after) / before),
-  );
-  return { ...start, scale };
+  return { ...start, scale: clampScale((start.scale * after) / before / by) * by };
 }
 
 /** Rotates about the pivot (`center`) by the angle the pointer swept; `step` snaps (Shift). */
@@ -63,7 +67,7 @@ export function stretchTransform(
   from: FramePoint,
   to: FramePoint,
 ): ClipTransform {
-  const turn = (start.rotation * Math.PI) / 180;
+  const turn = ((start.rotation + (start.about?.rotation ?? 0)) * Math.PI) / 180;
   const along =
     axis === "x"
       ? { x: Math.cos(turn), y: Math.sin(turn) }
@@ -81,7 +85,8 @@ export function stretchTransform(
 /**
  * Moves the pivot by a frame-pixel delta while the picture stays put: the pivot's position (`x`,
  * `y`) follows the pointer, and its place in the picture moves the other way in the picture's own
- * (rotated, mirrored) axes. A picture squashed to nothing keeps its pivot.
+ * (rotated, mirrored) axes. `placement` is that of the picture to keep in place: without what its motion
+ * adds, or the clip would come to rest somewhere else. A picture squashed to nothing keeps its pivot.
  */
 export function pivotTransform(
   start: ClipTransform,
@@ -89,7 +94,7 @@ export function pivotTransform(
   delta: FramePoint,
 ): ClipTransform {
   if (placement.width === 0 || placement.height === 0) return start;
-  const turn = (start.rotation * Math.PI) / 180;
+  const turn = (placement.rotation * Math.PI) / 180;
   const localX = delta.x * Math.cos(turn) + delta.y * Math.sin(turn);
   const localY = -delta.x * Math.sin(turn) + delta.y * Math.cos(turn);
   const pivotX = start.pivotX + localX / (placement.width * (placement.flipX ? -1 : 1));

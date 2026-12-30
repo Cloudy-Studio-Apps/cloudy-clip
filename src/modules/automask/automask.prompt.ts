@@ -1,8 +1,9 @@
 import { CommandFailure } from "@/core";
 import {
-  animatedClip,
   clipTransform,
   formatOf,
+  motionAt,
+  placedClip,
   sourceSpan,
   sourceTimeAt,
   type AutoPrompt,
@@ -25,8 +26,9 @@ export function frameAt({ clip, picture, still }: AutoTarget, at: number): numbe
 /**
  * The prompt for clicks and a box given in output px at timeline time `at`: the file's time (on
  * its frame grid) and the clicks as 0..1 of the picture. Fails with `automask.off_picture` when a
- * click or the whole box misses the picture, `automask.invalid` for a time outside the clip or a
- * transform that can't be undone. An empty prompt (no click, no box) is `null`.
+ * click or the whole box misses the picture or the clip's motion hides it then, `automask.invalid`
+ * for a time outside the clip or a transform that can't be undone. An empty prompt (no click, no
+ * box) is `null`.
  */
 export function buildPrompt(
   state: ProjectState,
@@ -38,8 +40,11 @@ export function buildPrompt(
   const { clip, picture } = target;
   const time = frameAt(target, at);
   if (points.length === 0 && !box) return null;
+  if (motionAt(state, clip, at)?.hidden) {
+    throw new CommandFailure("automask.off_picture", "The clip's animation hides it at that time.");
+  }
   const format = formatOf(state, clip);
-  const layer = { source: picture, transform: clipTransform(animatedClip(clip, at)) };
+  const layer = { source: picture, transform: clipTransform(placedClip(state, clip, at)) };
   const map = (x: number, y: number) => {
     const p = toSourcePoint(format, layer, { x, y });
     if (!p) throw new CommandFailure("automask.invalid", "The clip's transform can't be undone.");
