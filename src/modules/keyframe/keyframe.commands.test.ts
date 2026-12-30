@@ -48,6 +48,7 @@ import { clearKeys } from "./keyframe.commands";
 import { duplicateKeys } from "./keyframe.duplicate.command";
 import { easeKeys, setEase, setLoop } from "./keyframe.ease.commands";
 import { moveKeys, removeKeys, setKey, setKeys, setKeyValues } from "./keyframe.edit.commands";
+import { setSide } from "./keyframe.side.command";
 import { keyframeModule } from "./keyframe.module";
 import { keyframeRef } from "./keyframe.ref";
 import { toPoints } from "./keyframe.points.command";
@@ -299,6 +300,29 @@ describe("keyframe.setMany", () => {
     expect(clipOf("plain").animation).toHaveProperty(["transform.y"]);
     kernel.history.undo();
     expect(clipOf("plain").animation).toBeUndefined();
+  });
+});
+
+describe("keyframe.setSide", () => {
+  it("switches a handle and sets its speed, and refuses a speed on a hold", async () => {
+    const { ref } = await eased("ease");
+    const keys = [ref];
+    const out = () => {
+      const owner = kernel.modules.require(animationRef).owner(doc(), ref.ownerId)!;
+      return sideHandle(owner, trackOf(ref.ownerId, ref.path), 0, "out")!;
+    };
+    const set = (input: { handle?: boolean; hold?: boolean; speed?: number }) =>
+      bus().run(setSide, { keys, side: "out", ...input });
+
+    expect(await run(set({ handle: false }))).toEqual({ changed: 1 });
+    expect(out().reach).toBe(0);
+    await run(set({ handle: true }));
+    expect(out().reach).toBeGreaterThan(0);
+    await run(set({ speed: 80 }));
+    expect(out().speed).toBeCloseTo(80, 1);
+    const before = doc();
+    expect(await code(set({ hold: true, speed: 10 }))).toBe("animation.invalid_value");
+    expect(doc()).toBe(before);
   });
 });
 

@@ -1,7 +1,22 @@
 // What a side of a key can have or not (a handle, a hold), and turning it on and off.
-import { isOff, sideHandle, withoutSide, withOwnSide, type KeySide } from "@/modules/animation";
-import { cornerOf, presetEase, projectConfig, type Keyframe } from "@/modules/project";
-import type { EaseChange, SideSwitch, SideSwitchId } from "../keyframe.graph.types";
+import { deepEqual } from "@/core";
+import {
+  isOff,
+  sideHandle,
+  SIDES,
+  turned,
+  withoutSide,
+  withOwnSide,
+  type KeySide,
+} from "@/modules/animation";
+import {
+  cornerOf,
+  presetEase,
+  projectConfig,
+  type Keyframe,
+  type KeyTrack,
+} from "@/modules/project";
+import type { EaseChange, SideStep, SideSwitch, SideSwitchId } from "../keyframe.graph.types";
 import type { FoundKey, KeySides } from "../keyframe.types";
 import { gatherChanges } from "./edits";
 import { rowId } from "./picking";
@@ -19,6 +34,7 @@ const NO_CURVE: Record<KeySides, string> = {
  */
 export const SIDE_SWITCHES: Record<SideSwitchId, SideSwitch> = {
   handles: {
+    input: "handle",
     labels: { in: "Left handle", out: "Right handle" },
     hints: {
       in: "Shape how the value comes into the key",
@@ -35,6 +51,7 @@ export const SIDE_SWITCHES: Record<SideSwitchId, SideSwitch> = {
     off: withoutSide,
   },
   hold: {
+    input: "hold",
     labels: { in: "Hold left", out: "Hold right" },
     hints: {
       in: "Wait at the value before, then jump at this key",
@@ -47,6 +64,14 @@ export const SIDE_SWITCHES: Record<SideSwitchId, SideSwitch> = {
     off: () => presetEase(projectConfig.ease.first)!,
   },
 };
+
+/** The handles switch turning a handle to a speed, in the field's units per second. */
+export const atSpeed = (speed: number): SideSwitch => ({
+  ...SIDE_SWITCHES.handles,
+  // A handle already out is turned too.
+  isOn: () => false,
+  on: (at) => turned(at, speed),
+});
 
 /**
  * Whether these sides of the keys have it: on when every side that can have it does. `why` says why none
@@ -75,15 +100,15 @@ export function sideState(
 }
 
 /**
- * The changes that switch these sides of the keys: off when every side that can have it has it, else on
- * where it is missing. A smooth key left with a handle off is no longer smooth.
+ * The changes that switch these sides of the keys on, or off, where they aren't so yet. A smooth key left
+ * with a handle off is no longer smooth.
  */
 export function switched(
   found: readonly FoundKey[],
   sides: readonly KeySide[],
   what: SideSwitch,
+  on: boolean,
 ): EaseChange[] {
-  const on = !sideState(found, sides, what).on;
   const rows = new Map<string, Keyframe[]>();
   return gatherChanges((edit) => {
     for (const { ref, owner, track, key } of found) {
@@ -104,4 +129,52 @@ export function switched(
       }
     }
   });
+}
+
+/**
+ * What these steps, one after the other, change on these sides of the keys, and how many of the keys had a
+ * side changed. `why` when no side of any key can take one of them.
+ */
+export function sidesSet(
+  found: readonly FoundKey[],
+  sides: readonly KeySide[],
+  steps: readonly SideStep[],
+): { why: string } | { changes: EaseChange[]; changed: number } {
+  const tracks = new Map<string, KeyTrack>();
+  const touched = new Set<FoundKey>();
+  /** A key as the steps so far leave it. */
+  const now = (one: FoundKey): FoundKey => {
+    const track = tracks.get(rowId(one.ref.ownerId, one.ref.path)) ?? one.track;
+    return { ...one, track, key: track.keys[one.track.keys.indexOf(one.key)]! };
+  };
+  for (const { what, on, keepsSmooth } of steps) {
+    const { why } = sideState(found.map(now), sides, what);
+    if (why !== undefined) return { why };
+    for (const one of found) {
+      const at = now(one);
+      const both = keepsSmooth && at.key.smooth && !sideState([at], sides, what).why;
+      for (const { key, ...change } of switched([at], both ? SIDES : sides, what, on)) {
+        const row = rowId(key.ownerId, key.path);
+        const track = tracks.get(row) ?? at.track;
+        const keys = track.keys.map((k) =>
+          k.id === key.keyId ? { ...k, ...(change as Partial<Keyframe>) } : k,
+        );
+        if (deepEqual(keys, track.keys)) continue;
+        tracks.set(row, { ...track, keys });
+        touched.add(one);
+      }
+    }
+  }
+  const changes = gatherChanges((edit) => {
+    for (const { ref, track } of found) {
+      const next = tracks.get(rowId(ref.ownerId, ref.path));
+      next?.keys.forEach((key, i) => {
+        const was = track.keys[i]!;
+        const place = { ...ref, keyId: key.id };
+        if (!deepEqual(key.ease, was.ease)) edit(place).ease = key.ease;
+        if (key.smooth !== was.smooth) edit(place).smooth = key.smooth;
+      });
+    }
+  });
+  return { changes, changed: changes.length > 0 ? touched.size : 0 };
 }

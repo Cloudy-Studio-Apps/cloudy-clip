@@ -145,5 +145,5 @@ export function handleRemoval(
   const { owner, track, key } = found;
   const at = sideHandle(owner, track, track.keys.indexOf(key), side);
   if (!at?.handles) return undefined;
-  return isOff(at) ? [] : switched([found], [side], SIDE_SWITCHES.handles);
+  return isOff(at) ? [] : switched([found], [side], SIDE_SWITCHES.handles, false);
 }

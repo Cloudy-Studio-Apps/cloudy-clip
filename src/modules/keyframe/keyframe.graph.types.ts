@@ -144,6 +144,8 @@ export type SideSwitchId = "handles" | "hold";
 
 /** Something a side of a key can have, or not. */
 export interface SideSwitch {
+  /** The input of `keyframe.setSide` that turns it on and off. */
+  input: "handle" | "hold";
   /** Its two names, for the pictures and the menus: "Left handle", "Right handle". */
   labels: Record<KeySide, string>;
   /** The tooltips of its two pictures. */
@@ -154,6 +156,14 @@ export interface SideSwitch {
   /** The segment's curve with it on, and with it off. */
   on(side: SideHandle): KeyEase;
   off(side: SideHandle): KeyEase;
+}
+
+/** One thing to do to the sides of keys: a switch and which way. */
+export interface SideStep {
+  what: SideSwitch;
+  on: boolean;
+  /** A smooth key takes it on both its sides, so it stays smooth. */
+  keepsSmooth?: boolean;
 }
 
 /** What a picture of a side shows, in the box of `tiles`: `curve` and `arm` are SVG paths. */

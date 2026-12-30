@@ -20,6 +20,9 @@ export const keyRef = z.object({
   keyId: z.string(),
 });
 
+/** Which sides of a key: into it, out of it, or both. */
+export const keySides = z.enum(["in", "out", "both"]);
+
 /**
  * A value a key can hold. Not `project`'s recursive schema, which tools could only describe with
  * references: what a list or an object holds is checked by `checkKeyValue`.

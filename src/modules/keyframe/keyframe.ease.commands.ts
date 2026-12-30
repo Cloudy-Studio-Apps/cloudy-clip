@@ -18,6 +18,7 @@ import {
   LAST_EASE_HELP,
   askedEase,
   keyRef,
+  keySides,
   ownerId,
   presetOrEase,
 } from "./keyframe.guards";
@@ -94,8 +95,7 @@ export const easeKeys = defineCommand({
   undoable: true,
   input: z.object({
     keys: z.array(keyRef).min(1),
-    side: z
-      .enum(["in", "out", "both"])
+    side: keySides
       .default("both")
       .describe(
         'Into the key, out of it, or both. Not the presets "in" and "out", which ease the other end: side "in" ends the way slowly, preset "in" starts it slowly',

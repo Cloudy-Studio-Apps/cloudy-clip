@@ -9,6 +9,7 @@ import { keyframeConfig } from "./keyframe.config";
 import { duplicateKeys } from "./keyframe.duplicate.command";
 import { easeKeys, setEase, setLoop } from "./keyframe.ease.commands";
 import { scaleKeys } from "./keyframe.scale.command";
+import { setSide } from "./keyframe.side.command";
 import { moveKeys, removeKeys, setKey, setKeys, setKeyValues } from "./keyframe.edit.commands";
 import { OWNER_HELP, ownerId, time } from "./keyframe.guards";
 import { toPoints } from "./keyframe.points.command";
@@ -127,6 +128,7 @@ export const keyframeMcpTools = [
   commandTool(writeKeySpan, { name: "keyframe_write_span" }),
   commandTool(clearKeys, { name: "keyframe_clear" }),
   commandTool(setEase, { name: "keyframe_set_ease" }),
+  commandTool(setSide, { name: "keyframe_set_side" }),
   commandTool(easeKeys, { name: "keyframe_ease_keys" }),
   commandTool(setLoop, { name: "keyframe_set_loop" }),
   commandTool(scaleKeys, { name: "keyframe_scale" }),

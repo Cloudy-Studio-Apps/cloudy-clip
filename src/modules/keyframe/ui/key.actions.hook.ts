@@ -5,12 +5,13 @@ import { setEase } from "../keyframe.ease.commands";
 import { removeKeys } from "../keyframe.edit.commands";
 import { keyframeRef } from "../keyframe.ref";
 import { scaleKeys } from "../keyframe.scale.command";
+import { setSide } from "../keyframe.side.command";
 import type { KeyActions } from "../keyframe.actions.types";
 import { handleRemoval } from "../logic/handles";
 import { findKeys } from "../logic/picking";
 import { selectedCurves } from "../logic/segments";
 import { selectionSpan } from "../logic/stretch";
-import { sideState, switched } from "../logic/switches";
+import { sideState } from "../logic/switches";
 import { useCurrentOwnerOf } from "./owner.hook";
 
 /**
@@ -61,9 +62,13 @@ export function useKeyActions(): KeyActions {
       },
       async switchSides(what, sides) {
         const found = findKeys(ownerOf, selected());
-        const { why } = sideState(found, sides, what);
+        const { on, why } = sideState(found, sides, what);
         if (why !== undefined) return notify("info", why);
-        const made = await bus.run(setEase, { changes: switched(found, sides, what) });
+        const made = await bus.run(setSide, {
+          keys: found.map(({ ref }) => ref),
+          side: sides.length > 1 ? "both" : sides[0]!,
+          [what.input]: !on,
+        });
         const { selection, handle } = view.getState();
         // A picked handle with nothing left to take off went with the switch.
         if (made.ok && handle && !handleRemoval(ownerOf, selection, handle)?.length) {

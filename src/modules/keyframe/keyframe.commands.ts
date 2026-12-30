@@ -15,6 +15,7 @@ import { copyKeys, pasteKeys } from "./keyframe.clipboard.commands";
 import { duplicateKeys } from "./keyframe.duplicate.command";
 import { easeKeys, setEase, setLoop } from "./keyframe.ease.commands";
 import { scaleKeys } from "./keyframe.scale.command";
+import { setSide } from "./keyframe.side.command";
 import { moveKeys, removeKeys, setKey, setKeys, setKeyValues } from "./keyframe.edit.commands";
 import { toPoints } from "./keyframe.points.command";
 import { writeKeySpan } from "./keyframe.span.command";
@@ -58,6 +59,7 @@ export const keyframeCommands = [
   writeKeySpan,
   clearKeys,
   setEase,
+  setSide,
   easeKeys,
   setLoop,
   scaleKeys,

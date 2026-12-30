@@ -18,11 +18,11 @@ it("switches both ends of a segment whose two keys are picked", () => {
   const refOf = (keyId: string) => ({ ownerId: "o", path: "p", keyId });
   const found = track.keys.map((key) => ({ ref: refOf(key.id), owner, track, key }));
   const { handles, hold } = SIDE_SWITCHES;
-  expect(switched(found, ["in", "out"], handles)).toEqual([
+  expect(switched(found, ["in", "out"], handles, false)).toEqual([
     { key: refOf("a"), ease: { kind: "linear" } },
     { key: refOf("b"), smooth: false },
   ]);
-  expect(switched(found, ["in", "out"], hold)).toEqual([
+  expect(switched(found, ["in", "out"], hold, true)).toEqual([
     { key: refOf("a"), ease: { kind: "hold" } },
   ]);
 });

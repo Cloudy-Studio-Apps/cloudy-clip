@@ -6,6 +6,8 @@
 export { clearKeys } from "./keyframe.commands";
 /** Curves, easing into and out of keys, and what happens before the first key and after the last. */
 export { easeKeys, setEase, setLoop } from "./keyframe.ease.commands";
+/** One side of keys: its handle, its hold and its speed. */
+export { setSide } from "./keyframe.side.command";
 /** Stretches keys around a time, or flips them. */
 export { scaleKeys } from "./keyframe.scale.command";
 /** Changes the time, value and curve of keys in one step. */
