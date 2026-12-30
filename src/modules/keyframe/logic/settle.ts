@@ -92,7 +92,8 @@ function align(
   const highest = (side: KeySide) =>
     Math.max(
       Math.sign(wanted) * sides[side].change,
-      heightOf(was(side)),
+      // A new side has no height from before: that of the side it goes on from, or of the curve it came with.
+      heightOf(was(side) ?? sides[kept ?? side]),
       10 ** -projectConfig.ease.decimals,
     );
   const other = kept && otherSide(kept);

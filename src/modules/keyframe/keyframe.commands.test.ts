@@ -1113,6 +1113,26 @@ describe("saving an edit of the graph", () => {
     expect(low).toBeGreaterThan(-0.01);
     expect(high).toBeLessThan(100.01);
   });
+
+  it("a key added past a smooth end, back the other way, keeps the end round", async () => {
+    const ends = await onLine([
+      [2 * S, 0],
+      [3 * S, 50],
+    ]);
+    await smooth(ends);
+    await onLine([[4 * S, 0]]);
+    await run(bus().run(setKey, { ownerId: "line", path: "line.level", at: S, value: 50 }));
+    const lineOf = kernel.modules.require(animationRef).owner(doc(), "line")!;
+    const now = lineOf.animation["line.level"]!;
+    for (const [i, side] of [
+      [1, "in"],
+      [2, "out"],
+    ] as const) {
+      expect(now.keys[i]!.smooth).toBe(true);
+      expect(inLine(lineOf, now, i)).toBe(true);
+      expect(sideHandle(lineOf, now, i, side)!.reach).toBeGreaterThan(0.1);
+    }
+  });
 });
 
 describe("a plain object as a value", () => {
