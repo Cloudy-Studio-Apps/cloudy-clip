@@ -28,21 +28,27 @@ export function withOpacity(
   const parent = path.slice(0, path.lastIndexOf(".") + 1);
   const sibling = spec.opacity ? parent + spec.opacity : undefined;
   const opacity = sibling ? Number(getPath(values, sibling) ?? 1) : undefined;
+  const send = (patch: Record<string, unknown>, done: boolean) => {
+    // Shown until the command has run, so the old value never flashes.
+    live.input(patch);
+    if (done) live.commit(patch);
+  };
   return {
     opacity,
     change(value, alpha, info) {
       if (info.dropped) return live.cancel();
+      if (sibling === undefined) return send(pathPatch(path, value), info.done);
       const sameValue = deepEqual(value, getPath(values, path));
       const sameOpacity = alpha === opacity;
-      // Back where it began: a drag shows nothing, a release still says both (several cues may differ).
+      // Nothing changed: both are said, for several cues, where the values are the first one's.
       const back = sameValue && sameOpacity;
-      if (back && !info.done) return live.cancel();
+      // A step before this one may have changed what is now back.
+      live.cancel();
       const patch = mergeProps(
         back || !sameValue ? pathPatch(path, value) : {},
-        sibling && (back || !sameOpacity) ? pathPatch(sibling, alpha) : {},
+        back || !sameOpacity ? pathPatch(sibling, alpha) : {},
       );
-      if (info.done) live.commit(patch);
-      else live.input(patch);
+      send(patch, info.done);
     },
   };
 }
