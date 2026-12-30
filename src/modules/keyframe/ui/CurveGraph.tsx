@@ -116,7 +116,10 @@ export function CurveGraph({ sources, menus, actions }: CurveGraphProps) {
   useCurvePointer(canvas, box, state, scene, gripUnder, schedule, readout, actions);
   useCurveZoom(root);
 
-  /** The menu of what is under the pointer, which a right click takes as a press does; else the selection's. */
+  /**
+   * The menu of what is under the pointer, which a right click takes as a press does; else the
+   * selection's.
+   */
   const menu = (at: MenuPoint) => {
     view.setState({ handle: null });
     const hit = gripUnder(at, scene());

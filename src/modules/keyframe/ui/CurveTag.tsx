@@ -10,7 +10,10 @@ import { CurveTiles } from "./CurveTiles";
 import { focusFirst } from "./focus";
 import { usePickedCurve } from "./picked.curve.hook";
 
-/** Only the buttons take a press, and not while the graph has something of its own under the pointer (`useCurveHover`). */
+/**
+ * Only the buttons take a press, and not while the graph has something of its own under the pointer
+ * (`useCurveHover`).
+ */
 const BUTTON =
   "pointer-events-auto flex cursor-pointer items-center gap-1 rounded-sm border px-2 font-hand text-sm font-bold leading-none text-foreground [[data-grip-over]_&]:pointer-events-none [&_svg]:size-3";
 

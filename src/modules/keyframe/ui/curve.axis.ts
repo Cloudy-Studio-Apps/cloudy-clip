@@ -34,7 +34,10 @@ export function drawGrid(
   ctx.stroke();
 }
 
-/** Writes each mark's label at the left, over the curves on a background of its own; none that the graph's edge would cut. */
+/**
+ * Writes each mark's label at the left, over the curves on a background of its own; none that the
+ * graph's edge would cut.
+ */
 export function drawLabels(
   ctx: CanvasRenderingContext2D,
   height: number,

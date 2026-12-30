@@ -96,7 +96,10 @@ export interface OpenPoint extends ScreenPoint {
   time: Micros;
 }
 
-/** One kind of thing to grab. One file each in `ui/grips/`; `GRIPS` lists them in the order they win a press. */
+/**
+ * One kind of thing to grab. One file each in `ui/grips/`; `GRIPS` lists them in the order they win
+ * a press.
+ */
 export interface Grip<S extends Spot = Spot> {
   id: "handle" | "corner" | "key" | "line";
   spots(scene: GripScene): readonly S[];
@@ -104,11 +107,17 @@ export interface Grip<S extends Spot = Spot> {
   distance?(spot: S, x: number, y: number, scene: GripScene): number;
   /** How far a press still takes it, in px. */
   reach: number;
-  /** Whether the spot's own drawing is under the point: of those the last one, on top, wins over a nearer one. */
+  /**
+   * Whether the spot's own drawing is under the point: of those the last one, on top, wins over a
+   * nearer one.
+   */
   covers?(spot: S, x: number, y: number): boolean;
   /** A grip that takes a press nearer to one of its spots, though it comes later in `GRIPS`. */
   yieldsTo?: Grip;
-  /** What pressing it selects and highlights, before any drag. False when the press ends there, with nothing to pull. */
+  /**
+   * What pressing it selects and highlights, before any drag. False when the press ends there, with
+   * nothing to pull.
+   */
   press(spot: S, panel: GripPanel, additive: boolean): boolean;
   /** What letting go without a pull does. */
   click?(spot: S, panel: GripPanel): void;

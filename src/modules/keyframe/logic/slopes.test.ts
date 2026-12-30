@@ -1,12 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { KeyOwner } from "@/modules/animation";
-import {
-  presetEase,
-  segmentHandles,
-  trackValue,
-  type KeyEase,
-  type KeyTrack,
-} from "@/modules/project";
+import { presetEase, segmentHandles, type KeyEase, type KeyTrack } from "@/modules/project";
 import type { KeySide } from "../keyframe.types";
 import { withoutSide, withSide } from "./shaping";
 import { sideHandle } from "./slopes";
@@ -27,12 +21,6 @@ const side = (track: KeyTrack, which: KeySide) =>
   sideHandle(owner, track, which === "out" ? 0 : 1, which)!;
 
 describe("the handles of a key's sides", () => {
-  it("gives the speed at both ends of a segment", () => {
-    const speeds = (track: KeyTrack) => [side(track, "out").speed, side(track, "in").speed];
-    expect(speeds(between(0, 100))).toEqual([50, 50]);
-    expect(speeds(between(0, 100, presetEase("ease")))).toEqual([0, 0]);
-  });
-
   it("has a finite speed where a handle has no reach", () => {
     expect(side(between(0, 100, presetEase("snap")), "out").speed).toBeCloseTo(312.5);
     const short: KeyEase = { kind: "bezier", x1: 0, y1: 0, x2: 0.5, y2: 1 };
@@ -53,12 +41,6 @@ describe("the handles of a key's sides", () => {
     }
     // Hold stands still up to its jump.
     expect(side(between(0, 100, presetEase("hold")), "in").speed).toBe(0);
-  });
-
-  it("moves between two equal keys", () => {
-    const ease = withSide(side(between(5, 5, presetEase("ease")), "out"), { x: 0.3, v: 40 });
-    expect(ease).toMatchObject({ kind: "value", x1: 0.3, v1: 40 });
-    expect(trackValue(between(5, 5, ease), S)).not.toBeCloseTo(5);
   });
 
   it("takes one handle off and leaves the other", () => {

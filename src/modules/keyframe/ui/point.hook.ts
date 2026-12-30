@@ -11,7 +11,10 @@ import { findKey, rowId } from "../logic/picking";
 import { pressKeys } from "./grips/press";
 import { useCurrentOwnerOf } from "./owner.hook";
 
-/** Adds a point to the curve after a key, or makes it of points, and selects them (`PanelActions.addPoint`). */
+/**
+ * Adds a point to the curve after a key, or makes it of points, and selects them
+ * (`PanelActions.addPoint`).
+ */
 export function useAddPoint(): PanelActions["addPoint"] {
   const { bus } = useKernel();
   const { view } = useModule(keyframeRef);

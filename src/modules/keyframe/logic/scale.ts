@@ -31,9 +31,10 @@ function flatRange(
   { dragsValue }: GraphView,
   value: number,
 ): { low: number; high: number } {
-  if (field.blend !== "number") return { low: value - 0.5, high: value + 0.5 };
+  const { flatKeys, flatSteps } = keyframeConfig.graph;
+  if (field.blend !== "number") return { low: value - flatKeys / 2, high: value + flatKeys / 2 };
   const { min = -Infinity, max = Infinity } = field;
-  const size = Math.min(keyframeConfig.graph.flatSteps * stepOf(field), max - min);
+  const size = Math.min(flatSteps * stepOf(field), max - min);
   const low = dragsValue ? clamp(value - size / 2, min, max - size) : value - size / 2;
   return { low, high: low + size };
 }

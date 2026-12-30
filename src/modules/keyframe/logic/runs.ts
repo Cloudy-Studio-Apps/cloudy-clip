@@ -1,4 +1,5 @@
-// A curve read along the timeline, in runs that start where it jumps: what every view of the graph samples by.
+// A curve read along the timeline, in runs that start where it jumps: what every view of the graph
+// samples by.
 import type { Micros } from "@/core";
 import { keyMoments } from "@/modules/project";
 import type { CurveSource, Point } from "../keyframe.graph.types";

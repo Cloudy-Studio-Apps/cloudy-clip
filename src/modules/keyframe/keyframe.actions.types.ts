@@ -43,7 +43,8 @@ export interface PanelActions extends KeyActions {
   nudge(frames: number): void;
   /**
    * Changes the values of the selected keys by so many steps of each one's field (down when negative), held
-   * and saved as `nudge` is. Keys that aren't numbers stay; nothing in a view whose keys don't go up and down.
+   * and saved as `nudge` is. Keys that aren't numbers stay; nothing in a view whose keys don't go
+   * up and down.
    */
   nudgeValue(steps: number): void;
   /** Opens the popover of the selected keys, at a point or where they show (`editorPlace`). */

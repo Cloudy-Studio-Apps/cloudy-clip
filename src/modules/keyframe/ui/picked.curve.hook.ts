@@ -23,7 +23,10 @@ function curveReader(animation: AnimationApi, selection: readonly KeyRef[]) {
   };
 }
 
-/** What the selection means for the curves. It follows the project, and renders only when its answer changes. */
+/**
+ * What the selection means for the curves. It follows the project, and renders only when its answer
+ * changes.
+ */
 export function usePickedCurve(): PickedCurve {
   const { view } = useModule(keyframeRef);
   const animation = useModule(animationRef);

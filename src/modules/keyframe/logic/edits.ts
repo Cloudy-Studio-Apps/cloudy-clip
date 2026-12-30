@@ -17,7 +17,10 @@ export const timeEdit = (keys: readonly KeyRef[], delta: Micros): GraphEdit => (
   eases: new Map(),
 });
 
-/** The changes `fill` writes, one for each key however often it asks for it: `edit` gives a key's to write on. */
+/**
+ * The changes `fill` writes, one for each key however often it asks for it: `edit` gives a key's to
+ * write on.
+ */
 export function gatherChanges(fill: (edit: (key: KeyRef) => EaseChange) => void): EaseChange[] {
   const changes = new Map<string, EaseChange>();
   fill((key) => {
@@ -93,7 +96,8 @@ function dragKeys({ curves, selection }: GripScene): CurveDragKey[] {
 /**
  * What a pull of the selected keys gives: all of them as far in time, snapped and inside their
  * owners, and each number in value by its own curve's scale, inside its range; other keys, and all of
- * them in a view where a height isn't a value, move in time only. Shift keeps the axis with the larger movement.
+ * them in a view where a height isn't a value, move in time only. Shift keeps the axis with the
+ * larger movement.
  */
 export function pullKeys(scene: GripScene, { dx, dy: down, shift, snap }: GripMove): GraphEdit {
   const keys = dragKeys(scene);

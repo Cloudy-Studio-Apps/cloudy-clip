@@ -15,8 +15,8 @@ export function allSmooth(ownerOf: OwnerOf, selection: readonly KeyRef[]): boole
 
 /**
  * The changes for Smooth. Turning it on sets `smooth` on the selected keys of tracks
- * with a curve (all but `step`) and turns their linear segments on both sides into the bezier that moves the same, so
- * each side has a handle. Turning it off only clears `smooth`.
+ * with a curve (all but `step`) and turns their linear segments on both sides into the bezier that
+ * moves the same, so each side has a handle. Turning it off only clears `smooth`.
  */
 export function smoothChanges(
   ownerOf: OwnerOf,

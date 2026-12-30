@@ -90,7 +90,10 @@ export const keyframeConfig = {
     cornerDeadZone: 6,
     /** How much the knob under the pointer grows, in px. */
     hoverGrow: 2,
-    /** A handle that ends closer to its key than this is drawn this far from it, in px, so both can be grabbed. */
+    /**
+     * A handle that ends closer to its key than this is drawn this far from it, in px, so both can
+     * be grabbed.
+     */
     stub: 16,
     /** Radius of the dot of a handle that is off, in px. */
     offRadius: 3.5,
@@ -117,24 +120,35 @@ export const keyframeConfig = {
     tickMinPx: 30,
     /** Round steps of the axis, times a power of ten. */
     tickSteps: [1, 2, 5, 10],
-    /** The background of a value on the axis, in px: how far from the graph's edge, the room around the text, its height. */
+    /**
+     * The background of a value on the axis, in px: how far from the graph's edge, the room around
+     * the text, its height.
+     */
     tickLabel: { left: 3, pad: 3, height: 15 },
     /** How many places along an owner's span are sampled to find the range its curve covers. */
     rangeSamples: 64,
     /** And how many of each part between two keys that bends, so a short one's peak isn't missed. */
     segmentSamples: 16,
-    /** How far each way a clip's clock is timed for its pace, in µs. Its times are whole, so not too short. */
+    /**
+     * How far each way a clip's clock is timed for its pace, in µs. Its times are whole, so not too
+     * short.
+     */
     paceStep: 20_000,
     /** Two heights of one key closer than this, in px, are drawn as one diamond. */
     pairMinPx: 1,
     /** Dashes and gaps of the line that joins a key's two diamonds, in px. */
     pairDash: [3, 3],
-    /** A curve further than this from the graph is drawn here, in px: canvases lose their way with huge numbers. */
+    /**
+     * A curve further than this from the graph is drawn here, in px: canvases lose their way with
+     * huge numbers.
+     */
     farthest: 4000,
     /** A curve whose values span less than this is flat: its range is widened (`flatSteps`). */
     flatRange: 1e-9,
     /** How many steps of its field a curve that never changes shows around its value. */
     flatSteps: 400,
+    /** How many keys high a color or a shape that never changes shows, around its own: one step. */
+    flatKeys: 1,
     /** How far past the curve, as a share of its range, handles can widen what is shown. */
     handleRoom: 0.5,
     /** Limits of the zoom of the values, in times: out to see around the curve, in to set a value finely. */
@@ -178,7 +192,10 @@ export const keyframeConfig = {
     curveWidth: 2,
     armWidth: 1.5,
     knobWidth: 2,
-    /** The picture of each switch on the left of a key. One without its own for the right is the left one turned around. */
+    /**
+     * The picture of each switch on the left of a key. One without its own for the right is the
+     * left one turned around.
+     */
     drawings: {
       handles: {
         in: {

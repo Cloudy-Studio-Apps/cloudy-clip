@@ -8,7 +8,10 @@ interface PictureButtonProps {
   on: boolean;
   disabled?: boolean;
   onPress(): void;
-  /** `tile` (the default) in a menu or a popover, `strip` on the strip, where a short panel hides the name. */
+  /**
+   * `tile` (the default) in a menu or a popover, `strip` on the strip, where a short panel hides
+   * the name.
+   */
   look?: "tile" | "strip";
   /** The picture. */
   children: ReactNode;

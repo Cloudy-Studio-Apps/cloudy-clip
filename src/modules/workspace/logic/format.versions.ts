@@ -2,7 +2,10 @@ import { cornerOf, type KeyEase, type KeyTrack, type ProjectState } from "@/modu
 import { keyTracks } from "./format.tracks";
 import { workspaceConfig } from "../workspace.config";
 
-/** Curves only version 8 knows; so are a `bezier` with a handle past its segment and a hold that jumps early. */
+/**
+ * Curves only version 8 knows; so are a `bezier` with a handle past its segment and a hold that
+ * jumps early.
+ */
 const NEW_EASES: readonly KeyEase["kind"][] = ["value", "spring", "steps", "curve"];
 
 function isNewEase(ease: KeyEase | undefined): boolean {

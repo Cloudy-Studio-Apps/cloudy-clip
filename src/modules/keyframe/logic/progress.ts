@@ -2,7 +2,10 @@
 import type { Micros } from "@/core";
 import { keyProgress, trackValue, type KeyTrack } from "@/modules/project";
 
-/** The number a key sits at on the graph: its value, or its place in the track where values aren't numbers. */
+/**
+ * The number a key sits at on the graph: its value, or its place in the track where values aren't
+ * numbers.
+ */
 export const graphNumber = (track: KeyTrack, i: number): number =>
   track.blend === "number" ? (track.keys[i]!.value as number) : i;
 

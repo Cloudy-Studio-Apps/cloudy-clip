@@ -43,7 +43,10 @@ export const withSide = (
   handle: SegmentHandles["out"],
 ): KeyEase => curveOf({ ...handles, [side]: handle }, change);
 
-/** The segment's curve with this side's handle off. The other one keeps its numbers, also between equal keys. */
+/**
+ * The segment's curve with this side's handle off. The other one keeps its numbers, also between
+ * equal keys.
+ */
 export function withoutSide({ side, change, ease }: SideHandle): KeyEase {
   const by = readingChange(ease, change);
   return curveOf({ ...(segmentHandles(ease, by) ?? OFF), [side]: OFF[side] }, by);
@@ -80,7 +83,10 @@ export function turned(at: SideHandle, speed: number): KeyEase {
   return withSide(at, handleAtSpeed(at, long, speed));
 }
 
-/** The segment's curve with this side's handle out, at the speed the curve has there. The other one keeps its shape. */
+/**
+ * The segment's curve with this side's handle out, at the speed the curve has there. The other one
+ * keeps its shape.
+ */
 export function withOwnSide(at: SideHandle): KeyEase {
   const { side, ease } = at;
   const change = readingChange(ease, at.change);

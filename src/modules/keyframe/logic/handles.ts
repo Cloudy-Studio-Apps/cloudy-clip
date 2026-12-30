@@ -42,7 +42,10 @@ export function handleTime(owner: KeyOwner, track: KeyTrack, left: number, x: nu
   return owner.toTimeline(from + x * (track.keys[left + 1]!.t - from));
 }
 
-/** How far into the segment after the key at `left` a timeline time is, 0 to 1: `handleTime` the other way. */
+/**
+ * How far into the segment after the key at `left` a timeline time is, 0 to 1: `handleTime` the
+ * other way.
+ */
 export function shareAt(owner: KeyOwner, track: KeyTrack, left: number, time: Micros): number {
   const from = track.keys[left]!.t;
   return clamp01((owner.toKeyTime(time) - from) / (track.keys[left + 1]!.t - from));

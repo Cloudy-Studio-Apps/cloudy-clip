@@ -42,7 +42,10 @@ export interface EaseKind<E extends KeyEase> {
         min: number;
         max: number;
         step: number;
-        /** What a curve without this number has. It is never stored with it, so a curve is written one way. */
+        /**
+         * What a curve without this number has. It is never stored with it, so a curve is written
+         * one way.
+         */
         missing?: number;
       }
     >

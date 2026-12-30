@@ -14,7 +14,10 @@ const NO_CURVE: Record<KeySides, string> = {
   both: "There is no curve on either side of the key.",
 };
 
-/** Everything a side of a key can switch: the pictures, their tooltips, the shortcuts and the menu follow it. */
+/**
+ * Everything a side of a key can switch: the pictures, their tooltips, the shortcuts and the menu
+ * follow it.
+ */
 export const SIDE_SWITCHES: Record<SideSwitchId, SideSwitch> = {
   handles: {
     labels: { in: "Left handle", out: "Right handle" },

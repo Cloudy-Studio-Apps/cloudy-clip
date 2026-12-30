@@ -66,5 +66,8 @@ const speed: GraphView = {
   },
 };
 
-/** Every way to look at the curves, in the order of the switch. The rest of the graph asks the entry and never which it is. */
+/**
+ * Every way to look at the curves, in the order of the switch. The rest of the graph asks the entry
+ * and never which it is.
+ */
 export const GRAPH_VIEWS: Record<GraphView["id"], GraphView> = { value, speed };

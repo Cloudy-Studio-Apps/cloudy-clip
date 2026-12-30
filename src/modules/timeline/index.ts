@@ -101,7 +101,10 @@ export { useTimelineScope } from "./ui/scope.hook";
  * the editor's canvas: for a module's own key listener, which stays mounted under other pages.
  */
 export { useOwnShortcut } from "./ui/scope.hook";
-/** How many times closer a turn of the wheel zooms, from its `deltaY`: the same in every view of time or keys. */
+/**
+ * How many times closer a turn of the wheel zooms, from its `deltaY`: the same in every view of
+ * time or keys.
+ */
 export { wheelZoom } from "./logic/zoom";
 /** Pixels from time 0 to a time at a zoom level, and back. */
 export { pxToTime, timeToPx } from "./logic/geometry";

@@ -97,7 +97,10 @@ export interface KeyframeViewState {
   editing: ScreenPoint | null;
   /** The handle picked on the graph, which Delete takes off; null with none. */
   handle: PickedHandle | null;
-  /** Rows (`rowId`) whose curve stays on show next to the primary one's. One that is gone just isn't drawn. */
+  /**
+   * Rows (`rowId`) whose curve stays on show next to the primary one's. One that is gone just isn't
+   * drawn.
+   */
   pinned: string[];
   /** The highlighted row (`rowId`), whose curve shows. */
   primary: string | null;

@@ -58,7 +58,10 @@ export function keySpots({
   return spots.sort((a, b) => Number(selection.has(a.id)) - Number(selection.has(b.id)));
 }
 
-/** The diamonds of the keys in view as boxes in screen px, for the rubber band. `origin` is the plane's corner on screen. */
+/**
+ * The diamonds of the keys in view as boxes in screen px, for the rubber band. `origin` is the
+ * plane's corner on screen.
+ */
 export function keyBoxes(scene: GripScene, origin: { left: number; top: number }): KeyBox[] {
   const { keyRadius } = keyframeConfig.graph;
   return keySpots(scene).map(({ ref, x, y }) => ({

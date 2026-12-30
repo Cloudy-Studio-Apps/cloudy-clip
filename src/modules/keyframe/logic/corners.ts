@@ -1,4 +1,5 @@
-// The corners of a curve that waits and then jumps (Hold): where they show, which level a press is on, and what pulling one gives.
+// The corners of a curve that waits and then jumps (Hold): where they show, which level a press is
+// on, and what pulling one gives.
 import { MICROS_PER_SECOND } from "@/core";
 import { cornerOf, nearestFrame, withCorner, type KeyEase } from "@/modules/project";
 import { keyframeConfig } from "../keyframe.config";

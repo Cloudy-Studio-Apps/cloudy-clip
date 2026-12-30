@@ -87,7 +87,10 @@ export function shortcutOf({ key, mod, shift, alt }: KeyShortcut): string {
   return parts.filter(Boolean).join("+");
 }
 
-/** The key pressed. Alt can make another sign of a letter (macOS, some layouts): then the physical key says it. */
+/**
+ * The key pressed. Alt can make another sign of a letter (macOS, some layouts): then the physical
+ * key says it.
+ */
 function pressedKey({ key, altKey, code = "" }: KeyPress): string {
   const pressed = key.toLowerCase();
   const letter = /^Key([A-Z])$/.exec(code)?.[1];

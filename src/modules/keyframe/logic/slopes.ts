@@ -114,7 +114,10 @@ export function sideHandle(
 export const isOff = ({ handles, side }: SideHandle): boolean =>
   handles !== undefined && none(handles, side);
 
-/** How far off a side's speed can be because its curve is saved with `decimals`: its reach and height by half of the last one. */
+/**
+ * How far off a side's speed can be because its curve is saved with `decimals`: its reach and
+ * height by half of the last one.
+ */
 function roundingOf({ ease, handles, change, reach, seconds, speed }: SideHandle): number {
   if (!ease || !handles || reach < leastReach || seconds <= 0) return 0;
   const half = 10 ** -projectConfig.ease.decimals / 2;

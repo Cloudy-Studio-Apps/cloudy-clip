@@ -65,8 +65,9 @@ export function linePoints(
 
 /**
  * Where to read a line drawn from `from` to `to` px: its ends, each key and each of `moments`, the x
- * where it jumps (and just before them, so a jump is upright), where a straight stretch between keys crosses a taper breakpoint (the
- * drawn line kinks there), and every few px when it `bends`. In order, inside `from`..`to`.
+ * where it jumps (and just before them, so a jump is upright), where a straight stretch between
+ * keys crosses a taper breakpoint (the drawn line kinks there), and every few px when it `bends`.
+ * In order, inside `from`..`to`.
  */
 export function lineXs(
   keys: readonly LinePoint[],

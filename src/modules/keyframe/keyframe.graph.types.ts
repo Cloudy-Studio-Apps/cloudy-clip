@@ -8,11 +8,17 @@ import type { KeySide, KeySpan, ScreenPoint } from "./keyframe.types";
 /** A curve with two handles. */
 export type Handled = Extract<KeyEase, { kind: "bezier" | "value" }>;
 
-/** How far the values are zoomed and moved, over every curve's own scale. `{ factor: 1, offset: 0 }` is Fit. */
+/**
+ * How far the values are zoomed and moved, over every curve's own scale. `{ factor: 1, offset: 0 }`
+ * is Fit.
+ */
 export interface ValueZoom {
   /** How many times closer, growing from the bottom of the plane (the graph without its paddings). */
   factor: number;
-  /** How far up it is moved after that, as a share of the plane, so it holds when the graph changes height. */
+  /**
+   * How far up it is moved after that, as a share of the plane, so it holds when the graph changes
+   * height.
+   */
   offset: number;
 }
 
@@ -181,7 +187,10 @@ export interface SidePictures {
   off?: SidePicture;
 }
 
-/** The pictures of every switch on the left of a key. One without its own for the right is the left one turned around. */
+/**
+ * The pictures of every switch on the left of a key. One without its own for the right is the left
+ * one turned around.
+ */
 export type SideDrawings = Record<SideSwitchId, { in: SidePictures; out?: SidePictures }>;
 
 /** A place in the frame, in output pixels. */

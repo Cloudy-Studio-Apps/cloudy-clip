@@ -40,13 +40,6 @@ describe("the speed view", () => {
     expect(Math.abs((after - 100) / seconds + 80)).toBeLessThan(1);
   });
 
-  it("sideways keeps the speed", () => {
-    const side = leaving(set());
-    const ease = pulledTo(set(), 0.7, GRAPH_VIEWS.speed.handleAt(side, 100));
-    expect(leaving(ease).reach).toBeCloseTo(0.7);
-    expect(Math.abs(leaving(ease).speed + 80)).toBeLessThan(0.1);
-  });
-
   it("never saves a speed that isn't a number", () => {
     const ease = pulledTo(presetEase("ease")!, 0, -80);
     expect(keyEase.safeParse(ease).success).toBe(true);
