@@ -1,6 +1,6 @@
 import { clamp, clamp01 } from "@/core";
 import type { BlendKind, KeyEase, KeyTrack, KeyValue, Paint } from "../project.types";
-import { easeProgress, easeValue } from "./ease";
+import { cornerOf, easeProgress, easeValue } from "./ease";
 import { mixed, mixedText } from "./mixed";
 import { matchPaints } from "./paint";
 
@@ -36,8 +36,10 @@ export const BLENDS: { [K in KeyTrack["blend"]]: BlendKind } = {
       // A stop can't leave the bar, so progress stays between the keys, whose values stay untouched.
       const p = clamp01(easeProgress(a.ease, u));
       if (p === 0) return a.value;
-      if (p === 1) return b.value;
       const [from, to] = [a.value as Paint, b.value as Paint];
+      // The shape changes at the next key, though a curve may reach 1 before it; one that jumps doesn't wait.
+      const reshapes = typeof from === "object" && typeof to === "object" && from.type !== to.type;
+      if (p === 1 && (!reshapes || cornerOf(a.ease) !== undefined)) return b.value;
       if (typeof from === "string" && typeof to === "string") return mixedText(from, to, p);
       const [x, y] = matchPaints(from, to);
       return mixed(x as unknown as KeyValue, y as unknown as KeyValue, p);

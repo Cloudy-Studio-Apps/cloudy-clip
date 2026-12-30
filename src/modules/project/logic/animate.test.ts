@@ -346,6 +346,22 @@ describe("a paint", () => {
     expect(trackValue(t, S)).toMatchObject({ type: "radial" });
   });
 
+  it("keeps the first shape through a curve that passes the next key early", () => {
+    const from = gradient(["#000000", "#ffffff"]);
+    const to = gradient(["#ff0000", "#00ff00"], "radial");
+    const t = paints(from, to, { kind: "named", name: "elastic" });
+    for (let i = 1; i <= 50; i++) {
+      expect(trackValue(t, (i * S) / 51)).toMatchObject({ type: "linear" });
+    }
+    expect(trackValue(t, S)).toEqual(to);
+  });
+
+  it("takes the next shape whole where the curve jumps", () => {
+    const to = gradient(["#ff0000", "#00ff00"], "radial");
+    const t = paints(gradient(["#000000", "#ffffff"]), to, { kind: "hold", at: 0 });
+    expect(trackValue(t, 1)).toEqual(to);
+  });
+
   it("is only played with paints and curves of progress", () => {
     const playable = (t: KeyTrack) => keyTrackSchema.safeParse(t).success;
     expect(playable(paints("#000000", gradient(["#000000", "#ffffff"])))).toBe(true);
