@@ -9,16 +9,15 @@ import {
   withOwnSide,
   type KeySide,
 } from "@/modules/animation";
-import {
-  cornerOf,
-  presetEase,
-  projectConfig,
-  type Keyframe,
-  type KeyTrack,
-} from "@/modules/project";
-import type { EaseChange, SideStep, SideSwitch, SideSwitchId } from "../keyframe.graph.types";
+import { cornerOf, presetEase, projectConfig } from "@/modules/project";
+import type {
+  EaseChange,
+  SideStep,
+  SideSwitch,
+  SideSwitchId,
+  SwitchedRow,
+} from "../keyframe.graph.types";
 import type { FoundKey, KeySides } from "../keyframe.types";
-import { gatherChanges } from "./edits";
 import { rowId } from "./picking";
 
 /** Said of a side without a segment, and of a value that jumps. */
@@ -99,36 +98,77 @@ export function sideState(
   return { on: able.every(({ at }) => at && what.isOn(at)) };
 }
 
+/** The rows these keys are on, by `rowId`, each copied once. */
+function rowsOf(found: readonly FoundKey[]): Map<string, SwitchedRow> {
+  const rows = new Map<string, SwitchedRow>();
+  for (const { ref, track } of found) {
+    const row = rowId(ref.ownerId, ref.path);
+    if (!rows.has(row)) rows.set(row, { ref, track, keys: [...track.keys] });
+  }
+  return rows;
+}
+
 /**
- * The changes that switch these sides of the keys on, or off, where they aren't so yet. A smooth key left
- * with a handle off is no longer smooth.
+ * Takes a step on these sides of the keys, writing on `rows`, and gives the keys it changed. A smooth key left with a
+ * handle off is no longer smooth.
  */
+function takeStep(
+  found: readonly FoundKey[],
+  sides: readonly KeySide[],
+  { what, on, keepsSmooth }: SideStep,
+  rows: ReadonlyMap<string, SwitchedRow>,
+): FoundKey[] {
+  return found.filter(({ ref, owner, track, key }) => {
+    // Two picked neighbors share a segment: the second side changes the curve the first one left.
+    const { keys } = rows.get(rowId(ref.ownerId, ref.path))!;
+    const i = track.keys.indexOf(key);
+    const sideAt = (side: KeySide) => sideHandle(owner, { ...track, keys }, i, side);
+    const both =
+      keepsSmooth && keys[i]!.smooth && sides.some((side) => !what.blocked(sideAt(side), side));
+    let changed = false;
+    for (const side of both ? SIDES : sides) {
+      const at = sideAt(side);
+      if (!at || what.blocked(at, side) || what.isOn(at) === on) continue;
+      const left = keys[at.left]!;
+      const ease = on ? what.on(at) : what.off(at);
+      if (!deepEqual(ease, left.ease)) {
+        keys[at.left] = { ...left, ease };
+        changed = true;
+      }
+      if (keys[i]!.smooth && isOff(sideAt(side)!)) {
+        const corner = { ...keys[i]! };
+        delete corner.smooth;
+        keys[i] = corner;
+        changed = true;
+      }
+    }
+    return changed;
+  });
+}
+
+/** What the steps changed on these rows, each looked through once. */
+const rowChanges = (rows: ReadonlyMap<string, SwitchedRow>): EaseChange[] =>
+  [...rows.values()].flatMap(({ ref, track, keys }) =>
+    keys.flatMap(({ id, ease, smooth }, i): EaseChange[] => {
+      const was = track.keys[i]!;
+      const change = {
+        ...(!deepEqual(ease, was.ease) && { ease }),
+        ...(was.smooth && !smooth && { smooth: false }),
+      };
+      return Object.keys(change).length > 0 ? [{ key: { ...ref, keyId: id }, ...change }] : [];
+    }),
+  );
+
+/** The changes that switch these sides of the keys on, or off, where they aren't so yet. */
 export function switched(
   found: readonly FoundKey[],
   sides: readonly KeySide[],
   what: SideSwitch,
   on: boolean,
 ): EaseChange[] {
-  const rows = new Map<string, Keyframe[]>();
-  return gatherChanges((edit) => {
-    for (const { ref, owner, track, key } of found) {
-      const row = rowId(ref.ownerId, ref.path);
-      // Two picked neighbors share a segment: the second side changes the curve the first one left.
-      const keys = rows.get(row) ?? [...track.keys];
-      rows.set(row, keys);
-      const i = track.keys.indexOf(key);
-      const sideAt = (side: KeySide) => sideHandle(owner, { ...track, keys }, i, side);
-      for (const side of sides) {
-        const at = sideAt(side);
-        if (!at || what.blocked(at, side) || what.isOn(at) === on) continue;
-        const left = keys[at.left]!;
-        const ease = on ? what.on(at) : what.off(at);
-        keys[at.left] = { ...left, ease };
-        edit({ ...ref, keyId: left.id }).ease = ease;
-        if (key.smooth && isOff(sideAt(side)!)) edit(ref).smooth = false;
-      }
-    }
-  });
+  const rows = rowsOf(found);
+  takeStep(found, sides, { what, on }, rows);
+  return rowChanges(rows);
 }
 
 /**
@@ -140,41 +180,19 @@ export function sidesSet(
   sides: readonly KeySide[],
   steps: readonly SideStep[],
 ): { why: string } | { changes: EaseChange[]; changed: number } {
-  const tracks = new Map<string, KeyTrack>();
+  const rows = rowsOf(found);
   const touched = new Set<FoundKey>();
-  /** A key as the steps so far leave it. */
-  const now = (one: FoundKey): FoundKey => {
-    const track = tracks.get(rowId(one.ref.ownerId, one.ref.path)) ?? one.track;
-    return { ...one, track, key: track.keys[one.track.keys.indexOf(one.key)]! };
-  };
-  for (const { what, on, keepsSmooth } of steps) {
-    const { why } = sideState(found.map(now), sides, what);
+  for (const step of steps) {
+    // The keys as the steps so far leave them.
+    const now = found.map((one): FoundKey => {
+      const { keys } = rows.get(rowId(one.ref.ownerId, one.ref.path))!;
+      const key = keys[one.track.keys.indexOf(one.key)]!;
+      return { ...one, track: { ...one.track, keys }, key };
+    });
+    const { why } = sideState(now, sides, step.what);
     if (why !== undefined) return { why };
-    for (const one of found) {
-      const at = now(one);
-      const both = keepsSmooth && at.key.smooth && !sideState([at], sides, what).why;
-      for (const { key, ...change } of switched([at], both ? SIDES : sides, what, on)) {
-        const row = rowId(key.ownerId, key.path);
-        const track = tracks.get(row) ?? at.track;
-        const keys = track.keys.map((k) =>
-          k.id === key.keyId ? { ...k, ...(change as Partial<Keyframe>) } : k,
-        );
-        if (deepEqual(keys, track.keys)) continue;
-        tracks.set(row, { ...track, keys });
-        touched.add(one);
-      }
-    }
+    for (const one of takeStep(found, sides, step, rows)) touched.add(one);
   }
-  const changes = gatherChanges((edit) => {
-    for (const { ref, track } of found) {
-      const next = tracks.get(rowId(ref.ownerId, ref.path));
-      next?.keys.forEach((key, i) => {
-        const was = track.keys[i]!;
-        const place = { ...ref, keyId: key.id };
-        if (!deepEqual(key.ease, was.ease)) edit(place).ease = key.ease;
-        if (key.smooth !== was.smooth) edit(place).smooth = key.smooth;
-      });
-    }
-  });
+  const changes = rowChanges(rows);
   return { changes, changed: changes.length > 0 ? touched.size : 0 };
 }

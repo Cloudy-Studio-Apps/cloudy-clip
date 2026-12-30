@@ -185,7 +185,7 @@ logic/
   settle.ts  # Smooth keys after an edit: their two sides brought back to one speed, or `smooth` gone where they can't be.
   shaping.ts  # The curves the handles of a segment make: one put elsewhere, taken off, brought out or turned to a speed.
   slopes.ts  # One side of a key: its handles, how far they reach and how fast the value moves there.
-  track.ts  # trackAt: The owner's track at a path, or undefined. Also clampToOwner, reachAt, emptyTrack, keyAt.
+  track.ts  # trackAt: The owner's track at a path, or undefined. Also keyOf, clampToOwner, reachAt, emptyTrack, keyAt.
 ```
 
 <!-- file-tree:end -->

@@ -9,7 +9,7 @@ import {
 } from "@/modules/project";
 import type { AnimationApi, KeyField, KeyOwner, KeyPlace, KeyRef } from "./animation.types";
 import { plainProblem } from "./logic/plain";
-import { trackAt } from "./logic/track";
+import { keyOf, trackAt } from "./logic/track";
 
 /** The owner, or `animation.owner_not_found`. */
 export function requireOwner(api: AnimationApi, state: ProjectState, id: string): KeyOwner {
@@ -43,7 +43,7 @@ export function requireKey(
   { path, keyId }: Pick<KeyRef, "path" | "keyId">,
 ): { track: KeyTrack; key: Keyframe } {
   const track = trackAt(owner, path);
-  const key = track?.keys.find((k) => k.id === keyId);
+  const key = track && keyOf(track, keyId);
   if (!track || !key) {
     throw new CommandFailure(
       "animation.key_not_found",

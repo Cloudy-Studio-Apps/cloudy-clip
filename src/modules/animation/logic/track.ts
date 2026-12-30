@@ -17,6 +17,16 @@ export function trackAt(owner: Pick<KeyOwner, "animation">, path: string): KeyTr
   return Object.hasOwn(owner.animation, path) ? owner.animation[path] : undefined;
 }
 
+/** The keys of a track by id, made once: a track is never changed in place. */
+const keysById = new WeakMap<KeyTrack, ReadonlyMap<string, Keyframe>>();
+
+/** The track's key with this id. A command asks for thousands, so it doesn't look through them all each time. */
+export function keyOf(track: KeyTrack, id: string): Keyframe | undefined {
+  let byId = keysById.get(track);
+  if (!byId) keysById.set(track, (byId = new Map(track.keys.map((key) => [key.id, key]))));
+  return byId.get(id);
+}
+
 /** A timeline time brought to where the owner's keys may be. */
 export function clampToOwner(owner: KeyOwner, time: Micros): Micros {
   return clamp(time, owner.start, owner.end);

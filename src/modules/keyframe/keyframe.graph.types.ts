@@ -1,7 +1,7 @@
 // Types of what plots keys: the Curves view (scales, curves, handles) and the motion path.
 import type { Micros } from "@/core";
 import type { KeyField, KeyOwner, KeyRef, KeySide, SideHandle } from "@/modules/animation";
-import type { KeyEase, KeyTrack, SegmentHandles } from "@/modules/project";
+import type { KeyEase, Keyframe, KeyTrack, SegmentHandles } from "@/modules/project";
 import type { MenuPoint } from "@/ui";
 import type { GraphEdit } from "./keyframe.grips.types";
 import type { KeySpan, ScreenPoint } from "./keyframe.types";
@@ -164,6 +164,14 @@ export interface SideStep {
   on: boolean;
   /** A smooth key takes it on both its sides, so it stays smooth. */
   keepsSmooth?: boolean;
+}
+
+/** A row whose sides are switched: as it was, and its keys as the steps so far leave them. */
+export interface SwitchedRow {
+  /** A key on it, for the names of its owner and field. */
+  ref: KeyRef;
+  track: KeyTrack;
+  keys: Keyframe[];
 }
 
 /** What a picture of a side shows, in the box of `tiles`: `curve` and `arm` are SVG paths. */

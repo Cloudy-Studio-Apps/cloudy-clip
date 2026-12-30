@@ -2,7 +2,7 @@ import type { Micros } from "@/core";
 import { graphNumber, reachAt, settleSmooth, type KeyRef } from "@/modules/animation";
 import { inRange, moveTrackKeys, withValues, type Keyframe } from "@/modules/project";
 import { pxToTime } from "@/modules/timeline";
-import type { CurveSource, EaseChange } from "../keyframe.graph.types";
+import type { CurveSource } from "../keyframe.graph.types";
 import type { CurveDragKey, GraphEdit, GripMove, GripScene } from "../keyframe.grips.types";
 import { curveRef } from "./graph";
 import { clampDelta, movedKey, movedTime } from "./moves";
@@ -16,21 +16,6 @@ export const timeEdit = (keys: readonly KeyRef[], delta: Micros): GraphEdit => (
   values: new Map(),
   eases: new Map(),
 });
-
-/**
- * The changes `fill` writes, one for each key however often it asks for it: `edit` gives a key's to
- * write on.
- */
-export function gatherChanges(fill: (edit: (key: KeyRef) => EaseChange) => void): EaseChange[] {
-  const changes = new Map<string, EaseChange>();
-  fill((key) => {
-    const id = refId(key);
-    const change = changes.get(id) ?? { key };
-    changes.set(id, change);
-    return change;
-  });
-  return [...changes.values()];
-}
 
 /** The edit that only gives keys new curves, by `refId`. */
 export const easeEdit = (eases: GraphEdit["eases"]): GraphEdit => ({
