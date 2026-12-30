@@ -32,7 +32,7 @@ export { KeyDiamond } from "./ui";
 export { MovementLine } from "./ui";
 /**
  * The curves as pictures to pick one from: `current` (a curve, or none) is marked, `onPick` gets the
- * one pressed, `first` show before the rest.
+ * one pressed, the ids in `first` show before the rest.
  */
 export { CurvePicker } from "./ui";
 export { keyShapes } from "./logic/sides";

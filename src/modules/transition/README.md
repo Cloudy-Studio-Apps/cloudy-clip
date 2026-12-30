@@ -224,7 +224,7 @@ presets/
   woosh.ts  # WebKitGTK spike not run; blurs by shrinking and stretching through scratch canvases, without ctx.filter (ruling R1).
   zoom.ts  # WebKitGTK spike not run; the cut picture scaled about the center in a scratch canvas, radially blurred by a GPU pass (ruling R1).
 ui/
-  PresetTile.tsx  # One preset: its thumbnail (animated while hovered) and name.
+  PresetTile.tsx  # One preset: its thumbnail (it plays while hovered or focused) and name.
   TransitionOptionsControl.tsx  # The `transition-options` control: the chosen preset's own options.
   TransitionPresetControl.tsx  # The `transition-preset` control: a select of the registered presets, committed at once.
   TransitionsPanel.tsx  # The Transitions tab: every preset by category.

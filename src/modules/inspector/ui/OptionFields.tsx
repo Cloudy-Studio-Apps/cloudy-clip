@@ -1,14 +1,17 @@
-import { useMemo, useRef } from "react";
+import { Fragment, useMemo, useRef } from "react";
 import { usePoint } from "@/core";
 import { propTypes } from "@/modules/element";
 import { propertyControls } from "../inspector.points";
 import type { OptionFieldsProps, PropsLive } from "../inspector.types";
 import { optionFields } from "../logic/options";
+import { differs } from "../logic/reset";
+import { ResetRow } from "./ResetRow";
 
 /**
  * The values of a `PropertyTree` that aren't a clip's props (a preset's options), each drawn by the
  * inspector control its spec names. `live` gets the whole object every time (the stored values, the
- * changes input so far, this one), so it replaces the stored one wherever that lives.
+ * changes input so far, this one), so it replaces the stored one wherever that lives. Its rows end with
+ * a reset when `live` has one. Give it a `key` per subject: what a drag has input is kept in it.
  */
 export function OptionFields({
   subject,
@@ -52,18 +55,29 @@ export function OptionFields({
         const entry = controls.find((c) => c.id === control && c.for === "field");
         if (!entry || entry.for !== "field") return null;
         const Control = entry.component;
-        return (
+        const off = disabled || spec.readOnly === true;
+        const drawn = (
           <Control
-            key={name}
             clip={subject}
             path={name}
             spec={spec}
             value={resolved[name]}
             values={resolved}
             label={label}
-            disabled={disabled || spec.readOnly === true}
+            disabled={off}
             live={optionsLive}
           />
+        );
+        if (!live.reset) return <Fragment key={name}>{drawn}</Fragment>;
+        return (
+          <ResetRow
+            key={name}
+            changed={differs([name], resolved, defaults)}
+            disabled={off}
+            onReset={() => live.reset?.([name])}
+          >
+            {drawn}
+          </ResetRow>
         );
       })}
     </div>

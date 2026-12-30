@@ -5,6 +5,7 @@ import type { PanelSubject, PropsLive } from "../inspector.types";
 import { isEnabled, isVisible } from "../logic/conditions";
 import { differs, itemPaths } from "../logic/reset";
 import { FieldActions } from "./FieldActions";
+import { FieldFrame } from "./FieldFrame";
 import { useWarnOnce } from "./panel.warn.hook";
 import { WarningRow } from "./WarningRow";
 
@@ -78,22 +79,21 @@ export function FieldItem({
   if (inRow) return drawn;
   const paths = itemPaths(item, fields);
   return (
-    <div data-field-row="" className="group flex min-w-0 items-center gap-1">
-      <div
-        data-changed={defaults && differs(paths, values, defaults) ? "" : undefined}
-        className="min-w-0 flex-1 data-[changed]:[&_input]:text-mark data-[changed]:[&_label]:border-mark group-data-[key-state=animated]:[&_input]:text-on group-data-[key-state=on-key]:[&_input]:text-mark"
-      >
-        {drawn}
-      </div>
-      <FieldActions
-        clip={clip}
-        specs={[spec]}
-        paths={paths}
-        values={values}
-        defaults={defaults}
-        live={live}
-        disabled={disabled}
-      />
-    </div>
+    <FieldFrame
+      changed={defaults !== undefined && differs(paths, values, defaults)}
+      end={
+        <FieldActions
+          clip={clip}
+          specs={[spec]}
+          paths={paths}
+          values={values}
+          defaults={defaults}
+          live={live}
+          disabled={disabled}
+        />
+      }
+    >
+      {drawn}
+    </FieldFrame>
   );
 }

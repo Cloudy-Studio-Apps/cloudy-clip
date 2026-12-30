@@ -45,7 +45,7 @@ bare?, component }`, for what isn't a property of an element, so any module can 
   in history (`inspector.view.store.ts`). `InspectorApi.recents`: the recent colors of every color field (`store` of `{ colors }`,
   `push(color)`), per kernel, saved in `localStorage` key `cloudy-clip.colors.recent` (`inspectorConfig.recents`, max 12;
   `inspector.recents.store.ts`, `logic/recents.ts`). Of a gradient only a color picked for a stop enters (`pickedColor`). Exported for custom controls:
-  `PanelSubject` (a clip or a junction, what a panel is about), `ClipTabSections({ tab, noClip?, noSections? })` (the selected clip's sections of one tab, drawn as here, for a page without the inspector: the Sound page's Clip tab), `usePropsLive(clip)`, `useClipAtPlayhead(clip)` (the clip with its keyed values at the playhead), `FieldRow`, `InspectorSection`, `pathPatch`, `OptionFields({ subject, properties, stored, defaults, live, disabled })` (the values of a `PropertyTree` that aren't a clip's props, such as a preset's options: the fields `logic/options.ts` picks, each by its control; `live.input`/`commit` get the whole options object).
+  `PanelSubject` (a clip or a junction, what a panel is about), `ClipTabSections({ tab, noClip?, noSections? })` (the selected clip's sections of one tab, drawn as here, for a page without the inspector: the Sound page's Clip tab), `usePropsLive(clip)`, `useClipAtPlayhead(clip)` (the clip with its keyed values at the playhead), `FieldRow`, `InspectorSection`, `pathPatch`, `OptionFields({ subject, properties, stored, defaults, live, disabled })` (the values of a `PropertyTree` that aren't a clip's props, such as a preset's options: the fields `logic/options.ts` picks, each by its control; `live.input`/`commit` get the whole options object; with `live.reset` each row ends with its reset and marks a value that isn't the default), `ResetRow` (a field's row with that same end, for a value that can't be keyed).
 - **Files:** `ui/InspectorPanel.tsx` picks the view (`ProjectView`, `ClipView`, `MultiView`);
   `InspectorHeader` (project, junction and multi-select views; a clip shows no title) and `InspectorSection` (the band: `foldKey`, `leading` slot for a switch,
   `actions`, its fold state in `InspectorApi.view`) are shared by them; `InfoList` comes from `@/ui`.
@@ -145,6 +145,7 @@ ui/
   ClipView.tsx  # Details of one selected clip, with its linked partner when it has one.
   CommandItem.tsx  # A command placed in the panel: its control, or a warning row saying why it can't be used.
   FieldActions.tsx  # The end of a row: what modules contributed to `fieldActions`.
+  FieldFrame.tsx  # A field's row: its control, marked when the value isn't the default, and the row's end.
   FieldItem.tsx  # One value of the clip or junction with its control, or a warning row when the control isn't registered.
   FileSections.tsx  # FileSection: What the clip's file is. Also FileMetadataSection.
   InspectorHeader.tsx  # What the inspector is showing: a badge, a name and a short description.
@@ -163,6 +164,7 @@ ui/
   PropertySection.tsx  # One section of a panel, drawn by its section layout, each item by its control.
   ResetAction.tsx  # The built-in field action.
   ResetButton.tsx  # The arrow at the end of a row or a section's band.
+  ResetRow.tsx  # A field's row that ends with its reset and nothing else, for a value that can't be keyed.
   SoundSection.tsx  # SoundSection: Where a clip's sound is: its track, muting that track, and what it's linked to. Also soundMember.
   SubSection.tsx  # A titled group inside a section; with a toggle, its fields are disabled while it is off.
   TabBody.tsx  # The sections of the open tab, whichever module they came from.

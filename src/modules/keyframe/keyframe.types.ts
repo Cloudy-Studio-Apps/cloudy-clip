@@ -57,8 +57,8 @@ export interface CurvePickerProps {
   /** The curve that is marked; none without it. */
   current?: KeyEase;
   onPick(curve: ListedCurve): void;
-  /** How many curves show before all are asked for. */
-  first: number;
+  /** Ids of the curves that show before all are asked for; the current one shows with them. */
+  first: readonly string[];
 }
 
 /** A curve the user saved, as it is kept. */

@@ -12,7 +12,7 @@ import { startPresetDrag } from "./preset.gesture";
 import { usePresetThumbnail } from "./thumbnail.hook";
 
 /**
- * One preset: its thumbnail (animated while hovered) and name. A click applies it to the selected
+ * One preset: its thumbnail (it plays while hovered or focused) and name. A click applies it to the selected
  * cut, or to the cut after the selected clip; a drag drops it on a cut of the timeline.
  */
 export function PresetTile({ preset }: { preset: TransitionPresetDefinition }) {

@@ -158,7 +158,7 @@ export interface OptionFieldsProps {
   stored: Record<string, unknown>;
   /** What a value not stored reads as. */
   defaults: Record<string, unknown>;
-  /** Gets the whole options object, not a patch of it. */
+  /** Gets the whole options object, not a patch of it. With `reset` (by option name) its rows have one. */
   live: PropsLive;
   disabled: boolean;
 }

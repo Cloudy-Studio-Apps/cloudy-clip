@@ -47,6 +47,8 @@ export { FieldRow } from "./ui/controls/FieldRow";
  * clip's props (a preset's options); `live` gets the whole object.
  */
 export { OptionFields } from "./ui/OptionFields";
+/** A field's row that ends with its reset, marked while its value isn't the default. */
+export { ResetRow } from "./ui/ResetRow";
 /** A collapsible group of fields, for custom section layouts. */
 export { InspectorSection } from "./ui/InspectorSection";
 /**
