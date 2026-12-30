@@ -137,3 +137,13 @@ Adobe's detailed help pages refused to load, so the After Effects points come fr
 - [Blackmagic Design: Resolve 20 Fusion Visual Effects guide](https://documents.blackmagicdesign.com/UserManuals/DaVinci-Resolve-20-Fusion-Visual-Effects.pdf)
 - [AutoAE: Text animation in CapCut on PC](https://autoae.online/blog/how-to-do-text-animation-in-capcut-pc) (a vendor's article)
 - [Cursa: 12 motion design principles](https://cursa.app/en/article/animating-for-impact-12-motion-design-principles-to-make-any-video-animation-feel-professional)
+
+## Ideas for later: keyframes
+
+Keyframes are done and in use. These wait until somebody needs them; the small rough edges are under "Not there yet" in the [keyframe README](../src/modules/keyframe/README.md).
+
+- [ ] The picture follows while a curve is dragged on the graph.
+- [ ] Move the handles of several keys at once.
+- [ ] Saved curves in the transitions' Ease option.
+- [ ] Keys on a solid's width and height.
+- [ ] Snap a value on the graph to another key's.
