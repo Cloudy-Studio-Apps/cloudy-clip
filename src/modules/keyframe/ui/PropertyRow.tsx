@@ -11,7 +11,7 @@ import { keyframeRef } from "../keyframe.ref";
 import type { KeyMenus, PanelWindow } from "../keyframe.types";
 import type { ValueCellHandle } from "../keyframe.cell.types";
 import { KeyBand } from "./KeyBand";
-import { parseRef, refId } from "../logic/picking";
+import { parseRef, refId, rowId } from "../logic/picking";
 import { KeyControls } from "./KeyControls";
 import { ValueCell } from "./ValueCell";
 import { useValueEdit } from "./value.edit.hook";
@@ -42,7 +42,7 @@ export function PropertyRow({
 }: PropertyRowProps) {
   const { playback } = useModule(previewRef);
   const { view } = useModule(keyframeRef);
-  const id = `${owner.id}:${field.path}`;
+  const id = rowId(owner.id, field.path);
   const loop = keyframeConfig.loops.find((l) => l.id === (track.after ?? track.before));
   const primary = useStore(view, (s) => s.primary === id);
   const shown = useStore(view, (s) => s.shown.includes(id));

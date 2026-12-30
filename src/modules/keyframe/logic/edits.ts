@@ -1,0 +1,103 @@
+import { MICROS_PER_SECOND, type Micros } from "@/core";
+import { reachAt, type KeyRef } from "@/modules/animation";
+import { inRange, moveTrackKeys, type Keyframe } from "@/modules/project";
+import type { CurveSource } from "../keyframe.graph.types";
+import type { CurveDragKey, GraphEdit, GripMove, GripScene } from "../keyframe.grips.types";
+import { clampDelta, movedKey, movedTime } from "./moves";
+import { refId } from "./picking";
+import { snapMove } from "./snap";
+
+/** The edit that only moves keys in time. */
+export const timeEdit = (keys: readonly KeyRef[], delta: Micros): GraphEdit => ({
+  keys,
+  delta,
+  values: new Map(),
+  eases: new Map(),
+});
+
+/** The edit that only gives keys new curves, by `refId`. */
+export const easeEdit = (eases: GraphEdit["eases"]): GraphEdit => ({
+  keys: [],
+  delta: 0,
+  values: new Map(),
+  eases,
+});
+
+/**
+ * The sources as the edit leaves them, which is what saving it writes: each moved key at its new time
+ * and value, a key it lands on gone, then the new curves.
+ */
+export function previewEdit(
+  sources: readonly CurveSource[],
+  { keys, delta, values, eases }: GraphEdit,
+): CurveSource[] {
+  const moving = new Set(keys.map(refId));
+  return sources.map((source) => {
+    const { owner, path } = source;
+    const id = (key: Keyframe) => refId({ ownerId: owner.id, path, keyId: key.id });
+    let { track } = source;
+    const moved = track.keys.filter((key) => moving.has(id(key)));
+    if (moved.length > 0) {
+      const next = new Map<string, number>();
+      for (const key of moved) {
+        const value = values.get(id(key));
+        if (value !== undefined) next.set(key.id, value);
+      }
+      const times = new Map(moved.map((key) => [key.id, movedTime(owner, key.t, delta)]));
+      track = moveTrackKeys(track, times, (t) => reachAt(owner, t), next);
+    }
+    if (track.keys.some((key) => eases.has(id(key)))) {
+      const eased = track.keys.map((key) => {
+        const ease = eases.get(id(key));
+        return ease ? { ...key, ease } : key;
+      });
+      track = { ...track, keys: eased };
+    }
+    return track === source.track ? source : { ...source, track };
+  });
+}
+
+/** The selected keys that are on shown curves, as a pull needs them. */
+function dragKeys({ curves, selection }: GripScene): CurveDragKey[] {
+  return curves.flatMap((curve) =>
+    curve.track.keys.flatMap((key) => {
+      const ref = { ownerId: curve.owner.id, path: curve.path, keyId: key.id };
+      return selection.has(refId(ref)) && typeof key.value === "number"
+        ? [{ ref, moved: movedKey({ owner: curve.owner, key }), curve, value: key.value }]
+        : [];
+    }),
+  );
+}
+
+/**
+ * What a pull of the selected keys gives: all of them as far in time, snapped and inside their
+ * owners, and each in value by its own curve's scale, inside its range. Shift keeps the axis with
+ * the larger movement.
+ */
+export function pullKeys(scene: GripScene, { dx, dy, shift, snap }: GripMove): GraphEdit {
+  const keys = dragKeys(scene);
+  const { pxPerSecond } = scene;
+  const sideways = Math.abs(dx) >= Math.abs(dy);
+  let delta = 0;
+  if (dx !== 0 && !(shift && !sideways)) {
+    const moved = keys.map((k) => k.moved);
+    const times = moved.map((m) => m.time);
+    const wanted = clampDelta(moved, Math.round((dx / pxPerSecond) * MICROS_PER_SECOND));
+    delta = clampDelta(moved, snapMove(wanted, times, snap.targets, pxPerSecond, snap.fps));
+  }
+  const values = new Map<string, number>();
+  if (dy !== 0 && !(shift && sideways)) {
+    for (const { ref, curve, value } of keys) {
+      const { scale, track } = curve;
+      const next = inRange(track, scale.toValue(scale.toY(value) + dy));
+      if (next !== value) values.set(refId(ref), next);
+    }
+  }
+  return {
+    ...timeEdit(
+      keys.map(({ ref }) => ref),
+      delta,
+    ),
+    values,
+  };
+}

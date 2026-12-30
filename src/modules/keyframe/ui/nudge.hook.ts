@@ -2,12 +2,13 @@ import { useEffect, useMemo, type RefObject } from "react";
 import { useKernel, useModule } from "@/core";
 import type { KeyRef } from "@/modules/animation";
 import { timelineRef, timeToPx } from "@/modules/timeline";
-import { moveKeys } from "../keyframe.edit.commands";
 import { keyframeRef } from "../keyframe.ref";
 import type { KeyframeViewState } from "../keyframe.types";
+import { timeEdit } from "../logic/edits";
 import { nudgedBy } from "../logic/moves";
 import { findKeys } from "../logic/picking";
 import { findDiamonds, slideDiamonds } from "./key.gesture";
+import { saveEdit } from "./grip.drag";
 import { useCurrentOwnerOf } from "./owner.hook";
 
 const ARROWS = ["ArrowLeft", "ArrowRight"];
@@ -42,10 +43,7 @@ export function useNudge(root: RefObject<HTMLElement | null>): (frames: number) 
     };
     const save = () => {
       const was = cancel();
-      if (!was || was.delta === 0) return;
-      // Without those an agent removed meanwhile.
-      const keys = findKeys(ownerOf, was.keys).map(({ ref }) => ref);
-      if (keys.length > 0) void bus.run(moveKeys, { keys, delta: was.delta });
+      if (was) void saveEdit(bus, ownerOf, timeEdit(was.keys, was.delta));
     };
     const interrupt = (end: () => void) => {
       if (!now.held) return;

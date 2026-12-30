@@ -1,12 +1,12 @@
 import { MICROS_PER_SECOND } from "@/core";
-import { reachAt, type KeyOwner, type KeyRef } from "@/modules/animation";
-import { moveTrackKeys, trackValue } from "@/modules/project";
+import type { KeyOwner } from "@/modules/animation";
+import { trackValue } from "@/modules/project";
 import type { Keyframe, KeyTrack } from "@/modules/project";
 import { keyframeConfig } from "../keyframe.config";
 import type { KeyBox, PanelOwner } from "../keyframe.types";
-import type { CurveDragKey, CurveSource, ShownCurve, ValueScale } from "../keyframe.graph.types";
-import { movedKey, movedTime } from "./moves";
-import { refId } from "./picking";
+import type { CurveSource, ShownCurve, ValueScale } from "../keyframe.graph.types";
+import type { GripScene, KeySpot } from "../keyframe.grips.types";
+import { rowId } from "./picking";
 import { spanEnd } from "./range";
 
 /** The number a key holds, or undefined for a key that isn't one. */
@@ -94,70 +94,31 @@ export function keyPoint(
   };
 }
 
-/**
- * The diamonds of the curves as boxes in screen px, for picking. `origin` is the plane's corner on
- * screen. Keys outside the view are left out.
- */
-export function keyBoxes(
-  curves: readonly ShownCurve[],
-  pxPerSecond: number,
-  scrollLeft: number,
-  width: number,
-  origin: { left: number; top: number },
-): KeyBox[] {
+/** The keys of the curves in view, each where it sits on the plane. */
+export function keySpots({ curves, pxPerSecond, scrollLeft, width }: GripScene): KeySpot[] {
+  const { keyRadius } = keyframeConfig.graph;
   return curves.flatMap((curve) =>
     curve.track.keys.flatMap((key) => {
       const p = keyPoint(curve, key, pxPerSecond, scrollLeft);
-      if (
-        !p ||
-        p.x < -keyframeConfig.graph.keyRadius ||
-        p.x > width + keyframeConfig.graph.keyRadius
-      )
-        return [];
-      const x = origin.left + p.x;
-      const y = origin.top + p.y;
-      return [
-        {
-          ref: { ownerId: curve.owner.id, path: curve.path, keyId: key.id },
-          box: {
-            left: x - keyframeConfig.graph.keyRadius,
-            top: y - keyframeConfig.graph.keyRadius,
-            right: x + keyframeConfig.graph.keyRadius,
-            bottom: y + keyframeConfig.graph.keyRadius,
-          },
-        },
-      ];
+      return p && p.x >= -keyRadius && p.x <= width + keyRadius
+        ? [{ ...p, ref: { ownerId: curve.owner.id, path: curve.path, keyId: key.id }, curve }]
+        : [];
     }),
   );
 }
 
-/**
- * The sources as a drag shows them, which is what `keyframe.move` writes on release: each dragged
- * key at its new time and value, a key it lands on gone. `dragged` holds the
- * `ownerId|path|keyId` of the keys that move.
- */
-export function dragPreview(
-  sources: readonly CurveSource[],
-  dragged: ReadonlySet<string>,
-  delta: number,
-  values: ReadonlyMap<string, number>,
-): CurveSource[] {
-  return sources.map((source) => {
-    const id = (key: Keyframe) =>
-      refId({ ownerId: source.owner.id, path: source.path, keyId: key.id });
-    if (!source.track.keys.some((key) => dragged.has(id(key)))) return source;
-    const { owner } = source;
-    const moves = new Map<string, number>();
-    const next = new Map<string, number>();
-    for (const key of source.track.keys) {
-      if (!dragged.has(id(key))) continue;
-      moves.set(key.id, movedTime(owner, key.t, delta));
-      const value = values.get(id(key));
-      if (value !== undefined) next.set(key.id, value);
-    }
-    const track = moveTrackKeys(source.track, moves, (t) => reachAt(owner, t), next);
-    return { ...source, track };
-  });
+/** The diamonds of the keys in view as boxes in screen px, for the rubber band. `origin` is the plane's corner on screen. */
+export function keyBoxes(scene: GripScene, origin: { left: number; top: number }): KeyBox[] {
+  const { keyRadius } = keyframeConfig.graph;
+  return keySpots(scene).map(({ ref, x, y }) => ({
+    ref,
+    box: {
+      left: origin.left + x - keyRadius,
+      top: origin.top + y - keyRadius,
+      right: origin.left + x + keyRadius,
+      bottom: origin.top + y + keyRadius,
+    },
+  }));
 }
 
 /**
@@ -170,7 +131,7 @@ export function curveSources(
   primary: string | null,
 ): CurveSource[] {
   const all = rows.flatMap(({ owner, fields }) =>
-    fields.map((field) => ({ owner, path: field.path, id: `${owner.id}:${field.path}` })),
+    fields.map((field) => ({ owner, path: field.path, id: rowId(owner.id, field.path) })),
   );
   const numbers = all.filter(({ owner, path }) => owner.animation[path]?.blend === "number");
   const fallback = numbers.find((r) => r.id === primary) ?? numbers[0];
@@ -181,26 +142,4 @@ export function curveSources(
       ? [{ id, owner, path, track, slot, primary: id === primary || (on.size === 1 && on.has(id)) }]
       : [];
   });
-}
-
-/** The selected keys that are on shown curves, as a drag needs them: time limits, scale, range. */
-export function dragKeys(curves: readonly ShownCurve[], list: readonly KeyRef[]): CurveDragKey[] {
-  const wanted = new Set(list.map(refId));
-  return curves.flatMap((curve) =>
-    curve.track.keys.flatMap((key) =>
-      wanted.has(refId({ ownerId: curve.owner.id, path: curve.path, keyId: key.id })) &&
-      typeof key.value === "number"
-        ? [
-            {
-              ref: { ownerId: curve.owner.id, path: curve.path, keyId: key.id },
-              moved: movedKey({ owner: curve.owner, key }),
-              scale: curve.scale,
-              value: key.value,
-              ...(curve.track.min !== undefined && { min: curve.track.min }),
-              ...(curve.track.max !== undefined && { max: curve.track.max }),
-            },
-          ]
-        : [],
-    ),
-  );
 }

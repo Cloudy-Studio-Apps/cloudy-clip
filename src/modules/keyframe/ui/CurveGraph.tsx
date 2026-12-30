@@ -7,7 +7,9 @@ import { keyframeConfig } from "../keyframe.config";
 import { keyframeRef } from "../keyframe.ref";
 import type { PanelOwner } from "../keyframe.types";
 import type { GraphState, ShownCurve } from "../keyframe.graph.types";
-import { curveSources, dragPreview, withScales } from "../logic/graph";
+import type { GripScene } from "../keyframe.grips.types";
+import { previewEdit, timeEdit } from "../logic/edits";
+import { curveSources, withScales } from "../logic/graph";
 import { refId } from "../logic/picking";
 import { drawCurves } from "./curve.draw";
 import { useCurvePointer } from "./curve.pointer.hook";
@@ -48,9 +50,21 @@ export function CurveGraph({ rows }: CurveGraphProps) {
     if (!nudged) return curves;
     // On the scales the keys have where they are, as a drag shows them.
     const frozen = new Map(curves.map((curve) => [curve.id, curve.scale]));
-    const moved = dragPreview(list, new Set(nudged.keys.map(refId)), nudged.delta, new Map());
+    const moved = previewEdit(list, timeEdit(nudged.keys, nudged.delta));
     return withScales(moved, height, padding, frozen);
   }, [view]);
+
+  const scene = useCallback(
+    (): GripScene => ({
+      curves: current(),
+      pxPerSecond: timeline.view.getState().pxPerSecond,
+      scrollLeft: timeline.scrollLeft(),
+      width: box.current?.clientWidth ?? 0,
+      height: box.current?.clientHeight ?? 0,
+      selection: state.current.selected,
+    }),
+    [current, timeline],
+  );
 
   useEffect(() => {
     state.current = { ...state.current, sources, selected };
@@ -76,14 +90,7 @@ export function CurveGraph({ rows }: CurveGraphProps) {
         element.height = h;
       }
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      drawCurves(ctx, {
-        curves: current(),
-        pxPerSecond: timeline.view.getState().pxPerSecond,
-        scrollLeft: timeline.scrollLeft(),
-        width,
-        height,
-        selection: state.current.selected,
-      });
+      drawCurves(ctx, scene());
     };
     const request = () => {
       if (!frame) frame = requestAnimationFrame(draw);
@@ -108,9 +115,9 @@ export function CurveGraph({ rows }: CurveGraphProps) {
       theme.disconnect();
       for (const off of offs) off();
     };
-  }, [view, timeline, project, current]);
+  }, [view, timeline, project, scene]);
 
-  useCurvePointer(canvas, box, state, current, schedule);
+  useCurvePointer(canvas, box, state, scene, schedule);
 
   return (
     <div ref={box} className="relative min-w-0 flex-1 overflow-hidden bg-surface-sunken">

@@ -1,8 +1,8 @@
-// Types of what plots keys: the Curves view (scales, curves, drags of keys and handles) and the motion path.
+// Types of what plots keys: the Curves view (scales, curves, handles) and the motion path.
 import type { Micros } from "@/core";
 import type { KeyOwner, KeyRef } from "@/modules/animation";
 import type { EasePresetId, KeyEase, KeyTrack } from "@/modules/project";
-import type { KeySide, KeySnap, MovedKey } from "./keyframe.types";
+import type { KeySide } from "./keyframe.types";
 
 /** A cubic bezier ease: the shape the curve handles edit. */
 export type Bezier = Extract<KeyEase, { kind: "bezier" }>;
@@ -34,48 +34,6 @@ export interface CurveSource {
 /** A curve ready to draw. */
 export interface ShownCurve extends CurveSource {
   scale: ValueScale;
-}
-
-/** What `drawCurves` paints. Sizes are CSS px; the caller scales the context for the device. */
-export interface CurveScene {
-  curves: readonly ShownCurve[];
-  pxPerSecond: number;
-  scrollLeft: number;
-  width: number;
-  height: number;
-  /** `ownerId|path|keyId` of the selected keys. */
-  selection: ReadonlySet<string>;
-}
-
-/** A selected key a curve drag moves: where it starts, the limits of its time and its scale. */
-export interface CurveDragKey {
-  ref: KeyRef;
-  moved: MovedKey;
-  scale: ValueScale;
-  value: number;
-  min?: number;
-  max?: number;
-}
-
-/** Where a curve drag stands: the time delta and the new value of each key whose value changed, by `refId`. */
-export interface CurveDragState {
-  delta: Micros;
-  values: ReadonlyMap<string, number>;
-}
-
-/** What a drag of keys on the graph needs. */
-export interface CurveDragOptions {
-  event: PointerEvent;
-  pxPerSecond: number;
-  keys: readonly CurveDragKey[];
-  /** Snapping, asked at each move; `targets` is empty while Ctrl is held. */
-  snap(ctrl: boolean): KeySnap;
-  /** On the next frame after the pointer moved; `undefined` when the drag is cancelled. */
-  onPreview(state: CurveDragState | undefined): void;
-  /** On release, when something changed. */
-  onDrop(state: CurveDragState): void;
-  /** On release when the pointer never left the press. */
-  onClick?(): void;
 }
 
 /** What the graph's drawing and pointer read, kept current without re-attaching listeners. */
@@ -129,26 +87,14 @@ export interface HandleSpot {
   dv: number;
   /** The ease being edited, always a bezier. */
   ease: KeyEase;
+  /** Its curve's scale. */
+  scale: ValueScale;
   /** Where the handle and its key sit in the plane, in px. */
   x: number;
   y: number;
   anchor: { x: number; y: number };
   /** On a smooth key, the key whose ease follows this handle and both segments around the key. */
   follow?: { owner: KeyRef; segments: SegmentPair };
-}
-
-/** The eases a handle drag sets, by the `ownerId|path|keyId` of the key that owns each. */
-export type HandleState = ReadonlyMap<string, KeyEase>;
-
-/** What a drag of a handle needs. */
-export interface HandleDragOptions {
-  event: PointerEvent;
-  /** The eases for a pointer moved by this much from the press, in px. */
-  resolve(dx: number, dy: number): HandleState;
-  /** On the next frame after the pointer moved; `undefined` when the drag is cancelled. */
-  onPreview(state: HandleState | undefined): void;
-  /** On release, when the pointer moved. */
-  onDrop(state: HandleState): void;
 }
 
 /** A place in the frame, in output pixels. */

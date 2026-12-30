@@ -1,6 +1,7 @@
 import { trackAt, type KeyRef } from "@/modules/animation";
 import type { KeyTrack } from "@/modules/project";
 import type { OwnerOf } from "../keyframe.types";
+import { rowId } from "./picking";
 
 /**
  * On one track, the ids of the left keys of the segments the picked keys mean, in the track's order:
@@ -27,7 +28,7 @@ function onEachRow(
 ): KeyRef[] {
   const rows = new Map<string, { ref: KeyRef; picked: Set<string> }>();
   for (const ref of selection) {
-    const id = `${ref.ownerId}:${ref.path}`;
+    const id = rowId(ref.ownerId, ref.path);
     const row = rows.get(id) ?? { ref, picked: new Set<string>() };
     rows.set(id, row);
     row.picked.add(ref.keyId);

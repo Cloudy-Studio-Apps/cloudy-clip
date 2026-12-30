@@ -4,15 +4,13 @@ import { bends, easeOfHandles, projectConfig } from "@/modules/project";
 import type { KeyEase, Keyframe } from "@/modules/project";
 import type {
   Bezier,
-  CurveSource,
   EaseChange,
   HandleSpot,
-  HandleState,
   Point,
   SegmentPair,
   ShownCurve,
-  ValueScale,
 } from "../keyframe.graph.types";
+import type { GraphEdit, GripScene } from "../keyframe.grips.types";
 import type { KeySide, OwnerOf } from "../keyframe.types";
 import { keyPoint, numeric } from "./graph";
 import { findKeys, refId } from "./picking";
@@ -73,11 +71,14 @@ export function alignedEase(before: KeyEase, moved: KeySide, segments: SegmentPa
  * when its own segment is a bezier, one on the left when the previous key's is. Linear and named
  * segments show none.
  */
-export function handleSpots(
+export function handleSpots(scene: GripScene): HandleSpot[] {
+  return scene.curves.flatMap((curve) => curveHandles(curve, scene));
+}
+
+/** The handles of one curve; none when it isn't the primary. */
+function curveHandles(
   curve: ShownCurve,
-  selected: ReadonlySet<string>,
-  pxPerSecond: number,
-  scrollLeft: number,
+  { selection, pxPerSecond, scrollLeft }: GripScene,
 ): HandleSpot[] {
   if (!curve.primary) return [];
   const { owner, track, scale } = curve;
@@ -94,7 +95,7 @@ export function handleSpots(
   });
   const spots: HandleSpot[] = [];
   keys.forEach((key, i) => {
-    if (!selected.has(refId(ref(key)))) return;
+    if (!selection.has(refId(ref(key)))) return;
     const anchor = keyPoint(curve, key, pxPerSecond, scrollLeft);
     if (!anchor) return;
     const before = keys[i - 1];
@@ -118,6 +119,7 @@ export function handleSpots(
         from,
         dv: to - from,
         ease: left.ease,
+        scale,
         ...point,
         anchor,
         ...(segments && follow && { follow: { owner: ref(follow), segments } }),
@@ -135,7 +137,7 @@ export function handleSpots(
  * brought between the keys too when time would go back, and on a smooth key the other
  * side's, turned to stay in line.
  */
-export function handleEases(spot: HandleSpot, time: number, value: number): HandleState {
+export function handleEases(spot: HandleSpot, time: number, value: number): GraphEdit["eases"] {
   const ease = bezierOf(spot.ease);
   const dt = spot.end - spot.start;
   const x = dt === 0 ? undefined : round(clamp01((time - spot.start) / dt));
@@ -156,38 +158,6 @@ export function handleEases(spot: HandleSpot, time: number, value: number): Hand
     result.set(refId(follow.owner), alignedEase(other, spot.side, segments));
   }
   return result;
-}
-
-/**
- * What a handle gives for the pointer moved by `dx, dy` px from where the handle sat, on the
- * scale the drag began with.
- */
-export function handleDrag(
-  spot: HandleSpot,
-  scale: ValueScale,
-  pxPerSecond: number,
-  scrollLeft: number,
-): (dx: number, dy: number) => HandleState {
-  return (dx, dy) =>
-    handleEases(
-      spot,
-      ((spot.x + dx + scrollLeft) / pxPerSecond) * MICROS_PER_SECOND,
-      scale.toValue(spot.y + dy),
-    );
-}
-
-/** The sources with these eases set on the keys that own them, as a handle drag shows them. */
-export function withEases(sources: readonly CurveSource[], eases: HandleState): CurveSource[] {
-  return sources.map((source) => {
-    const id = (key: Keyframe) =>
-      refId({ ownerId: source.owner.id, path: source.path, keyId: key.id });
-    if (!source.track.keys.some((key) => eases.has(id(key)))) return source;
-    const keys = source.track.keys.map((key) => {
-      const ease = eases.get(id(key));
-      return ease ? { ...key, ease } : key;
-    });
-    return { ...source, track: { ...source.track, keys } };
-  });
 }
 
 /** Whether Smooth is on: every selected key (that exists) is smooth. */

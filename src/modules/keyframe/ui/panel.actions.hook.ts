@@ -17,7 +17,7 @@ import { openKeyEditor } from "../keyframe.view.store";
 import { allSmooth, smoothChanges } from "../logic/handles";
 import { earliestKey, movedKey } from "../logic/moves";
 import { listedTimes, neighborTime } from "../logic/neighbor";
-import { findKeys } from "../logic/picking";
+import { findKeys, rowId } from "../logic/picking";
 import { spanEnd } from "../logic/range";
 import { keysInScope, pasteTargets } from "../logic/scope";
 import { selectedCurves } from "../logic/segments";
@@ -36,9 +36,9 @@ function targetRow(
   primary: string | null,
 ) {
   const listed = rows.flatMap(({ owner, fields }) =>
-    fields.map(({ path }) => ({ ownerId: owner.id, path, id: `${owner.id}:${path}` })),
+    fields.map(({ path }) => ({ ownerId: owner.id, path, id: rowId(owner.id, path) })),
   );
-  const picked = new Set(selection.map(({ ownerId, path }) => `${ownerId}:${path}`));
+  const picked = new Set(selection.map(({ ownerId, path }) => rowId(ownerId, path)));
   return (
     (picked.size === 1 && listed.find(({ id }) => picked.has(id))) ||
     (listed.find(({ id }) => id === primary) ?? listed[0])

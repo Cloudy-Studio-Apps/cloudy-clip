@@ -80,8 +80,12 @@ export const keyframeConfig = {
     keyRadius: 5,
     /** Radius of a curve handle's knob, in px. */
     handleRadius: 5,
-    /** How far past a key or a handle's knob a press still takes it, in px. */
-    pickSlack: 3,
+    /** How far past a grip a press still takes it, in px. */
+    slack: { key: 3, handle: 3 },
+    /** How far a key's drawing passes `keyRadius`, in px. */
+    keyOutline: 1,
+    /** The font of the value labels. */
+    font: "10px monospace",
     /** A curve is sampled at most once per this many px of width. */
     samplePx: 2,
     /** Grid lines are kept at least this far apart, in px. */

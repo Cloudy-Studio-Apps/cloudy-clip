@@ -7,6 +7,7 @@ import { MenuList, Popover, ToolbarButton } from "@/ui";
 import { setKeys } from "../keyframe.edit.commands";
 import { keyframeRef } from "../keyframe.ref";
 import { addable, isAddable } from "../logic/add";
+import { rowId } from "../logic/picking";
 
 interface AddFieldProps {
   owner: KeyOwner;
@@ -26,7 +27,7 @@ function AddFieldMenu({ owner, onAdded, onClose }: AddFieldProps) {
     const result = await bus.run(setKeys, { ownerId: owner.id, paths: [path], at });
     if (!result.ok) return;
     const keyId = result.value.keys[path]!;
-    const row = `${owner.id}:${path}`;
+    const row = rowId(owner.id, path);
     view.setState((s) => ({
       selection: [{ ownerId: owner.id, path, keyId }],
       primary: row,

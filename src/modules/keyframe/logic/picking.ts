@@ -59,6 +59,11 @@ export function refId(ref: KeyRef): string {
   return `${ref.ownerId}|${ref.path}|${ref.keyId}`;
 }
 
+/** The name of a row: a field of an owner, as `view.shown` and `view.primary` keep it. */
+export function rowId(ownerId: string, path: string): string {
+  return `${ownerId}:${path}`;
+}
+
 /** The key a `data-key-ref` names. */
 export function parseRef(id: string): KeyRef | undefined {
   const [ownerId, path, keyId] = id.split("|");

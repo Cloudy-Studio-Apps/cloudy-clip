@@ -1,0 +1,99 @@
+// Types of what can be grabbed on the graph: the grips and their spots, a pull, and the edit it makes.
+import type { Micros } from "@/core";
+import type { KeyRef } from "@/modules/animation";
+import type { KeyEase } from "@/modules/project";
+import type { MenuItem } from "@/ui";
+import type { GraphState, ShownCurve } from "./keyframe.graph.types";
+import type { KeyframeApi, KeyMenus, KeySnap, MovedKey } from "./keyframe.types";
+
+/** Everything a pull on the graph can change, before it is saved. */
+export interface GraphEdit {
+  /** The keys that move by `delta`; those with a new value are among them. */
+  keys: readonly KeyRef[];
+  delta: Micros;
+  /** New values and new curves, by `refId`. An edit of keys and curves at once has one value and one curve. */
+  values: ReadonlyMap<string, number>;
+  eases: ReadonlyMap<string, KeyEase>;
+}
+
+/** The graph as it is drawn and grabbed. Sizes are CSS px; the caller scales the context for the device. */
+export interface GripScene {
+  curves: readonly ShownCurve[];
+  pxPerSecond: number;
+  scrollLeft: number;
+  width: number;
+  height: number;
+  /** `refId` of the selected keys. */
+  selection: ReadonlySet<string>;
+}
+
+/** A place on the graph that can be grabbed, in px of the plane. */
+export interface Spot {
+  x: number;
+  y: number;
+}
+
+/** A key in view, and the curve it is on. */
+export interface KeySpot extends Spot {
+  ref: KeyRef;
+  curve: ShownCurve;
+}
+
+/** How far a grip is pulled from its press, in px, and what holds or draws it. */
+export interface GripMove {
+  dx: number;
+  dy: number;
+  shift: boolean;
+  /** What the selected keys snap to now: no targets while Ctrl is held. */
+  snap: KeySnap;
+}
+
+/** What a press needs to change the selection. */
+export type GripPanel = Pick<KeyframeApi, "view">;
+
+/** One kind of thing to grab. One file each in `ui/grips/`; `GRIPS` lists them in the order they win a press. */
+export interface Grip<S extends Spot = Spot> {
+  id: "handle" | "corner" | "key" | "line";
+  spots(scene: GripScene): readonly S[];
+  /** How far from the press it is, in px; the distance to the spot when missing. */
+  distance?(spot: S, x: number, y: number, scene: GripScene): number;
+  /** How far a press still takes it, in px. */
+  reach: number;
+  /** What pressing it selects, before any drag. False when the press ends there, with nothing to pull. */
+  press(spot: S, panel: GripPanel, additive: boolean): boolean;
+  /** What letting go without a pull does. */
+  click?(spot: S, panel: GripPanel): void;
+  /** What a pull gives, on the scene of the press; undefined for nothing. */
+  pull(spot: S, scene: GripScene, move: GripMove): GraphEdit | undefined;
+  /** Its entries for a right click. */
+  menu?(spot: S, menus: KeyMenus): readonly MenuItem[];
+}
+
+/** A grip and the spot of it that was pressed. A spot only goes back to the grip it came from. */
+export interface Grabbed {
+  grip: Grip;
+  spot: Spot;
+}
+
+/** A selected key that a pull moves: where it starts, the limits of its time, and its curve. */
+export interface CurveDragKey {
+  ref: KeyRef;
+  moved: MovedKey;
+  curve: ShownCurve;
+  value: number;
+}
+
+/** What a drag of a grip needs. */
+export interface GripDragOptions extends Grabbed {
+  event: PointerEvent;
+  /** The scene of the press, with what the press selected. */
+  scene: GripScene;
+  panel: GripPanel;
+  /** Where the preview shows. */
+  state: { current: GraphState };
+  redraw(): void;
+  /** Snapping, asked at each move; `targets` is empty while Ctrl is held. */
+  snap(ctrl: boolean): KeySnap;
+  /** On release, with what the last move gave. */
+  save(edit: GraphEdit): Promise<void>;
+}
