@@ -1,7 +1,7 @@
 import type { ElementApi } from "@/modules/element";
 import type { MixCanvases } from "./engine.mix";
 import type { FontRequest } from "@/modules/fonts";
-import type { JunctionApi, MixFn, MixGpu } from "@/modules/junction";
+import type { JunctionApi, MixClip, MixFn, MixGpu } from "@/modules/junction";
 import type { DenoiseSettings, MediaApi } from "@/modules/media";
 import type { GpuRunner } from "../gpu/gpu.types";
 import type { Micros } from "@/core";
@@ -41,6 +41,7 @@ import type {
   Track,
   TrackId,
   TrackMix,
+  Vec2,
 } from "@/modules/project";
 
 /** One pooled media element and what it is currently showing. */
@@ -531,8 +532,8 @@ export interface PictureSurface {
 /** What a picture lands on: its format, and the canvas for it once its place is known. */
 export interface PlacementTarget {
   format: ProjectFormat;
-  /** `room`: how far past its place it paints, in output px. */
-  open(place: ClipPlacement, room?: number): PictureSurface;
+  /** `overflow`: how far past its place it paints, in output px. */
+  open(place: ClipPlacement, overflow?: number): PictureSurface;
 }
 
 /** One canvas of a clip that is redrawn: over its box and the room around it. */
@@ -544,10 +545,14 @@ export interface ClipSurface extends PictureSurface {
   height: number;
 }
 
-/** The canvases one clip is redrawn on, and how many of them this frame has taken. */
+/** A clip being redrawn: its canvases, how many of them this frame has taken, and what is done to it. */
 export interface ClipCanvases {
   contexts: CanvasRenderingContext2D[];
   used: number;
+  /** The steps, each with the room it adds, in px of the canvases. */
+  steps: { step: ClipMixStep; room: Vec2 }[];
+  /** The clip, its box from the corner of the frame. */
+  clip: MixClip;
 }
 
 /** One redraw of a clip's picture, and what the log calls it. */
@@ -565,6 +570,8 @@ export interface MixCall {
   /** Of `MixEnv.random`. */
   seed: string;
   elapsed: number;
+  /** `MixEnv.clip`. */
+  clip?: MixClip;
   format: ProjectFormat;
   kx: number;
   ky: number;

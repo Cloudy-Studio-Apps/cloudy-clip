@@ -396,8 +396,13 @@ it("a cut changes nothing of what redraws a clip", async () => {
   await set({ clipIds: ["a"], part: "in", preset: "blur", duration: 1.5 * S, blur: 0.5 });
   await set({ clipIds: ["a"], part: "loop", preset: "glitch-loop", duration: 0.7 * S });
   const whole = clipOf("a");
+  const box = { x: 0, y: 0, width: 100, height: 100 };
   const drawn = (one: Clip, time: number) =>
-    kernel.points.get(clipMixes).flatMap(({ at }) => at(one, time, doc()) ?? []);
+    kernel.points.get(clipMixes).flatMap(({ at }) => {
+      const frame = at(one, time, doc());
+      const room = frame?.reach?.({ width: 100, height: 100, scale: 1, box });
+      return frame ? [{ ...frame, reach: room }] : [];
+    });
   const offset = 1.1 * S;
   const { left, right } = splitMotion(doc(), whole, offset);
   const halves = [

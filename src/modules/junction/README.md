@@ -43,7 +43,7 @@ the preview mix are built on it by other modules.
   and `project_get_state` need no wiring). A kind never needs the `transition` feature, and no code
   outside a kind's module branches on its id. `timeline` draws the chips and keeps junctions valid
   in clip commands; `preview` calls `mix`, a hook with nothing transition-specific in it, so
-  `motion` reuses it for one clip alone (`clipMixes`). `junction` never imports `preview`: `preview`
+  `motion` reuses it for one clip alone (`clipMixes`), with that clip's size and place in `env.clip`. `junction` never imports `preview`: `preview`
   hands its runner in as `env.gpu`. The strict rule (as masks): in the live preview `gpu` is
   there only while WebGL2 works and `withoutGpu()` tells the user once per kernel; in a capture or
   an export `withoutGpu()` and a missing GPU throw `GpuUnavailable`, which fails the frame, so an
@@ -116,7 +116,7 @@ junction.module.ts  # Kinds of junction (what sits on the cut between two clips)
 junction.points.ts  # Every kind of junction (transitions, a plugin's).
 junction.ref.ts  # Handle of the junction module: pass it to `require` / `useModule`.
 junction.registry.ts  # The junction registry of one kernel: kinds from the `junctionKinds` point with their patch schemas worked out once and kept until a point changes.
-junction.types.ts  # Types: OverlapRule, GpuInt, GpuUniform, GpuTexture, GpuPass, MixGpu, MixEnv, MixFn, +7.
+junction.types.ts  # Types: OverlapRule, GpuInt, GpuUniform, GpuTexture, GpuPass, MixGpu, MixClip, MixEnv, +8.
 logic/
   cut.ts  # cutNear: The cut between two clips that touch, or overlap by their junction, nearest to `time` within `tolerance`. Also cutAfter.
   define.ts  # Declares a kind of junction; contribute it to `junctionKinds`.

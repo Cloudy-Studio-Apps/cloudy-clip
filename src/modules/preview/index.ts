@@ -35,10 +35,10 @@ export { BLEND_GLSL } from "./gpu/gpu.blend";
  */
 export { blurPasses } from "./gpu/gpu.mask";
 /**
- * Redraws a small picture as the engines do a clip's (`clipMixes`): `open` a canvas for its place, paint it there,
- * `run` the steps `clipMixSteps` gives. Without a GPU host the mixes draw their plainer look and tell nobody.
+ * Redraws a small picture as the engines do a clip's (`clipMixes`): `steps` says what redraws it, `open` gives a canvas
+ * for its place to paint it on, `run` redraws it. Without a GPU host the mixes draw their plainer look and tell nobody.
  */
-export { ClipMixer, clipMixSteps } from "./engine/engine.clipmix";
+export { ClipMixer } from "./engine/engine.clipmix";
 /**
  * Puts lists of passes one after another as one list (input -1 of each list reads the one before
  * it), for a filter that runs several grades in a row.

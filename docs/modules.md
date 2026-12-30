@@ -183,6 +183,7 @@ it, so does the UI, and it becomes a command.
 | `previewOverlays`   | `preview`    | `{ id, component }`, drawn over the frame, in % of it                                  |
 | `pictureFilters`    | `preview`    | `{ id, order, applies, ready?, passes(info) }`, GPU passes on a clip's own picture     |
 | `frameFilters`      | `preview`    | `{ id, order, applies, ready?, passes(info) }`, GPU passes on a composition's frame    |
+| `clipMixes`         | `preview`    | `{ id, at(clip, time, project) }`, what redraws a clip's picture then, if any          |
 | `elements`          | `element`    | an `ElementDefinition` (`defineElement`), keyed by `kind`                              |
 | `sharedGroups`      | `element`    | a `SharedGroup` (`defineSharedGroup`), keyed by `id`                                   |
 | `propTypes`         | `element`    | a `PropType` (`definePropType`), keyed by `name`                                       |

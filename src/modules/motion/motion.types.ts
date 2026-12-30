@@ -3,7 +3,7 @@ import type { StoreApi } from "zustand/vanilla";
 import type { Micros } from "@/core";
 import type { ElementApi, PropertyTree } from "@/modules/element";
 import type { FontsApi } from "@/modules/fonts";
-import type { MixFn } from "@/modules/junction";
+import type { MixClip, MixFn } from "@/modules/junction";
 import type { MediaApi } from "@/modules/media";
 import type { PreviewApi } from "@/modules/preview";
 import type {
@@ -19,6 +19,7 @@ import type {
   LoopChannel,
   MotionAdd,
   MotionPart,
+  MotionPlaying,
   PictureSize,
   ProjectFormat,
   ProjectState,
@@ -57,11 +58,10 @@ export interface MotionPresetDefinition<O = Record<string, unknown>> {
    * Progress is 0 gone, 1 there; in a loop, the share of the turn.
    */
   mix?: MixFn;
-  /**
-   * Room the mix draws in on each side of the clip's box, as a share of its width and of its height.
-   * Missing means none.
-   */
-  reach?(options: O): number;
+  /** How far the mix paints past the clip's bounds on each side, in px of `clip`. Missing means it stays inside. */
+  reach?(options: O, clip: MixClip): Vec2;
+  /** The shares of a turn in which a loop's mix leaves the clip as it is: nothing is redrawn then. */
+  idle?(turn: number): boolean;
 }
 
 /** The values of `T` a change gives: one left out stays, null takes it away. */
@@ -126,6 +126,9 @@ export interface MotionApi extends MotionPresets {
    */
   playPart(clipIds: readonly ClipId[], part: MotionPart, asked?: boolean): void;
 }
+
+/** An In or Out while it plays. */
+export type PlayingEdge = NonNullable<MotionPlaying["edge"]>;
 
 /** A block of any part. */
 export type Block = EdgeBlock | LoopBlock;

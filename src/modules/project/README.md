@@ -109,7 +109,7 @@ lives here, so every change is undoable and readable by agents.
 ```text
 index.ts  # Project module: the document (compositions, media, tracks, clips) and its selectors.
 project.config.ts  # The numbers the project module works with: curves, keys, speed ramps, sound sampling, motion paths, and In, Out and Loop.
-project.geometry.ts  # IDENTITY_TRANSFORM: A clip that hasn't been moved: fitted and centered. Also clipTransform, IDENTITY_COMPOSITE, clipComposite, normalizeRotation, clipPlacement, plainTransform.
+project.geometry.ts  # IDENTITY_TRANSFORM: A clip that hasn't been moved: fitted and centered. Also clipTransform, transformScale, IDENTITY_COMPOSITE, clipComposite, normalizeRotation, clipPlacement, plainTransform.
 project.grade.types.ts  # Types: GradeNodeId, GradeGroupId, LutId, StillId, InputColorSpace, NodeRef, GradePos, GradeLimit, +21.
 project.mcp.ts  # MCP tools.
 project.module.ts  # createProjectModule: Creates the project module: the document (compositions, media, tracks and clips). Also projectModule.

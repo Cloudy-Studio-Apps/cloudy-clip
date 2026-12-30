@@ -67,9 +67,25 @@ export interface MixGpu {
   ): CanvasImageSource;
 }
 
+/** The one clip a mix redraws, where it lands on the canvas. All in canvas px. */
+export interface MixClip {
+  /** Its own size, not turned. */
+  width: number;
+  height: number;
+  /** How many times the size it has at a scale of 1. */
+  scale: number;
+  /** Its bounds (when turned, and with what it paints past its size), without the room around it. */
+  box: { x: number; y: number; width: number; height: number };
+}
+
 /** What a mix function knows besides the pictures. */
 export interface MixEnv {
   format: ProjectFormat;
+  /**
+   * The clip, when the mix redraws one alone: what it measures comes from here and not from the canvas, which
+   * has room around the clip. Missing under a junction, where the canvas is the frame.
+   */
+  clip?: MixClip;
   /** Canvas pixels per output pixel. */
   kx: number;
   ky: number;

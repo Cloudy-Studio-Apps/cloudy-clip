@@ -11,7 +11,12 @@ export const ripplePreset = defineTransitionPreset({
   id: "ripple",
   name: "Ripple",
   category: "distort",
-  alone: { reach: transitionConfig.reach.ripple },
+  alone: {
+    reach({ box }) {
+      const reach = box.height * transitionConfig.reach.ripple;
+      return { x: reach, y: reach };
+    },
+  },
   properties: { intensity: intensityProp() },
   defaults: () => ({ intensity: 0.5 }),
   mix(ctx, a, b, progress, props, env) {

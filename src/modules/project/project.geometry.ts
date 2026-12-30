@@ -36,6 +36,10 @@ export function clipTransform(clip: Clip, live?: Partial<ClipTransform>): ClipTr
   return { ...IDENTITY_TRANSFORM, ...clip.transform, ...live };
 }
 
+/** How many times its size at a scale of 1 a transform makes a picture, on both axes together. */
+export const transformScale = ({ scale, scaleX, scaleY, about }: ClipTransform): number =>
+  scale * Math.sqrt(Math.abs(scaleX * scaleY)) * (about?.scale ?? 1);
+
 /** A clip with no `composite`: Normal at 100%. */
 export const IDENTITY_COMPOSITE: Readonly<ClipComposite> = Object.freeze({
   mode: "normal",

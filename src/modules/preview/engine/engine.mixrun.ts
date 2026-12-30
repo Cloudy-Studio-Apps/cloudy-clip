@@ -59,13 +59,14 @@ export function runMix(
   target: CanvasRenderingContext2D,
   a: HTMLCanvasElement,
   b: HTMLCanvasElement,
-  { name, mix, progress, props, seed, elapsed, format, kx, ky }: MixCall,
+  { name, mix, progress, props, seed, elapsed, clip, format, kx, ky }: MixCall,
   gpu: MixGpuHost,
   owner: { reported: boolean },
 ): void {
   // A fresh generator each frame, from the same seed: the same noise on every frame.
   const env: MixEnv = {
     format,
+    clip,
     kx,
     ky,
     random: seededRandom(seed),

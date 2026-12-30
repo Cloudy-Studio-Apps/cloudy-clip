@@ -136,11 +136,15 @@ Most presets take some of these, named the same way wherever they appear:
 
 Dissolve has `grain`, glitch has `slices` and split has `mode` (open or close) on top of these.
 
+Dissolve's blocks are laid out in output px, and whether one shows comes from its own column and row (`blockMask`), so a
+preview of any size has the blocks of the export. On one clip alone they are laid out for its size at a scale of 1 and
+grow with it, so there are as many across it while it grows.
+
 ### Alone
 
 A preset with `alone` (`{ name?, cuts?, reach? }`; `cuts` for one that cuts in the middle) also works on one clip coming out of nothing: the `motion` module lists it
 as a way to enter and to leave. Its `mix` gets a clear `a` and, as `b`, a clip that may be transparent, on a canvas the
-size of that clip plus `reach`. Marked: `dissolve` (Blocks), `wipe`, `clock`, `iris-open`, `split-h`, `pixelate`,
+size of that clip plus what `reach(clip)` says it paints past it; `env.clip` has the clip's own size. Marked: `dissolve` (Blocks), `wipe`, `clock`, `iris-open`, `split-h`, `pixelate`,
 `ripple`, `glitch`. Not marked: those that paint a color or a light over the whole frame, and those a move already does.
 Variants aren't listed; their base has the option.
 
@@ -195,14 +199,14 @@ transition.module.ts  # Transitions: the `transition` junction kind, the `transi
 transition.options.ts  # transitionOptionsType: The `transition-options` prop type: the options of the chosen preset (checked by the kind, which knows the preset). Also createTransitionApi.
 transition.points.ts  # transitionPresets: Every transition preset (built-in and a plugin's). Also defineTransitionPreset, variantOf.
 transition.ref.ts  # Handle of the transition module: pass it to `require` / `useModule`.
-transition.types.ts  # Types: TransitionPresetDefinition, TransitionAlone, TransitionProps, TransitionApi, PresetGestureHandlers, SampleColors, Scratch.
+transition.types.ts  # Types: TransitionPresetDefinition, TransitionAlone, TransitionProps, TransitionApi, PresetGestureHandlers, SampleColors, BlockGrid, Scratch.
 logic/
   categories.ts  # orderCategories: Groups presets into sections: Basic, Motion, Camera, Light, Blur, Distort, Glitch, Overlay, then other categories by name. Also PresetSection.
   color.ts  # `#rrggbb` (or `#rgb`) as `rgba(...)` with `alpha`; unparsable input becomes white.
   direction.ts  # directionOffset: Where a picture sits after moving `amount` frames (1 is one whole frame) the way `direction` goes (`left`, `right`, `up`, `down`; anything else is `l… Also isVertical.
   easing.ts  # easeInOutCubic: Cubic ease-in-out of `t` in 0..1. Also easeInOutQuint, clamp01, bump, eased.
   gpu.ts  # drawGpu: Runs `passes` over `sources` at `ctx.canvas`'s size and draws the result over the whole canvas (identity transform). Also zoomBlurPass, spinBlurPass, directionalBlurPass, lumaKeyPass, ripplePass, mixPass.
-  grid.ts  # BlockGrid: A grid of square blocks covering a frame. Also blockGrid.
+  grid.ts  # The blocks over an area, in px, that Dissolve shows one by one.
   noise.ts  # seededRandom: A deterministic random generator in [0, 1) (mulberry32 over a string hash). Also blockMask.
   preview.ts  # What applying a transition to a cut would do, without doing it: the overlap it would have and whether the cut can take it, and how far each clip woul…
 presets/

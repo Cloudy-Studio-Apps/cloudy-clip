@@ -1,7 +1,7 @@
 import type { z } from "zod";
-import type { Cut, MixFn } from "@/modules/junction";
+import type { Cut, MixClip, MixFn } from "@/modules/junction";
 import type { PropertyTree } from "@/modules/element";
-import type { ProjectFormat } from "@/modules/project";
+import type { ProjectFormat, Vec2 } from "@/modules/project";
 
 /** A look of transition (dissolve, wipe, glitch…): declared once with `defineTransitionPreset`. */
 export interface TransitionPresetDefinition {
@@ -39,8 +39,8 @@ export interface TransitionAlone {
   name?: string;
   /** It cuts from `a` to `b` in the middle: only the half that shows the clip is played, over the whole time. */
   cuts?: true;
-  /** Room it needs on each side of the clip, as a share of its width and of its height. */
-  reach?: number;
+  /** How far it paints past the clip's bounds on each side, in px of `clip`. Missing means it stays inside. */
+  reach?(clip: MixClip): Vec2;
 }
 
 /** What a transition junction stores in its `props`. */
@@ -86,6 +86,19 @@ export interface PresetGestureHandlers {
 export interface SampleColors {
   a: string;
   b: string;
+}
+
+/** Blocks over a canvas: the first one's corner and their size in canvas px, and which ones there are. */
+export interface BlockGrid {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  /** The first column and row, counted from the one that is always the same. */
+  col: number;
+  row: number;
+  cols: number;
+  rows: number;
 }
 
 /** Scratch objects kept per destination canvas (R9), so nothing is allocated per frame. */

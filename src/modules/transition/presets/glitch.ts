@@ -12,7 +12,10 @@ export const glitchPreset = defineTransitionPreset({
   id: "glitch",
   name: "Glitch",
   category: "glitch",
-  alone: { cuts: true, reach: transitionConfig.reach.glitch },
+  alone: {
+    cuts: true,
+    reach: ({ box }) => ({ x: box.width * transitionConfig.reach.glitch, y: 0 }),
+  },
   properties: {
     intensity: intensityProp(),
     slices: prop.number({ min: 0, max: 1, step: 0.01, control: "slider", label: "Slices" }),
@@ -20,6 +23,8 @@ export const glitchPreset = defineTransitionPreset({
   defaults: () => ({ intensity: 0.6, slices: 1 }),
   mix(ctx, a, b, progress, props, env) {
     const { width, height } = ctx.canvas;
+    // A clip alone has room around it: what is cut and how far it goes are the clip's.
+    const area = env.clip?.box ?? { y: 0, width, height };
     const intensity = Math.min(1, Math.max(0, Number(props.intensity ?? 0.6)));
     const amount = intensity * bump(progress);
     const source = progress < 0.5 ? a : b;
@@ -37,16 +42,16 @@ export const glitchPreset = defineTransitionPreset({
     const slices = Math.ceil((4 + 12 * amount) * sliceAmount);
     ctx.drawImage(source, 0, 0, width, height);
     for (let i = 0; i < slices; i++) {
-      const h = Math.max(2, Math.round(height * (0.01 + random() * 0.06)));
-      const y = Math.floor(random() * (height - h));
-      const dx = (random() * 2 - 1) * width * 0.12 * amount;
+      const h = Math.max(2, Math.round(area.height * (0.01 + random() * 0.06)));
+      const y = Math.floor(area.y + random() * (area.height - h));
+      const dx = (random() * 2 - 1) * area.width * 0.12 * amount;
       ctx.drawImage(source, 0, y, width, h, dx, y, width, h);
     }
     // Red and blue ghosts: the picture, multiplied to one channel, added back with an offset.
     const ghost = ghostCanvas(ctx.canvas, width, height);
     if (ghost) {
       const t = ghost.ctx;
-      const split = width * 0.02 * amount;
+      const split = area.width * 0.02 * amount;
       const ghosts: [string, number][] = [
         ["#ff0000", -split],
         ["#0000ff", split],
@@ -54,10 +59,13 @@ export const glitchPreset = defineTransitionPreset({
       for (const [color, dx] of ghosts) {
         t.globalCompositeOperation = "copy";
         t.drawImage(source, 0, 0, width, height);
+        // Over black, or the color would tint what is see-through.
+        t.globalCompositeOperation = "destination-over";
+        t.fillStyle = "#000000";
+        t.fillRect(0, 0, width, height);
         t.globalCompositeOperation = "multiply";
         t.fillStyle = color;
         t.fillRect(0, 0, width, height);
-        // The color fills what is clear in the picture too.
         t.globalCompositeOperation = "destination-in";
         t.drawImage(source, 0, 0, width, height);
         ctx.globalCompositeOperation = "lighter";

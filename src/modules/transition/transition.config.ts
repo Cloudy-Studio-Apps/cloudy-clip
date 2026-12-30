@@ -13,8 +13,10 @@ export const transitionConfig = {
     still: 0.5,
   },
   /**
-   * Room some looks need around a clip alone, as a share of its size: how far Glitch throws its slices
-   * and Ripple bends its edges.
+   * How far some looks paint past a clip they redraw alone: Glitch's slices and split, as a share of its
+   * bounds' width, and Ripple's bent edges, of their height.
    */
-  reach: { glitch: 0.18, ripple: 0.06 },
+  reach: { glitch: 0.15, ripple: 0.035 },
+  /** Dissolve's blocks: how many at most over a frame or a clip, and the smallest side one is drawn with, in px. */
+  blocks: { most: 20000, least: 1 / 16 },
 } as const;

@@ -1,4 +1,4 @@
-import type { ClipMixer, clipMixSteps } from "@/modules/preview";
+import type { ClipMixer } from "@/modules/preview";
 import type { ClipPlacement, ProjectFormat } from "@/modules/project";
 
 /** Draws a clip's picture where `clipPlacement` puts it, this opaque. */
@@ -19,15 +19,16 @@ export function drawPlaced(
 
 /**
  * The same, redrawn as the preview does it, on a canvas that stands for the whole frame: what a mix measures in
- * the frame's px is as small as the canvas is.
+ * the frame's px is as small as the canvas is. `scale` is its size by the one it rests at.
  */
 export function drawMixed(
   ctx: CanvasRenderingContext2D,
   mixer: ClipMixer,
-  steps: ReturnType<typeof clipMixSteps>,
+  steps: ReturnType<ClipMixer["steps"]>,
   format: ProjectFormat,
   image: HTMLCanvasElement,
   place: ClipPlacement,
+  scale: number,
   opacity: number,
 ): void {
   const k = ctx.canvas.width / format.width;
@@ -38,10 +39,10 @@ export function drawMixed(
     width: place.width / k,
     height: place.height / k,
   };
-  const box = mixer.open("", steps, inFrame, k, k);
+  const box = mixer.open("", steps, inFrame, k, k, scale);
   box.ctx.setTransform(1, 0, 0, 1, -box.left, -box.top);
   drawPlaced(box.ctx, image, place, 1);
-  const mixed = mixer.run("", box, steps, format);
+  const mixed = mixer.run("", box, format);
   ctx.save();
   ctx.globalAlpha = opacity;
   ctx.drawImage(mixed.ctx.canvas, mixed.left, mixed.top);

@@ -1,30 +1,16 @@
 /** Redraws clips' pictures through mixes (`clipMixes`), each on canvases the size of the clip's own box. */
-import type { Micros } from "@/core";
+import { createLogger, type Micros } from "@/core";
+import type { MixClip } from "@/modules/junction";
 import type { Clip, ClipPlacement, ProjectFormat, ProjectState } from "@/modules/project";
-import { previewConfig } from "../preview.config";
+import { shrinkFor, sized } from "../logic/clipmix";
 import type { ClipMix } from "../preview.types";
 import { createMixGpuHost, runMix } from "./engine.mixrun";
 import type { ClipCanvases, ClipMixStep, ClipSurface, MixGpuHost } from "./engine.types";
 
-const { side, pixels } = previewConfig.clipMix;
+const log = createLogger("preview.clipmix");
 const NONE: readonly ClipMixStep[] = [];
 /** For small views, which never open a context of their own. */
 const WITHOUT_GPU = createMixGpuHost(undefined, false, () => undefined);
-
-/** What redraws a clip at a time, in order; most clips have nothing, and make nothing. */
-export function clipMixSteps(
-  mixes: readonly ClipMix[],
-  clip: Clip,
-  time: Micros,
-  project: ProjectState,
-): readonly ClipMixStep[] {
-  let steps = NONE;
-  for (const { id, at } of mixes) {
-    const frame = at(clip, time, project);
-    if (frame) steps = [...steps, { name: id, ...frame }];
-  }
-  return steps;
-}
 
 /** A transparent 2D canvas. Never `willReadFrequently`: it draws video black on WebKitGTK. */
 function context(): CanvasRenderingContext2D {
@@ -34,10 +20,10 @@ function context(): CanvasRenderingContext2D {
 }
 
 /**
- * Takes a clip's picture through its mixes: `open` gives the canvas to paint it on, as large as its box
- * where it lands (its bounds when turned, and what it paints past them) plus the room the first mix asks for, so what is outside the
- * frame is there too; `run` mixes it. Canvases are kept by clip path and sized only when its box changes;
- * `sweep`, once a frame is drawn, lets go of those it didn't use.
+ * Takes a clip's picture through its mixes. `steps` says which; `open` gives the canvas to paint it on, as
+ * large as its box where it lands (its bounds when turned, and what it paints past them) plus the room the first
+ * mix asks for, so what is outside the frame is there too; `run` mixes it. Canvases are kept by clip path and
+ * sized only when its box changes; `sweep`, once a frame is drawn, lets go of those it didn't use.
  */
 export class ClipMixer {
   /** Whether a failing mix was already reported, so a broken plugin logs once, not every frame. */
@@ -46,71 +32,112 @@ export class ClipMixer {
   /** What a mix from nothing starts from: one clear pixel, stretched over any canvas. */
   private nothing: HTMLCanvasElement | undefined;
 
-  /** The canvas for the picture placed at `place`; `kx` and `ky` are the target's px per output px, `room` how far past it the clip paints. */
+  /** What redraws a clip at a time, in order; most clips have nothing, and make nothing. One that throws is left out. */
+  steps(
+    mixes: readonly ClipMix[],
+    clip: Clip,
+    time: Micros,
+    project: ProjectState,
+  ): readonly ClipMixStep[] {
+    let steps = NONE;
+    for (const { id, at } of mixes) {
+      try {
+        const frame = at(clip, time, project);
+        if (frame) steps = [...steps, { name: id, ...frame }];
+      } catch (error) {
+        this.report(id, error);
+      }
+    }
+    return steps;
+  }
+
+  /**
+   * The canvas for the picture placed at `place`; `kx` and `ky` are the target's px per output px. `scale` is how
+   * many times its size at a scale of 1 it has, and `overflow` how far past its place it paints, in output px.
+   */
   open(
     path: string,
     steps: readonly ClipMixStep[],
     place: ClipPlacement,
     kx: number,
     ky: number,
-    room = 0,
+    scale: number,
+    overflow = 0,
   ): ClipSurface {
     const turn = (place.rotation * Math.PI) / 180;
     const [cos, sin] = [Math.abs(Math.cos(turn)), Math.abs(Math.sin(turn))];
-    const width = cos * place.width + sin * place.height + 2 * room;
-    const height = sin * place.width + cos * place.height + 2 * room;
-    const growth = steps.reduce((all, { reach }) => all * (1 + 2 * reach), 1);
-    const [across, down] = [width * kx * growth, height * ky * growth];
-    const shrink = Math.min(
-      1,
-      side / Math.max(across, down, 1),
-      Math.sqrt(pixels / Math.max(across * down, 1)),
+    const width = (cos * place.width + sin * place.height + 2 * overflow) * kx;
+    const height = (sin * place.width + cos * place.height + 2 * overflow) * ky;
+    const whole: MixClip = {
+      width: place.width * kx,
+      height: place.height * ky,
+      scale,
+      box: { x: place.cx * kx - width / 2, y: place.cy * ky - height / 2, width, height },
+    };
+    const roomy = steps.flatMap((step) => {
+      const room = this.roomFor(step, whole);
+      return room ? [{ step, room }] : [];
+    });
+    const total = (axis: "x" | "y") => roomy.reduce((sum, { room }) => sum + 2 * room[axis], 0);
+    const shrink = shrinkFor(
+      Math.max(1, width + total("x")),
+      Math.max(1, height + total("y")),
+      2 + 2 * roomy.length,
     );
-    const set = this.sets.get(path) ?? { contexts: [], used: 0 };
+    const clip = sized(whole, shrink);
+    const set: ClipCanvases = {
+      contexts: this.sets.get(path)?.contexts ?? [],
+      used: 0,
+      steps: roomy.map(({ step, room }) => ({
+        step,
+        room: { x: Math.ceil(room.x * shrink), y: Math.ceil(room.y * shrink) },
+      })),
+      clip,
+    };
     this.sets.set(path, set);
-    set.used = 0;
-    return this.surface(set, steps[0]?.reach ?? 0, {
+    const box = {
       kx: kx * shrink,
       ky: ky * shrink,
       shrink,
       // Whole px, so it lands without being resampled, and one more, so a clip that moves by parts of
       // one keeps its canvases.
-      left: Math.floor((place.cx - width / 2) * kx * shrink),
-      top: Math.floor((place.cy - height / 2) * ky * shrink),
-      width: Math.ceil(width * kx * shrink) + 1,
-      height: Math.ceil(height * ky * shrink) + 1,
-    });
+      left: Math.floor(clip.box.x),
+      top: Math.floor(clip.box.y),
+      width: Math.ceil(clip.box.width) + 1,
+      height: Math.ceil(clip.box.height) + 1,
+    };
+    return this.surface(set, box, set.steps[0]?.room);
   }
 
-  /** The picture painted on what `open` gave, after every step. */
+  /** The picture painted on what `open` gave for this path, after every step. */
   run(
     path: string,
     painted: ClipSurface,
-    steps: readonly ClipMixStep[],
     format: ProjectFormat,
     gpu: MixGpuHost = WITHOUT_GPU,
   ): ClipSurface {
     const set = this.sets.get(path)!;
     painted.ctx.setTransform(1, 0, 0, 1, 0, 0);
     let picture = painted;
-    steps.forEach(({ from, reach, ...step }, i) => {
-      if (i > 0 && reach > 0) {
-        const wider = this.surface(set, reach, picture);
-        const [dx, dy] = [picture.left - wider.left, picture.top - wider.top];
-        wider.ctx.drawImage(picture.ctx.canvas, dx, dy);
+    set.steps.forEach(({ step, room }, i) => {
+      if (i > 0 && (room.x > 0 || room.y > 0)) {
+        const wider = this.surface(set, picture, room);
+        wider.ctx.drawImage(picture.ctx.canvas, room.x, room.y);
         picture = wider;
       }
       const b = picture.ctx.canvas;
       let a = (this.nothing ??= this.pixel());
-      if (from === "clip") {
+      if (step.from === "clip") {
         // A copy: a mix may draw into `b`.
-        const copy = this.surface(set, 0, picture).ctx;
+        const copy = this.surface(set, picture).ctx;
         copy.drawImage(b, 0, 0);
         a = copy.canvas;
       }
-      const result = this.surface(set, 0, picture);
-      const { kx, ky } = result;
-      runMix(result.ctx, a, b, { ...step, format, kx, ky }, gpu, this);
+      const result = this.surface(set, picture);
+      const { kx, ky, left, top } = result;
+      const { box } = set.clip;
+      const clip = { ...set.clip, box: { ...box, x: box.x - left, y: box.y - top } };
+      runMix(result.ctx, a, b, { ...step, clip, format, kx, ky }, gpu, this);
       picture = result;
     });
     return picture;
@@ -132,22 +159,39 @@ export class ClipMixer {
     this.sweep();
   }
 
+  /** The room a step asks for; undefined, and told, for one that can't say. */
+  private roomFor({ name, reach }: ClipMixStep, clip: MixClip) {
+    try {
+      const { x, y } = reach?.(clip) ?? { x: 0, y: 0 };
+      if (x >= 0 && y >= 0 && Number.isFinite(x + y)) return { x, y };
+      throw new Error(`It asks for a room of ${x} by ${y}`);
+    } catch (error) {
+      this.report(name, error);
+      return undefined;
+    }
+  }
+
+  private report(name: string, error: unknown): void {
+    if (this.reported) return;
+    this.reported = true;
+    log.error(`"${name}" can't redraw a clip; it is drawn without it`, error);
+  }
+
   /** The next canvas of a set, clear, over the same place as `box` with room around it. */
   private surface(
     set: ClipCanvases,
-    reach: number,
     { kx, ky, shrink, left, top, width, height }: Omit<ClipSurface, "ctx">,
+    room = { x: 0, y: 0 },
   ): ClipSurface {
     const ctx = (set.contexts[set.used++] ??= context());
-    const [roomX, roomY] = [Math.ceil(width * reach), Math.ceil(height * reach)];
     const box = {
       kx,
       ky,
       shrink,
-      left: left - roomX,
-      top: top - roomY,
-      width: width + 2 * roomX,
-      height: height + 2 * roomY,
+      left: left - room.x,
+      top: top - room.y,
+      width: width + 2 * room.x,
+      height: height + 2 * room.y,
     };
     const { canvas } = ctx;
     if (canvas.width !== box.width) canvas.width = box.width;

@@ -28,6 +28,7 @@ export type {
   JunctionApi,
   JunctionDisplay,
   JunctionKindDefinition,
+  MixClip,
   MixEnv,
   MixFn,
   MixGpu,

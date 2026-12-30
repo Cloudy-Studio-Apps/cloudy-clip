@@ -45,6 +45,7 @@ export {
   clipTransform,
   normalizeRotation,
   plainTransform,
+  transformScale,
 } from "./project.geometry";
 /** Linked clips: a clip's partners. */
 export { partnersOf, withPartners } from "./logic/links";

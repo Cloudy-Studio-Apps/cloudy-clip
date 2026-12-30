@@ -2,7 +2,7 @@ import type { ActorId, Micros } from "@/core";
 import type { ComponentType } from "react";
 import type { StoreApi } from "zustand/vanilla";
 import type { FontRequest } from "@/modules/fonts";
-import type { MixFn } from "@/modules/junction";
+import type { MixClip, MixFn } from "@/modules/junction";
 import type { FilterSet } from "./engine/engine.types";
 import type { GpuPass } from "./gpu/gpu.types";
 import type {
@@ -22,6 +22,7 @@ import type {
   TrackId,
   MasterMix,
   TrackMix,
+  Vec2,
 } from "@/modules/project";
 
 /** Called on every frame while playing, and once per seek while paused. */
@@ -706,8 +707,11 @@ export interface ClipMixFrame {
   seed: string;
   /** Seconds, for `MixEnv.elapsed`. */
   elapsed: number;
-  /** Room on each side of the box, as a share of its width and of its height. */
-  reach: number;
+  /**
+   * Room to draw in past the clip's bounds, in px of `clip` on each side of it. It has to grow with the clip's
+   * size. Missing means none.
+   */
+  reach?(clip: MixClip): Vec2;
 }
 
 /**

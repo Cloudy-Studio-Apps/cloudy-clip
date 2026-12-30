@@ -11,8 +11,8 @@ person does it.
   `inspector` (the tab and its rows), `preview` (live motion, playing a part, a clip's picture), `timeline`
   (the selection, dragging a length), `transform` (a press as a point of the frame, `pressHandle`, who works on the canvas), `media` and `fonts` (a clip's picture),
   `transition` (its presets that work on one clip alone, the Glitch look)
-- **Contributes:** the seventeen presets of its own, to its own point; three `clipMixes` of `preview` (`motion.loop`,
-  `motion.edge`, `motion.blur`); the inspector tab `motion` (Animation)
+- **Contributes:** the seventeen presets of its own, to its own point; three `clipMixes` of `preview` (`motion.edge`,
+  `motion.loop`, `motion.blur`); the inspector tab `motion` (Animation)
   with one bare section, `motion.tab`, which also shows with several clips; the control `motion-direction`; the
   `clipActions` badge `motion.marks` (Edit only) and the `previewOverlays` entry `motion.trail`
 - **Points it owns:** `motionPresets` (id `motion.presets`, keyed by `id`), items made with
@@ -20,7 +20,8 @@ person does it.
   `properties` and `defaults(format)` (its options), `duration`, `ease` (for In and for Out), `edge(options)`
   (the values an In or Out moves), `loop(options)` (those of a Loop), `still` (the moment its still
   picture shows, by part), `mix` (redraws the picture, as a transition's does: `b` is the clip, `a` nothing, or
-  the clip in a Loop) and `reach(options)` (the room it draws in on each side of the clip's box, as a share of it)
+  the clip in a Loop), `reach(options, clip)` (how far it paints past the clip's bounds, in px of `clip`) and
+  `idle(turn)` (when a Loop's leaves the clip as it is, so nothing is redrawn)
 - **API** (`ctx.require(motionRef)`, `MotionApi`): `list(part?)`, `find(id)`, `optionsSchema(preset)`,
   `supported(state, clip)` (on a video track, with an element that takes `transform` and `composite`),
   `changed(state, clip, change)` (the clip's motion as `motion.set` would store it, saving nothing: what
@@ -87,12 +88,15 @@ preview, captures, thumbnails and exports draw the same.
   from its category (`motionConfig.transitions`). An Out is the In backwards: a wipe that comes in to the right goes
   back to the left. One that cuts in the middle
   (`alone.cuts`: Glitch, Pixelate) plays only the half that shows the clip, over the whole time: an In starts at once in full effect.
-- **Of its own:** Blur, Flash, and Glitch as a Loop, which is the transition's look once a turn.
-- **Order:** the Loop's, then the In's or Out's, then the blur added to that one.
+- **Of its own:** Blur, Flash, and Glitch as a Loop, which is the transition's look once a turn and costs nothing
+  between its bursts (`idle`).
+- **Order:** the In's or Out's, then the Loop's, then the blur added to the first. A mask crosses the clip and not
+  the room a Loop Glitch needs, so its slices also throw what the mask shows.
 - **Cuts:** the noise comes from the preset's id, and time from the part or, in a Loop, from its turn, so a cut shows
   nothing. Two clips with the same preset therefore have the same noise. A Freeze frame stands
   at its moment.
-- **Blur** (`logic/blur.ts`) is a Gaussian on the GPU, measured in shares of the clip's shorter side. Without a GPU
+- **Blur** (`logic/blur.ts`) is a Gaussian on the GPU, measured in shares of the clip's own shorter side
+  (`env.clip`), so it is as strong at any angle. Without a GPU
   it is a small copy drawn large.
 - **The box** is the element's size plus how far it says it paints past it (`overflow`: a text's shadow).
 
@@ -185,7 +189,7 @@ motion.presets.ts  # Every preset: the module's own and an addon's, and the tran
 motion.ref.ts  # Handle of the motion module: pass it to `require` / `useModule`.
 motion.registry.ts  # The presets of one kernel, from the `motionPresets` point and the transitions, and what they make of a clip.
 motion.tab.types.ts  # Types: MotionSubject, MotionRowProps, MotionSectionProps, MotionEdit, MotionSection, KeyedField, KeysAsked, MotionTabValue.
-motion.types.ts  # Types: MotionPresetDefinition, Changes, MotionChange, StaggerOrder, KeptReason, MotionPresets, MotionApi, Block, +10.
+motion.types.ts  # Types: MotionPresetDefinition, Changes, MotionChange, StaggerOrder, KeptReason, MotionPresets, MotionApi, PlayingEdge, +11.
 motion.view.store.ts  # What the Animation tab shows, per kernel and never in history.
 logic/
   block.ts  # The values a part moves, from its preset, its options and what is added to it.

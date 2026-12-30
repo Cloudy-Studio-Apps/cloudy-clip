@@ -1,5 +1,5 @@
 import { blockMask } from "../logic/noise";
-import type { Scratch } from "../transition.types";
+import type { BlockGrid, Scratch } from "../transition.types";
 
 const scratches = new WeakMap<object, Scratch>();
 
@@ -43,18 +43,18 @@ export function blurCanvas(
 }
 
 /**
- * The dissolve mask as a `cols` x `rows` canvas (one pixel per block, opaque where the block's
+ * The dissolve mask of a grid as a canvas (one pixel per block, opaque where the block's
  * threshold is below `progress`). Thresholds are cached per owner and seed; pixels are only written.
  */
 export function dissolveCanvas(
   owner: object,
-  cols: number,
-  rows: number,
+  grid: BlockGrid,
   seed: string,
   progress: number,
 ): HTMLCanvasElement | null {
   const s = scratchOf(owner);
-  const key = `${seed}:${cols}x${rows}`;
+  const { col, row, cols, rows } = grid;
+  const key = `${seed}:${col},${row}:${cols}x${rows}`;
   if (s.dissolve?.key !== key) {
     const canvas = document.createElement("canvas");
     canvas.width = cols;
@@ -63,7 +63,7 @@ export function dissolveCanvas(
     if (!ctx) return null;
     s.dissolve = {
       key,
-      values: blockMask(cols, rows, 1, seed),
+      values: blockMask(grid, seed),
       canvas,
       image: ctx.createImageData(cols, rows),
     };

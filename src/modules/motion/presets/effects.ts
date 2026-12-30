@@ -22,10 +22,9 @@ const blur = defineMotionPreset({
   duration: effects.blur.duration,
   still: effects.blur.still,
   edge: () => [faded()],
-  reach: (o) => blurRoom(effects.blur.spread * o.amount),
+  reach: (o, clip) => blurRoom(effects.blur.spread * o.amount, clip),
   mix(ctx, _, clip, progress, o, env) {
-    const most = effects.blur.spread * Number(o.amount);
-    drawBlurred(ctx, clip, most * (1 - progress), most, env);
+    drawBlurred(ctx, clip, effects.blur.spread * Number(o.amount) * (1 - progress), env);
   },
 });
 
@@ -53,7 +52,8 @@ const glitch = defineMotionPreset({
   parts: ["loop"],
   duration: effects.glitch.duration,
   still: effects.glitch.still,
-  reach: () => glitchPreset.alone?.reach ?? 0,
+  reach: (_, clip) => glitchPreset.alone!.reach!(clip),
+  idle: (turn) => turn <= effects.glitch.from || turn >= effects.glitch.to,
   mix(ctx, a, b, turn, o, env) {
     const { from, to } = effects.glitch;
     const intensity = clamp01(effects.glitch.intensity * Number(o.amount));

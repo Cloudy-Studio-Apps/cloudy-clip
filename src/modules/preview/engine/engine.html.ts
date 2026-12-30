@@ -4,6 +4,7 @@ import {
   clipComposite,
   clipPlacement,
   clipTransform,
+  transformScale,
   type PlacedLive,
   formatOf,
   type Clip,
@@ -52,7 +53,7 @@ import type {
 import { elementUrl, quietSlot, voiceSlot } from "./engine.audio";
 import { PITCH_LEAD_SECONDS } from "./engine.soundchain";
 import { ImageCache } from "./engine.images";
-import { ClipMixer, clipMixSteps } from "./engine.clipmix";
+import { ClipMixer } from "./engine.clipmix";
 import { cutLayer, landLayer } from "./engine.composite";
 import { EngineFilters } from "./engine.filters";
 import { createLineLists, NO_LINES } from "./engine.line";
@@ -627,7 +628,7 @@ export class HtmlMediaEngine implements PreviewEngine {
         const masks = all.filter((mask) => files.has(mask.id) || !this.mattes.sourced(mask));
         const matteTrack = matted && only === null ? usableMatte(clip, mattes) : null;
         const matte = matteTrack ? matteCanvases.get(matteTrack) : undefined;
-        const steps = clipMixSteps(mixes, clip, time, project);
+        const steps = this.clipMixer.steps(mixes, clip, time, project);
         const plain = mode === "normal" && composite.opacity === 1;
         if (plain && masks.length === 0 && !matte && steps.length === 0) {
           paint(() => whole(on), clip);
@@ -652,14 +653,16 @@ export class HtmlMediaEngine implements PreviewEngine {
           return;
         }
         const path = pathOf(clip);
+        const scale = transformScale(transforms.get(clip.id) ?? clipTransform(clip));
         let box: ClipSurface | undefined;
         const mapping = paint(
-          (place, room) => (box = this.clipMixer.open(path, steps, place, kx, ky, room)),
+          (place, overflow) =>
+            (box = this.clipMixer.open(path, steps, place, kx, ky, scale, overflow)),
           clip,
         );
         if (!box || !mapping) return;
         cut(box, mapping, box.shrink);
-        const mixed = this.clipMixer.run(path, box, steps, format, this.mixGpu);
+        const mixed = this.clipMixer.run(path, box, format, this.mixGpu);
         const { left, top, shrink } = mixed;
         const at = { x: left / shrink, y: top / shrink, scale: 1 / shrink };
         landLayer(on, mixed.ctx.canvas, landing, at);

@@ -1,6 +1,6 @@
 /** How a part shows in a tile: the clip's picture moved by `project`'s own functions, on a tile for a frame. */
 import { clamp } from "@/core";
-import { ClipMixer, clipMixSteps } from "@/modules/preview";
+import { ClipMixer } from "@/modules/preview";
 import {
   clipComposite,
   clipPlacement,
@@ -9,6 +9,7 @@ import {
   formatOf,
   placedClip,
   projectConfig,
+  transformScale,
   type Clip,
   type ClipMotion,
   type EdgeBlock,
@@ -180,9 +181,10 @@ export function tileScene(
           y: (moved.y / format.height) * tile.height * closer,
         });
         const place = { ...at, cx: at.cx + dx, cy: at.cy + dy };
-        const redraws = clipMixSteps(mixes, placed, time, project);
+        const grown = transformScale(moved) / transformScale(transform);
+        const redraws = mixer.steps(mixes, placed, time, project);
         if (redraws.length === 0) drawPlaced(ctx, image, place, alpha);
-        else drawMixed(ctx, mixer, redraws, format, image, place, alpha);
+        else drawMixed(ctx, mixer, redraws, format, image, place, grown, alpha);
       }
     },
   };

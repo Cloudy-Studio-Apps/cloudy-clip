@@ -16,19 +16,15 @@ export const dissolvePreset = defineTransitionPreset({
     const { width, height } = ctx.canvas;
     const grain = Math.min(1, Math.max(0, Number(props.grain ?? 0.5)));
     // Fine grain = small blocks (4 output px), coarse = large (64 output px).
-    const { block, cols, rows } = blockGrid(
-      width,
-      height,
-      (64 - 60 * grain) * Math.max(env.kx, env.ky),
-    );
-    const small = dissolveCanvas(ctx.canvas, cols, rows, `dissolve-${env.random()}`, progress);
+    const grid = blockGrid(width, height, 64 - 60 * grain, env);
+    const small = dissolveCanvas(ctx.canvas, grid, `dissolve-${env.random()}`, progress);
     const { surface, mask: m } = maskableSurface(b, width, height);
     if (small) {
       m.save();
       m.globalCompositeOperation = "destination-in";
       m.globalAlpha = 1;
       m.imageSmoothingEnabled = false;
-      m.drawImage(small, 0, 0, cols, rows, 0, 0, cols * block, rows * block);
+      m.drawImage(small, grid.x, grid.y, grid.cols * grid.width, grid.rows * grid.height);
       m.restore();
     }
     ctx.save();
