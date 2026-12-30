@@ -6,7 +6,6 @@ import type { ScreenBox } from "@/modules/timeline";
 import type { MenuItem, MenuPoint } from "@/ui";
 import type {
   CompositionId,
-  EasePresetId,
   KeyEase,
   Keyframe,
   KeyTrack,
@@ -39,8 +38,54 @@ export interface KeyShapes {
   out: SideShape;
 }
 
+/** A curve offered between two keys. An addon declares one with `defineEasePreset`. */
+export interface CurvePreset {
+  id: string;
+  label: string;
+  ease: KeyEase;
+  /** Tooltip, where the name doesn't say enough. */
+  hint?: string;
+}
+
+/** A curve of the list, and where it comes from. */
+export interface ListedCurve extends CurvePreset {
+  source: "builtin" | "addon" | "saved";
+}
+
+/** A curve the user saved, as it is kept. */
+export type SavedCurve = Pick<CurvePreset, "id" | "label" | "ease">;
+
+/** The saved curves' store. */
+export interface SavedCurves {
+  curves: readonly SavedCurve[];
+}
+
+/** Every curve a key can take: built-in, addons' and the user's own. */
+export interface CurveList {
+  /** Built-in, addon, saved; the same array until one changes. */
+  list(): readonly ListedCurve[];
+  subscribe(listener: () => void): () => void;
+  /** The curve with this id. */
+  ease(id: string): KeyEase | undefined;
+  /**
+   * What a curve is called: the first that matches exactly, else the built-in of its family (any spring
+   * is Spring). No curve is Linear; undefined is a curve of one's own.
+   */
+  nameOf(ease: KeyEase | undefined): ListedCurve | undefined;
+  /** Saves a curve under a free name. Throws for a blank name or a `value` curve. */
+  save(label: string, ease: KeyEase): ListedCurve;
+  /** Renames a saved curve, by the same rules about names. */
+  rename(id: string, label: string): void;
+  /** Removes a saved curve. Keys that use it keep their shape. */
+  remove(id: string): void;
+  /** Puts a removed curve back, with its id, at `index` among the saved ones. */
+  restore(curve: ListedCurve, index: number): void;
+}
+
 /** The keyframe module's API. */
 export interface KeyframeApi {
+  /** Every curve a key can take, and the user's saved ones. */
+  readonly curves: CurveList;
   readonly view: StoreApi<KeyframeViewState>;
   /** What each actor copied. Never in history. */
   readonly clipboard: KeyframeClipboard;
@@ -265,8 +310,8 @@ export interface StretchOptions {
 /** The segments the selection means, by their left keys, and the preset they share (`usePickedCurve`). */
 export interface PickedCurve {
   segments: readonly KeyRef[];
-  /** `"custom"` when it is none of the presets, null when they differ or there are none. */
-  preset: EasePresetId | "custom" | null;
+  /** A curve's id, `"custom"` when it is none of them, null when they differ or there are none. */
+  preset: string | null;
   /** The curve of the only segment; undefined with none or several, and for a key without one. */
   ease?: KeyEase;
 }

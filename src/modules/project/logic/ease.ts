@@ -1,4 +1,4 @@
-import { clamp01, deepEqual, lerp, roundTo, type Micros } from "@/core";
+import { clamp01, lerp, roundTo, type Micros } from "@/core";
 import type { EasePresetId, KeyEase, KeyTrack } from "../project.types";
 import { bezierEase } from "./ease/bezier";
 import type { EaseKind } from "./ease/ease.types";
@@ -6,10 +6,10 @@ import { projectConfig } from "../project.config";
 import { EASE_KINDS } from "./ease/kinds";
 
 const { amount, decimals, spring, steps } = projectConfig.ease;
-/** Where the handle into an eased key sits; rounded, since `presetOf` compares exactly. */
+/** Where the handle into an eased key sits; rounded, since a curve's name is found by exact numbers. */
 const arrive = roundTo(1 - amount, decimals);
 
-/** The curves the strip offers, in its order. `presetOf` names a curve by looking here. */
+/** The built-in curves, in the order they are offered; `keyframe`'s list adds to them. */
 export const EASE_PRESETS: readonly { id: EasePresetId; label: string; ease: KeyEase }[] = [
   { id: "linear", label: "Linear", ease: { kind: "linear" } },
   { id: "in", label: "Ease in", ease: bezierEase(amount, 0, 1, 1) },
@@ -120,16 +120,4 @@ export function settleEase(ease: KeyEase | undefined): KeyEase | undefined {
 /** The same segment played backwards. `named`, `spring` and `steps` stay as they are. */
 export function mirrorEase(ease: KeyEase | undefined): KeyEase | undefined {
   return ease && kindOf(ease).mirror(ease);
-}
-
-/**
- * The preset an ease is, comparing numbers exactly; of a kind that is a `family`, the first preset
- * of that kind whatever its numbers (a hold is Hold wherever it jumps, but for Jump itself). Anything else
- * is `"custom"`.
- */
-export function presetOf(ease: KeyEase | undefined): EasePresetId | "custom" {
-  if (ease === undefined) return "linear";
-  const exact = EASE_PRESETS.find((p) => deepEqual(p.ease, ease));
-  const family = kindOf(ease).family && EASE_PRESETS.find((p) => p.ease.kind === ease.kind);
-  return (exact ?? family)?.id ?? "custom";
 }

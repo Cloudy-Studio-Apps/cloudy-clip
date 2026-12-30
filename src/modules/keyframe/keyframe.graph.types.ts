@@ -1,7 +1,7 @@
 // Types of what plots keys: the Curves view (scales, curves, handles) and the motion path.
 import type { Micros } from "@/core";
 import type { KeyField, KeyOwner, KeyRef, KeySide, SideHandle } from "@/modules/animation";
-import type { EasePresetId, KeyEase, KeyTrack, SegmentHandles } from "@/modules/project";
+import type { KeyEase, KeyTrack, SegmentHandles } from "@/modules/project";
 import type { MenuPoint } from "@/ui";
 import type { GraphEdit } from "./keyframe.grips.types";
 import type { KeySpan, ScreenPoint } from "./keyframe.types";
@@ -134,7 +134,8 @@ export interface Point {
 /** One change of `keyframe.setEase`. */
 export interface EaseChange {
   key: KeyRef;
-  ease?: KeyEase | EasePresetId;
+  /** A curve, or its id. */
+  ease?: KeyEase | string;
   smooth?: boolean;
 }
 

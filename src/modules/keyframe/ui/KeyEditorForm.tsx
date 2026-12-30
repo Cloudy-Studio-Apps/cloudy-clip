@@ -1,18 +1,17 @@
 import type { KeyboardEvent, ReactNode } from "react";
-import { parseTimecode } from "@/core";
-import { EASE_PRESETS, presetEase, presetOf } from "@/modules/project";
+import { parseTimecode, useModule } from "@/core";
 import { Button, SelectField } from "@/ui";
 import { keyframeConfig } from "../keyframe.config";
+import { keyframeRef } from "../keyframe.ref";
 import type { EditorForm, EditorState } from "../keyframe.editor.types";
 import { formatValue } from "../logic/format";
 import { typedNumber } from "../logic/value";
 import { EaseFields } from "./EaseFields";
+import { useCurves } from "./curves.hook";
 import { EditorBox } from "./EditorBox";
 import { useEditorForm } from "./editor.form.hook";
 import { useOwnerDisplay } from "./owner.hook";
 import { ValueCell } from "./ValueCell";
-
-const PRESETS = EASE_PRESETS.map(({ id, label }) => ({ value: id as string, label }));
 
 /** The unread text without that of a curve's numbers, which goes when another curve is picked. */
 const keptText = (unread: EditorForm["unread"]): EditorForm["unread"] =>
@@ -41,6 +40,8 @@ interface KeyEditorFormProps {
  */
 export function KeyEditorForm({ opened, onClose }: KeyEditorFormProps) {
   const { name } = useOwnerDisplay(opened.owner);
+  const list = useCurves();
+  const { nameOf, ease: easeOf } = useModule(keyframeRef).curves;
   const { form, put, setUnread, touch, save } = useEditorForm(opened, onClose);
 
   // Before the boxes, which take Escape for themselves.
@@ -76,10 +77,10 @@ export function KeyEditorForm({ opened, onClose }: KeyEditorFormProps) {
 
   const several = keys.length > 1;
   const title = several ? `${keys.length} keys` : [name, field?.label].filter(Boolean).join(" · ");
-  const preset = form.ease ? presetOf(form.ease) : "";
+  const preset = form.ease ? (nameOf(form.ease)?.id ?? "custom") : "";
   const curves = [
     ...(preset === "" ? [{ value: "", label: "Mixed" }] : []),
-    ...PRESETS,
+    ...list.map(({ id, label }) => ({ value: id, label })),
     ...(preset === "custom" ? [{ value: "custom", label: "Custom" }] : []),
   ];
 
@@ -138,7 +139,7 @@ export function KeyEditorForm({ opened, onClose }: KeyEditorFormProps) {
               value={preset}
               options={curves}
               onChange={(id) => {
-                const ease = presetEase(id);
+                const ease = easeOf(id);
                 if (ease) put({ ease, unread: keptText(unread) });
               }}
             />

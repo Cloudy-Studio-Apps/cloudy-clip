@@ -229,6 +229,15 @@ export const keyframeConfig = {
     { id: "pingpong", label: "Ping-pong", says: "Plays back and forth" },
     { id: "offset", label: "Loop and add up", says: "Loops and adds up" },
   ],
+  /** The user's saved curves. */
+  curves: {
+    /** Letters of a saved curve's name. */
+    nameMax: 40,
+    /** The name offered when saving. */
+    firstName: "My curve",
+    /** Where they are kept, in `localStorage`. */
+    storageKey: "cloudy-clip.curves",
+  },
   /** Tooltips of the presets whose name doesn't say enough. */
   presetHints: {
     in: "Ease in: starts slowly, ends at full speed",

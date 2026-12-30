@@ -6,6 +6,7 @@ import { clipActions, timelineDocks, timelineTools } from "@/modules/timeline";
 import { ClipBadge, KeyPanel, keyAction, ModeSwitch, MotionPath } from "./ui";
 import { keyframeBindings } from "./keyframe.bindings";
 import { keyframeCommands } from "./keyframe.commands";
+import { createCurveList } from "./keyframe.curves";
 import { fieldActions } from "@/modules/inspector";
 import { keyframeMcpTools } from "./keyframe.mcp";
 import { keyframeRef } from "./keyframe.ref";
@@ -48,6 +49,6 @@ export const keyframeModule = defineModule({
     ctx.contribute(clipActions, { id: "keyframe.badge", scopes, badge: ClipBadge });
     ctx.contribute(previewOverlays, { id: "keyframe.motionPath", component: MotionPath });
     ctx.contribute(keybindings, ...keyframeBindings(ctx, view, scopes));
-    return { api: { view, clipboard } };
+    return { api: { curves: createCurveList(ctx.points, ctx.log), view, clipboard } };
   },
 });

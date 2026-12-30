@@ -197,6 +197,7 @@ it, so does the UI, and it becomes a command.
 | `canvasMoves`       | `transform`  | `{ id, start(drag) → boolean }`, takes over a plain drag of a picture on the canvas    |
 | `keyTargets`        | `animation`  | `{ id, fields(clip, track), afterWrite? }` (`defineKeyTarget`), what can be keyed      |
 | `keyOwners`         | `animation`  | `{ kind, find(state, id), animated(state, compositionId) }`, what else has keys        |
+| `easePresets`       | `keyframe`   | `{ id, label, ease, hint? }` (`defineEasePreset`), a curve offered between two keys    |
 | `loudnessMatchers`  | `export`     | `{ id, match(request) }`, measures a mix and returns its `MasterCorrection`            |
 | `relinkKinds`       | `workspace`  | `{ id, order, note, component }`, a kind of missing file the relink dialog finds       |
 | `tintLooks`         | `tint`       | a `LookDef` (`{ id, name, corrections }`), keyed by `id`: the Looks tab                |

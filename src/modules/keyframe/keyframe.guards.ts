@@ -1,14 +1,7 @@
 import { z } from "zod";
-import { CommandFailure } from "@/core";
-import {
-  EASE_KINDS,
-  EASE_PRESETS,
-  keyEase,
-  presetEase,
-  projectConfig,
-  type KeyEase,
-  type KeyValue,
-} from "@/modules/project";
+import { CommandFailure, type CommandContext } from "@/core";
+import { EASE_KINDS, keyEase, projectConfig, type KeyEase, type KeyValue } from "@/modules/project";
+import { keyframeRef } from "./keyframe.ref";
 
 /** A time in microseconds, from 0. */
 export const time = z.number().int().min(0).describe("Microseconds");
@@ -59,13 +52,10 @@ export const LAST_EASE_HELP =
   "The last key's own curve, used once a key is added after it, follows the curve before it while the two are the same.";
 
 /** Every curve a key can take, for the descriptions of the commands that set one. */
-export const EASE_HELP = `a preset's id (keyframe_list_eases lists them; "in" starts slowly and "out" ends slowly, the opposite ends of keyframe_ease_keys' sides), {kind:"linear"}, {kind:"hold",at} (${ranges("hold")}: the part of the time at which it jumps to the next value; left out it is 1, at the next key), {kind:"bezier",x1,y1,x2,y2} (x from 0 to 1, y free), {kind:"named",name:"bounce"|"elastic"}, {kind:"spring",bounces,decay} (${ranges("spring")}; swings past the value and settles on it), {kind:"steps",count} (${ranges("steps")}, whole; equal jumps), {kind:"curve",parts:[{x1,y1,x2,y2,x,y}]} (at most ${projectConfig.ease.maxParts} beziers end to end from (0,0), each ending at its x,y and the last at (1,1)) or, on number fields only, {kind:"value",x1,v1,x2,v2} (a bezier, x1 and x2 from 0 to 1, whose v1 and v2 are in the field's own units, measured from this key's value and from the next key's)`;
+export const EASE_HELP = `a curve's id (keyframe_list_eases lists them: the built-in presets, those of addons and the user's saved curves; "in" starts slowly and "out" ends slowly, the opposite ends of keyframe_ease_keys' sides), {kind:"linear"}, {kind:"hold",at} (${ranges("hold")}: the part of the time at which it jumps to the next value; left out it is 1, at the next key), {kind:"bezier",x1,y1,x2,y2} (x from 0 to 1, y free), {kind:"named",name:"bounce"|"elastic"}, {kind:"spring",bounces,decay} (${ranges("spring")}; swings past the value and settles on it), {kind:"steps",count} (${ranges("steps")}, whole; equal jumps), {kind:"curve",parts:[{x1,y1,x2,y2,x,y}]} (at most ${projectConfig.ease.maxParts} beziers end to end from (0,0), each ending at its x,y and the last at (1,1)) or, on number fields only, {kind:"value",x1,v1,x2,v2} (a bezier, x1 and x2 from 0 to 1, whose v1 and v2 are in the field's own units, measured from this key's value and from the next key's)`;
 
-/** A preset's id. Any text passes, so an unknown one fails with its own code; the tool lists them. */
-const presetId = z.string().meta({ enum: EASE_PRESETS.map((p) => p.id) });
-
-/** A preset or a curve. A union alone answers "Invalid input": this says what is wrong with the curve. */
-export const presetOrEase = z.union([presetId, keyEase], {
+/** A curve's id or a curve. Any text passes, so an unknown id fails with its own code. A union alone answers "Invalid input": this says what is wrong with the curve. */
+export const presetOrEase = z.union([z.string(), keyEase], {
   error: (issue) =>
     issue.code === "invalid_union"
       ? issue.errors[1]
@@ -74,10 +64,13 @@ export const presetOrEase = z.union([presetId, keyEase], {
       : undefined,
 });
 
-/** The curve a caller asked for, a preset's id read as its curve, or `keyframe.unknown_curve`. */
-export function askedEase(ease: string | KeyEase | undefined): KeyEase | undefined {
+/** The curve a caller asked for, an id read as its curve, or `keyframe.unknown_curve`. */
+export function askedEase(
+  ctx: Pick<CommandContext, "require">,
+  ease: string | KeyEase | undefined,
+): KeyEase | undefined {
   if (typeof ease !== "string") return ease;
-  const preset = presetEase(ease);
+  const preset = ctx.require(keyframeRef).curves.ease(ease);
   if (preset) return preset;
   throw new CommandFailure(
     "keyframe.unknown_curve",

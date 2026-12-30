@@ -30,7 +30,6 @@ import {
   keyEase,
   mirrorEase,
   presetEase,
-  presetOf,
   animatedClip,
   projectRef,
   seedProject,
@@ -65,6 +64,10 @@ import { smoothChanges } from "./logic/smooth";
 import { saveEdit } from "./ui/grip.drag";
 
 const S = 1_000_000;
+
+/** The id of the curve an ease is called by. */
+const presetOf = (ease: KeyEase | undefined) =>
+  kernel.modules.require(keyframeRef).curves.nameOf(ease)?.id ?? "custom";
 
 const testElement = defineElement({
   kind: "test.keyed",

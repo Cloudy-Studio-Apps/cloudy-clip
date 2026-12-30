@@ -7,7 +7,6 @@ import {
   kindOf,
   mirrorEase,
   presetEase,
-  presetOf,
   splitEase,
 } from "./ease";
 import { easeOfHandles, segmentHandles } from "./handles";
@@ -95,14 +94,6 @@ describe("ease", () => {
   it("overshoots with Overshoot", () => {
     const over = EASE_PRESETS.find((p) => p.id === "overshoot")!.ease;
     expect(Math.max(...[0.5, 0.6, 0.7, 0.8].map((u) => easeProgress(over, u)))).toBeGreaterThan(1);
-  });
-
-  it("names a handmade curve custom", () =>
-    expect(presetOf({ kind: "bezier", x1: 0.1, y1: 0.2, x2: 0.3, y2: 0.4 })).toBe("custom"));
-
-  it("names every preset by itself, and a missing ease linear", () => {
-    for (const { id, ease } of EASE_PRESETS) expect(presetOf(ease)).toBe(id);
-    expect(presetOf(undefined)).toBe("linear");
   });
 
   it("runs every kind from 0 to 1", () => {
@@ -217,7 +208,7 @@ describe("ease", () => {
         for (const p of [-3, 0, 1, 1.4, 50, undefined]) {
           const pulled = knob.pull(ease, { u, p });
           expect(keyEase.safeParse(pulled).success).toBe(true);
-          expect(presetOf(pulled)).toBe(id);
+          expect(pulled.kind).toBe(id);
         }
       }
     }

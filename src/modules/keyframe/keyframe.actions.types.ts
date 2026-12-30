@@ -1,7 +1,6 @@
 import type { LucideIcon } from "lucide-react";
 import type { KeyShortcut, Micros } from "@/core";
 import type { KeyRef, KeySide } from "@/modules/animation";
-import type { EasePresetId } from "@/modules/project";
 import type { SideSwitch, SideSwitchId } from "./keyframe.graph.types";
 import type { KeyJump, KeySides, ScreenPoint } from "./keyframe.types";
 
@@ -15,7 +14,7 @@ export interface KeyActions {
   /** Flips the selection around its middle, reversing its curves. */
   reverse(): void;
   /** Gives the segments the selection means a preset curve, and a picked last key too (`selectedCurves`). */
-  ease(id: EasePresetId): void;
+  ease(id: string): void;
   /**
    * Turns something on these sides of the selected keys on, or off when they all have it (`switched`). Says
    * why when none can have it. A picked handle that goes with it is let go.

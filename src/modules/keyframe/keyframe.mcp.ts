@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { commandTool, defineMcpTool, errorResult, textResult } from "@/core";
 import { animationRef, requireField, requireOwner, trackAt } from "@/modules/animation";
-import { EASE_PRESETS, projectRef } from "@/modules/project";
+import { projectRef } from "@/modules/project";
 import { copyKeys, pasteKeys } from "./keyframe.clipboard.commands";
 import { changeKeys } from "./keyframe.change.command";
 import { clearKeys } from "./keyframe.commands";
@@ -12,6 +12,7 @@ import { scaleKeys } from "./keyframe.scale.command";
 import { moveKeys, removeKeys, setKey, setKeys, setKeyValues } from "./keyframe.edit.commands";
 import { OWNER_HELP, ownerId, time } from "./keyframe.guards";
 import { toPoints } from "./keyframe.points.command";
+import { keyframeRef } from "./keyframe.ref";
 import { writeKeySpan } from "./keyframe.span.command";
 
 /** Reads a field's value at times along the timeline. */
@@ -98,14 +99,20 @@ const listFields = defineMcpTool({
   },
 });
 
-/** Lists the ease presets by name. */
+/** Lists the curves by name. */
 const listEases = defineMcpTool({
   name: "keyframe_list_eases",
   readOnly: true,
   description:
-    'Returns the ease presets, in order, as [{ id, label, ease }]. Pass an id as "ease" to keyframe_set or keyframe_set_ease, or the ease object itself.',
+    'Returns every curve a key can take, in order, as [{ id, label, ease, source }]: the built-in presets ("builtin"), those of addons ("addon") and the user\'s own saved curves ("saved"). Pass an id as "ease" to keyframe_set or keyframe_set_ease, or the ease object itself. A saved curve is the user\'s own: use it, but no tool can save, rename or delete one.',
   input: z.object({}),
-  handler: () => textResult(EASE_PRESETS),
+  handler: (_, ctx) =>
+    textResult(
+      ctx
+        .require(keyframeRef)
+        .curves.list()
+        .map(({ id, label, ease, source }) => ({ id, label, ease, source })),
+    ),
 });
 
 /** Agents key and edit keys with the same commands as the user. */

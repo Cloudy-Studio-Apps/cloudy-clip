@@ -29,7 +29,7 @@ import { easeTrack } from "./logic/sides";
 export const setEase = defineCommand({
   id: "keyframe.setEase",
   label: "Change keyframe curve",
-  description: `Sets the curve of keys, each change { key: { ownerId, path, keyId }, ease?, smooth? } (owner: ${OWNER_HELP}). "ease" is how the value moves from that key to the next: ${EASE_HELP}. "smooth" keeps the value going through the key at one speed. true brings its two sides to one, linear ones turned into curves with handles first; not where this call also gives a curve to either side, which is stored as given, nor beside a curve without handles (hold, bounce, spring…). Later moves, values and keys beside it turn its handles to keep it. A key that a new curve takes out of line loses it, unless its own change here gives "smooth". ${LAST_EASE_HELP} Name the last key too to give it another. Fails with animation.owner_not_found, animation.key_not_found, keyframe.unknown_curve (no preset has that id) or animation.invalid_value (neither ease nor smooth, or a "value" curve on a field that isn't a number), changing nothing. Returns { changed }.`,
+  description: `Sets the curve of keys, each change { key: { ownerId, path, keyId }, ease?, smooth? } (owner: ${OWNER_HELP}). "ease" is how the value moves from that key to the next: ${EASE_HELP}. "smooth" keeps the value going through the key at one speed. true brings its two sides to one, linear ones turned into curves with handles first; not where this call also gives a curve to either side, which is stored as given, nor beside a curve without handles (hold, bounce, spring…). Later moves, values and keys beside it turn its handles to keep it. A key that a new curve takes out of line loses it, unless its own change here gives "smooth". ${LAST_EASE_HELP} Name the last key too to give it another. Fails with animation.owner_not_found, animation.key_not_found, keyframe.unknown_curve (no curve has that id) or animation.invalid_value (neither ease nor smooth, or a "value" curve on a field that isn't a number), changing nothing. Returns { changed }.`,
   undoable: true,
   input: z.object({
     changes: z
@@ -61,7 +61,7 @@ export const setEase = defineCommand({
             throw invalidValue(path, "needs an ease or smooth", place);
           }
           const smooth = change.smooth ?? key.smooth;
-          const ease = askedEase(change.ease) ?? key.ease;
+          const ease = askedEase(ctx, change.ease) ?? key.ease;
           return {
             id: key.id,
             t: key.t,

@@ -34,10 +34,19 @@ export type {
   CopiedKeys,
   KeyframeApi,
   KeyframeClipboard,
+  CurveList,
+  CurvePreset,
+  ListedCurve,
   KeyframeViewState,
   KeyShapes,
   SideShape,
 } from "./keyframe.types";
+
+/**
+ * More curves between two keys: an addon declares them with `defineEasePreset` and contributes them to
+ * `easePresets`. `keyframeRef`'s `curves` lists them with the built-in and saved ones.
+ */
+export { defineEasePreset, easePresets } from "./keyframe.points";
 
 /** Module definition, loaded by the app shell. */
 export { keyframeModule } from "./keyframe.module";

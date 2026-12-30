@@ -1,6 +1,6 @@
 import { useImperativeHandle, useLayoutEffect, useRef, type Ref } from "react";
 import { ChevronDown, Plus } from "lucide-react";
-import { EASE_PRESETS, kindOf } from "@/modules/project";
+import { kindOf } from "@/modules/project";
 import { Popover } from "@/ui";
 import { keyframeConfig } from "../keyframe.config";
 import type { PanelActions } from "../keyframe.actions.types";
@@ -9,6 +9,7 @@ import { refId } from "../logic/picking";
 import { tagPlace } from "../logic/tag";
 import { CurveNumbers } from "./CurveNumbers";
 import { CurveTiles } from "./CurveTiles";
+import { useCurves } from "./curves.hook";
 import { focusFirst } from "./focus";
 import { SPOT_GRIPS } from "./grips";
 import { usePickedCurve } from "./picked.curve.hook";
@@ -38,6 +39,7 @@ interface CurveTagProps {
 export function CurveTag({ ref, actions, startPreview }: CurveTagProps) {
   const { segments, preset, ease } = usePickedCurve();
   const segment = segments.length === 1 ? segments[0] : undefined;
+  const name = useCurves().find(({ id }) => id === preset)?.label ?? "Custom";
   const box = useRef<HTMLDivElement>(null);
   const numbers = useRef<NumbersHandle>(null);
   // Read once for each name, which says which numbers there are, and their boxes keep their width: reading
@@ -45,7 +47,7 @@ export function CurveTag({ ref, actions, startPreview }: CurveTagProps) {
   const width = useRef(0);
   useLayoutEffect(() => {
     width.current = box.current?.offsetWidth ?? 0;
-  }, [segment, preset]);
+  }, [segment, name]);
 
   useImperativeHandle(
     ref,
@@ -70,7 +72,6 @@ export function CurveTag({ ref, actions, startPreview }: CurveTagProps) {
   );
 
   if (!segment) return null;
-  const name = EASE_PRESETS.find(({ id }) => id === preset)?.label ?? "Custom";
   return (
     <div
       ref={box}
