@@ -10,7 +10,8 @@ import { findKey, findKeys, parseRef, refId } from "../logic/picking";
 
 /**
  * Drags a grip: what its `pull` gives shows once per animation frame, on the scales the press found,
- * and is saved on release; the preview stays until that is done. Escape cancels.
+ * with `readout` saying where it is, and is saved on release; both stay until that is done. Escape
+ * cancels.
  */
 export function startGripDrag({
   event,
@@ -20,6 +21,7 @@ export function startGripDrag({
   panel,
   state,
   redraw,
+  readout,
   snap,
   save,
 }: GripDragOptions): void {
@@ -32,7 +34,10 @@ export function startGripDrag({
     state.current = { ...state.current, preview };
     redraw();
   };
-  const clear = () => show(undefined);
+  const clear = () => {
+    show(undefined);
+    readout.current?.hide();
+  };
 
   startDrag({
     event,
@@ -40,6 +45,9 @@ export function startGripDrag({
     onMove(dx, dy, e) {
       const move = { dx, dy, shift: e.shiftKey, snap: snap(e.ctrlKey || e.metaKey) };
       show(grip.pull(spot, scene, move));
+      const text = edit && grip.says(spot, edit);
+      if (text === undefined) readout.current?.hide();
+      else readout.current?.show(text, e);
     },
     onEnd(dragged) {
       if (!dragged) grip.click?.(spot, panel);

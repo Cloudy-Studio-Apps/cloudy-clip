@@ -8,14 +8,17 @@ import { keyframeConfig } from "../keyframe.config";
 import { keyframeRef } from "../keyframe.ref";
 import type { KeyMenus } from "../keyframe.types";
 import type { CurveSource, GraphState, ShownCurve } from "../keyframe.graph.types";
-import type { GripScene } from "../keyframe.grips.types";
+import type { GripScene, ReadoutHandle } from "../keyframe.grips.types";
 import { previewEdit, timeEdit } from "../logic/edits";
-import { withScales } from "../logic/graph";
 import { gripAt } from "../logic/grips";
 import { handleId } from "../logic/handles";
 import { refId } from "../logic/picking";
+import { withScales } from "../logic/scale";
 import { drawCurves } from "./curve.draw";
 import { useCurvePointer } from "./curve.pointer.hook";
+import { useCurveZoom } from "./curve.zoom.hook";
+import { CurveReadout } from "./CurveReadout";
+import { GraphBar } from "./GraphBar";
 import { GRIPS } from "./grips";
 import { PanelPlayhead } from "./PanelPlayhead";
 
@@ -27,8 +30,8 @@ interface CurveGraphProps {
 
 /**
  * The Curves view: one canvas with every shown curve. It redraws in an animation frame when the
- * project, the view, the zoom, the scroll, the size or the theme change, never per playback frame (the
- * playhead is DOM over it).
+ * project, the view, either zoom, the scroll, the size or the theme change, never per playback frame
+ * (the playhead is DOM over it).
  */
 export function CurveGraph({ sources, menus }: CurveGraphProps) {
   const { view } = useModule(keyframeRef);
@@ -37,6 +40,7 @@ export function CurveGraph({ sources, menus }: CurveGraphProps) {
   const selection = useStore(view, (s) => s.selection);
   const box = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
+  const readout = useRef<ReadoutHandle>(null);
   const state = useRef<GraphState>({ sources: [], selected: new Set() });
   const redraw = useRef<() => void>(() => undefined);
   const schedule = useCallback(() => redraw.current(), []);
@@ -46,15 +50,14 @@ export function CurveGraph({ sources, menus }: CurveGraphProps) {
   const current = useCallback((): ShownCurve[] => {
     const height = box.current?.clientHeight ?? 0;
     const { sources: list, preview } = state.current;
-    const { padding } = keyframeConfig.graph;
-    if (preview) return withScales(preview.sources, height, padding, preview.frozen);
-    const curves = withScales(list, height, padding);
-    const { nudged } = view.getState();
+    const { nudged, valueZoom } = view.getState();
+    if (preview) return withScales(preview.sources, height, valueZoom, preview.frozen);
+    const curves = withScales(list, height, valueZoom);
     if (!nudged) return curves;
     // On the scales the keys have where they are, as a drag shows them.
     const frozen = new Map(curves.map((curve) => [curve.id, curve.scale]));
     const moved = previewEdit(list, timeEdit(nudged.keys, nudged.delta));
-    return withScales(moved, height, padding, frozen);
+    return withScales(moved, height, valueZoom, frozen);
   }, [view]);
 
   const scene = useCallback((): GripScene => {
@@ -130,6 +133,8 @@ export function CurveGraph({ sources, menus }: CurveGraphProps) {
     // The colors come from theme tokens, which change with `data-theme` on <html>.
     const theme = new MutationObserver(request);
     theme.observe(document.documentElement, { attributeFilter: ["data-theme"] });
+    // A canvas asks for the labels' font as it draws them, and doesn't draw again once it is there.
+    document.fonts.addEventListener("loadingdone", request);
     const offs = [
       timeline.onScroll(request),
       timeline.view.subscribe(request),
@@ -142,11 +147,13 @@ export function CurveGraph({ sources, menus }: CurveGraphProps) {
       redraw.current = () => undefined;
       observer.disconnect();
       theme.disconnect();
+      document.fonts.removeEventListener("loadingdone", request);
       for (const off of offs) off();
     };
   }, [view, timeline, project, scene, look]);
 
-  useCurvePointer(canvas, box, state, scene, gripUnder, look, schedule);
+  useCurvePointer(canvas, box, state, scene, gripUnder, look, schedule, readout);
+  useCurveZoom(box);
 
   /** The menu of what is under the pointer, which a right click takes as a press does; else the selection's. */
   const menu = (at: MenuPoint) => {
@@ -160,13 +167,18 @@ export function CurveGraph({ sources, menus }: CurveGraphProps) {
   };
 
   return (
-    <ContextMenu items={menu} gap={keyframeConfig.menuGap}>
-      <div ref={box} className="relative min-w-0 flex-1 overflow-hidden bg-surface-sunken">
-        <canvas ref={canvas} className="absolute inset-0 size-full" />
-        <div className="pointer-events-none absolute inset-0 overflow-hidden">
-          <PanelPlayhead />
+    <div className="relative flex min-w-0 flex-1">
+      <ContextMenu items={menu} gap={keyframeConfig.menuGap}>
+        <div ref={box} className="relative min-w-0 flex-1 overflow-hidden bg-surface-sunken">
+          <canvas ref={canvas} className="absolute inset-0 size-full" />
+          <div className="pointer-events-none absolute inset-0 overflow-hidden">
+            <PanelPlayhead />
+          </div>
         </div>
-      </div>
-    </ContextMenu>
+      </ContextMenu>
+      {/* Beside the graph's menu, not in it: a right click on a button or a picture isn't on a curve. */}
+      <GraphBar />
+      <CurveReadout ref={readout} />
+    </div>
   );
 }

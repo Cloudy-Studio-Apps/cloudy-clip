@@ -77,8 +77,8 @@ export const keyframeConfig = {
     straight: { kind: "bezier", x1: 0, y1: 0, x2: 1, y2: 1 },
   },
   graph: {
-    /** Room above and below the plane for the value labels, in px. */
-    padding: 26,
+    /** Room over the curves for the buttons in the corner, and under them for a key's lower half, in px. */
+    padding: { top: 32, bottom: 20 },
     /** Half the side of a key's diamond on the graph, in px. */
     keyRadius: 5,
     /** Radius of a curve handle's knob, in px. */
@@ -99,8 +99,9 @@ export const keyframeConfig = {
     speedSlack: 0.0001,
     /** How far a key's drawing passes `keyRadius`, in px. */
     keyOutline: 1,
-    /** The font of the value labels. */
-    font: "10px monospace",
+    /** The labels: weight and size, and the token of the family. */
+    font: "700 11px",
+    fontFamily: "--font-mono",
     /** A curve is sampled at most once per this many px of width. */
     samplePx: 2,
     /** Grid lines are kept at least this far apart, in px. */
@@ -109,16 +110,26 @@ export const keyframeConfig = {
     gridSteps: [1, 2, 5, 10, 30, 60, 300, 600],
     /** Seconds the grid steps by when none of `gridSteps` is far enough apart. */
     gridCoarsest: 3600,
-    /** Where a curve's high and low are written, from the left edge, in px. */
-    labelLeft: 6,
-    /** The high's baseline sits this far over the plane, in px. */
-    labelAbove: 8,
-    /** The low's baseline sits this far under the plane, in px. */
-    labelBelow: 14,
+    /** Least distance between two values on the axis, in px. */
+    tickMinPx: 30,
+    /** Round steps of the axis, times a power of ten. */
+    tickSteps: [1, 2, 5, 10],
+    /** The background of a value on the axis, in px: how far from the graph's edge, the room around the text, its height. */
+    tickLabel: { left: 3, pad: 3, height: 15 },
     /** How many places along an owner's span are sampled to find the range its curve covers. */
     rangeSamples: 64,
-    /** A curve whose values span less than this is flat: its range is widened so it sits mid-plane. */
+    /** A curve whose values span less than this is flat: its range is widened (`flatSteps`). */
     flatRange: 1e-9,
+    /** How many steps of its field a curve that never changes shows around its value. */
+    flatSteps: 400,
+    /** How far past the curve, as a share of its range, handles can widen what is shown. */
+    handleRoom: 0.5,
+    /** Limits of the zoom of the values, in times: out to see around the curve, in to set a value finely. */
+    zoom: { least: 0.2, most: 50 },
+    /** Between the pointer and the readout, in px. */
+    readoutGap: 16,
+    /** Least room between the readout and the window's edge, in px. */
+    readoutEdge: 4,
     /** A row's color, by order: the token of its mark and its curve (`curveColor`). Every theme has them. */
     colors: ["--primary", "--warning", "--online", "--foreground", "--accent-soft-foreground"],
     /** Widths of the lines drawn, in px: the grid and center line, a handle's arm, the outline of its

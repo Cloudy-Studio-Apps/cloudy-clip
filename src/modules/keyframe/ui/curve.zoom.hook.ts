@@ -1,0 +1,66 @@
+import { useEffect, type RefObject } from "react";
+import { useModule } from "@/core";
+import { wheelZoom } from "@/modules/timeline";
+import { startDrag } from "@/ui";
+import { keyframeRef } from "../keyframe.ref";
+import { zoomedAt } from "../logic/scale";
+
+/**
+ * Zooms and moves the graph's values: Alt and the wheel zoom around the pointer, and a drag with the
+ * middle button moves them (Escape puts them back). Both write `view.valueZoom`, which the graph draws
+ * without a render. The wheel waits while a button is down, since a drag keeps the scales it began with.
+ */
+export function useCurveZoom(root: RefObject<HTMLElement | null>): void {
+  const { view } = useModule(keyframeRef);
+
+  useEffect(() => {
+    const area = root.current;
+    if (!area) return;
+
+    const onWheel = (event: WheelEvent) => {
+      // With Ctrl it is the timeline's (`usePanelScroll`).
+      if (!event.altKey || event.ctrlKey || event.metaKey) return;
+      event.preventDefault();
+      if (event.buttons !== 0) return;
+      const y = event.clientY - area.getBoundingClientRect().top;
+      const by = wheelZoom(event.deltaY);
+      view.setState(({ valueZoom }) => ({ valueZoom: zoomedAt(valueZoom, y, by) }));
+    };
+
+    const onDown = (event: PointerEvent) => {
+      if (event.button !== 1) return;
+      const start = view.getState().valueZoom;
+      const move = (dy: number) =>
+        view.setState({ valueZoom: { ...start, offset: start.offset + dy } });
+      const end = () => {
+        area.style.cursor = "";
+      };
+      area.style.cursor = "grabbing";
+      startDrag({
+        event,
+        threshold: 0,
+        perFrame: true,
+        onMove: (_dx, dy) => move(dy),
+        onEnd: end,
+        onCancel() {
+          end();
+          move(0);
+        },
+      });
+    };
+    // The webview's own middle press: scrolling by itself, and on Linux pasting what is selected. Not
+    // stopped on `pointerdown`, after which WebKitGTK would send no `mousedown` to stop it on.
+    const onMouseDown = (event: MouseEvent) => {
+      if (event.button === 1) event.preventDefault();
+    };
+
+    area.addEventListener("wheel", onWheel, { passive: false });
+    area.addEventListener("pointerdown", onDown);
+    area.addEventListener("mousedown", onMouseDown);
+    return () => {
+      area.removeEventListener("wheel", onWheel);
+      area.removeEventListener("pointerdown", onDown);
+      area.removeEventListener("mousedown", onMouseDown);
+    };
+  }, [root, view]);
+}

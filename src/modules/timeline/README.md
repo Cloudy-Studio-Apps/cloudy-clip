@@ -38,7 +38,8 @@ clips, playhead and the toolbar (split, delete, add track, zoom).
     `timeline.track_not_found`, `timeline.kind_mismatch`, `timeline.overlap`; `props` are checked first (`parsePatch`, and their groups against the
     target track's kind: `element.invalid_props` / `element.read_only`) before any track or clip
     is written, then stored through a nested `element.setProps` (minimized).
-  - `logic/`: pure functions: overlap checks, trim clamping, snapping, geometry, links
+  - `logic/`: pure functions: overlap checks, trim clamping, snapping, geometry, the wheel's zoom
+    (`zoom.ts`: `wheelZoom(deltaY)`, exported, so the keyframe graph zooms as fast), links
     (`links.ts`: `selectionSubject`; `partnersOf`/`withPartners` now live in `project`) and linked trims (`trim.ts`).
     `moving.ts`: `clipsToMove` (what a drag moves) and `fits` (whether it can land there).
     `naming.ts`: `nextTrackName(state, compositionId, kind, base?)` (exported), the name `timeline.addTrack` gives a new track (`Audio 3`: one more than the tracks of that kind), or with a `base` the first free `<base> n` (`sound` names its new recording tracks `Voice 1`, `Voice 2`…). `trackHeight(kind)` (`timeline.layout.ts`) is exported too, for an overlay that draws a lane of its own.
@@ -211,6 +212,7 @@ logic/
   split.ts  # What a split at the playhead cuts: the selected clips, or every clip under the playhead when nothing is selected.
   strips.ts  # The strips that apply to any clip of a track, in the order given.
   trim.ts  # trimLimits: The limits a trim of `clip` is clamped to: source length, one frame, neighbours. Also MediaDurationOf, linkedTrimEdge.
+  zoom.ts  # How many times closer a wheel's `deltaY` zooms: over 1 when it turns up.
 ui/
   ClipBody.tsx  # The picture under a clip's name: a filmstrip, a waveform, or nothing (text).
   CreateTiles.tsx  # The create tiles of one side panel: every element's `create` entries for `panel`.

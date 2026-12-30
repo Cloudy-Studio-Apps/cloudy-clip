@@ -38,8 +38,8 @@ export function typedNumber(
   return inRange(field, fromDisplay(shown, field.display));
 }
 
-/** What one step of a drag adds, in stored units: the field's own, or a round one from its range (1 as shown without one). */
-function stepOf({ display, min = -Infinity, max = Infinity }: NumberKeyField): number {
+/** What one step of a field adds, in stored units: the field's own, or a round one from its range (1 as shown without one). */
+export function stepOf({ display, min = -Infinity, max = Infinity }: NumberKeyField): number {
   if (display?.step) return display.step;
   const across = Math.abs(toDisplay(max - min, display)) / stepsAcross;
   return Math.abs(fromDisplay(Math.min(1, 10 ** Math.floor(Math.log10(across || 1))), display));

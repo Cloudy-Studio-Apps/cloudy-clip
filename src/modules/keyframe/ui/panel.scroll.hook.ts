@@ -1,7 +1,7 @@
 import { useEffect, useState, type RefObject } from "react";
 import { useStore } from "zustand";
 import { useModule } from "@/core";
-import { timelineConfig, timelineRef, useHeaderWidth } from "@/modules/timeline";
+import { timelineRef, useHeaderWidth, wheelZoom } from "@/modules/timeline";
 import { keyframeConfig } from "../keyframe.config";
 import type { PanelWindow } from "../keyframe.types";
 import { pagesSpan } from "../logic/range";
@@ -9,8 +9,8 @@ import { pagesSpan } from "../logic/range";
 /**
  * Keeps the panel on the timeline's scroll: sets `--panel-scroll` (px) on the element, which the
  * bands shift by, and forwards the wheel over the panel: sideways or with Shift scrolls the
- * timeline, with Ctrl zooms around the pointer. Over the toolbar (`data-own-wheel`) it scrolls that
- * sideways instead, a plain wheel too. No renders.
+ * timeline, with Ctrl zooms around the pointer. One with Alt is the graph's (`useCurveZoom`). Over the
+ * toolbar (`data-own-wheel`) it scrolls that sideways instead, a plain wheel too. No renders.
  */
 export function usePanelScroll(ref: RefObject<HTMLElement | null>): void {
   const timeline = useModule(timelineRef);
@@ -27,10 +27,9 @@ export function usePanelScroll(ref: RefObject<HTMLElement | null>): void {
       if (e.ctrlKey || e.metaKey) {
         e.preventDefault();
         const before = timeline.view.getState().pxPerSecond;
-        timeline.zoomAt(
-          e.clientX,
-          before * Math.exp(-e.deltaY * timelineConfig.zoom.perWheelPixel),
-        );
+        timeline.zoomAt(e.clientX, before * wheelZoom(e.deltaY));
+      } else if (e.altKey) {
+        return;
       } else if (own) {
         // Sideways, or with Shift, it scrolls itself.
         if (e.deltaX === 0 && !e.shiftKey) own.scrollLeft += e.deltaY;

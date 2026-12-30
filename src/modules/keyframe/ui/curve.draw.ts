@@ -1,14 +1,11 @@
 import type { Vec2 } from "@/modules/project";
 import { keyframeConfig } from "../keyframe.config";
 import type { GripScene } from "../keyframe.grips.types";
+import { axisMarks } from "../logic/axis";
 import { curveColor, keySpots } from "../logic/graph";
 import { handleSpots } from "../logic/handles";
 import { curvePoints, pickedLines } from "../logic/lines";
-
-/** A number as the labels show it. */
-function label(value: number): string {
-  return String(Math.round(value * 100) / 100);
-}
+import { drawGrid, drawLabels } from "./curve.axis";
 
 function stroke(ctx: CanvasRenderingContext2D, points: readonly Vec2[]): void {
   ctx.beginPath();
@@ -55,42 +52,24 @@ function drawHandles(
 }
 
 /**
- * Paints the graph: a grid at each second, the center line, every curve in its row's color (the primary
- * stronger, with its high and low at the left), the parts the strip would change thicker, then the keys as
+ * Paints the graph: a grid at round times and at the primary curve's values, every curve in its row's color
+ * (the primary stronger), the parts the strip would change thicker, the values at the left, then the keys as
  * diamonds, red when selected (a color's are filled with it and outlined red), and the handles of the
  * selected keys. Only the visible window is sampled.
  */
 export function drawCurves(ctx: CanvasRenderingContext2D, scene: GripScene): void {
-  const { width, height, scrollLeft, pxPerSecond, curves, selection } = scene;
+  const { width, height, curves, selection } = scene;
   const style = getComputedStyle(ctx.canvas);
   const token = (name: string) => style.getPropertyValue(name).trim();
   const colors = new Map(curves.map(({ slot }) => [slot, token(curveColor(slot))]));
-  const grid = token("--border");
-  const axis = token("--border-strong");
   const surface = token("--surface");
   const mark = token("--mark");
   const text = token("--muted-foreground");
 
   ctx.clearRect(0, 0, width, height);
-  ctx.lineWidth = keyframeConfig.graph.gridWidth;
-  const step =
-    keyframeConfig.graph.gridSteps.find((s) => s * pxPerSecond >= keyframeConfig.graph.gridMinPx) ??
-    keyframeConfig.graph.gridCoarsest;
-  ctx.strokeStyle = grid;
-  ctx.beginPath();
-  const first = Math.ceil(scrollLeft / pxPerSecond / step) * step;
-  for (let s = first; s * pxPerSecond - scrollLeft <= width; s += step) {
-    const x = Math.round(s * pxPerSecond - scrollLeft) + 0.5;
-    ctx.moveTo(x, 0);
-    ctx.lineTo(x, height);
-  }
-  ctx.stroke();
-  const middle = Math.round(height / 2) + 0.5;
-  ctx.strokeStyle = axis;
-  ctx.beginPath();
-  ctx.moveTo(0, middle);
-  ctx.lineTo(width, middle);
-  ctx.stroke();
+  const primary = curves.find((curve) => curve.primary);
+  const marks = primary ? axisMarks(primary, height) : [];
+  drawGrid(ctx, scene, marks, token("--border"));
 
   for (const curve of curves) {
     ctx.strokeStyle = colors.get(curve.slot)!;
@@ -101,15 +80,13 @@ export function drawCurves(ctx: CanvasRenderingContext2D, scene: GripScene): voi
     ctx.globalAlpha = 1;
     ctx.lineWidth = pickedWidth;
     for (const points of pickedLines(curve, scene)) stroke(ctx, points);
-    if (curve.primary) {
-      ctx.fillStyle = text;
-      ctx.font = keyframeConfig.graph.font;
-      ctx.textBaseline = "alphabetic";
-      const { padding, labelLeft, labelAbove, labelBelow } = keyframeConfig.graph;
-      ctx.fillText(label(curve.scale.high), labelLeft, padding - labelAbove);
-      ctx.fillText(label(curve.scale.low), labelLeft, height - padding + labelBelow);
-    }
   }
+  const { font, fontFamily } = keyframeConfig.graph;
+  drawLabels(ctx, height, marks, {
+    font: `${font} ${token(fontFamily)}`,
+    fill: token("--surface-sunken"),
+    text,
+  });
 
   const r = keyframeConfig.graph.keyRadius + keyframeConfig.graph.keyOutline;
   for (const { x, y, id, curve, index } of keySpots(scene)) {

@@ -11,6 +11,7 @@ import type {
   KeyValue,
   ProjectState,
 } from "@/modules/project";
+import type { ValueZoom } from "./keyframe.graph.types";
 
 /** Whether the keyed paths of a row have keys: none, some, or one on the playhead's frame. */
 export type KeyState = "off" | "animated" | "on-key";
@@ -98,6 +99,8 @@ export interface KeyframeViewState {
   pinned: string[];
   /** The highlighted row (`rowId`), whose curve shows. */
   primary: string | null;
+  /** How the graph's values are zoomed and moved. It stays until Fit values. */
+  valueZoom: ValueZoom;
   /** The height the divider was dragged to; null until then. */
   panelHeight: number | null;
   /** The last click was in the panel. */

@@ -1,7 +1,7 @@
 // The handles of the selected keys: where they show, and what pulling one or taking one off gives.
-import { clamp01, MICROS_PER_SECOND } from "@/core";
-import type { KeyRef } from "@/modules/animation";
-import type { KeyEase } from "@/modules/project";
+import { clamp01, MICROS_PER_SECOND, type Micros } from "@/core";
+import type { KeyOwner, KeyRef } from "@/modules/animation";
+import type { KeyEase, KeyTrack } from "@/modules/project";
 import { keyframeConfig } from "../keyframe.config";
 import type { EaseChange, ShownCurve } from "../keyframe.graph.types";
 import type { GraphEdit, GripMove, GripScene, HandleSpot } from "../keyframe.grips.types";
@@ -35,6 +35,12 @@ export function handleSpots(scene: GripScene): HandleSpot[] {
   );
 }
 
+/** The timeline time a share `x` into the segment after the key at `left`, where a handle ends. */
+export function handleTime(owner: KeyOwner, track: KeyTrack, left: number, x: number): Micros {
+  const from = track.keys[left]!.t;
+  return owner.toTimeline(from + x * (track.keys[left + 1]!.t - from));
+}
+
 function handleSpot(
   { pxPerSecond, scrollLeft }: GripScene,
   curve: ShownCurve,
@@ -48,9 +54,8 @@ function handleSpot(
   const anchor = keyPoint(curve, index, pxPerSecond, scrollLeft);
   const value = graphNumber(track, index);
   const { x, v } = at.handles[side];
-  const from = track.keys[at.left]!.t;
-  const t = from + x * (track.keys[at.left + 1]!.t - from);
-  let dx = (owner.toTimeline(t) / MICROS_PER_SECOND) * pxPerSecond - scrollLeft - anchor.x;
+  const time = handleTime(owner, track, at.left, x);
+  let dx = (time / MICROS_PER_SECOND) * pxPerSecond - scrollLeft - anchor.x;
   let dy = scale.toY(value + v) - anchor.y;
   const { stub } = keyframeConfig.graph;
   if (Math.hypot(dx, dy) < stub) {

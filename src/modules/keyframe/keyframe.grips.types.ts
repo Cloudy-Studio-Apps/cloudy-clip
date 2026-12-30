@@ -97,6 +97,8 @@ export interface Grip<S extends Spot = Spot> {
   click?(spot: S, panel: GripPanel): void;
   /** What a pull gives, on the scene of the press; undefined for nothing. */
   pull(spot: S, scene: GripScene, move: GripMove): GraphEdit | undefined;
+  /** What the readout says while it is pulled: where the grip is once `edit` is saved. */
+  says(spot: S, edit: GraphEdit): string | undefined;
   /** Its entries for a right click at `at`, after its press. */
   menu?(spot: S, menus: KeyMenus, at: MenuPoint): readonly MenuItem[];
 }
@@ -116,6 +118,12 @@ export interface CurveDragKey {
   value: number;
 }
 
+/** The label next to the pointer during a drag (`CurveReadout`). */
+export interface ReadoutHandle {
+  show(text: string, at: MenuPoint): void;
+  hide(): void;
+}
+
 /** What a drag of a grip needs. */
 export interface GripDragOptions extends Grabbed {
   event: PointerEvent;
@@ -125,6 +133,8 @@ export interface GripDragOptions extends Grabbed {
   /** Where the preview shows. */
   state: { current: GraphState };
   redraw(): void;
+  /** Says where the drag is, for as long as the preview shows. */
+  readout: { readonly current: ReadoutHandle | null };
   /** Snapping, asked at each move; `targets` is empty while Ctrl is held. */
   snap(ctrl: boolean): KeySnap;
   /** On release, with what the last move gave. */

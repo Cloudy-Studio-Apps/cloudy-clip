@@ -4,6 +4,7 @@ import type { Grip, LineSpot } from "../../keyframe.grips.types";
 import { pullKeys } from "../../logic/edits";
 import { lineDistance, lineSpots } from "../../logic/lines";
 import { added, refId } from "../../logic/picking";
+import { keySays } from "../../logic/readout";
 import { clickKeys, pressKeys } from "./press";
 
 /**
@@ -22,5 +23,7 @@ export const lineGrip: Grip<LineSpot> = {
     if (presetOf(curve.track.keys[index]!.ease) !== "hold") return pullKeys(scene, move);
     return pullKeys({ ...scene, selection: new Set([refId(refs[0])]) }, { ...move, dx: 0 });
   },
+  // Of its left key, which a line that holds moves alone.
+  says: ({ curve, refs }, edit) => keySays(curve, refs[0].keyId, edit),
   menu: (_spot, menus) => menus.curves(),
 };

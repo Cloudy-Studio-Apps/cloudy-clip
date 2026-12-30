@@ -1,6 +1,7 @@
 import { keyframeConfig } from "../../keyframe.config";
 import type { Grip, HandleSpot } from "../../keyframe.grips.types";
 import { handleSpots, pullHandle } from "../../logic/handles";
+import { handleSays } from "../../logic/readout";
 import { keyGrip } from "./key.grip";
 
 const { handleRadius, slack } = keyframeConfig.graph;
@@ -19,5 +20,6 @@ export const handleGrip: Grip<HandleSpot> = {
     return true;
   },
   pull: pullHandle,
+  says: handleSays,
   menu: ({ off }, menus) => menus.handle(off),
 };

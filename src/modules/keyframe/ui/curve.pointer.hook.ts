@@ -4,7 +4,7 @@ import { useKernel, useModule } from "@/core";
 import type { MenuPoint } from "@/ui";
 import { keyframeRef } from "../keyframe.ref";
 import type { GraphState } from "../keyframe.graph.types";
-import type { Grabbed, GripScene } from "../keyframe.grips.types";
+import type { Grabbed, GripScene, ReadoutHandle } from "../keyframe.grips.types";
 import { keyBoxes } from "../logic/graph";
 import { added, keysInBox } from "../logic/picking";
 import { startBoxSelect } from "./box.gesture";
@@ -17,7 +17,7 @@ import { useKeySnap } from "./snap.hook";
  * release; on empty plane, a rubber band. Any press lets go of the picked handle, unless it is on one.
  * Where the pointer is goes in `state.pointer`, and `look` finds the spot under it, at most once a frame.
  * `scene` gives the graph as it is on screen, `gripUnder` what is there at a point, and a drag shows
- * through `state.preview`.
+ * through `state.preview`, with `readout` saying where it is.
  */
 export function useCurvePointer(
   canvas: RefObject<HTMLCanvasElement | null>,
@@ -27,6 +27,7 @@ export function useCurvePointer(
   gripUnder: (at: MenuPoint, scene: GripScene) => Grabbed | undefined,
   look: (scene: GripScene) => boolean,
   redraw: () => void,
+  readout: RefObject<ReadoutHandle | null>,
 ): void {
   const { bus } = useKernel();
   const panel = useModule(keyframeRef);
@@ -56,6 +57,7 @@ export function useCurvePointer(
           panel,
           state,
           redraw,
+          readout,
           snap: snapFor(view.getState().selection),
           save: (edit) => saveEdit(bus, ownerOf, edit),
         });
@@ -101,5 +103,5 @@ export function useCurvePointer(
       element.removeEventListener("pointerup", onMove);
       element.removeEventListener("pointerleave", onLeave);
     };
-  }, [bus, panel, ownerOf, canvas, root, state, scene, gripUnder, look, redraw, snapFor]);
+  }, [bus, panel, ownerOf, canvas, root, state, scene, gripUnder, look, redraw, readout, snapFor]);
 }

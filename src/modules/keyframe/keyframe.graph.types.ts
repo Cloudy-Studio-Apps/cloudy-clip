@@ -1,6 +1,6 @@
 // Types of what plots keys: the Curves view (scales, curves, handles) and the motion path.
 import type { Micros } from "@/core";
-import type { KeyOwner, KeyRef } from "@/modules/animation";
+import type { KeyField, KeyOwner, KeyRef } from "@/modules/animation";
 import type { EasePresetId, KeyEase, KeyTrack, SegmentHandles } from "@/modules/project";
 import type { MenuPoint } from "@/ui";
 import type { KeySide, KeySpan, ScreenPoint } from "./keyframe.types";
@@ -8,11 +8,24 @@ import type { KeySide, KeySpan, ScreenPoint } from "./keyframe.types";
 /** A curve with two handles. */
 export type Handled = Extract<KeyEase, { kind: "bezier" | "value" }>;
 
-/** How a curve's values sit on screen: value to y and back, over the range the curve covers. */
+/** How far the values are zoomed and moved, over every curve's own scale. `{ factor: 1, offset: 0 }` is Fit. */
+export interface ValueZoom {
+  factor: number;
+  /** Px down, after the zoom, which grows from the top of the graph. */
+  offset: number;
+}
+
+/** A value written on the graph's edge, and how high it is, in px of the plane. */
+export interface AxisMark {
+  y: number;
+  label: string;
+}
+
+/** How a curve's values sit on screen: value to y and back. */
 export interface ValueScale {
   toY(value: number): number;
   toValue(y: number): number;
-  /** The least and greatest value the plane shows. */
+  /** The values at the graph's bottom and top edge. */
   low: number;
   high: number;
 }
@@ -23,6 +36,8 @@ export interface CurveSource {
   id: string;
   owner: KeyOwner;
   path: string;
+  /** How its values show, and their range. */
+  field: KeyField;
   track: KeyTrack;
   /** The row's place in the list, which gives its color (`rowSlots`, `curveColor`). */
   slot: number;

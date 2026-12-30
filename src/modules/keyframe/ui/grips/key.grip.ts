@@ -2,6 +2,7 @@ import { keyframeConfig } from "../../keyframe.config";
 import type { Grip, KeySpot } from "../../keyframe.grips.types";
 import { pullKeys } from "../../logic/edits";
 import { keySpots } from "../../logic/graph";
+import { keySays } from "../../logic/readout";
 import { clickKeys, pressKeys } from "./press";
 
 const { keyRadius, keyOutline, slack } = keyframeConfig.graph;
@@ -20,5 +21,6 @@ export const keyGrip: Grip<KeySpot> = {
   press: ({ ref, curve }, panel, additive) => pressKeys(panel, curve.id, [ref], additive),
   click: ({ ref, curve }, panel) => clickKeys(panel, curve.id, [ref]),
   pull: (_spot, scene, move) => pullKeys(scene, move),
+  says: ({ curve, ref }, edit) => keySays(curve, ref.keyId, edit),
   menu: (_spot, menus, at) => menus.selection(at),
 };

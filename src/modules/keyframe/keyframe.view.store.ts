@@ -1,6 +1,7 @@
 import { createStore, type StoreApi } from "zustand/vanilla";
 import type { KeyframeViewState, OwnerOf, ScreenPoint } from "./keyframe.types";
 import { findKeys } from "./logic/picking";
+import { FIT } from "./logic/scale";
 
 /**
  * The panel's state, per kernel and never in history. The popover that edits the selected keys closes
@@ -19,6 +20,7 @@ export function createKeyframeView(): StoreApi<KeyframeViewState> {
     handle: null,
     pinned: [],
     primary: null,
+    valueZoom: FIT,
     panelHeight: null,
     focused: false,
     motionPath: true,

@@ -49,7 +49,7 @@ import { keyframeRef } from "./keyframe.ref";
 import { scaleKeys } from "./keyframe.scale.command";
 import { writeKeySpan } from "./keyframe.span.command";
 import type { GripScene } from "./keyframe.grips.types";
-import { withScales } from "./logic/graph";
+import { FIT, withScales } from "./logic/scale";
 import { handleSpots, pullHandle } from "./logic/handles";
 import { parseRef, refId } from "./logic/picking";
 import { pasteTargets } from "./logic/scope";
@@ -474,9 +474,10 @@ describe("keyframe.setEase", () => {
   const pulled = async (ref: KeyRef, side: number, dx: number, dy: number, kept = ref) => {
     const owner = kernel.modules.require(animationRef).owner(doc(), "a")!;
     const track = trackOf("a", "transform.x");
-    const source = { id: "a:x", owner, path: "transform.x", track, slot: 0, primary: true };
+    const field = owner.fields.find(({ path }) => path === "transform.x")!;
+    const source = { id: "a:x", owner, path: field.path, field, track, slot: 0, primary: true };
     const scene: GripScene = {
-      curves: withScales([source], 300, 20),
+      curves: withScales([source], 300, FIT),
       pxPerSecond: 100,
       scrollLeft: 0,
       width: 900,

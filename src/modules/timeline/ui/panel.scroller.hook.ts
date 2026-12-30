@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState, type RefObject } from "react";
 import { useModule, type TimelineScopeName } from "@/core";
 import { MEDIA_DROP, type MediaDragDetail } from "@/modules/media";
 import { pxToTime } from "../logic/geometry";
+import { wheelZoom } from "../logic/zoom";
 import { timelineRef } from "../timeline.ref";
 import type { ScrollerPage } from "../timeline.types";
 import { timelineConfig } from "../timeline.config";
@@ -65,7 +66,7 @@ export function usePanelScroller(
       if (!e.ctrlKey && !e.metaKey) return;
       e.preventDefault();
       const before = timeline.view.getState().pxPerSecond;
-      timeline.zoomAt(e.clientX, before * Math.exp(-e.deltaY * timelineConfig.zoom.perWheelPixel));
+      timeline.zoomAt(e.clientX, before * wheelZoom(e.deltaY));
     };
     const onDrop = (event: Event) => {
       const { item, clientX } = (event as CustomEvent<MediaDragDetail>).detail;
