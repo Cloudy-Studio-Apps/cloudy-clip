@@ -41,9 +41,9 @@ export function fieldNames(
       if (item.type !== "field") continue;
       labels.set(item.path, item.label);
       place(item.path, at);
-      // A color's opacity has no item of its own: it sits with the color.
+      // A color's or paint's opacity has no item of its own: it sits with that field.
       const spec = fields.get(item.path);
-      if (spec?.kind === "color" && spec.opacity) {
+      if (spec?.opacity) {
         place(item.path.slice(0, item.path.lastIndexOf(".") + 1) + spec.opacity, at);
       }
     }

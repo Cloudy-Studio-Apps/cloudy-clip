@@ -3,13 +3,13 @@ import { useRef, useState, type PointerEvent } from "react";
 import { Button } from "./Button";
 import { ColorField } from "./ColorField";
 import { barBackground, stopAt } from "./kit.gradient";
+import { kitConfig } from "./kit.config";
 import { CHECKERBOARD } from "./kit.color";
 import { NumberField } from "./NumberField";
 import { SegmentedControl } from "./SegmentedControl";
 import type { ColorChangeInfo, GradientValue, GradientValueStop } from "./kit.types";
 
-const MAX_STOPS = 8;
-const MIN_STOPS = 2;
+const { stops: STOPS, maxAngle, decimals } = kitConfig.gradient;
 const TYPES = [
   { value: "linear", label: "Linear" },
   { value: "radial", label: "Radial" },
@@ -50,13 +50,14 @@ export function GradientField({
   const placeOnBar = (event: PointerEvent<HTMLElement>) => {
     const box = bar.current!.getBoundingClientRect();
     const at = (event.clientX - box.left) / Math.max(1, box.width);
-    return Math.round(Math.min(1, Math.max(0, at)) * 1000) / 1000;
+    const scale = 10 ** decimals;
+    return Math.round(Math.min(1, Math.max(0, at)) * scale) / scale;
   };
   const withStop = (changes: Partial<GradientValueStop>) =>
     value.stops.map((s, i) => (i === index ? { ...s, ...changes } : s));
 
   const add = (event: PointerEvent<HTMLElement>) => {
-    if (disabled || event.button !== 0 || value.stops.length >= MAX_STOPS) return;
+    if (disabled || event.button !== 0 || value.stops.length >= STOPS.most) return;
     const stops = [...value.stops, stopAt(value.stops, placeOnBar(event))];
     setSelected(stops.length - 1);
     onChange({ ...value, stops }, done);
@@ -104,8 +105,8 @@ export function GradientField({
           <NumberField
             label={`${label} angle`}
             value={value.angle}
-            min={-3600}
-            max={3600}
+            min={-maxAngle}
+            max={maxAngle}
             unit="°"
             className="w-16"
             disabled={disabled}
@@ -152,7 +153,7 @@ export function GradientField({
           size="sm"
           aria-label="Remove stop"
           title="Remove stop"
-          disabled={disabled || value.stops.length <= MIN_STOPS}
+          disabled={disabled || value.stops.length <= STOPS.least}
           onClick={remove}
         >
           <Minus />

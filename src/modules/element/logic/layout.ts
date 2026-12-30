@@ -50,7 +50,7 @@ export function resolveLayout(
       if (!placed.has(path)) inRows.add(path);
     } else inRows.delete(path);
     placed.add(path);
-    // A color's opacity is edited by the color's own field.
+    // A color's or paint's opacity is edited by its own field.
     const sibling = siblingOf(path, spec);
     if (sibling !== undefined) {
       if (!inRow && placed.has(sibling) && !inRows.has(sibling)) {
@@ -75,9 +75,7 @@ export function resolveLayout(
     const header = spec.toggle ? `${path}.${spec.toggle}` : undefined;
     if (header) placed.add(header);
     placed.add(path);
-    const siblings = new Set(
-      Object.values(spec.fields ?? {}).flatMap((f) => (f.kind === "color" && f.opacity) || []),
-    );
+    const siblings = new Set(Object.values(spec.fields ?? {}).flatMap((f) => f.opacity || []));
     const names =
       only ?? Object.keys(spec.fields ?? {}).filter((n) => n !== spec.toggle && !siblings.has(n));
     const items = names.flatMap((name) => field(`${path}.${name}`) ?? []);
@@ -177,9 +175,9 @@ export function resolveLayout(
   return { sections: sections.sort((a, b) => a.order - b.order), issues };
 }
 
-/** The opacity path a color field edits along with itself, if it names one. */
+/** The opacity path a color or paint field edits along with itself, if it names one. */
 function siblingOf(path: string, spec: PropSpec): string | undefined {
-  if (spec.kind !== "color" || !spec.opacity) return undefined;
+  if (!spec.opacity) return undefined;
   const dot = path.lastIndexOf(".");
   return (dot < 0 ? "" : path.slice(0, dot + 1)) + spec.opacity;
 }

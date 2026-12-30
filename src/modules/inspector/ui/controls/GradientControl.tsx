@@ -2,12 +2,10 @@ import { useStore } from "zustand";
 import { useModule } from "@/core";
 import { GradientField, type GradientValue } from "@/ui";
 import type { FieldControlProps } from "../../inspector.types";
+import { inspectorConfig } from "../../inspector.config";
 import { inspectorRef } from "../../inspector.ref";
 import { pathPatch } from "../../logic/paths";
 import { FieldRow } from "./FieldRow";
-
-/** Quick colors offered for a stop. */
-const SWATCHES = ["#ffffff", "#1f2430", "#f2a385", "#8cc4f0", "#f5d97a", "#b9a3f0"];
 
 /**
  * A gradient: drags show live; a release commits once, and a changed stop's color is remembered in
@@ -23,7 +21,7 @@ export function GradientControl({ path, value, label, live, disabled }: FieldCon
         label={label}
         value={gradient}
         disabled={disabled}
-        swatches={SWATCHES}
+        swatches={inspectorConfig.swatches}
         recents={colors}
         onChange={(next, info) => {
           const patch = pathPatch(path, next);

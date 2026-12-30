@@ -40,6 +40,9 @@ export interface GradientValue {
   stops: GradientValueStop[];
 }
 
+/** What a `PaintField` edits: a `#rrggbb` color or a gradient. */
+export type PaintValue = string | GradientValue;
+
 /** A pointer position inside an element, each axis 0–1. */
 export interface DragPosition {
   x: number;

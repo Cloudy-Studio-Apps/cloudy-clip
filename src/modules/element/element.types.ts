@@ -15,7 +15,7 @@ import type {
 
 /** The kind of value a property holds. */
 export type PropKind =
-  "string" | "number" | "boolean" | "color" | "gradient" | "enum" | "group" | "custom";
+  "string" | "number" | "boolean" | "color" | "gradient" | "paint" | "enum" | "group" | "custom";
 
 /** A condition on the element's values: a path to a boolean (`"outline.enabled"`) or a function. */
 export type PropCondition = string | ((props: Record<string, unknown>) => boolean);
@@ -68,7 +68,7 @@ export interface PropSpec<T = unknown> extends PropUi {
   /** enum: the allowed values and their labels. */
   values?: readonly string[];
   labels?: Readonly<Record<string, string>>;
-  /** color: a sibling 0–1 number edited by the same color field. */
+  /** color, paint: a sibling 0–1 number edited by the same field. */
   opacity?: string;
   /** group: the boolean field that switches the group on (shown in its header). */
   toggle?: string;

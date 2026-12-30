@@ -1,4 +1,4 @@
-import type { Gradient } from "@/modules/project";
+import type { Gradient, Paint } from "@/modules/project";
 import type {
   CustomProps,
   CustomValues,
@@ -30,6 +30,10 @@ export const prop = {
   /** A linear or radial gradient, always written whole. */
   gradient(o: PropUi = {}) {
     return { ...o, kind: "gradient" } as PropSpec<Gradient>;
+  },
+  /** A color or a gradient; `opacity` names a sibling 0–1 number edited by the same field. */
+  paint(o: PropUi & { opacity?: string } = {}) {
+    return { ...o, kind: "paint" } as PropSpec<Paint>;
   },
   /** One of a fixed set of strings. */
   enum<const V extends readonly [string, ...string[]]>(
@@ -69,6 +73,8 @@ export function defaultControl(spec: PropSpec, propType?: PropType): string {
       return "color";
     case "gradient":
       return "gradient";
+    case "paint":
+      return "paint";
     case "enum":
       return (spec.values?.length ?? 0) <= 4 ? "segmented" : "select";
     case "custom":

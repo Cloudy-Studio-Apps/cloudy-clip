@@ -20,7 +20,7 @@ panel, without tabs.
 "command", component }` gets `CommandControlProps` (`clipIds`, `commandId`, `field?`, `label`,
     `icon?`, `run(input)`). Built in (`ui/controls/`): `text`, `textarea`, `number`, `slider`,
     `dial` (a number box for now), `toggle`, `icon-toggle`, `color` (with the sibling opacity the
-    spec names), `gradient` (`GradientField`), `segmented`, `select`; for commands `button` and `choices` (one button per enum
+    spec names), `gradient` (`GradientField`), `paint` (`PaintField`: a color or a gradient, with the same sibling opacity), `segmented`, `select`; for commands `button` and `choices` (one button per enum
     value).
   - `sectionLayouts` (keyed by `id`): `{ id, component }` gets `SectionLayoutProps` (`section`,
     `clip`, `values`, `live`, `renderItem`, `enabled(path)`). Built in: `section`
@@ -117,6 +117,7 @@ The Audio tab's sound controls come from the `audio` module through `inspectorSe
 
 ```text
 index.ts  # What this folder exports.
+inspector.config.ts  # The values the inspector's controls work with.
 inspector.module.ts  # The right column: the project, or the selected clip's panel generated from its element (each value with its control, live while dragging, one command…
 inspector.points.ts  # propertyControls: Controls that edit a value or run a command in an element's panel, by id (`slider`, `color`, `font-picker`, …). Also sectionLayouts, inspectorTabs, inspectorSections, fieldActions.
 inspector.recents.store.ts  # RECENT_COLORS_KEY: Where the list is saved between sessions. Also createRecentColors.
@@ -128,7 +129,7 @@ logic/
   junction.ts  # The `junction.set` input for one junction: the patch as is, the duration in integer µs.
   layout.ts  # A subject's panel, each field with the control it uses by default.
   live.ts  # livePatchChanged: Whether applying `patch` would change any of the `resolved` values (groups field by field). Also createPropsLive.
-  paths.ts  # A patch that sets `value` at a dotted path: `("outline.width", 4)` → `{ outline: { width: 4 } }`.
+  paths.ts  # pathPatch: A patch that sets `value` at a dotted path: `("outline.width", 4)` → `{ outline: { width: 4 } }`. Also withOpacity.
   recents.ts  # MAX_RECENT_COLORS: Colors kept in the picker's "Recent" row. Also pushRecent.
   reset.ts  # itemPaths: The paths an item edits (every field of a row or sub-section). Also rowSpecs, sectionPaths, differs.
   source.ts  # A kind's properties as something `resolveLayout` can draw (no shared groups).
@@ -183,6 +184,7 @@ ui/
     GradientControl.tsx  # A gradient: drags show live; a release commits once, and a changed stop's color is remembered in the recent colors.
     IconToggleControl.tsx  # A square icon button that switches a value on and off (italic, uppercase).
     NumberControl.tsx  # A number box; commits on Enter or blur.
+    PaintControl.tsx  # A color or a gradient (with the sibling opacity, when the spec names one): drags show live; a release, typed hex, swatch or switch commits once, and…
     SelectControl.tsx  # One of many values in a select, committed at once.
     SliderControl.tsx  # A slider plus number box: the drag shows live in the preview, the release is one undo step.
     TextControl.tsx  # One line of words; commits on Enter or blur.

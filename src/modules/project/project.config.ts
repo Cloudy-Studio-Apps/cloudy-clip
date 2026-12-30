@@ -13,9 +13,9 @@ export const projectConfig = {
     slack: 1 as Micros,
   },
   gradient: {
-    /** The fewest and the most stops a gradient has. */
+    /** The fewest and the most stops a gradient has; keep with the kit's `kitConfig.gradient.stops`. */
     stops: { least: 2, most: 8 },
-    /** The most degrees an angle goes, either way: ten turns. */
+    /** The most degrees an angle goes, either way: ten turns; keep with `kitConfig.gradient.maxAngle`. */
     maxAngle: 3600,
   },
   ease: {

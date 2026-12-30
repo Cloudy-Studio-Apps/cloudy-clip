@@ -23,11 +23,11 @@ declaration, and one command changes any element's values.
   - `element.types.ts`: `ElementDefinition`, `PropSpec`, `SharedGroup`, `PropType`, layout items,
     `CustomProps`/`CustomValues` (custom prop types extend them with `declare module`).
   - `logic/props.ts`: the `prop.*` builders and `defaultControl` (string → text/textarea, number →
-    number, boolean → toggle, color → color, gradient → gradient, enum → segmented up to 4 values else select, custom →
+    number, boolean → toggle, color → color, gradient → gradient, paint → paint, enum → segmented up to 4 values else select, custom →
     its type's control; a spec's own `control` wins).
   - `logic/schema.ts`: `patchSchema`: every field optional, groups partial, unknown keys refused,
     colors `#rrggbb` lowercased, `trim` strings trimmed before `min`; shared groups under their key.
-  - `logic/gradient.ts`: the `gradient` kind of value (`prop.gradient()`): `DEFAULT_GRADIENT`, `gradientLine` (clockwise from left to right, ends reaching the corners), `gradientPaint` (a canvas paint for a box centered on the origin), `gradientCss`. Its schema is `project`'s `gradientSchema` (always written whole). It can't be keyed.
+  - `logic/paint.ts`: the `gradient` and `paint` kinds of value (`prop.gradient()`; `prop.paint({ opacity })`, a `#rrggbb` color or a gradient): `paintStyle` (a canvas fill style), `paintCss` (a CSS background), `DEFAULT_GRADIENT`, `gradientLine` (clockwise from left to right, ends reaching the corners), `gradientPaint` (a canvas paint for a box centered on the origin), `gradientCss`. Their schemas are `project`'s `gradientSchema` and `paintSchema` (a gradient is always written whole). Neither can be keyed.
   - `logic/names.ts` (`fieldNames`): every field's full name and section, following the panel's
     layout ("Position X", "Outline color"; `Font` + `Size` only if two fields were both "Size"; a
     property's `name`, for one whose panel label means little on its own, is used as it is), kept in
@@ -91,7 +91,7 @@ declaration, and one command changes any element's values.
     `{ group, items }` shows only those fields; `{ title, items }` is an explicit sub-section; a
     sub-section inside one is shown flat (issue). Unknown paths are skipped and paths placed twice
     (outside a `row`) ignored (issues); a path in a `row` may be placed once more outside. A color
-    that names an `opacity` sibling places it too (the color's field edits both), so groups don't
+    (or paint) that names an `opacity` sibling places it too (its field edits both), so groups don't
     list the sibling and listing it again is "placed twice". Forgotten properties go to "Other"
     (order 10000, issue). `controlOf` is a `LayoutControlOf` (`element.types.ts`).
     Hidden fields never show. Labels default to `labelOf(path)`.
@@ -135,13 +135,13 @@ logic/
   define.ts  # defineElement: Declares an element. Also defineSharedGroup, definePropType.
   display.ts  # toDisplay: The value a control shows: the stored one times the display scale (opacity 0.6 → 60). Also fromDisplay.
   fields.ts  # Every field of a tree by path, groups first then their fields.
-  gradient.ts  # DEFAULT_GRADIENT: What a new gradient starts as. Also gradientLine, gradientPaint, gradientCss.
   groups.ts  # A shared group as an element uses it: without the `except` fields, with the element's `"<key>.<field>"` overrides applied.
   keyable.ts  # isKeyable: Whether a field can hold keys: a number, color, enum or boolean that is shown and editable. Also keyableFields.
   labels.ts  # labelOf: A field name as a label: the last path segment, camelCase split, first letter upper case. Also enumLabel.
   layout.ts  # An element's panel: its layout (or a generated one) with every path checked and every control and label picked, then each supported shared group's se…
   measure.ts  # A `TextMeasure` over a 2D canvas context, so the engine and the canvas tools measure alike.
   names.ts  # Each field's full name and section, by path, following the panel's layout: the row's label or the property group's before the field's own ("Position…
+  paint.ts  # How a paint (a color or a gradient) is drawn on a canvas and in CSS, and the default gradient.
   paths.ts  # Every path in a patch: groups and their fields (`outline`, `outline.width`).
   props.ts  # prop: Builders of declared properties. Also defaultControl.
   schema.ts  # The schema of a patch of an element's values: every field optional, groups partial, unknown keys refused; supported shared groups parse under their k…

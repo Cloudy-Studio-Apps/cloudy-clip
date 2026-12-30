@@ -6,6 +6,7 @@ import { ColorControl } from "./ColorControl";
 import { GradientControl } from "./GradientControl";
 import { IconToggleControl } from "./IconToggleControl";
 import { NumberControl } from "./NumberControl";
+import { PaintControl } from "./PaintControl";
 import { SelectControl } from "./SelectControl";
 import { SliderControl } from "./SliderControl";
 import { TextareaControl } from "./TextareaControl";
@@ -23,6 +24,7 @@ export const builtinControls: PropertyControl[] = [
   { id: "icon-toggle", for: "field", component: IconToggleControl },
   { id: "color", for: "field", component: ColorControl },
   { id: "gradient", for: "field", component: GradientControl },
+  { id: "paint", for: "field", component: PaintControl },
   { id: "segmented", for: "field", component: ChoiceControl },
   { id: "select", for: "field", component: SelectControl },
   { id: "button", for: "command", component: ButtonControl },

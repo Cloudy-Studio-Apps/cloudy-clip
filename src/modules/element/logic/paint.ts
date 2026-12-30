@@ -1,4 +1,5 @@
-import type { Gradient, GradientStop } from "@/modules/project";
+// How a paint (a color or a gradient) is drawn on a canvas and in CSS, and the default gradient.
+import type { Gradient, GradientStop, Paint } from "@/modules/project";
 
 /** What a new gradient starts as. */
 export const DEFAULT_GRADIENT: Readonly<Gradient> = Object.freeze({
@@ -56,4 +57,19 @@ export function gradientCss(gradient: Gradient): string {
   return gradient.type === "linear"
     ? `linear-gradient(${gradient.angle + 90}deg, ${stops})`
     : `radial-gradient(circle farthest-corner, ${stops})`;
+}
+
+/** A canvas fill style of the paint, for a box of this size centered on the origin. */
+export function paintStyle(
+  ctx: CanvasRenderingContext2D,
+  paint: Paint,
+  width: number,
+  height: number,
+): string | CanvasGradient {
+  return typeof paint === "string" ? paint : gradientPaint(ctx, paint, width, height);
+}
+
+/** The paint as a CSS `background`. */
+export function paintCss(paint: Paint): string {
+  return typeof paint === "string" ? paint : gradientCss(paint);
 }

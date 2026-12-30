@@ -77,6 +77,10 @@ export { NumberField } from "./kit/NumberField";
 export { TypedField } from "./kit/TypedField";
 /** A gradient: type, angle, a bar of draggable stops and the selected stop's color. */
 export { GradientField } from "./kit/GradientField";
+/** A color or a gradient: a Color | Gradient switch over the editor of the one that is on. */
+export { PaintField } from "./kit/PaintField";
+/** A new gradient from a color, to a darker shade of it (a lighter one when the color is dark). */
+export { gradientFrom } from "./kit/kit.gradient";
 /** A small on/off switch. */
 export { Switch } from "./kit/Switch";
 /** A small lettered switch (M, S, R, Read): `mark` or `ink` while on; extra button props pass through. */
@@ -103,6 +107,7 @@ export type {
   InfoRow,
   MenuItem,
   MenuPoint,
+  PaintValue,
   PanelAnchor,
   TipContent,
 } from "./kit/kit.types";
