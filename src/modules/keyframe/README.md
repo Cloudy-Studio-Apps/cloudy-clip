@@ -148,6 +148,12 @@ Two keys of a field merge when they are half a frame apart or less on the timeli
   - A second Alt+Up or Alt+Down tap before the first is saved can lose a step when the app is busy.
   - When the selected keys go while **Handles** is open (an agent, an undo), the focus is lost.
   - Zoomed in, after a drag of the highest or lowest key the range fits again and the view shifts.
+  - Zoomed far out, the axis shows values past the field's limits.
+  - Typing a value on a Jump key changes the key, but the picture there keeps showing the next key's.
+  - A smooth key left at a peak stays flat when it is dragged back; an extreme edit can leave one sharp.
+  - Agents have no tool to turn one handle or set its speed: they work the curve out and send it.
+  - Ctrl+Z while diamonds are dragged in Keyframes, or during a rubber band, undoes an older edit.
+  - Never seen on screen: the height Curves asks for, the place of the name on the line, the turning of smooth keys' handles, and headers that stay while the rows scroll.
   - A value typed on a **Jump** key changes that key, while the picture there already shows the next one.
 
 ## File tree

@@ -909,6 +909,12 @@ Stage 4 is done. What it left is under the same **Not there yet**. Left out on p
 handles at once, snapping a value to another key's, and a graph for fields that jump. Spring and Steps
 on the strip, saved curves and keys on gradients are stage 5.
 
+- **Stage 5, found on the way:** smooth keys settle only in `keyframe`'s commands; a value changed in the
+  inspector or on the canvas (`element.setProps`, through `animation.write`) doesn't turn their handles.
+  A tool for agents to switch a handle, set its speed or line up a smooth key.
+- **No stage, older:** `sound` has 39 loose numbers outside its config, and Ctrl+Z during a clip drag or
+  a stretch undoes an older edit without showing it.
+
 ## Tests
 
 By rule 3, only the document's integrity and the kernel of playback:
