@@ -24,6 +24,7 @@ import {
   EASE_HELP,
   FIRST_EASE_HELP,
   LAST_EASE_HELP,
+  SMOOTH_HELP,
   askedEase,
   keyRef,
   keyValue,
@@ -64,8 +65,11 @@ export const setKey = defineCommand({
     // A curve given to the last key is its own.
     const next = old && ease && track.keys.at(-1) !== key ? withLastCurve(old, track) : track;
     // A new key is smooth only where it leaves the motion as it was.
-    const added = old?.keys.some(({ id }) => id === key.id) ? undefined : new Set([key.id]);
-    await writeSettled(ctx, [{ ownerId: owner.id, tracks: { [input.path]: next } }], added);
+    const ids = new Set([key.id]);
+    await writeSettled(ctx, [{ ownerId: owner.id, tracks: { [input.path]: next } }], {
+      ...(!old?.keys.some(({ id }) => id === key.id) && { named: ids }),
+      ...(ease && { given: ids }),
+    });
     return { key: key.id };
   },
 });
@@ -89,7 +93,9 @@ export const setKeys = defineCommand({
       tracks[path] = made.track;
       keys[path] = made.key.id;
     }
-    await writeSettled(ctx, [{ ownerId: owner.id, tracks }], new Set(Object.values(keys)));
+    await writeSettled(ctx, [{ ownerId: owner.id, tracks }], {
+      named: new Set(Object.values(keys)),
+    });
     return { keys };
   },
 });
@@ -98,7 +104,7 @@ export const setKeys = defineCommand({
 export const removeKeys = defineCommand({
   id: "keyframe.remove",
   label: "Remove keyframes",
-  description: `Removes keys, each named by { ownerId, path, keyId } (owner: ${OWNER_HELP}). When a field's last key goes, its value stays as the field's static value (a volume line without keys is gone: the fader alone counts). Fails with animation.owner_not_found or animation.key_not_found, changing nothing, if any key is gone. Returns { removed }.`,
+  description: `Removes keys, each named by { ownerId, path, keyId } (owner: ${OWNER_HELP}). When a field's last key goes, its value stays as the field's static value (a volume line without keys is gone: the fader alone counts). ${SMOOTH_HELP} Fails with animation.owner_not_found or animation.key_not_found, changing nothing, if any key is gone. Returns { removed }.`,
   undoable: true,
   input: z.object({ keys: z.array(keyRef).min(1) }),
   async run(ctx, { keys }) {
@@ -113,7 +119,7 @@ export const removeKeys = defineCommand({
 export const moveKeys = defineCommand({
   id: "keyframe.move",
   label: "Move keyframes",
-  description: `Moves keys, each { ownerId, path, keyId } (owner: ${OWNER_HELP}) with an optional new "value", by "delta" microseconds of timeline time, all together. A key inside its owner stops at the edge (as keyframe_set does), so two keys pushed past it can end up on the same time; one already outside, as a trim leaves it, moves by "delta" as it is and may come in. A moved key replaces an unmoved one it lands on. Fails with animation.owner_not_found, animation.key_not_found, animation.not_keyable (a value for a field that can't be keyed any more) or animation.invalid_value, changing nothing. Returns { moved }.`,
+  description: `Moves keys, each { ownerId, path, keyId } (owner: ${OWNER_HELP}) with an optional new "value", by "delta" microseconds of timeline time, all together. A key inside its owner stops at the edge (as keyframe_set does), so two keys pushed past it can end up on the same time; one already outside, as a trim leaves it, moves by "delta" as it is and may come in. A moved key replaces an unmoved one it lands on. ${SMOOTH_HELP} Fails with animation.owner_not_found, animation.key_not_found, animation.not_keyable (a value for a field that can't be keyed any more) or animation.invalid_value, changing nothing. Returns { moved }.`,
   undoable: true,
   input: z.object({
     keys: z.array(keyRef.extend({ value: keyValue.optional() })).min(1),
@@ -143,7 +149,7 @@ export const moveKeys = defineCommand({
 export const setKeyValues = defineCommand({
   id: "keyframe.setValues",
   label: "Change keyframe values",
-  description: `Changes the values of keys, each { ownerId, path, keyId } (owner: ${OWNER_HELP}) with a new "value" (what keyframe_set takes) or an "offset" added to a number (numbers only; the result is brought into the field's range, by whole turns where it goes round, like a rotation, else stopping at its limit). Fails with animation.owner_not_found, animation.key_not_found, animation.not_keyable (a field that can't be keyed any more) or animation.invalid_value, changing nothing. Returns { changed }.`,
+  description: `Changes the values of keys, each { ownerId, path, keyId } (owner: ${OWNER_HELP}) with a new "value" (what keyframe_set takes) or an "offset" added to a number (numbers only; the result is brought into the field's range, by whole turns where it goes round, like a rotation, else stopping at its limit). ${SMOOTH_HELP} Fails with animation.owner_not_found, animation.key_not_found, animation.not_keyable (a field that can't be keyed any more) or animation.invalid_value, changing nothing. Returns { changed }.`,
   undoable: true,
   input: z.object({
     keys: z

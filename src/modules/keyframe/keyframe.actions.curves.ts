@@ -20,7 +20,7 @@ export const CURVE_ACTIONS = {
   smooth: {
     id: "keyframe.smooth",
     label: "Smooth",
-    hint: "Turn the selected keys' linear segments into curves with handles, and keep the handles on both sides of each key in line",
+    hint: "Turn the selected keys' linear segments into curves with handles, and bring the handles on both sides of each key in line, also when keys move",
     icon: Spline,
     needs: "selection",
     view: "curves",

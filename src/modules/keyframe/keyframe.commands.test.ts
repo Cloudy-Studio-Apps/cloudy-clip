@@ -31,6 +31,7 @@ import {
   animatedClip,
   projectRef,
   seedProject,
+  segmentHandles,
   soundOf,
   trackValue,
   type Clip,
@@ -57,7 +58,8 @@ import { GRAPH_VIEWS } from "./logic/views";
 import { handleSpots, pullHandle } from "./logic/handles";
 import { parseRef, refId } from "./logic/picking";
 import { pasteTargets } from "./logic/scope";
-import { inLine } from "./logic/slopes";
+import { inLine, sideHandle } from "./logic/slopes";
+import { smoothChanges } from "./logic/smooth";
 import { saveEdit } from "./ui/grip.drag";
 
 const S = 1_000_000;
@@ -974,37 +976,91 @@ describe("saving an edit of the graph", () => {
     }
   });
 
-  it("a point stays smooth only while its two sides are in line", async () => {
-    const place = { ownerId: "a", path: "transform.x" };
-    const [first, last] = ["k1", "k3"].map((keyId) => ({ ...place, keyId }));
-    await run(bus().run(removeKeys, { keys: [{ ...place, keyId: "k2" }] }));
-    const ends = [
-      { ...first!, value: 0 },
-      { ...last!, value: 100 },
-    ];
-    await run(bus().run(setKeyValues, { keys: ends }));
-    await run(bus().run(setEase, { changes: [{ key: first!, ease: "ease" }] }));
-    const { key } = await run(bus().run(setKey, { ...place, at: 3.8 * S }));
-    const point = { ...place, keyId: key };
-    const smooth = () =>
-      trackOf("a", "transform.x").keys.find(({ id }) => id === key)?.smooth ?? false;
-    expect(smooth()).toBe(true);
-    // Moved with its neighbors, its sides stay as they were.
-    const all = [first!, point, last!];
-    await run(bus().run(moveKeys, { keys: all, delta: 0.5 * S }));
-    await run(bus().run(setKeyValues, { keys: all.map((ref) => ({ ...ref, offset: 7 })) }));
-    expect(smooth()).toBe(true);
-    const kinks = [
-      () => run(bus().run(setKeyValues, { keys: [{ ...point, value: 90 }] })),
-      () => run(bus().run(setKey, { ...place, at: 4.3 * S, value: 90 })),
+  const place = { ownerId: "a", path: "transform.x" };
+  const at = (keyId: string) => ({ ...place, keyId });
+  const track = () => trackOf("a", "transform.x");
+  const owner = () => kernel.modules.require(animationRef).owner(doc(), "a")!;
+  const [k1, k2, k3] = [at("k1"), at("k2"), at("k3")];
+  /** One key: whether it is smooth and in line, and how fast the value goes through it. */
+  const through = (keyId: string) => {
+    const i = track().keys.findIndex(({ id }) => id === keyId);
+    const smooth = track().keys[i]!.smooth ?? false;
+    return {
+      smooth,
+      inLine: inLine(owner(), track(), i),
+      side: sideHandle(owner(), track(), i, "in")!,
+    };
+  };
+  const setValue = (key: KeyRef, value: number) =>
+    run(bus().run(setKeyValues, { keys: [{ ...key, value }] }));
+  /** Ease from 0 to 100 in 2 s, with a point added in the middle. */
+  const pointOnEase = async () => {
+    await run(bus().run(removeKeys, { keys: [k2] }));
+    await setValue(k1, 0);
+    await setValue(k3, 100);
+    await run(bus().run(setEase, { changes: [{ key: k1, ease: "ease" }] }));
+    return at((await run(bus().run(setKey, { ...place, at: 4 * S }))).key);
+  };
+
+  it("a point stays smooth when it moves, and shows the same while it is dragged", async () => {
+    const point = await pointOnEase();
+    const before = track();
+    const outer = () => {
+      const [a, b] = track().keys.map((key) => segmentHandles(key.ease, 1));
+      return [a!.out, b!.in];
+    };
+    const own = outer();
+    const values = new Map([[refId(point), 90]]);
+    const edit: GraphEdit = { keys: [point], delta: 0, values, eases: new Map() };
+    const [shown] = previewEdit([{ owner: owner(), path: place.path, track: before }], edit);
+    await setValue(point, 90);
+    expect(shown!.track).toEqual(track());
+    expect(through(point.keyId)).toMatchObject({ smooth: true, inLine: true });
+    expect(outer()).toEqual(own);
+    kernel.history.undo();
+    expect(track()).toEqual(before);
+    const edits = [
+      () => run(bus().run(setKey, { ...place, at: 4 * S, value: 90 })),
       () => run(bus().run(moveKeys, { keys: [point], delta: 0.4 * S })),
     ];
-    for (const [i, kink] of kinks.entries()) {
-      await kink();
-      expect(smooth(), `${i}`).toBe(false);
+    for (const [i, edit] of edits.entries()) {
+      await edit();
+      expect(through(point.keyId), `${i}`).toMatchObject({ smooth: true, inLine: true });
       kernel.history.undo();
-      expect(smooth(), `${i} undone`).toBe(true);
     }
+  });
+
+  it("a smooth neighbor of a moved key keeps its far side", async () => {
+    const point = await pointOnEase();
+    const [far] = track().keys;
+    const { speed } = through(point.keyId).side;
+    await setValue(k3, 300);
+    expect(track().keys[0]).toEqual(far);
+    expect(through(point.keyId)).toMatchObject({ smooth: true, inLine: true });
+    expect(through(point.keyId).side.speed).toBe(speed);
+  });
+
+  it("a key beside a hold can't stay smooth", async () => {
+    const changes = [
+      { key: k1, ease: "hold" },
+      { key: k2, smooth: true },
+    ];
+    await run(bus().run(setEase, { changes }));
+    await setValue(k2, 90);
+    expect(through("k2").smooth).toBe(false);
+  });
+
+  it("Smooth brings the two sides of a key in line", async () => {
+    await setValue(k1, 0);
+    await setValue(k2, 90);
+    await setValue(k3, 100);
+    const ownerOf = (id: string) => kernel.modules.require(animationRef).owner(doc(), id);
+    await run(bus().run(setEase, { changes: smoothChanges(ownerOf, [k2], true) }));
+    expect(through("k2")).toMatchObject({ smooth: true, inLine: true });
+    expect(through("k2").side.speed).toBeCloseTo(18, 1);
+    // The far ends move as the straight lines did.
+    expect(sideHandle(owner(), track(), 0, "out")!.speed).toBeCloseTo(90, 1);
+    expect(sideHandle(owner(), track(), 2, "in")!.speed).toBeCloseTo(10, 1);
   });
 });
 

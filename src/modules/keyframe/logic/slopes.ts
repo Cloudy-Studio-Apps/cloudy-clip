@@ -131,6 +131,12 @@ function roundingOf({ ease, handles, change, reach, seconds, speed }: SideHandle
   return (half * (unit / seconds + Math.abs(speed))) / (reach - half);
 }
 
+/**
+ * The one speed for a key whose sides have these two: theirs when they are the same, never more than twice
+ * the slower one, and 0 at a peak, a dip or beside a side that stands still.
+ */
+export const meetingSpeed = (a: number, b: number) => (a * b > 0 ? (2 * a * b) / (a + b) : 0);
+
 /** Whether the value goes through the key at `i` at one speed: its two handles are one straight line. */
 export function inLine(owner: KeyOwner, track: KeyTrack, i: number): boolean {
   const before = sideHandle(owner, track, i, "in");

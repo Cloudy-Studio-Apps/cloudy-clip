@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { CommandFailure, defineCommand } from "@/core";
-import { reachAt, type KeyRef } from "@/modules/animation";
+import { reachAt, type KeyRef, type PickedKeys } from "@/modules/animation";
 import { EASE_KINDS, withPoints } from "@/modules/project";
 import { OWNER_HELP, keyRef } from "./keyframe.guards";
 import { editSettled } from "./keyframe.write";
@@ -18,18 +18,18 @@ export const toPoints = defineCommand({
   async run(ctx, { keys }) {
     const made: KeyRef[] = [];
     let hadPoints = false;
-    await editSettled(ctx, keys, ({ owner, path, track, picked }) => {
-      return picked.reduce((now, { id }) => {
-        const split = withPoints(now, id, (t) => reachAt(owner, t));
-        if (!split) {
+    const split = ({ owner, path, track, picked }: PickedKeys) =>
+      picked.reduce((now, { id }) => {
+        const points = withPoints(now, id, (t) => reachAt(owner, t));
+        if (!points) {
           const { ease } = now.keys.slice(0, -1).find((key) => key.id === id) ?? {};
           hadPoints ||= now.blend !== "step" && !!ease && !!EASE_KINDS[ease.kind].points;
           return now;
         }
-        made.push(...split.added.map((keyId) => ({ ownerId: owner.id, path, keyId })));
-        return split.track;
+        made.push(...points.added.map((keyId) => ({ ownerId: owner.id, path, keyId })));
+        return points.track;
       }, track);
-    });
+    await editSettled(ctx, keys, split, { shapes: true });
     if (made.length === 0) {
       throw new CommandFailure(
         "keyframe.nothing_to_split",

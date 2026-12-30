@@ -24,6 +24,14 @@ export type KeySide = "in" | "out";
 /** The sides of a key `keyframe.easeKeys` eases: one of them, or both. */
 export type KeySides = KeySide | "both";
 
+/** What settling the smooth keys of an edit leaves alone (`settleSmooth`), by key id. */
+export interface SettleOptions {
+  /** Keys that keep their `smooth` and their handles whatever the edit does. */
+  named?: ReadonlySet<string>;
+  /** Keys whose curve the edit sets, which is stored as it is. */
+  given?: ReadonlySet<string>;
+}
+
 /** The way to the next key or the one before. */
 export type KeyJump = "prev" | "next";
 

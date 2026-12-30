@@ -2,14 +2,14 @@ import { z } from "zod";
 import { defineCommand } from "@/core";
 import { invalidValue, reachAt } from "@/modules/animation";
 import { mirrorEase, moveTrackKeys, reshape, segmentsOf, type KeyEase } from "@/modules/project";
-import { OWNER_HELP, keyRef } from "./keyframe.guards";
+import { OWNER_HELP, SMOOTH_HELP, keyRef } from "./keyframe.guards";
 import { editSettled } from "./keyframe.write";
 
 /** Stretches or flips keys around a time. */
 export const scaleKeys = defineCommand({
   id: "keyframe.scale",
   label: "Stretch keyframes",
-  description: `Scales the distance of keys, each { ownerId, path, keyId } (owner: ${OWNER_HELP}), from "pivot" (a timeline time, microseconds) by "factor" (not 0): 2 doubles the gaps, 0.5 halves them, -1 flips them around the pivot, reversing their curves; the way on from the last of them to the next key isn't flipped, so it keeps its curve while a key still follows. Times round to whole microseconds. A scaled key replaces a key you did not pick that it lands on, and scaled keys may end up outside their owner. Fails with animation.owner_not_found, animation.key_not_found, or animation.invalid_value when keys would land on the same time, changing nothing. Returns { scaled }.`,
+  description: `Scales the distance of keys, each { ownerId, path, keyId } (owner: ${OWNER_HELP}), from "pivot" (a timeline time, microseconds) by "factor" (not 0): 2 doubles the gaps, 0.5 halves them, -1 flips them around the pivot, reversing their curves; the way on from the last of them to the next key isn't flipped, so it keeps its curve while a key still follows. Times round to whole microseconds. A scaled key replaces a key you did not pick that it lands on, and scaled keys may end up outside their owner. ${SMOOTH_HELP} Fails with animation.owner_not_found, animation.key_not_found, or animation.invalid_value when keys would land on the same time, changing nothing. Returns { scaled }.`,
   undoable: true,
   input: z.object({
     keys: z.array(keyRef).min(1),

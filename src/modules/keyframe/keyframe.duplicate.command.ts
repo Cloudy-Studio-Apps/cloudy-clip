@@ -2,7 +2,7 @@ import { z } from "zod";
 import { CommandFailure, createId, defineCommand } from "@/core";
 import type { KeyRef } from "@/modules/animation";
 import { segmentsOf, type Keyframe } from "@/modules/project";
-import { OWNER_HELP, keyRef } from "./keyframe.guards";
+import { OWNER_HELP, SMOOTH_HELP, keyRef } from "./keyframe.guards";
 import { editSettled } from "./keyframe.write";
 import { landKeys } from "./logic/land";
 import { landsOnItself } from "./logic/moves";
@@ -11,7 +11,7 @@ import { landsOnItself } from "./logic/moves";
 export const duplicateKeys = defineCommand({
   id: "keyframe.duplicate",
   label: "Duplicate keyframes",
-  description: `Copies keys, each { ownerId, path, keyId } (owner: ${OWNER_HELP}), "delta" microseconds of timeline time later (earlier when negative), on the same owner and field, with their values and curves. The keys copied stay, and your clipboard (keyframe_copy) isn't touched. A copy replaces any other key within half a frame of where it lands, one of the copied keys included, and copies may end up outside their owner. A key named twice is copied once. Fails with keyframe.same_place when "delta" is 0 or so small that a copy lands within half a frame of its own key, animation.owner_not_found or animation.key_not_found, changing nothing. Returns { keys }, the copies, each { ownerId, path, keyId }.`,
+  description: `Copies keys, each { ownerId, path, keyId } (owner: ${OWNER_HELP}), "delta" microseconds of timeline time later (earlier when negative), on the same owner and field, with their values and curves. The keys copied stay, and your clipboard (keyframe_copy) isn't touched. A copy replaces any other key within half a frame of where it lands, one of the copied keys included, and copies may end up outside their owner. A key named twice is copied once. ${SMOOTH_HELP} Fails with keyframe.same_place when "delta" is 0 or so small that a copy lands within half a frame of its own key, animation.owner_not_found or animation.key_not_found, changing nothing. Returns { keys }, the copies, each { ownerId, path, keyId }.`,
   undoable: true,
   input: z.object({ keys: z.array(keyRef).min(1), delta: z.number().int() }),
   async run(ctx, { keys, delta }) {

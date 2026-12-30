@@ -8,6 +8,7 @@ import { curveRef } from "./graph";
 import { clampDelta, movedKey, movedTime } from "./moves";
 import { refId } from "./picking";
 import { graphNumber } from "./progress";
+import { settleSmooth } from "./settle";
 import { snapMove } from "./snap";
 
 /** The edit that only moves keys in time. */
@@ -43,7 +44,8 @@ export const easeEdit = (eases: GraphEdit["eases"]): GraphEdit => ({
 
 /**
  * The sources as the edit leaves them, which is what saving it writes: each moved key at its new time
- * and value, a key it lands on gone (none when only values change), then the new curves.
+ * and value, a key it lands on gone (none when only values change), smooth keys kept in line, then the new
+ * curves.
  */
 export function previewEdit<S extends Pick<CurveSource, "owner" | "path" | "track">>(
   sources: readonly S[],
@@ -65,13 +67,17 @@ export function previewEdit<S extends Pick<CurveSource, "owner" | "path" | "trac
         const times = new Map(moved.map((key) => [key.id, movedTime(owner, key.t, delta)]));
         track = moveTrackKeys(track, times, (t) => reachAt(owner, t), next);
       } else if (next.size > 0) track = withValues(track, next);
+      track = settleSmooth(owner, source.track, track);
     }
     if (eases.size > 0 && track.keys.some((key) => eases.has(id(key)))) {
+      const given = new Set<string>();
       const eased = track.keys.map((key) => {
         const ease = eases.get(id(key));
-        return ease ? { ...key, ease } : key;
+        if (!ease) return key;
+        given.add(key.id);
+        return { ...key, ease };
       });
-      track = { ...track, keys: eased };
+      track = settleSmooth(owner, track, { ...track, keys: eased }, { given });
     }
     return track === source.track ? source : { ...source, track };
   });

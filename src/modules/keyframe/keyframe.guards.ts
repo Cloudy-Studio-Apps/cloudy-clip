@@ -50,6 +50,10 @@ const ranges = (kind: KeyEase["kind"]) =>
 /** How a field that gets its first key moves, for the descriptions of the commands that add keys. */
 export const FIRST_EASE_HELP = `A field's first key eases (the preset "${projectConfig.ease.first}": it starts and stops softly), moves evenly for volume, pan and speed, or has no curve on a "step" field, whose values jump, and keys added after it carry its curve on`;
 
+/** What an edit of keys does to the smooth ones, for the tools' texts. */
+export const SMOOTH_HELP =
+  'A "smooth" key the edit takes out of line stays smooth: its handles turn so the value goes through it at one speed. Beside a curve without handles (hold, bounce…) it loses "smooth" instead.';
+
 /** What happens to the last key's curve, for the descriptions of the commands that change curves. */
 export const LAST_EASE_HELP =
   "The last key's own curve, used once a key is added after it, follows the curve before it while the two are the same.";

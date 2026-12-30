@@ -13,7 +13,7 @@ import {
   type KeyRef,
 } from "@/modules/animation";
 import { projectRef, type Keyframe } from "@/modules/project";
-import { OWNER_HELP, keyRef, ownerId, time } from "./keyframe.guards";
+import { OWNER_HELP, SMOOTH_HELP, keyRef, ownerId, time } from "./keyframe.guards";
 import { keyframeRef } from "./keyframe.ref";
 import type { CopiedKey } from "./keyframe.types";
 import { writeSettled } from "./keyframe.write";
@@ -58,7 +58,7 @@ export const copyKeys = defineCommand({
 export const pasteKeys = defineCommand({
   id: "keyframe.paste",
   label: "Paste keyframes",
-  description: `Pastes what you copied (keyframe_copy) onto "ownerIds" (each ${OWNER_HELP}), one or more: the earliest copied key goes at "at" (a timeline time, microseconds; brought into the owner), the others keep their spacing on each owner's own time. Each goes on the field it was copied from, or, with "path", all on that field: then they must be copies of one field, and "path" of the same "blend" (a number's keys on another number). Only fields the owner can key are pasted; a key on the same frame is replaced. Fails with keyframe.clipboard_empty, keyframe.many_fields ("path" with copies of several fields), animation.owner_not_found, animation.invalid_value (a field of another "blend", or that can't hold a copied value), or keyframe.no_target when none of them takes any key (keyframe_list_fields lists what each can), changing nothing. Returns { pasted, keys }: how many keys were written, and which, each { ownerId, path, keyId }.`,
+  description: `Pastes what you copied (keyframe_copy) onto "ownerIds" (each ${OWNER_HELP}), one or more: the earliest copied key goes at "at" (a timeline time, microseconds; brought into the owner), the others keep their spacing on each owner's own time. Each goes on the field it was copied from, or, with "path", all on that field: then they must be copies of one field, and "path" of the same "blend" (a number's keys on another number). Only fields the owner can key are pasted; a key on the same frame is replaced. ${SMOOTH_HELP} Fails with keyframe.clipboard_empty, keyframe.many_fields ("path" with copies of several fields), animation.owner_not_found, animation.invalid_value (a field of another "blend", or that can't hold a copied value), or keyframe.no_target when none of them takes any key (keyframe_list_fields lists what each can), changing nothing. Returns { pasted, keys }: how many keys were written, and which, each { ownerId, path, keyId }.`,
   undoable: true,
   input: z.object({
     at: time,

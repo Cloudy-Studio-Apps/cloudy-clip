@@ -110,6 +110,11 @@ export const keyframeConfig = {
     slopeStep: 0.001,
     /** Speeds closer than this share of the greater one are the same: a key's handles are in line. */
     speedSlack: 0.0001,
+    /**
+     * Two lengths of a segment this close are the same, in µs of the keys' time: moving both its keys
+     * alike rounds each, up to 10 on a clip ten times as fast.
+     */
+    sameLength: 20,
     /** How far a key's drawing passes `keyRadius`, in px: about what `diamond.halves` reach. */
     keyOutline: 1,
     /** The labels: weight and size, and the token of the family. */

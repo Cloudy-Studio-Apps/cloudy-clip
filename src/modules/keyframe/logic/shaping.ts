@@ -52,14 +52,17 @@ export const withSide = (
   handle: SegmentHandles["out"],
 ): KeyEase => curveOf({ ...handles, [side]: handle }, change);
 
+/** The segment of this side read by `readingChange`, so its other handle keeps its numbers. */
+const readBy = (at: SideHandle): SideHandle => {
+  const change = readingChange(at.ease, at.change);
+  return { ...at, change, handles: segmentHandles(at.ease, change) ?? OFF };
+};
+
 /**
  * The segment's curve with this side's handle off. The other one keeps its numbers, also between
  * equal keys.
  */
-export function withoutSide({ side, change, ease }: SideHandle): KeyEase {
-  const by = readingChange(ease, change);
-  return curveOf({ ...(segmentHandles(ease, by) ?? OFF), [side]: OFF[side] }, by);
-}
+export const withoutSide = (at: SideHandle): KeyEase => withSide(readBy(at), OFF[at.side]);
 
 /**
  * How far a handle without a reach comes out: as an even move's, but not past the end of the other one,
@@ -89,7 +92,8 @@ export function handleAtSpeed(
  */
 export function turned(at: SideHandle, speed: number): KeyEase {
   const long = at.reach < leastReach ? comingReach(at.handles ?? OFF, at.side) : at.reach;
-  return withSide(at, handleAtSpeed(at, long, speed));
+  // A level handle is the same on any change, so the other one needn't lose its shape between equal keys.
+  return withSide(speed === 0 ? readBy(at) : at, handleAtSpeed(at, long, speed));
 }
 
 /**
@@ -97,9 +101,8 @@ export function turned(at: SideHandle, speed: number): KeyEase {
  * keeps its shape.
  */
 export function withOwnSide(at: SideHandle): KeyEase {
-  const { side, ease } = at;
-  const change = readingChange(ease, at.change);
-  const handles = segmentHandles(ease, change) ?? OFF;
+  const read = readBy(at);
+  const { side, change, handles = OFF } = read;
   // Over a segment one second long, so the speed is the slope.
-  return turned({ ...at, change, handles, seconds: 1 }, handleSlope(handles, side, change));
+  return turned({ ...read, seconds: 1 }, handleSlope(handles, side, change));
 }
