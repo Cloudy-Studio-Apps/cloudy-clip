@@ -3,20 +3,25 @@ import { useStore } from "zustand";
 import { useModule } from "@/core";
 import { projectRef } from "@/modules/project";
 import { timelineRef } from "@/modules/timeline";
+import { ContextMenu, type MenuPoint } from "@/ui";
 import { keyframeConfig } from "../keyframe.config";
 import { keyframeRef } from "../keyframe.ref";
-import type { PanelOwner } from "../keyframe.types";
+import type { KeyMenus, PanelOwner } from "../keyframe.types";
 import type { GraphState, ShownCurve } from "../keyframe.graph.types";
 import type { GripScene } from "../keyframe.grips.types";
 import { previewEdit, timeEdit } from "../logic/edits";
 import { curveSources, withScales } from "../logic/graph";
+import { gripAt } from "../logic/grips";
+import { handleId } from "../logic/handles";
 import { refId } from "../logic/picking";
 import { drawCurves } from "./curve.draw";
 import { useCurvePointer } from "./curve.pointer.hook";
+import { GRIPS } from "./grips";
 import { PanelPlayhead } from "./PanelPlayhead";
 
 interface CurveGraphProps {
   rows: readonly PanelOwner[];
+  menus: KeyMenus;
 }
 
 /**
@@ -24,7 +29,7 @@ interface CurveGraphProps {
  * project, the view, the zoom, the scroll, the size or the theme change, never per playback frame (the
  * playhead is DOM over it). With nothing shown it draws the primary row (or the first number row).
  */
-export function CurveGraph({ rows }: CurveGraphProps) {
+export function CurveGraph({ rows, menus }: CurveGraphProps) {
   const { view } = useModule(keyframeRef);
   const timeline = useModule(timelineRef);
   const project = useModule(projectRef).store;
@@ -54,17 +59,19 @@ export function CurveGraph({ rows }: CurveGraphProps) {
     return withScales(moved, height, padding, frozen);
   }, [view]);
 
-  const scene = useCallback(
-    (): GripScene => ({
+  const scene = useCallback((): GripScene => {
+    const { handle } = view.getState();
+    return {
       curves: current(),
       pxPerSecond: timeline.view.getState().pxPerSecond,
       scrollLeft: timeline.scrollLeft(),
       width: box.current?.clientWidth ?? 0,
       height: box.current?.clientHeight ?? 0,
       selection: state.current.selected,
-    }),
-    [current, timeline],
-  );
+      picked: handle ? handleId(handle) : undefined,
+      hovered: state.current.hovered,
+    };
+  }, [current, timeline, view]);
 
   useEffect(() => {
     state.current = { ...state.current, sources, selected };
@@ -117,14 +124,33 @@ export function CurveGraph({ rows }: CurveGraphProps) {
     };
   }, [view, timeline, project, scene]);
 
-  useCurvePointer(canvas, box, state, scene, schedule);
+  const gripUnder = useCallback(({ clientX, clientY }: MenuPoint, now: GripScene) => {
+    const element = canvas.current;
+    if (!element) return undefined;
+    const rect = element.getBoundingClientRect();
+    return gripAt(now, GRIPS, clientX - rect.left, clientY - rect.top);
+  }, []);
+  useCurvePointer(canvas, box, state, scene, gripUnder, schedule);
+
+  /** The menu of what is under the pointer, which a right click takes as a press does; else the selection's. */
+  const menu = (at: MenuPoint) => {
+    view.setState({ handle: null });
+    const hit = gripUnder(at, scene());
+    if (hit?.grip.menu) {
+      hit.grip.press(hit.spot, { view }, false);
+      return hit.grip.menu(hit.spot, menus);
+    }
+    return selection.length > 0 ? menus.selection(at) : [];
+  };
 
   return (
-    <div ref={box} className="relative min-w-0 flex-1 overflow-hidden bg-surface-sunken">
-      <canvas ref={canvas} className="absolute inset-0 size-full" />
-      <div className="pointer-events-none absolute inset-0 overflow-hidden">
-        <PanelPlayhead />
+    <ContextMenu items={menu}>
+      <div ref={box} className="relative min-w-0 flex-1 overflow-hidden bg-surface-sunken">
+        <canvas ref={canvas} className="absolute inset-0 size-full" />
+        <div className="pointer-events-none absolute inset-0 overflow-hidden">
+          <PanelPlayhead />
+        </div>
       </div>
-    </div>
+    </ContextMenu>
   );
 }

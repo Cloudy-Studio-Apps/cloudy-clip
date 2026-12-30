@@ -15,12 +15,13 @@ import type { KeySide } from "./keyframe.types";
 import { withLastCurve, withLastEased } from "./logic/last";
 import { refId } from "./logic/picking";
 import { easeTrack } from "./logic/sides";
+import { settleSmooth } from "./logic/smooth";
 
 /** Sets how keys ease to the next key, or whether their handles stay in line. */
 export const setEase = defineCommand({
   id: "keyframe.setEase",
   label: "Change keyframe curve",
-  description: `Sets the curve of keys, each change { key: { ownerId, path, keyId }, ease?, smooth? } (owner: ${OWNER_HELP}). "ease" is how the value moves from that key to the next: ${EASE_HELP}. "smooth" keeps the handles on both sides of the key in line. ${LAST_EASE_HELP} Name the last key too to give it another. Fails with animation.owner_not_found, animation.key_not_found, keyframe.unknown_curve (no preset has that id) or animation.invalid_value (neither ease nor smooth, or a "value" curve on a field that isn't a number), changing nothing. Returns { changed }.`,
+  description: `Sets the curve of keys, each change { key: { ownerId, path, keyId }, ease?, smooth? } (owner: ${OWNER_HELP}). "ease" is how the value moves from that key to the next: ${EASE_HELP}. "smooth" keeps the handles on both sides of the key in line; a key whose handles a new curve takes out of line loses it, unless its own change gives "smooth". ${LAST_EASE_HELP} Name the last key too to give it another. Fails with animation.owner_not_found, animation.key_not_found, keyframe.unknown_curve (no preset has that id) or animation.invalid_value (neither ease nor smooth, or a "value" curve on a field that isn't a number), changing nothing. Returns { changed }.`,
   undoable: true,
   input: z.object({
     changes: z
@@ -57,7 +58,15 @@ export const setEase = defineCommand({
       });
       const last = { ownerId: owner.id, path, keyId: keys.at(-1)!.id };
       const named = asked.get(refId(last))?.ease !== undefined;
-      const next = { ...track, keys };
+      const smoothed = picked.filter(
+        ({ id }) => asked.get(refId({ ...last, keyId: id }))?.smooth !== undefined,
+      );
+      const next = settleSmooth(
+        owner,
+        track,
+        { ...track, keys },
+        new Set(smoothed.map(({ id }) => id)),
+      );
       return named ? next : withLastCurve(track, next);
     });
     return { changed: changes.length };
@@ -68,7 +77,7 @@ export const setEase = defineCommand({
 export const easeKeys = defineCommand({
   id: "keyframe.easeKeys",
   label: "Ease keyframes",
-  description: `Makes the motion soft at keys, each { ownerId, path, keyId } (owner: ${OWNER_HELP}), on the "side" given: "in" slows down into the key (the end of the way from the key before), "out" starts slowly from it (the beginning of the way to the next key), "both" (the default) does the two. The other key's end of the way stays as it is; an even way eased at both its ends with the default amount is the preset "ease". "amount" is how much of the way the softness reaches over: 0 takes the easing off that side, ${projectConfig.ease.amount} is the usual, 1 is the strongest. The first key has no "in" side and the last no "out". A way that is a hold, bounce, elastic, spring, steps or a curve of several parts is replaced only when the key it starts from is among "keys", so easing into a key never removes the hold or bounce before it. Fields that jump between values ("step") have nothing to ease. A key loses its "smooth" when its handles are no longer in line. ${LAST_EASE_HELP} With the last key among "keys" and a side of "out" or "both" it takes that curve in any case, its own start eased. Easing "speed.rate" can change the clip's length. For a whole curve of your own use keyframe_set_ease. Fails with animation.owner_not_found, animation.key_not_found, or keyframe.nothing_to_ease when none of the keys has a way to ease, changing nothing. Returns { eased }, how many ways between two keys are now eased as asked, those that already were included.`,
+  description: `Makes the motion soft at keys, each { ownerId, path, keyId } (owner: ${OWNER_HELP}), on the "side" given: "in" slows down into the key (the end of the way from the key before), "out" starts slowly from it (the beginning of the way to the next key), "both" (the default) does the two. The other key's end of the way stays as it is; an even way eased at both its ends with the default amount is the preset "ease". "amount" is how much of the way the softness reaches over: 0 takes the easing off that side, ${projectConfig.ease.amount} is the usual, 1 is the strongest. The first key has no "in" side and the last no "out". A way that is a hold, bounce, elastic, spring, steps or a curve of several parts is replaced only when the key it starts from is among "keys", so easing into a key never removes the hold or bounce before it. Fields that jump between values ("step") have nothing to ease. A key loses its "smooth" when this takes its handles out of line. ${LAST_EASE_HELP} With the last key among "keys" and a side of "out" or "both" it takes that curve in any case, its own start eased. Easing "speed.rate" can change the clip's length. For a whole curve of your own use keyframe_set_ease. Fails with animation.owner_not_found, animation.key_not_found, or keyframe.nothing_to_ease when none of the keys has a way to ease, changing nothing. Returns { eased }, how many ways between two keys are now eased as asked, those that already were included.`,
   undoable: true,
   input: z.object({
     keys: z.array(keyRef).min(1),
@@ -83,11 +92,11 @@ export const easeKeys = defineCommand({
   async run(ctx, { keys, side, amount }) {
     const sides: readonly KeySide[] = side === "both" ? ["in", "out"] : [side];
     let eased = 0;
-    await editKeys(ctx, keys, ({ track, picked }) => {
-      const made = easeTrack(track, new Set(picked.map(({ id }) => id)), sides, amount);
+    await editKeys(ctx, keys, ({ owner, track, picked }) => {
+      const made = easeTrack(owner, track, new Set(picked.map(({ id }) => id)), sides, amount);
       eased += made.segments;
       return made.segments > 0 && sides.includes("out") && picked.includes(track.keys.at(-1)!)
-        ? withLastEased(made.track, amount)
+        ? withLastEased(owner, made.track, amount)
         : withLastCurve(track, made.track);
     });
     if (eased === 0) {

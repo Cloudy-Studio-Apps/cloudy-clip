@@ -30,7 +30,8 @@ const pressesButton = (target: EventTarget | null) =>
 /**
  * The panel's keyboard: while it has it (`focused`), every shortcut of `KEY_ACTIONS` is taken before the
  * app and the canvas see it, also when what it needs isn't there: with no key selected Delete, Ctrl+X
- * and Ctrl+D do nothing, and never reach the clips. Ctrl+V goes by what was copied last instead.
+ * and Ctrl+D do nothing, and never reach the clips. Ctrl+V goes by what was copied last instead. Escape
+ * lets go of the picked handle.
  */
 export function usePanelShortcuts(rows: readonly PanelOwner[], actions: PanelActions): void {
   const { view, clipboard } = useModule(keyframeRef);
@@ -58,7 +59,15 @@ export function usePanelShortcuts(rows: readonly PanelOwner[], actions: PanelAct
       if (e.repeat && !action.repeats) return;
       if (!action.needs || metNeeds(rows, selection)[action.needs]) action.run(actions);
     };
+    // After the others: an Escape that cancels a drag or closes a menu doesn't come here.
+    const onEscape = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && isOwn(e) && view.getState().handle) view.setState({ handle: null });
+    };
     window.addEventListener("keydown", onKey, true);
-    return () => window.removeEventListener("keydown", onKey, true);
+    window.addEventListener("keydown", onEscape);
+    return () => {
+      window.removeEventListener("keydown", onKey, true);
+      window.removeEventListener("keydown", onEscape);
+    };
   }, [view, clipboard, timeline, scope, isOwn, rows, actions]);
 }

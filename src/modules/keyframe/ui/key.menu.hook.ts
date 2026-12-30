@@ -59,6 +59,13 @@ export function useKeyMenus(actions: PanelActions): KeyMenus {
           })),
         },
       ],
+      handle: () => [
+        {
+          ...entry("handle", KEY_ACTIONS.remove),
+          label: "Remove this handle",
+          destructive: true,
+        },
+      ],
       row: (owner, field) => {
         const track = owner.animation[field.path];
         const copied = clipboard.get(LOCAL_ACTOR)?.keys;

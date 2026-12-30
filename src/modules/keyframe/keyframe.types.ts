@@ -24,6 +24,12 @@ export type KeySides = KeySide | "both";
 /** The way to the next key or the one before. */
 export type KeyJump = "prev" | "next";
 
+/** A handle, by its key and side. */
+export interface PickedHandle {
+  key: KeyRef;
+  side: KeySide;
+}
+
 /** The shape of one half of a key's diamond: how the value comes in or goes on. */
 export type SideShape = "straight" | "eased" | "hold";
 
@@ -86,6 +92,8 @@ export interface KeyframeViewState {
   nudged: { keys: readonly KeyRef[]; delta: Micros } | null;
   /** Where the popover that edits the selected keys is open, on screen; null while it is closed. */
   editing: ScreenPoint | null;
+  /** The handle picked on the graph, which Delete takes off; null with none. */
+  handle: PickedHandle | null;
   /** `ownerId:path` of curves on show. */
   shown: string[];
   primary: string | null;
@@ -221,6 +229,8 @@ export interface BoxSelectOptions {
 export interface KeyMenus {
   /** The actions on the selected keys (`KEY_ACTIONS`) and the presets. `at` is the click. */
   selection(at: MenuPoint): readonly MenuItem[];
+  /** Taking the picked handle off. */
+  handle(): readonly MenuItem[];
   /** Paste keys here, what the row does outside its keys, and Remove animation. */
   row(owner: KeyOwner, field: KeyField): readonly MenuItem[];
 }

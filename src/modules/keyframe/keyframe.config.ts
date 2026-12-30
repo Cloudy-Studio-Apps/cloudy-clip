@@ -81,7 +81,19 @@ export const keyframeConfig = {
     /** Radius of a curve handle's knob, in px. */
     handleRadius: 5,
     /** How far past a grip a press still takes it, in px. */
-    slack: { key: 3, handle: 3 },
+    slack: { key: 3, handle: 7 },
+    /** How much the knob under the pointer grows, in px. */
+    hoverGrow: 2,
+    /** A handle that ends closer to its key than this is drawn this far from it, in px, so both can be grabbed. */
+    stub: 16,
+    /** Radius of the dot of a handle that is off, in px. */
+    offRadius: 3.5,
+    /** Under this share of the segment a handle has no direction of its own. */
+    leastReach: 0.001,
+    /** Share of a segment over which the speed of a curve without handles is measured. */
+    slopeStep: 0.001,
+    /** Speeds closer than this share of the greater one are the same: a key's handles are in line. */
+    speedSlack: 0.0001,
     /** How far a key's drawing passes `keyRadius`, in px. */
     keyOutline: 1,
     /** The font of the value labels. */

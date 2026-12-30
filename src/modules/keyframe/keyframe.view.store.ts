@@ -4,7 +4,7 @@ import { findKeys } from "./logic/picking";
 
 /**
  * The panel's state, per kernel and never in history. The popover that edits the selected keys closes
- * when the selection changes, whoever changes it.
+ * when the selection changes, whoever changes it, and the picked handle is let go then and when Curves goes.
  */
 export function createKeyframeView(): StoreApi<KeyframeViewState> {
   const view = createStore<KeyframeViewState>(() => ({
@@ -16,6 +16,7 @@ export function createKeyframeView(): StoreApi<KeyframeViewState> {
     selection: [],
     nudged: null,
     editing: null,
+    handle: null,
     shown: [],
     primary: null,
     panelHeight: null,
@@ -23,8 +24,12 @@ export function createKeyframeView(): StoreApi<KeyframeViewState> {
     motionPath: true,
   }));
   view.subscribe((now, before) => {
-    if (now.selection === before.selection || now.editing !== before.editing) return;
-    if (now.editing) view.setState({ editing: null });
+    const other = now.selection !== before.selection;
+    if (other && now.editing && now.editing === before.editing) view.setState({ editing: null });
+    const left = now.mode !== "curves";
+    if (now.handle && (left || (other && now.handle === before.handle))) {
+      view.setState({ handle: null });
+    }
   });
   return view;
 }
@@ -34,11 +39,16 @@ export function openKeyEditor(view: StoreApi<KeyframeViewState>, at: ScreenPoint
   if (view.getState().selection.length > 0) view.setState({ editing: at });
 }
 
-/** Drops the selected keys that no longer exist (after an undo, or an agent's delete). */
+/**
+ * Drops the selected keys that no longer exist (after an undo, or an agent's delete). A picked handle
+ * stays, made anew so the store keeps it: Delete then lets go of it instead of taking the keys left.
+ */
 export function pruneSelection(view: StoreApi<KeyframeViewState>, ownerOf: OwnerOf): void {
-  const { selection } = view.getState();
+  const { selection, handle } = view.getState();
   const kept = findKeys(ownerOf, selection).map(({ ref }) => ref);
-  if (kept.length !== selection.length) view.setState({ selection: kept });
+  if (kept.length !== selection.length) {
+    view.setState({ selection: kept, handle: handle && { ...handle } });
+  }
 }
 
 /** Drops the selected keys of owners the panel doesn't list. */

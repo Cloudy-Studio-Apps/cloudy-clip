@@ -55,11 +55,14 @@ export function startGripDrag({
  */
 export async function saveEdit(bus: CommandBus, ownerOf: OwnerOf, edit: GraphEdit): Promise<void> {
   const { delta, values } = edit;
-  const moves = delta !== 0 || values.size > 0;
-  const keys = findKeys(ownerOf, moves ? edit.keys : []).map(({ ref }) => {
-    const value = values.get(refId(ref));
-    return value === undefined ? ref : { ...ref, value };
-  });
+  const found = findKeys(ownerOf, edit.keys).map(({ ref }) => ({
+    ref,
+    value: values.get(refId(ref)),
+  }));
+  const moves = delta !== 0 || found.some(({ value }) => value !== undefined);
+  const keys = (moves ? found : []).map(({ ref, value }) =>
+    value === undefined ? ref : { ...ref, value },
+  );
   const changes = [...edit.eases].flatMap(([id, ease]) => {
     const key = parseRef(id);
     return key && findKey(ownerOf, key) ? [{ key, ease }] : [];

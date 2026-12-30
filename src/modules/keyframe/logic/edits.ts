@@ -46,7 +46,7 @@ export function previewEdit(
       const times = new Map(moved.map((key) => [key.id, movedTime(owner, key.t, delta)]));
       track = moveTrackKeys(track, times, (t) => reachAt(owner, t), next);
     }
-    if (track.keys.some((key) => eases.has(id(key)))) {
+    if (eases.size > 0 && track.keys.some((key) => eases.has(id(key)))) {
       const eased = track.keys.map((key) => {
         const ease = eases.get(id(key));
         return ease ? { ...key, ease } : key;

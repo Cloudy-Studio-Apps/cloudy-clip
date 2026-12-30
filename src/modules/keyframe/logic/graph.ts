@@ -6,7 +6,7 @@ import { keyframeConfig } from "../keyframe.config";
 import type { KeyBox, PanelOwner } from "../keyframe.types";
 import type { CurveSource, ShownCurve, ValueScale } from "../keyframe.graph.types";
 import type { GripScene, KeySpot } from "../keyframe.grips.types";
-import { rowId } from "./picking";
+import { refId, rowId } from "./picking";
 import { spanEnd } from "./range";
 
 /** The number a key holds, or undefined for a key that isn't one. */
@@ -100,8 +100,9 @@ export function keySpots({ curves, pxPerSecond, scrollLeft, width }: GripScene):
   return curves.flatMap((curve) =>
     curve.track.keys.flatMap((key) => {
       const p = keyPoint(curve, key, pxPerSecond, scrollLeft);
+      const ref = { ownerId: curve.owner.id, path: curve.path, keyId: key.id };
       return p && p.x >= -keyRadius && p.x <= width + keyRadius
-        ? [{ ...p, ref: { ownerId: curve.owner.id, path: curve.path, keyId: key.id }, curve }]
+        ? [{ ...p, id: refId(ref), ref, curve }]
         : [];
     }),
   );
@@ -123,7 +124,8 @@ export function keyBoxes(scene: GripScene, origin: { left: number; top: number }
 
 /**
  * The curves on show, with a color slot by row order. With nothing shown, the primary row is
- * (or the first number row when there is no primary), without touching the view.
+ * (or the first number row when there is no primary), without touching the view. In the order they
+ * are drawn: the primary last, on top.
  */
 export function curveSources(
   rows: readonly PanelOwner[],
@@ -136,10 +138,11 @@ export function curveSources(
   const numbers = all.filter(({ owner, path }) => owner.animation[path]?.blend === "number");
   const fallback = numbers.find((r) => r.id === primary) ?? numbers[0];
   const on = shown.length > 0 ? new Set(shown) : new Set(fallback ? [fallback.id] : []);
-  return all.flatMap(({ owner, path, id }, slot) => {
+  const sources = all.flatMap(({ owner, path, id }, slot) => {
     const track = owner.animation[path];
     return track && track.blend === "number" && on.has(id)
       ? [{ id, owner, path, track, slot, primary: id === primary || (on.size === 1 && on.has(id)) }]
       : [];
   });
+  return sources.sort((a, b) => Number(a.primary) - Number(b.primary));
 }

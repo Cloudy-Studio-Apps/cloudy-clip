@@ -37,25 +37,39 @@ function trace(ctx: CanvasRenderingContext2D, curve: ShownCurve, scene: GripScen
   ctx.stroke();
 }
 
-/** Paints the handles of the primary curve's selected keys: a line from the key and a round knob. */
+/**
+ * Paints the handles of the selected keys: a line from the key and a round knob, or only a dot for one
+ * that is off. The picked one is red; the one under the pointer is larger, with a light outline.
+ */
 function drawHandles(
   ctx: CanvasRenderingContext2D,
   scene: GripScene,
-  colors: { line: string; knob: string; fill: string },
+  colors: { line: string; knob: string; fill: string; mark: string },
 ): void {
-  for (const spot of handleSpots(scene)) {
-    ctx.strokeStyle = colors.line;
-    ctx.lineWidth = keyframeConfig.graph.handleWidth;
+  const { handleWidth, handleRadius, offRadius, hoverGrow, knobWidth } = keyframeConfig.graph;
+  for (const { id, x, y, anchor, off } of handleSpots(scene)) {
+    const picked = id === scene.picked;
+    const hovered = id === scene.hovered;
+    if (!off) {
+      ctx.strokeStyle = picked ? colors.mark : colors.line;
+      ctx.lineWidth = handleWidth;
+      ctx.beginPath();
+      ctx.moveTo(anchor.x, anchor.y);
+      ctx.lineTo(x, y);
+      ctx.stroke();
+    }
     ctx.beginPath();
-    ctx.moveTo(spot.anchor.x, spot.anchor.y);
-    ctx.lineTo(spot.x, spot.y);
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.arc(spot.x, spot.y, keyframeConfig.graph.handleRadius, 0, Math.PI * 2);
-    ctx.fillStyle = colors.fill;
+    ctx.arc(x, y, (off ? offRadius : handleRadius) + (hovered ? hoverGrow : 0), 0, Math.PI * 2);
+    ctx.fillStyle = picked ? colors.mark : off ? colors.knob : colors.fill;
     ctx.fill();
-    ctx.strokeStyle = colors.knob;
-    ctx.lineWidth = keyframeConfig.graph.knobWidth;
+    ctx.strokeStyle = hovered
+      ? colors.knob
+      : picked
+        ? colors.mark
+        : off
+          ? colors.fill
+          : colors.knob;
+    ctx.lineWidth = knobWidth;
     ctx.stroke();
   }
 }
@@ -63,7 +77,7 @@ function drawHandles(
 /**
  * Paints the graph: a grid at each second, the center line, every curve in its color (the primary
  * stronger, with its high and low at the left), then the keys as diamonds, red when selected, and
- * the handles of the primary's selected keys. Only the visible window is sampled.
+ * the handles of the selected keys. Only the visible window is sampled.
  */
 export function drawCurves(ctx: CanvasRenderingContext2D, scene: GripScene): void {
   const { width, height, scrollLeft, pxPerSecond, curves, selection } = scene;
@@ -97,9 +111,7 @@ export function drawCurves(ctx: CanvasRenderingContext2D, scene: GripScene): voi
   ctx.lineTo(width, middle);
   ctx.stroke();
 
-  // The primary goes last, so it lies on top.
-  const ordered = [...curves].sort((a, b) => Number(a.primary) - Number(b.primary));
-  for (const curve of ordered) {
+  for (const curve of curves) {
     const color = colors[curve.slot % colors.length] ?? text;
     ctx.strokeStyle = color;
     const { primaryWidth, curveWidth, curveAlpha } = keyframeConfig.graph;
@@ -118,7 +130,7 @@ export function drawCurves(ctx: CanvasRenderingContext2D, scene: GripScene): voi
   }
 
   const r = keyframeConfig.graph.keyRadius + keyframeConfig.graph.keyOutline;
-  for (const { x, y, ref, curve } of keySpots({ ...scene, curves: ordered })) {
+  for (const { x, y, ref, curve } of keySpots(scene)) {
     const picked = selection.has(refId(ref));
     ctx.beginPath();
     ctx.moveTo(x, y - r);
@@ -132,5 +144,5 @@ export function drawCurves(ctx: CanvasRenderingContext2D, scene: GripScene): voi
     ctx.lineWidth = keyframeConfig.graph.keyWidth;
     ctx.stroke();
   }
-  drawHandles(ctx, scene, { line: text, knob: token("--foreground"), fill: surface });
+  drawHandles(ctx, scene, { line: text, knob: token("--foreground"), fill: surface, mark });
 }

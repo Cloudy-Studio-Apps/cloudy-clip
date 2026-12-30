@@ -3,7 +3,7 @@ import type { Micros } from "@/core";
 import type { KeyRef } from "@/modules/animation";
 import type { KeyEase } from "@/modules/project";
 import type { MenuItem } from "@/ui";
-import type { GraphState, ShownCurve } from "./keyframe.graph.types";
+import type { GraphState, ShownCurve, SideHandle } from "./keyframe.graph.types";
 import type { KeyframeApi, KeyMenus, KeySnap, MovedKey } from "./keyframe.types";
 
 /** Everything a pull on the graph can change, before it is saved. */
@@ -25,10 +25,15 @@ export interface GripScene {
   height: number;
   /** `refId` of the selected keys. */
   selection: ReadonlySet<string>;
+  /** Ids of the picked handle's spot and of the one under the pointer. */
+  picked?: string;
+  hovered?: string;
 }
 
 /** A place on the graph that can be grabbed, in px of the plane. */
 export interface Spot {
+  /** Which spot it is, the same each time the spots are made: `refId`, and a handle's side. */
+  id: string;
   x: number;
   y: number;
 }
@@ -37,6 +42,18 @@ export interface Spot {
 export interface KeySpot extends Spot {
   ref: KeyRef;
   curve: ShownCurve;
+}
+
+/** A handle of a selected key, and what pulling it needs. */
+export interface HandleSpot extends KeySpot {
+  /** The key's place in its track. */
+  index: number;
+  /** The handle's side of the key, as its curve is now. */
+  at: SideHandle;
+  /** Where its key sits, in px. */
+  anchor: { x: number; y: number };
+  /** It is off: only a dot shows, to pull it out by. */
+  off: boolean;
 }
 
 /** How far a grip is pulled from its press, in px, and what holds or draws it. */
@@ -59,6 +76,8 @@ export interface Grip<S extends Spot = Spot> {
   distance?(spot: S, x: number, y: number, scene: GripScene): number;
   /** How far a press still takes it, in px. */
   reach: number;
+  /** A grip that takes a press nearer to one of its spots, though it comes later in `GRIPS`. */
+  yieldsTo?: Grip;
   /** What pressing it selects, before any drag. False when the press ends there, with nothing to pull. */
   press(spot: S, panel: GripPanel, additive: boolean): boolean;
   /** What letting go without a pull does. */

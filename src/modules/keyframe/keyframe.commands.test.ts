@@ -452,6 +452,19 @@ describe("keyframe.setEase", () => {
     expect(presetOf(trackOf("plain", "transform.y").keys[1]!.ease)).toBe("snap");
   });
 
+  it("drops smooth when a preset takes the handles out of line", async () => {
+    const values = [refA, refB, { ...refA, keyId: "k3" }].map((key, i) => ({
+      ...key,
+      value: i * 50,
+    }));
+    await run(bus().run(setKeyValues, { keys: values }));
+    const smooth = () => trackOf("a", "transform.x").keys[1]!.smooth;
+    await run(bus().run(setEase, { changes: [{ key: refB, smooth: true }] }));
+    expect(smooth()).toBe(true);
+    await run(bus().run(setEase, { changes: [{ key: refB, ease: "ease" }] }));
+    expect(smooth()).toBeUndefined();
+  });
+
   it("refuses a value curve on a color", async () => {
     const at = { ownerId: "plain", path: "glow.color" };
     const { key } = await run(bus().run(setKey, { ...at, at: 2 * S, value: "#ff8800" }));
@@ -509,6 +522,17 @@ describe("keyframe.easeKeys", () => {
     kernel.history.undo();
     await run(bus().run(easeKeys, { keys: [k("k2")] }));
     expect(smooth()).toBe(true);
+  });
+
+  it("keeps smooth beside a replaced hold when the handles are in line", async () => {
+    const changes = [
+      { key: k("k1"), ease: "hold" },
+      { key: k("k2"), smooth: true },
+    ];
+    await run(bus().run(setEase, { changes }));
+    // The hold becomes an even way with a soft start, as fast into k2 as the straight one after it.
+    await run(bus().run(easeKeys, { keys: [k("k1")], side: "out" }));
+    expect(trackOf("a", "transform.x").keys[1]!.smooth).toBe(true);
   });
 
   it("never sends time back beside a handle a cut left past its key", async () => {

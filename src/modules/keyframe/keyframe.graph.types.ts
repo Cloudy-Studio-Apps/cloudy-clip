@@ -1,11 +1,7 @@
 // Types of what plots keys: the Curves view (scales, curves, handles) and the motion path.
-import type { Micros } from "@/core";
 import type { KeyOwner, KeyRef } from "@/modules/animation";
-import type { EasePresetId, KeyEase, KeyTrack } from "@/modules/project";
+import type { EasePresetId, KeyEase, KeyTrack, SegmentHandles } from "@/modules/project";
 import type { KeySide } from "./keyframe.types";
-
-/** A cubic bezier ease: the shape the curve handles edit. */
-export type Bezier = Extract<KeyEase, { kind: "bezier" }>;
 
 /** A curve with two handles. */
 export type Handled = Extract<KeyEase, { kind: "bezier" | "value" }>;
@@ -40,6 +36,8 @@ export interface ShownCurve extends CurveSource {
 export interface GraphState {
   sources: readonly CurveSource[];
   selected: ReadonlySet<string>;
+  /** Id of the spot under the pointer. */
+  hovered?: string;
   /** A drag in progress: the sources as it shows them, and the scales it began with. */
   preview?: { sources: readonly CurveSource[]; frozen: ReadonlyMap<string, ValueScale> };
 }
@@ -57,44 +55,20 @@ export interface EaseChange {
   smooth?: boolean;
 }
 
-/** A segment between two keys as its handles see it: its time span and value change, and its ease. */
-export interface SegmentShape {
-  /** Time from the left key to the right one (any consistent unit). */
-  dt: number;
-  dv: number;
-  ease: KeyEase;
-}
-
-/** The segments on either side of a key: the one before it and the one after it. */
-export interface SegmentPair {
-  prev: SegmentShape;
-  next: SegmentShape;
-}
-
-/** A handle of a selected key on screen, with what dragging it needs. */
-export interface HandleSpot {
-  /** The selected key the handle belongs to. */
-  key: KeyRef;
-  /** `in` is on the key's left (the previous key's ease), `out` on its right (its own). */
+/** One side of a key: its segment, its handle and how fast the value moves there. */
+export interface SideHandle {
   side: KeySide;
-  /** The key whose ease the handle edits. */
-  owner: KeyRef;
-  /** Timeline times of the owner and of the key after it. */
-  start: Micros;
-  end: Micros;
-  /** Value of the owner, and the value change to the next key. */
-  from: number;
-  dv: number;
-  /** The ease being edited, always a bezier. */
-  ease: KeyEase;
-  /** Its curve's scale. */
-  scale: ValueScale;
-  /** Where the handle and its key sit in the plane, in px. */
-  x: number;
-  y: number;
-  anchor: { x: number; y: number };
-  /** On a smooth key, the key whose ease follows this handle and both segments around the key. */
-  follow?: { owner: KeyRef; segments: SegmentPair };
+  /** Index of the key whose ease holds this handle: the key itself for `out`, the one before for `in`. */
+  left: number;
+  /** Length of the segment on the timeline, in seconds, and how much its value changes. */
+  seconds: number;
+  change: number;
+  /** Both handles of the segment; undefined for a curve without them (hold, named, spring, steps, parts). */
+  handles?: SegmentHandles;
+  /** How far this side's handle reaches into the segment, 0 to 1. */
+  reach: number;
+  /** Units per second at the key; always finite. */
+  speed: number;
 }
 
 /** A place in the frame, in output pixels. */

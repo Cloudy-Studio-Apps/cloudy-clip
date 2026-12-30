@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, type CSSProperties } from "react";
 import { useStore } from "zustand";
 import { clamp, useModule } from "@/core";
 import { timelineRef, useTimelineScope } from "@/modules/timeline";
-import { cn, ContextMenu, startDrag } from "@/ui";
+import { cn, startDrag } from "@/ui";
 import { keyframeConfig } from "../keyframe.config";
 import { keyframeRef } from "../keyframe.ref";
 import { refId } from "../logic/picking";
@@ -175,11 +175,7 @@ function OpenPanel() {
             )}
           </div>
         </div>
-        {curves && (
-          <ContextMenu items={(at) => (selection.length > 0 ? menus.selection(at) : [])}>
-            <CurveGraph rows={rows} />
-          </ContextMenu>
-        )}
+        {curves && <CurveGraph rows={rows} menus={menus} />}
       </div>
       <PresetStrip />
       {/* The editor's panel stays mounted under a page with its own: only the one in view opens it. */}

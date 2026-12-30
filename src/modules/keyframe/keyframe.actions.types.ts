@@ -8,6 +8,7 @@ export interface KeyActions {
   /** Copies them, and deletes them once that worked. */
   cut(): void;
   copy(): void;
+  /** Takes the picked handle off (nothing when it is off already), or deletes them with none picked. */
   remove(): void;
   /** Flips the selection around its middle, reversing its curves. */
   reverse(): void;

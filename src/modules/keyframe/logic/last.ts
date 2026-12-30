@@ -1,4 +1,5 @@
 import { deepEqual } from "@/core";
+import type { KeyOwner } from "@/modules/animation";
 import { bends, reshape, type Keyframe, type KeyTrack } from "@/modules/project";
 import { easeTrack } from "./sides";
 
@@ -35,12 +36,12 @@ export function withLastCurve(track: KeyTrack, next: KeyTrack): KeyTrack {
 }
 
 /** The track with the last key's own curve that of the segment before it, its start eased by `amount`. */
-export function withLastEased(track: KeyTrack, amount: number): KeyTrack {
+export function withLastEased(owner: KeyOwner, track: KeyTrack, amount: number): KeyTrack {
   if (track.blend === "step" || track.keys.length < 2) return track;
   const { keys } = carried(track);
   const own = keys.at(-1)!;
   // A stand-in for the key to come gives the last one a segment to ease.
   const ahead = { ...track, keys: [...keys, { ...own, id: "" }] };
-  const { ease } = easeTrack(ahead, new Set([own.id]), ["out"], amount).track.keys.at(-2)!;
+  const { ease } = easeTrack(owner, ahead, new Set([own.id]), ["out"], amount).track.keys.at(-2)!;
   return withOwn(track, ease);
 }

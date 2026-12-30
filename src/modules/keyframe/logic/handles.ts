@@ -1,198 +1,127 @@
-import { MICROS_PER_SECOND, clamp01, roundTo } from "@/core";
+// The handles of the selected keys: where they show, and what pulling one or taking one off gives.
+import { clamp01, MICROS_PER_SECOND } from "@/core";
 import type { KeyRef } from "@/modules/animation";
-import { bends, easeOfHandles, projectConfig } from "@/modules/project";
-import type { KeyEase, Keyframe } from "@/modules/project";
-import type {
-  Bezier,
-  EaseChange,
-  HandleSpot,
-  Point,
-  SegmentPair,
-  ShownCurve,
-} from "../keyframe.graph.types";
-import type { GraphEdit, GripScene } from "../keyframe.grips.types";
-import type { KeySide, OwnerOf } from "../keyframe.types";
+import type { KeyEase } from "@/modules/project";
+import { keyframeConfig } from "../keyframe.config";
+import type { EaseChange, ShownCurve } from "../keyframe.graph.types";
+import type { GraphEdit, GripMove, GripScene, HandleSpot } from "../keyframe.grips.types";
+import type { KeySide, OwnerOf, PickedHandle } from "../keyframe.types";
+import { easeEdit } from "./edits";
 import { keyPoint, numeric } from "./graph";
-import { findKeys, refId } from "./picking";
-import { forwardBezier } from "./sides";
+import { findKey, refId } from "./picking";
+import { isOff, sideHandle, turned, withoutSide, withSide } from "./slopes";
 
-const round = (n: number) => roundTo(n, projectConfig.ease.decimals);
-
-/**
- * The numbers of an ease's handles; anything but a bezier gives the one that moves exactly as a
- * linear ease does.
- */
-function bezierOf(ease: KeyEase | undefined): Bezier {
-  if (ease?.kind === "bezier") return ease;
-  return easeOfHandles(projectConfig.ease.evenHandles, 1) as Bezier;
-}
+/** The name of a handle's spot: its key and its side. */
+export const handleId = ({ key, side }: PickedHandle) => `${refId(key)}|${side}`;
 
 /**
- * Where the handles of the segment from `left` to `right` sit, in content time and value: `out`
- * hangs from `left` (its ease's `x1, y1`), `in` from `right` (`x2, y2`). A segment that isn't a
- * bezier gives the places of its linear equivalent.
- */
-export function handlePoints(left: Keyframe, right: Keyframe): { out: Point; in: Point } {
-  const { x1, y1, x2, y2 } = bezierOf(left.ease);
-  const dt = right.t - left.t;
-  const from = typeof left.value === "number" ? left.value : 0;
-  const dv = (typeof right.value === "number" ? right.value : from) - from;
-  return {
-    out: { t: left.t + x1 * dt, v: from + y1 * dv },
-    in: { t: left.t + x2 * dt, v: from + y2 * dv },
-  };
-}
-
-/**
- * The ease of the side that wasn't moved, on a smooth key. `before` is that side's ease and
- * `segments` has the moved side already in its new shape. The other handle keeps how far it
- * reaches in time and takes the moved handle's slope in real units (value per time), so the two
- * form one straight line through the key. It stays as it was when it can't (a vertical or flat
- * handle, a segment with no value change, or one that isn't a bezier).
- */
-export function alignedEase(before: KeyEase, moved: KeySide, segments: SegmentPair): KeyEase {
-  if (before.kind !== "bezier") return before;
-  const { prev, next } = segments;
-  if (prev.ease.kind !== "bezier" || next.ease.kind !== "bezier") return before;
-  if (moved === "in") {
-    const reach = (prev.ease.x2 - 1) * prev.dt;
-    if (reach === 0 || next.dv === 0) return before;
-    const slope = ((prev.ease.y2 - 1) * prev.dv) / reach;
-    return { ...before, y1: round((slope * before.x1 * next.dt) / next.dv) };
-  }
-  const reach = next.ease.x1 * next.dt;
-  if (reach === 0 || prev.dv === 0) return before;
-  const slope = (next.ease.y1 * next.dv) / reach;
-  return { ...before, y2: round(1 + (slope * (before.x2 - 1) * prev.dt) / prev.dv) };
-}
-
-/**
- * The handles of the primary curve's selected keys, on the plane in px: one on the right of a key
- * when its own segment is a bezier, one on the left when the previous key's is. Linear and named
- * segments show none.
+ * The handles of the selected keys on every shown curve, on the plane in px: one on each side of a key
+ * where the segment's curve has them. One that ends closer than `graph.stub` to its key, or is off, sits
+ * that far from it, along its own direction or else the curve's.
  */
 export function handleSpots(scene: GripScene): HandleSpot[] {
-  return scene.curves.flatMap((curve) => curveHandles(curve, scene));
-}
-
-/** The handles of one curve; none when it isn't the primary. */
-function curveHandles(
-  curve: ShownCurve,
-  { selection, pxPerSecond, scrollLeft }: GripScene,
-): HandleSpot[] {
-  if (!curve.primary) return [];
-  const { owner, track, scale } = curve;
-  const keys = track.keys;
-  const ref = (key: Keyframe): KeyRef => ({ ownerId: owner.id, path: curve.path, keyId: key.id });
-  const px = (p: Point) => ({
-    x: (owner.toTimeline(p.t) / MICROS_PER_SECOND) * pxPerSecond - scrollLeft,
-    y: scale.toY(p.v),
-  });
-  const shape = (left: Keyframe, right: Keyframe) => ({
-    dt: owner.toTimeline(right.t) - owner.toTimeline(left.t),
-    dv: (numeric(right.value) ?? 0) - (numeric(left.value) ?? 0),
-    ease: left.ease ?? bezierOf(undefined),
-  });
-  const spots: HandleSpot[] = [];
-  keys.forEach((key, i) => {
-    if (!selection.has(refId(ref(key)))) return;
-    const anchor = keyPoint(curve, key, pxPerSecond, scrollLeft);
-    if (!anchor) return;
-    const before = keys[i - 1];
-    const after = keys[i + 1];
-    const segments =
-      key.smooth && before?.ease?.kind === "bezier" && key.ease?.kind === "bezier" && after
-        ? { prev: shape(before, key), next: shape(key, after) }
-        : undefined;
-    const edit = (side: KeySide, left: Keyframe, right: Keyframe, follow: Keyframe | undefined) => {
-      if (left.ease?.kind !== "bezier") return;
-      const from = numeric(left.value);
-      const to = numeric(right.value);
-      if (from === undefined || to === undefined) return;
-      const point = px(handlePoints(left, right)[side]);
-      spots.push({
-        key: ref(key),
-        side,
-        owner: ref(left),
-        start: owner.toTimeline(left.t),
-        end: owner.toTimeline(right.t),
-        from,
-        dv: to - from,
-        ease: left.ease,
-        scale,
-        ...point,
-        anchor,
-        ...(segments && follow && { follow: { owner: ref(follow), segments } }),
+  const { curves, selection } = scene;
+  return curves.flatMap((curve) =>
+    curve.track.keys.flatMap(({ id: keyId }, index) => {
+      const ref = { ownerId: curve.owner.id, path: curve.path, keyId };
+      if (!selection.has(refId(ref))) return [];
+      return (["in", "out"] as const).flatMap((side) => {
+        const spot = handleSpot(scene, curve, ref, index, side);
+        return spot ? [spot] : [];
       });
-    };
-    if (before) edit("in", before, key, key);
-    if (after) edit("out", key, after, before);
-  });
-  return spots;
-}
-
-/**
- * The eases a handle at a time and value gives: its own segment's, with x kept between the two
- * keys and y free (a segment with no value change only moves in x), the other handle of the segment
- * brought between the keys too when time would go back, and on a smooth key the other
- * side's, turned to stay in line.
- */
-export function handleEases(spot: HandleSpot, time: number, value: number): GraphEdit["eases"] {
-  const ease = bezierOf(spot.ease);
-  const dt = spot.end - spot.start;
-  const x = dt === 0 ? undefined : round(clamp01((time - spot.start) / dt));
-  const y = spot.dv === 0 ? undefined : round((value - spot.from) / spot.dv);
-  const moved = forwardBezier(
-    spot.side === "out"
-      ? { ...ease, x1: x ?? ease.x1, y1: y ?? ease.y1 }
-      : { ...ease, x2: x ?? ease.x2, y2: y ?? ease.y2 },
+    }),
   );
-  const result = new Map<string, KeyEase>([[refId(spot.owner), moved]]);
-  const { follow } = spot;
-  if (follow) {
-    const segments: SegmentPair =
-      spot.side === "out"
-        ? { prev: follow.segments.prev, next: { ...follow.segments.next, ease: moved } }
-        : { prev: { ...follow.segments.prev, ease: moved }, next: follow.segments.next };
-    const other = spot.side === "out" ? segments.prev.ease : segments.next.ease;
-    result.set(refId(follow.owner), alignedEase(other, spot.side, segments));
-  }
-  return result;
 }
 
-/** Whether Smooth is on: every selected key (that exists) is smooth. */
-export function allSmooth(ownerOf: OwnerOf, selection: readonly KeyRef[]): boolean {
-  const found = findKeys(ownerOf, selection);
-  return found.length > 0 && found.every(({ key }) => key.smooth);
+function handleSpot(
+  { pxPerSecond, scrollLeft }: GripScene,
+  curve: ShownCurve,
+  ref: KeyRef,
+  index: number,
+  side: KeySide,
+): HandleSpot | undefined {
+  const { owner, track, scale } = curve;
+  const key = track.keys[index]!;
+  const at = sideHandle(owner, track, index, side);
+  const anchor = keyPoint(curve, key, pxPerSecond, scrollLeft);
+  const value = numeric(key.value);
+  if (!at?.handles || !anchor || value === undefined) return undefined;
+  const { x, v } = at.handles[side];
+  const from = track.keys[at.left]!.t;
+  const t = from + x * (track.keys[at.left + 1]!.t - from);
+  let dx = (owner.toTimeline(t) / MICROS_PER_SECOND) * pxPerSecond - scrollLeft - anchor.x;
+  let dy = scale.toY(value + v) - anchor.y;
+  const { stub } = keyframeConfig.graph;
+  if (Math.hypot(dx, dy) < stub) {
+    if (dx === 0 && dy === 0) {
+      const sign = side === "out" ? 1 : -1;
+      dx = sign * pxPerSecond;
+      dy = sign * (scale.toY(value + at.speed) - anchor.y);
+    }
+    const grown = stub / Math.hypot(dx, dy);
+    dx *= grown;
+    dy *= grown;
+  }
+  return {
+    id: handleId({ key: ref, side }),
+    x: anchor.x + dx,
+    y: anchor.y + dy,
+    ref,
+    curve,
+    index,
+    at,
+    anchor,
+    off: isOff(at),
+  };
 }
 
 /**
- * The changes for Smooth. Turning it on sets `smooth` on the selected keys of number
- * tracks and turns their linear segments on both sides into the bezier that moves the same, so
- * there is a handle to drag. Turning it off only clears `smooth`.
+ * What a pull of a handle gives: its segment's curve with the handle under the pointer, in time between
+ * the two keys and as high as wanted, and on a smooth key the other side's turned to the same speed.
  */
-export function smoothChanges(
+export function pullHandle(
+  { x, y, ref, curve, index, at }: HandleSpot,
+  { pxPerSecond, scrollLeft }: GripScene,
+  { dx, dy }: GripMove,
+): GraphEdit {
+  const { owner, track, scale } = curve;
+  const keyAt = (i: number) => refId({ ...ref, keyId: track.keys[i]!.id });
+  const key = track.keys[index]!;
+  const from = track.keys[at.left]!;
+  const time = ((x + dx + scrollLeft) / pxPerSecond) * MICROS_PER_SECOND;
+  const share = (owner.toKeyTime(time) - from.t) / (track.keys[at.left + 1]!.t - from.t);
+  const ease = withSide(at, {
+    x: clamp01(share),
+    v: scale.toValue(y + dy) - (numeric(key.value) ?? 0),
+  });
+  const eases = new Map<string, KeyEase>([[keyAt(at.left), ease]]);
+  const other = key.smooth && sideHandle(owner, track, index, at.side === "out" ? "in" : "out");
+  if (other && other.handles) {
+    const keys = track.keys.map((k) => (k === from ? { ...k, ease } : k));
+    const pulled = sideHandle(owner, { ...track, keys }, index, at.side)!;
+    eases.set(keyAt(other.left), turned(other, pulled.speed));
+  }
+  return easeEdit(eases);
+}
+
+/**
+ * The changes that take a picked handle off: its segment's curve without it, and its key no longer smooth.
+ * None when it is off already; undefined when it isn't there any more: its key is gone or not
+ * selected, or the curve there has no handles.
+ */
+export function handleRemoval(
   ownerOf: OwnerOf,
   selection: readonly KeyRef[],
-  on: boolean,
-): EaseChange[] {
-  const changes = new Map<string, EaseChange>();
-  const edit = (ref: KeyRef): EaseChange => {
-    const id = refId(ref);
-    const found = changes.get(id) ?? { key: ref };
-    changes.set(id, found);
-    return found;
-  };
-  for (const { ref, track, key } of findKeys(ownerOf, selection)) {
-    if (track.blend !== "number") continue;
-    edit(ref).smooth = on;
-    if (!on) continue;
-    const i = track.keys.indexOf(key);
-    const before = track.keys[i - 1];
-    if (track.keys[i + 1] && !bends(key)) edit(ref).ease = bezierOf(undefined);
-    if (before && !bends(before)) {
-      edit({ ownerId: ref.ownerId, path: ref.path, keyId: before.id }).ease = bezierOf(undefined);
-    }
-  }
-  return [...changes.values()];
+  { key: ref, side }: PickedHandle,
+): EaseChange[] | undefined {
+  const found = findKey(ownerOf, ref);
+  if (!found || !selection.some((s) => refId(s) === refId(ref))) return undefined;
+  const { owner, track, key } = found;
+  const at = sideHandle(owner, track, track.keys.indexOf(key), side);
+  if (!at?.handles) return undefined;
+  if (isOff(at)) return [];
+  const left = { ...ref, keyId: track.keys[at.left]!.id };
+  const change: EaseChange = { key: left, ease: withoutSide(at) };
+  if (!key.smooth) return [change];
+  return side === "out" ? [{ ...change, smooth: false }] : [change, { key: ref, smooth: false }];
 }

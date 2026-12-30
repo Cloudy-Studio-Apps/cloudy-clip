@@ -1,27 +1,28 @@
 import { useEffect, type MutableRefObject, type RefObject } from "react";
 import { useKernel, useModule } from "@/core";
+import type { MenuPoint } from "@/ui";
 import { keyframeRef } from "../keyframe.ref";
 import type { GraphState } from "../keyframe.graph.types";
-import type { GripScene } from "../keyframe.grips.types";
+import type { Grabbed, GripScene } from "../keyframe.grips.types";
 import { keyBoxes } from "../logic/graph";
-import { gripAt } from "../logic/grips";
 import { keysInBox, refId } from "../logic/picking";
 import { startBoxSelect } from "./box.gesture";
 import { saveEdit, startGripDrag } from "./grip.drag";
-import { GRIPS } from "./grips";
 import { useCurrentOwnerOf } from "./owner.hook";
 import { useKeySnap } from "./snap.hook";
 
 /**
  * The graph's presses: on one of `GRIPS`, what it selects and then a drag of it, saved as one step on
- * release; on empty plane, a rubber band. `scene` gives the graph as it is on screen, and a drag
- * shows through `state.preview`.
+ * release; on empty plane, a rubber band. Any press lets go of the picked handle, unless it is on one.
+ * The spot under the pointer is kept in `state.hovered`. `scene` gives the graph as it is on screen,
+ * `gripUnder` what is there at a point, and a drag shows through `state.preview`.
  */
 export function useCurvePointer(
   canvas: RefObject<HTMLCanvasElement | null>,
   root: RefObject<HTMLElement | null>,
   state: MutableRefObject<GraphState>,
   scene: () => GripScene,
+  gripUnder: (at: MenuPoint, scene: GripScene) => Grabbed | undefined,
   redraw: () => void,
 ): void {
   const { bus } = useKernel();
@@ -37,10 +38,10 @@ export function useCurvePointer(
 
     const onDown = (event: PointerEvent) => {
       if (event.button !== 0) return;
-      const rect = element.getBoundingClientRect();
       const now = scene();
       const additive = event.ctrlKey || event.metaKey || event.shiftKey;
-      const hit = gripAt(now, GRIPS, event.clientX - rect.left, event.clientY - rect.top);
+      const hit = gripUnder(event, now);
+      view.setState({ handle: null });
       if (hit) {
         if (!hit.grip.press(hit.spot, panel, additive)) return;
         const { selection } = view.getState();
@@ -56,7 +57,7 @@ export function useCurvePointer(
         });
         return;
       }
-      const boxes = keyBoxes(now, rect);
+      const boxes = keyBoxes(now, element.getBoundingClientRect());
       const { selection } = view.getState();
       startBoxSelect({
         event,
@@ -75,7 +76,25 @@ export function useCurvePointer(
       });
     };
 
+    const hover = (hovered: string | undefined) => {
+      if (state.current.hovered === hovered) return;
+      state.current = { ...state.current, hovered };
+      element.style.cursor = hovered === undefined ? "" : "grab";
+      redraw();
+    };
+    // Not with a button down: what is being dragged stays the one under the pointer.
+    const onMove = (event: PointerEvent) => {
+      if (event.buttons === 0) hover(gripUnder(event, scene())?.spot.id);
+    };
+    const onLeave = () => hover(undefined);
+
     element.addEventListener("pointerdown", onDown);
-    return () => element.removeEventListener("pointerdown", onDown);
-  }, [bus, panel, ownerOf, canvas, root, state, scene, redraw, snapFor]);
+    element.addEventListener("pointermove", onMove);
+    element.addEventListener("pointerleave", onLeave);
+    return () => {
+      element.removeEventListener("pointerdown", onDown);
+      element.removeEventListener("pointermove", onMove);
+      element.removeEventListener("pointerleave", onLeave);
+    };
+  }, [bus, panel, ownerOf, canvas, root, state, scene, gripUnder, redraw, snapFor]);
 }

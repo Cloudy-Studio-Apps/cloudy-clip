@@ -152,7 +152,7 @@ export const KEY_ACTIONS = {
   remove: {
     id: "keyframe.remove",
     label: "Delete",
-    hint: "Delete the selected keys",
+    hint: "Take off the picked handle, or delete the selected keys",
     icon: Trash2,
     shortcuts: [{ key: "delete" }, { key: "backspace" }],
     needs: "selection",

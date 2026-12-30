@@ -10,7 +10,7 @@ import { KEY_ACTIONS } from "../keyframe.actions";
 import type { PanelActions, ShownKeyAction } from "../keyframe.actions.types";
 import type { PanelOwner } from "../keyframe.types";
 import { actionShortcut } from "../logic/format";
-import { allSmooth } from "../logic/handles";
+import { allSmooth } from "../logic/smooth";
 import { metNeeds } from "../logic/scope";
 import { useOwnerOf } from "./owner.hook";
 
