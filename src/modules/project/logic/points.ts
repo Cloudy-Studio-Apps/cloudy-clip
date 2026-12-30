@@ -1,6 +1,6 @@
 import { clamp, createId, lerp } from "@/core";
 import type { Micros } from "@/core";
-import type { KeyEase, Keyframe, KeyReach, KeyTrack, KeyValue } from "../project.types";
+import type { KeyEase, Keyframe, KeyReach, KeyTrack } from "../project.types";
 import { BLENDS } from "./blend";
 import { kindOf } from "./ease";
 import type { EasePoint, PlacedPoint } from "./ease/ease.types";
