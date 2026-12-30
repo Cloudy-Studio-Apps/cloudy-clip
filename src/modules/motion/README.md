@@ -84,7 +84,7 @@ them, is `motionConfig.parts`.
   release; Escape puts them back. Then the part plays once. What is dragged belongs to the clips and presets it began
   on: when an edit from elsewhere takes the row, the preset or the clip away, it is dropped and never saved.
 - **Resets:** a row goes back to what its preset gives, each clip to its own; the Reset on top starts the part over,
-  its wait too. "Leave the same way" takes the curve along only when it isn't the preset's own, which has a pair for
+  its wait too with one clip; with several the waits stay, since they belong to One after another. "Leave the same way" takes the curve along only when it isn't the preset's own, which has a pair for
   the other side.
 - **One after another** shows the order that gives the clips' waits as they are, the one last used first.
 - **Too short a clip:** a note says how long the part really plays.
@@ -113,9 +113,8 @@ sticker that takes longer than `picture.limit` is drawn as it can be, and again 
 motion at least `marks.minWidth` wide: the wait hatched, In and Out shaded with their curve, or as up to three still
 pictures on the selected clip when the tab has taken its picture, and a Loop as a wave with its turns, rest and
 count (one turn drawn, as a pattern). A piece of a cut part shows as much as the clip has of it. A part a
-transition replaces is dimmed, says so and has no line. All places are CSS variables on one element (`markVars`), the
-waits and lengths as shares of the clip, so a zoom touches neither part (a trim stretches them until its release) and
-a drag writes them by hand. They sit under the other badges (`-z-10`).
+transition replaces is dimmed, says so and has no line. All places are CSS variables on one element (`markVars`), in
+px, so a zoom renders neither part, a trim doesn't stretch them and a drag writes them by hand. They sit under the other badges (`-z-10`).
 
 - **The white line** at a part's end, on a selected or hovered clip, drags its length (`ui/mark.drag.hook.ts`): live
   on the timeline and in the picture, one `motion.set` on release, Escape puts it back. It stays inside the trim

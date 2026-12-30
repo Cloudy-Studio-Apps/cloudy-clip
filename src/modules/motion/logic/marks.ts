@@ -38,8 +38,8 @@ export function depthOf(clip: Moving, edge: DragEdge): EdgeDepth {
 }
 
 /**
- * Where all of a clip's marks and handles sit, as CSS variables: a drag writes them on their root by hand. Waits
- * and lengths are shares of the clip, which a zoom doesn't change; only the handles are in px.
+ * Where all of a clip's marks and handles sit, in px, as CSS variables: a drag writes them on their root by
+ * hand. In px, so a trim, which stretches the clip by hand, leaves them as long as they play.
  */
 export function markVars(clip: Moving, pxPerSecond: number): Record<string, string> {
   const px = (time: Micros) => timeToPx(time, pxPerSecond);
@@ -50,10 +50,9 @@ export function markVars(clip: Moving, pxPerSecond: number): Record<string, stri
     px(leave.line),
     timelineConfig.clip.trimHandle,
   );
-  const share = (time: Micros) => `${(time / clip.duration) * 100}%`;
   const of = (edge: DragEdge, { wait, line }: EdgeDepth) => ({
-    [`--${edge}-wait`]: share(wait),
-    [`--${edge}-length`]: share(Math.max(0, line - wait)),
+    [`--${edge}-wait`]: `${px(wait)}px`,
+    [`--${edge}-length`]: `${px(Math.max(0, line - wait))}px`,
     [`--${edge}-grip`]: `${boxes[edge].left}px`,
     [`--${edge}-grip-width`]: `${boxes[edge].size}px`,
   });

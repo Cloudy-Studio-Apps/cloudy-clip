@@ -45,7 +45,11 @@ export function PartHead({ part, subject, edit, onMirror }: PartHeadProps) {
           <Button
             size="sm"
             disabled={!preset}
-            onClick={() => preset && edit.set({ preset: preset.id, delay: 0 })}
+            onClick={() =>
+              preset &&
+              // The waits of several belong to One after another.
+              edit.set({ preset: preset.id, ...(subject.having.length === 1 && { delay: 0 }) })
+            }
           >
             Reset
           </Button>
