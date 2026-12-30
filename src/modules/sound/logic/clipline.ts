@@ -13,12 +13,13 @@ import {
 } from "@/modules/project";
 import { pxToTime, timeToPx } from "@/modules/timeline";
 import { keyShapes } from "@/modules/keyframe";
+import { soundConfig } from "../sound.config";
 import type { LineKey, LinePoint } from "../sound.line.types";
 import { faderDb, faderPosition, TAPER_DBS } from "./fader";
 
 /** How far apart, in px, the points of a curved stretch are. */
 const SAMPLE_PX = 8;
-/** How far before a key or a jump, in px, the value before it is read, so a jump is upright. */
+/** How far to each side of a key or a jump, in px, the line is read too, so a jump is upright. */
 const STEP_PX = 0.01;
 
 /** The keys of the clip's volume that sit on the clip, left to right, in px. */
@@ -64,10 +65,26 @@ export function linePoints(
 }
 
 /**
- * Where to read a line drawn from `from` to `to` px: its ends, each key and each of `moments`, the x
- * where it jumps (and just before them, so a jump is upright), where a straight stretch between
- * keys crosses a taper breakpoint (the drawn line kinks there), and every few px when it `bends`.
- * In order, inside `from`..`to`.
+ * `moments`, in order, without those that can't be told apart: one nearer than `jumpGapPx` to the last one
+ * kept and to the next is left out. So the last of a group stays, and a jump right after a key is
+ * upright too.
+ */
+function apart(moments: readonly number[]): number[] {
+  const { jumpGapPx } = soundConfig.line;
+  let last = -Infinity;
+  return moments.filter((x, i) => {
+    const next = moments[i + 1] ?? Infinity;
+    const keep = x - last >= jumpGapPx || next - x >= jumpGapPx;
+    if (keep) last = x;
+    return keep;
+  });
+}
+
+/**
+ * Where to read a line drawn from `from` to `to` px: its ends, each key, just before and just after each
+ * key and each of the `moments` where it may jump (`apart`), where a straight stretch between keys crosses
+ * a taper breakpoint (the drawn line kinks there), and every few px when it `bends`. Both sides of a jump
+ * are read, not the jump: a time read back from px can be 1 µs off. In order, inside `from`..`to`.
  */
 export function lineXs(
   keys: readonly LinePoint[],
@@ -76,11 +93,9 @@ export function lineXs(
   bends: boolean,
   moments: readonly number[],
 ): number[] {
-  const xs = new Set<number>([from, to]);
-  for (const x of [...keys.map((key) => key.x), ...moments]) {
-    xs.add(x);
-    if (x > STEP_PX) xs.add(x - STEP_PX);
-  }
+  const own = keys.map((key) => key.x);
+  const xs = new Set<number>([from, to, ...own]);
+  for (const x of [...own, ...apart(moments)]) xs.add(x - STEP_PX).add(x + STEP_PX);
   for (let i = 1; i < keys.length; i++) {
     const a = keys[i - 1]!;
     const b = keys[i]!;
@@ -125,7 +140,7 @@ export function movedLine(
   to: LinePoint,
 ): LinePoint[] {
   return [
-    ...points.filter((p) => p.x !== from.x && p.x !== from.x - STEP_PX),
+    ...points.filter(({ x }) => ![from.x - STEP_PX, from.x, from.x + STEP_PX].includes(x)),
     { x: to.x, db: to.db },
   ].sort((a, b) => a.x - b.x);
 }
