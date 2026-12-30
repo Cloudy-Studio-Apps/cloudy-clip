@@ -119,7 +119,7 @@ function MaskCanvas({ clip, layer, selectedId }: MaskCanvasProps) {
       frameMapping(format, at.source, at.transform),
       format,
     );
-  });
+  }, root);
   if (!invertible(mapping)) return null;
 
   const selected = masks.find((m) => m.id === selectedId);

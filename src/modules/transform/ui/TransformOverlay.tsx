@@ -60,7 +60,7 @@ export function TransformOverlay() {
   useLayerMoves((now) => {
     const layer = now.find(({ clipId }) => clipId === selected?.clipId);
     if (layer && boxRef.current) boxPicture(boxRef.current, layer, format);
-  });
+  }, frameRef);
 
   const onPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     const frame = frameRef.current;

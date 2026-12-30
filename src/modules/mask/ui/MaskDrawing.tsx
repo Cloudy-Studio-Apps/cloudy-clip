@@ -77,8 +77,9 @@ function DrawingLayer() {
   const create = (points: PathPoint[], close: number) => {
     stop();
     const kept = distinct(points, close);
-    // Where the picture is as the shape closes, which Enter also does while it plays.
-    const at = layersNow().find((l) => l.clipId === clip?.id);
+    // Where the picture is as the shape closes, which Enter also does while it plays. Its clip may have
+    // ended during a stroke: then where it was as the stroke began.
+    const at = layersNow().find((l) => l.clipId === clip?.id) ?? layer;
     if (!at || kept.length < 3) return;
     const { clipId, source, transform } = at;
     const mapped = pointsToMask(frameMapping(format, source, transform), ORIGIN, 1, kept);

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
 import { LOCAL_ACTOR, useModule } from "@/core";
 import { fontsRef } from "@/modules/fonts";
 import { mediaRef } from "@/modules/media";
@@ -7,6 +7,7 @@ import { canvasTextMeasure, elementRef } from "@/modules/element";
 import { projectRef, type MediaId, type PictureSize } from "@/modules/project";
 import { visibleLayers } from "../logic/layers";
 import type { VisibleLayer } from "../transform.types";
+import { watchDrags } from "./drag.watch";
 
 /** All a gesture reads, `shift` and `still` too: an edit can change those and leave the picture in place. */
 const keyOf = (layers: readonly VisibleLayer[]) => JSON.stringify(layers);
@@ -53,8 +54,8 @@ export function useLayerReader(): () => VisibleLayer[] {
 
 /**
  * Pictures (video and text) on screen at the playhead, top-most first. It renders when the list changes
- * by an edit, a live value, a seek, a file read or a font; while it plays only when other pictures are
- * shown (at cuts), never because one moves. What has to stay on a picture then is moved by hand
+ * by an edit, a live value, a seek, a file read or a font; while it plays only at an edit and when other
+ * pictures are shown (at cuts), never because one moves. What has to stay on a picture then is moved by hand
  * (`useLayerMoves`). The list is brought up to date on a pause and as a press starts, so a handler of
  * a press always has the pictures where they are.
  */
@@ -79,14 +80,15 @@ export function useVisibleLayers(): VisibleLayer[] {
       setLayers(next);
     };
     update(); // anything that changed between the render and these subscriptions
+    const follow = () => {
+      if (!playback.isPlaying() || shownIn(read()) !== shown) update();
+    };
     const stops = [
-      playback.onTime(() => {
-        if (!playback.isPlaying() || shownIn(read()) !== shown) update();
-      }),
+      playback.onTime(follow),
       onPressInPlay(playback, update),
       project.subscribe(update),
       view.store.subscribe(update),
-      onPropsOverride(update),
+      onPropsOverride(follow),
       media.probes.subscribe(update),
       // A font that arrives changes the text's size: measure again so the box matches the picture.
       fonts.onLoaded(update),
@@ -100,18 +102,33 @@ export function useVisibleLayers(): VisibleLayer[] {
 /**
  * Keeps what a tool draws on the pictures of `useVisibleLayers` in place while they move: `move` gets them
  * on every tick of the playhead and writes to the DOM. Also after a render while it plays, whose list
- * may be from before.
+ * may be from before. While a drag that started inside `root` runs, what it draws is left to the drag.
  */
-export function useLayerMoves(move: (layers: VisibleLayer[]) => void): void {
+export function useLayerMoves(
+  move: (layers: VisibleLayer[]) => void,
+  root?: RefObject<Element | null>,
+): void {
   const { playback } = useModule(previewRef);
   const read = useLayerReader();
   const latest = useRef(move);
+  const isDragging = useRef<() => boolean>(() => false);
   useLayoutEffect(() => {
     latest.current = move;
-    if (playback.isPlaying()) move(read());
+    if (playback.isPlaying() && !isDragging.current()) move(read());
   });
   useEffect(() => {
-    const stop = playback.onTime(() => latest.current(read()));
-    return () => void stop();
-  }, [playback, read]);
+    let missed = false;
+    const write = () => {
+      missed = isDragging.current();
+      if (!missed) latest.current(read());
+    };
+    // Paused during the drag, no tick would put right what it left. Next frame: its edit is saved by then.
+    const drags = root && watchDrags(root, () => missed && requestAnimationFrame(write));
+    if (drags) isDragging.current = drags.running;
+    const stop = playback.onTime(write);
+    return () => {
+      stop();
+      drags?.stop();
+    };
+  }, [playback, read, root]);
 }
