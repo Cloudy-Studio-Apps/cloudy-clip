@@ -408,8 +408,6 @@ export interface KeyField {
   group?: { prefix: string; label: string };
   /** Keyable, but left out of the Add menu (each point of a mask). */
   quiet?: true;
-  /** Brings the values of all keys to one shape after a write, so they blend. */
-  conform?(values: readonly KeyValue[]): readonly KeyValue[];
   read(clip: Clip): KeyValue;
   commitStatic(ctx: CommandContext, ownerId: string, value: KeyValue): Promise<unknown>;
 }
@@ -451,7 +449,7 @@ export interface KeyEdit {
 - Owners are cached per project state (`WeakMap<ProjectState, Map<string, KeyOwner>>`, created in `setup`)
   and forgotten when a point changes, so `field` is a lookup and never rebuilds a clip's fields. A state
   is never changed in place, so nothing can go stale.
-- `write` checks everything first and changes nothing if any part fails. It runs `conform`, stores in one
+- `write` checks everything first and changes nothing if any part fails. It stores in one
   `ctx.mutate`, runs `commitStatic` (a whole value's before those inside it), then the `afterWrite` of each target whose tracks changed. All in the
   calling command, so one undo step.
 - Also exported: `keyAt(owner, field, time, value, ease?)`, which gives the track with a key there
@@ -838,12 +836,14 @@ saved, since it's in one field's units; the button says so.
   progress: each key is one step higher than the last. Their easing can be shaped with handles like any
   other. Stepped fields still have none.
 
-### Gradients
+### Fills
 
-A gradient gets a diamond in the inspector and a row in the panel: text fills, solids, and any element
-with `prop.gradient`. Its track is `mix` and `bounded`. `conform` gives every key the same number of
-stops, by adding stops that don't change how it looks: the widest gap is cut in half with the color it
-has there, until the counts match (at most 8). Linear to radial switches at the next key.
+A fill is one value, a color or a gradient (`Paint`), with one diamond in the inspector and one row in
+the panel: text fills and solids. Each key holds either, and keeps exactly what was set on it: two
+unlike ones are matched while they are read. A color takes the gradient's shape, and the one with fewer
+stops gets more where they don't change how it looks: the widest gap is cut in half with the color it
+has there. Linear to radial switches at the next key. This replaces the first idea, where writing a key
+gave every key the same number of stops.
 
 ### Loops
 
@@ -988,7 +988,7 @@ src/modules/animation/                     + 1    NEW core module
   animation.points.ts                      + 1    keyTargets, keyOwners
   animation.registry.ts                    + 1    owners, fields and their cache
   animation.clip.ts                        + 1    the owner kind "clip"
-  animation.write.ts                       + 1    write: check, conform, store, statics, afterWrite
+  animation.write.ts                       + 1    write: check, store, statics, afterWrite
   animation.write.test.ts                  + 1
   animation.guards.ts                      + 1    requireOwner, requireField, requireKey, the VALUE_CHECKS table
   animation.edit.ts                        + 1    editKeys
@@ -1008,7 +1008,7 @@ src/modules/element/
   logic/
     keyable.ts                             ~ 1 5  full names, section, display (1); gradients (5)
     display.ts                             > 1    from inspector/logic/display.ts
-    gradient.ts                            ~ 5    matchStops, for conform; GRADIENT_STOPS
+    gradient.ts                            ~ 5    renamed paint.ts: how a fill is painted. Matching stops is project/logic/paint.ts
     values.ts                              ~ 1    isPlainObject goes to core
 
 src/modules/keyframe/
