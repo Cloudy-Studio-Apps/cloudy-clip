@@ -59,10 +59,12 @@ export function useKeyMenus(actions: PanelActions): KeyMenus {
           })),
         },
       ],
-      handle: () => [
+      handle: (off) => [
         {
           ...entry("handle", KEY_ACTIONS.remove),
           label: "Remove this handle",
+          disabled: off,
+          hint: off ? "It is off already. Drag the dot to pull it out" : undefined,
           destructive: true,
         },
       ],

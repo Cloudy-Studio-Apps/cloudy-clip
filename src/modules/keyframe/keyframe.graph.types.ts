@@ -1,6 +1,7 @@
 // Types of what plots keys: the Curves view (scales, curves, handles) and the motion path.
 import type { KeyOwner, KeyRef } from "@/modules/animation";
 import type { EasePresetId, KeyEase, KeyTrack, SegmentHandles } from "@/modules/project";
+import type { MenuPoint } from "@/ui";
 import type { KeySide } from "./keyframe.types";
 
 /** A curve with two handles. */
@@ -36,7 +37,9 @@ export interface ShownCurve extends CurveSource {
 export interface GraphState {
   sources: readonly CurveSource[];
   selected: ReadonlySet<string>;
-  /** Id of the spot under the pointer. */
+  /** Where the pointer is over the graph with no button down, on screen. */
+  pointer?: MenuPoint;
+  /** Id of the spot under the pointer, as of the last look. With a button down it stays the pressed one. */
   hovered?: string;
   /** A drag in progress: the sources as it shows them, and the scales it began with. */
   preview?: { sources: readonly CurveSource[]; frozen: ReadonlyMap<string, ValueScale> };
@@ -63,6 +66,8 @@ export interface SideHandle {
   /** Length of the segment on the timeline, in seconds, and how much its value changes. */
   seconds: number;
   change: number;
+  /** The segment's curve; undefined is linear. */
+  ease?: KeyEase;
   /** Both handles of the segment; undefined for a curve without them (hold, named, spring, steps, parts). */
   handles?: SegmentHandles;
   /** How far this side's handle reaches into the segment, 0 to 1. */

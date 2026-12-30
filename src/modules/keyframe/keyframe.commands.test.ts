@@ -48,7 +48,12 @@ import { keyframeModule } from "./keyframe.module";
 import { keyframeRef } from "./keyframe.ref";
 import { scaleKeys } from "./keyframe.scale.command";
 import { writeKeySpan } from "./keyframe.span.command";
+import type { GripScene } from "./keyframe.grips.types";
+import { withScales } from "./logic/graph";
+import { handleSpots, pullHandle } from "./logic/handles";
+import { parseRef, refId } from "./logic/picking";
 import { pasteTargets } from "./logic/scope";
+import { inLine } from "./logic/slopes";
 
 const S = 1_000_000;
 
@@ -463,6 +468,37 @@ describe("keyframe.setEase", () => {
     expect(smooth()).toBe(true);
     await run(bus().run(setEase, { changes: [{ key: refB, ease: "ease" }] }));
     expect(smooth()).toBeUndefined();
+  });
+
+  it("keeps a key smooth when a pull brings out its other handle, which was off", async () => {
+    const eases = [
+      { key: refA, ease: "in" },
+      { key: refB, ease: "out", smooth: true },
+    ];
+    await run(bus().run(setEase, { changes: eases }));
+    const pulled = async (side: number) => {
+      const owner = kernel.modules.require(animationRef).owner(doc(), "a")!;
+      const track = trackOf("a", "transform.x");
+      const source = { id: "a:x", owner, path: "transform.x", track, slot: 0, primary: true };
+      const scene: GripScene = {
+        curves: withScales([source], 300, 20),
+        pxPerSecond: 100,
+        scrollLeft: 0,
+        width: 900,
+        height: 300,
+        selection: new Set([refId(refB)]),
+      };
+      const move = { dx: 13, dy: 37, shift: false, snap: { targets: [], fps: 30 } };
+      const edit = pullHandle(handleSpots(scene)[side]!, scene, move);
+      const changes = [...edit.eases].map(([id, ease]) => ({ key: parseRef(id)!, ease }));
+      await run(bus().run(setEase, { changes }));
+      const after = trackOf("a", "transform.x");
+      return { smooth: after.keys[1]!.smooth, inLine: inLine(owner, after, 1) };
+    };
+    for (const side of [0, 1]) {
+      expect(await pulled(side)).toEqual({ smooth: true, inLine: true });
+      kernel.history.undo();
+    }
   });
 
   it("refuses a value curve on a color", async () => {

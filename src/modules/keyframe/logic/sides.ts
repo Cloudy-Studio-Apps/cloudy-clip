@@ -10,7 +10,7 @@ import {
 } from "@/modules/project";
 import { keyframeConfig } from "../keyframe.config";
 import type { KeyShapes, KeySide, SideShape } from "../keyframe.types";
-import { changeOf, forwardBezier, handledEase } from "./slopes";
+import { changeOf, forwardBezier, handledEase, readingChange } from "./slopes";
 import { settleSmooth } from "./smooth";
 
 const { evenHandles } = projectConfig.ease;
@@ -64,9 +64,7 @@ export function easeTrack(
     const out = asked(left, "out");
     const into = asked(right, "in");
     if (!out && !into) return;
-    // Read for a change of 1, a curve is written as a bezier. Only a `value` one needs its own change:
-    // between equal values, that keeps how far its other side goes.
-    const change = left.ease?.kind === "value" ? changeOf(left, right) : 1;
+    const change = readingChange(left.ease, changeOf(left, right));
     const own = segmentHandles(left.ease, change);
     const replaced = !own && bends(left);
     if (replaced && !picked.has(left.id)) return;

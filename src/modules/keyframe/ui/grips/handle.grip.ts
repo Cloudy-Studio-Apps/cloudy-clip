@@ -19,5 +19,5 @@ export const handleGrip: Grip<HandleSpot> = {
     return true;
   },
   pull: pullHandle,
-  menu: (_spot, menus) => menus.handle(),
+  menu: ({ off }, menus) => menus.handle(off),
 };

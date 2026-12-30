@@ -9,7 +9,7 @@ import type { KeySide, OwnerOf, PickedHandle } from "../keyframe.types";
 import { easeEdit } from "./edits";
 import { keyPoint, numeric } from "./graph";
 import { findKey, refId } from "./picking";
-import { isOff, sideHandle, turned, withoutSide, withSide } from "./slopes";
+import { isOff, otherSide, sideHandle, signOf, turned, withoutSide, withSide } from "./slopes";
 
 /** The name of a handle's spot: its key and its side. */
 export const handleId = ({ key, side }: PickedHandle) => `${refId(key)}|${side}`;
@@ -54,9 +54,8 @@ function handleSpot(
   const { stub } = keyframeConfig.graph;
   if (Math.hypot(dx, dy) < stub) {
     if (dx === 0 && dy === 0) {
-      const sign = side === "out" ? 1 : -1;
-      dx = sign * pxPerSecond;
-      dy = sign * (scale.toY(value + at.speed) - anchor.y);
+      dx = signOf(side) * pxPerSecond;
+      dy = signOf(side) * (scale.toY(value + at.speed) - anchor.y);
     }
     const grown = stub / Math.hypot(dx, dy);
     dx *= grown;
@@ -95,7 +94,7 @@ export function pullHandle(
     v: scale.toValue(y + dy) - (numeric(key.value) ?? 0),
   });
   const eases = new Map<string, KeyEase>([[keyAt(at.left), ease]]);
-  const other = key.smooth && sideHandle(owner, track, index, at.side === "out" ? "in" : "out");
+  const other = key.smooth && sideHandle(owner, track, index, otherSide(at.side));
   if (other && other.handles) {
     const keys = track.keys.map((k) => (k === from ? { ...k, ease } : k));
     const pulled = sideHandle(owner, { ...track, keys }, index, at.side)!;

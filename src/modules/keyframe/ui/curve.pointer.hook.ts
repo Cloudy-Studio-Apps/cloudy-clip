@@ -14,8 +14,9 @@ import { useKeySnap } from "./snap.hook";
 /**
  * The graph's presses: on one of `GRIPS`, what it selects and then a drag of it, saved as one step on
  * release; on empty plane, a rubber band. Any press lets go of the picked handle, unless it is on one.
- * The spot under the pointer is kept in `state.hovered`. `scene` gives the graph as it is on screen,
- * `gripUnder` what is there at a point, and a drag shows through `state.preview`.
+ * Where the pointer is goes in `state.pointer`, and `look` finds the spot under it, at most once a frame.
+ * `scene` gives the graph as it is on screen, `gripUnder` what is there at a point, and a drag shows
+ * through `state.preview`.
  */
 export function useCurvePointer(
   canvas: RefObject<HTMLCanvasElement | null>,
@@ -23,6 +24,7 @@ export function useCurvePointer(
   state: MutableRefObject<GraphState>,
   scene: () => GripScene,
   gripUnder: (at: MenuPoint, scene: GripScene) => Grabbed | undefined,
+  look: (scene: GripScene) => boolean,
   redraw: () => void,
 ): void {
   const { bus } = useKernel();
@@ -37,6 +39,7 @@ export function useCurvePointer(
     const { view } = panel;
 
     const onDown = (event: PointerEvent) => {
+      state.current = { ...state.current, pointer: undefined };
       if (event.button !== 0) return;
       const now = scene();
       const additive = event.ctrlKey || event.metaKey || event.shiftKey;
@@ -76,25 +79,33 @@ export function useCurvePointer(
       });
     };
 
-    const hover = (hovered: string | undefined) => {
-      if (state.current.hovered === hovered) return;
-      state.current = { ...state.current, hovered };
-      element.style.cursor = hovered === undefined ? "" : "grab";
-      redraw();
-    };
+    let frame = 0;
     // Not with a button down: what is being dragged stays the one under the pointer.
-    const onMove = (event: PointerEvent) => {
-      if (event.buttons === 0) hover(gripUnder(event, scene())?.spot.id);
+    const onMove = ({ buttons, clientX, clientY }: PointerEvent) => {
+      if (buttons !== 0) return;
+      state.current = { ...state.current, pointer: { clientX, clientY } };
+      frame ||= requestAnimationFrame(() => {
+        frame = 0;
+        if (look(scene())) redraw();
+      });
     };
-    const onLeave = () => hover(undefined);
+    const onLeave = () => {
+      const { hovered } = state.current;
+      state.current = { ...state.current, pointer: undefined, hovered: undefined };
+      if (hovered !== undefined) redraw();
+    };
 
     element.addEventListener("pointerdown", onDown);
     element.addEventListener("pointermove", onMove);
+    // A release leaves the pointer where it is: it is over something again without moving.
+    element.addEventListener("pointerup", onMove);
     element.addEventListener("pointerleave", onLeave);
     return () => {
       element.removeEventListener("pointerdown", onDown);
+      cancelAnimationFrame(frame);
       element.removeEventListener("pointermove", onMove);
+      element.removeEventListener("pointerup", onMove);
       element.removeEventListener("pointerleave", onLeave);
     };
-  }, [bus, panel, ownerOf, canvas, root, state, scene, gripUnder, redraw, snapFor]);
+  }, [bus, panel, ownerOf, canvas, root, state, scene, gripUnder, look, redraw, snapFor]);
 }

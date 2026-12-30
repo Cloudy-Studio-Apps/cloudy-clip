@@ -229,8 +229,8 @@ export interface BoxSelectOptions {
 export interface KeyMenus {
   /** The actions on the selected keys (`KEY_ACTIONS`) and the presets. `at` is the click. */
   selection(at: MenuPoint): readonly MenuItem[];
-  /** Taking the picked handle off. */
-  handle(): readonly MenuItem[];
+  /** Taking the picked handle off, disabled when it is `off` already. */
+  handle(off: boolean): readonly MenuItem[];
   /** Paste keys here, what the row does outside its keys, and Remove animation. */
   row(owner: KeyOwner, field: KeyField): readonly MenuItem[];
 }

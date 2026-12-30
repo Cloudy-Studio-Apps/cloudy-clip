@@ -65,6 +65,9 @@ describe("the handles of a key's sides", () => {
       const out = withoutSide(side(between(0, to, presetEase("ease")), "out"));
       expect(out).toEqual(presetEase("out"));
       expect(withoutSide(side(between(0, to, out), "in"))).toEqual({ kind: "linear" });
+      // Between equal keys nothing moves yet, but the handle left keeps its shape for later.
+      const over = presetEase("overshoot");
+      expect(withoutSide(side(between(0, to, over), "in"))).toEqual({ ...over, x2: 1, y2: 1 });
     }
   });
 

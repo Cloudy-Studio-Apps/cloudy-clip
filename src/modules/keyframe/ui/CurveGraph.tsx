@@ -73,6 +73,26 @@ export function CurveGraph({ rows, menus }: CurveGraphProps) {
     };
   }, [current, timeline, view]);
 
+  const gripUnder = useCallback(({ clientX, clientY }: MenuPoint, now: GripScene) => {
+    const element = canvas.current;
+    if (!element) return undefined;
+    const rect = element.getBoundingClientRect();
+    return gripAt(now, GRIPS, clientX - rect.left, clientY - rect.top);
+  }, []);
+
+  /** Finds what is under the pointer now, for the cursor and the drawing. Whether it is another spot than before. */
+  const look = useCallback(
+    (now: GripScene): boolean => {
+      const { pointer, hovered } = state.current;
+      if (!pointer || !canvas.current) return false;
+      const id = gripUnder(pointer, now)?.spot.id;
+      canvas.current.style.cursor = id === undefined ? "" : "grab";
+      state.current = { ...state.current, hovered: id };
+      return id !== hovered;
+    },
+    [gripUnder],
+  );
+
   useEffect(() => {
     state.current = { ...state.current, sources, selected };
     redraw.current();
@@ -97,7 +117,10 @@ export function CurveGraph({ rows, menus }: CurveGraphProps) {
         element.height = h;
       }
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      drawCurves(ctx, scene());
+      const now = scene();
+      // A scroll, a zoom or an edit moves the graph under a pointer that stays.
+      look(now);
+      drawCurves(ctx, { ...now, hovered: state.current.hovered });
     };
     const request = () => {
       if (!frame) frame = requestAnimationFrame(draw);
@@ -122,15 +145,9 @@ export function CurveGraph({ rows, menus }: CurveGraphProps) {
       theme.disconnect();
       for (const off of offs) off();
     };
-  }, [view, timeline, project, scene]);
+  }, [view, timeline, project, scene, look]);
 
-  const gripUnder = useCallback(({ clientX, clientY }: MenuPoint, now: GripScene) => {
-    const element = canvas.current;
-    if (!element) return undefined;
-    const rect = element.getBoundingClientRect();
-    return gripAt(now, GRIPS, clientX - rect.left, clientY - rect.top);
-  }, []);
-  useCurvePointer(canvas, box, state, scene, gripUnder, schedule);
+  useCurvePointer(canvas, box, state, scene, gripUnder, look, schedule);
 
   /** The menu of what is under the pointer, which a right click takes as a press does; else the selection's. */
   const menu = (at: MenuPoint) => {
