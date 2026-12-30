@@ -64,7 +64,7 @@ const textClip = (id: string, start: number, props: Record<string, unknown> = {}
 beforeEach(async () => {
   kernel = await createKernel();
   const state = seedProject();
-  state.clips.a = textClip("a", 0, { size: 50, fill: { color: "#ff0000" } });
+  state.clips.a = textClip("a", 0, { size: 50, fill: { paint: "#ff0000" } });
   state.clips.b = {
     ...textClip("b", S),
     masks: {
@@ -137,7 +137,7 @@ describe("marks", () => {
     expect(ownPaths(values("b"), style)).toEqual(["size"]);
     expect(values("a").transform).toMatchObject(style.position);
     kernel.history.undo();
-    expect(doc().clips.a!.props).toEqual({ text: "Words a", size: 50, fill: { color: "#ff0000" } });
+    expect(doc().clips.a!.props).toEqual({ text: "Words a", size: 50, fill: { paint: "#ff0000" } });
     expect(doc().subtitleStyles ?? {}).toEqual({});
   });
 
@@ -149,12 +149,12 @@ describe("marks", () => {
 
   it("marking a marked cue with another style keeps its own values", async () => {
     await ok(kernel.bus.run(mark, { clipIds: ["c"] }));
-    await ok(kernel.bus.run(setProps, { clipIds: ["c"], patch: { fill: { color: "#00ff00" } } }));
+    await ok(kernel.bus.run(setProps, { clipIds: ["c"], patch: { fill: { paint: "#00ff00" } } }));
     const punchy = await addPunchy();
     await ok(kernel.bus.run(mark, { clipIds: ["c"], styleId: punchy }));
     expect(doc().clips.c!.subtitle).toEqual({ styleId: punchy });
-    expect(ownPaths(values("c"), styleOf("c"))).toEqual(["fill.color"]);
-    expect((values("c").fill as { color: string }).color).toBe("#00ff00");
+    expect(ownPaths(values("c"), styleOf("c"))).toEqual(["fill.paint"]);
+    expect((values("c").fill as { paint: string }).paint).toBe("#00ff00");
   });
 
   it("the first mark creates Default", async () => {
@@ -195,11 +195,11 @@ describe("marks", () => {
     await ok(
       kernel.bus.run(setProps, {
         clipIds: ["a"],
-        patch: { size: 77, fill: { color: "#00ff00" }, transform: { x: 40 } },
+        patch: { size: 77, fill: { paint: "#00ff00" }, transform: { x: 40 } },
       }),
     );
     await ok(kernel.bus.run(resetToStyle, { clipIds: ["a"], paths: ["size"] }));
-    expect(ownPaths(values("a"), styleOf("a"))).toEqual(["fill.color", "transform.x"]);
+    expect(ownPaths(values("a"), styleOf("a"))).toEqual(["fill.paint", "transform.x"]);
     await ok(kernel.bus.run(resetToStyle, { clipIds: ["a"] }));
     expect(ownPaths(values("a"), styleOf("a"))).toEqual([]);
   });
@@ -208,15 +208,15 @@ describe("marks", () => {
 describe("styles", () => {
   it("updateStyle rewrites only the cues that followed", async () => {
     await ok(kernel.bus.run(mark, { clipIds: ["a", "c"] }));
-    await ok(kernel.bus.run(setProps, { clipIds: ["c"], patch: { fill: { color: "#00ff00" } } }));
+    await ok(kernel.bus.run(setProps, { clipIds: ["c"], patch: { fill: { paint: "#00ff00" } } }));
     const before = doc();
     const styleId = styleOf("a").id;
     const result = await ok<{ restyled: string[] }>(
-      kernel.bus.run(updateStyle, { styleId, props: { size: 99, fill: { color: "#0000ff" } } }),
+      kernel.bus.run(updateStyle, { styleId, props: { size: 99, fill: { paint: "#0000ff" } } }),
     );
     expect(result.restyled.sort()).toEqual(["a", "c"]);
-    expect(values("a")).toMatchObject({ size: 99, fill: { color: "#0000ff" } });
-    expect(values("c")).toMatchObject({ size: 99, fill: { color: "#00ff00" } });
+    expect(values("a")).toMatchObject({ size: 99, fill: { paint: "#0000ff" } });
+    expect(values("c")).toMatchObject({ size: 99, fill: { paint: "#00ff00" } });
     kernel.history.undo();
     expect(doc()).toEqual(before);
   });
@@ -249,13 +249,13 @@ describe("styles", () => {
     await ok(kernel.bus.run(mark, { clipIds: ["a"] }));
     const punchy = await addPunchy();
     await ok(kernel.bus.run(mark, { clipIds: ["a", "c"], styleId: punchy }));
-    await ok(kernel.bus.run(setProps, { clipIds: ["c"], patch: { fill: { color: "#00ff00" } } }));
+    await ok(kernel.bus.run(setProps, { clipIds: ["c"], patch: { fill: { paint: "#00ff00" } } }));
     const result = await ok<{ moved: string[] }>(kernel.bus.run(removeStyle, { styleId: punchy }));
     expect(result.moved.sort()).toEqual(["a", "c"]);
     const fallback = stylesOf(doc(), "c1")[0]!;
     expect(doc().clips.a!.subtitle).toEqual({ styleId: fallback.id });
     expect(ownPaths(values("a"), fallback)).toEqual([]);
-    expect(ownPaths(values("c"), fallback)).toEqual(["fill.color"]);
+    expect(ownPaths(values("c"), fallback)).toEqual(["fill.paint"]);
     expect(doc().subtitleStyles![punchy]).toBeUndefined();
   });
 

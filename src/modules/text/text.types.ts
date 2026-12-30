@@ -1,5 +1,5 @@
 import type { FontRef, FontWeight } from "@/modules/fonts";
-import type { Gradient, PictureSize } from "@/modules/project";
+import type { Paint, PictureSize } from "@/modules/project";
 
 /** The text module's API. Empty: its element, commands and controls are its whole surface. */
 export type TextApi = Record<string, never>;
@@ -10,14 +10,12 @@ export type TextPresetId = "title" | "highlight" | "outline" | "pop" | "lower-th
 /** Horizontal alignment of the lines inside the text's box. */
 export type TextAlign = "left" | "center" | "right";
 
-/** Color of the letters (`#rrggbb`) and its opacity (0-1). */
+/** What the letters are filled with, and its opacity (0-1). */
 export type TextFill = {
-  /** What the letters are filled with. */
-  type: "color" | "gradient";
-  color: string;
+  /** A `#rrggbb` color, or a gradient that spans the text box. */
+  paint: Paint;
+  /** Multiplies the paint's own. */
   opacity: number;
-  /** Spans the text box; `opacity` multiplies it. */
-  gradient: Gradient;
 };
 
 /** Stroke around the letters; `width` in output pixels. */

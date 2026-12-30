@@ -1,4 +1,4 @@
-import { gradientPaint, type DrawEnv } from "@/modules/element";
+import { paintStyle, type DrawEnv } from "@/modules/element";
 import { textLayout } from "./logic/layout";
 import type { TextProps, TextStyle } from "./text.types";
 
@@ -100,10 +100,7 @@ export function drawText(ctx: CanvasRenderingContext2D, props: TextProps, env: D
     ctx.shadowOffsetX = 0;
     ctx.shadowOffsetY = 0;
   };
-  const fillPaint =
-    fill.type === "gradient"
-      ? gradientPaint(ctx, fill.gradient, layout.box.width, layout.box.height)
-      : fill.color;
+  const fillStyle = paintStyle(ctx, fill.paint, layout.box.width, layout.box.height);
   for (const line of layout.lines) {
     if (line.text === "") continue;
     let shadowed = !shadow.enabled;
@@ -118,7 +115,7 @@ export function drawText(ctx: CanvasRenderingContext2D, props: TextProps, env: D
     }
     if (!shadowed) shadowPass();
     ctx.globalAlpha = fill.opacity;
-    ctx.fillStyle = fillPaint;
+    ctx.fillStyle = fillStyle;
     paintLine(ctx, native, false, line.text, line.x, line.y, used.letterSpacing);
     noShadow();
   }

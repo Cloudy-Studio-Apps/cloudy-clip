@@ -105,6 +105,16 @@ export interface LeaveTask {
   blocking(): { code: string; message: string } | null;
 }
 
+/** Where a file up to version 8 keeps a fill, and where it goes. */
+export interface OldFill {
+  /** The group of values it is in; missing when it sits among the clip's own. */
+  group?: string;
+  /** The name of its type: "color" or "gradient". */
+  type: string;
+  /** The name of the one value it becomes. */
+  into: string;
+}
+
 /** The project file, as written. */
 export interface ProjectEnvelope {
   format: string;

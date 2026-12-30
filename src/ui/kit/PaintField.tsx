@@ -1,6 +1,7 @@
 import { ColorField } from "./ColorField";
 import { GradientField } from "./GradientField";
 import { colorOf, gradientFrom } from "./kit.gradient";
+import { OpacityBox } from "./OpacityBox";
 import { SegmentedControl } from "./SegmentedControl";
 import type { ColorChangeInfo, PaintValue } from "./kit.types";
 
@@ -12,7 +13,7 @@ const KINDS = [
 interface PaintFieldProps {
   label: string;
   value: PaintValue;
-  /** 0–1, of a plain color (a gradient's stops have their own); shows its box and slider when given. */
+  /** 0–1, of the whole paint (a gradient's stops have their own too); shows its box when given. */
   opacity?: number;
   onChange(value: PaintValue, opacity: number | undefined, info: ColorChangeInfo): void;
   recents?: readonly string[];
@@ -70,6 +71,16 @@ export function PaintField({
           />
         )}
       </div>
+      {typeof value !== "string" && opacity !== undefined && (
+        <OpacityBox
+          prefix="Opacity"
+          label={label}
+          opacity={opacity}
+          className="w-28"
+          disabled={disabled}
+          onChange={(alpha, info) => onChange(value, alpha, info)}
+        />
+      )}
     </div>
   );
 }

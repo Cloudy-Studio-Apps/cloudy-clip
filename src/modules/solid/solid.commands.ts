@@ -1,14 +1,12 @@
 import { z } from "zod";
 import { CommandFailure, createId, defineCommand } from "@/core";
-import { gradientSchema, hexColor, projectRef, type ProjectState } from "@/modules/project";
+import { paintSchema, projectRef, type ProjectState } from "@/modules/project";
+import { solidConfig } from "./solid.config";
 
-const name = z.string().trim().min(1).max(200);
-const color = hexColor;
-const side = z.number().int().min(1).max(16384);
-const fill = {
-  fillType: z.enum(["color", "gradient"]).optional(),
-  gradient: gradientSchema.optional(),
-};
+const name = z.string().trim().min(1).max(solidConfig.nameMax);
+const side = z.number().int().min(solidConfig.side.min).max(solidConfig.side.max);
+const FILL_HELP =
+  '"#rrggbb" or a gradient { type: "linear" or "radial", angle (degrees clockwise, 0 left to right), stops: [{ at (0 to 1), color, opacity }] }';
 
 /** A size is both sides or neither. */
 function requireBothSides(width: unknown, height: unknown): void {
@@ -33,15 +31,13 @@ function requireSolid(state: ProjectState, solidId: string): void {
 export const createSolid = defineCommand({
   id: "solid.create",
   label: "New solid color",
-  description:
-    'Adds a solid color to the media library, in binId or Master. Without width and height it matches the frame it is placed in. fillType "gradient" paints gradient instead of color. Put it on a timeline with timeline_add_element: kind "solid", props { fillType, color, gradient, width, height }; a clip with no width and height follows its composition. Returns { solidId }. Fails with media.no_bin or solid.invalid_size.',
+  description: `Adds a solid color to the media library, in binId or Master. "fill" is ${FILL_HELP}. Without width and height it matches the frame it is placed in. Put it on a timeline with timeline_add_element: kind "solid", props { fill, width, height }; a clip with no width and height follows its composition. Returns { solidId }. Fails with media.no_bin or solid.invalid_size.`,
   undoable: true,
   input: z.object({
     name,
-    color,
+    fill: paintSchema,
     width: side.optional(),
     height: side.optional(),
-    ...fill,
     binId: z.string().optional(),
   }),
   run(ctx, { binId, ...values }) {
@@ -65,16 +61,14 @@ export const createSolid = defineCommand({
 export const updateSolid = defineCommand({
   id: "solid.update",
   label: "Change solid color",
-  description:
-    "Changes a library solid: name, color, fillType, gradient, width and height (both null to match the frame), or binId (null for Master). Clips made from it keep their own colour. Fails with solid.not_found, solid.invalid_size or media.no_bin.",
+  description: `Changes a library solid: name, fill (${FILL_HELP}), width and height (both null to match the frame), or binId (null for Master). Clips made from it keep their own fill. Fails with solid.not_found, solid.invalid_size or media.no_bin.`,
   undoable: true,
   input: z.object({
     solidId: z.string(),
     name: name.optional(),
-    color: color.optional(),
+    fill: paintSchema.optional(),
     width: side.nullable().optional(),
     height: side.nullable().optional(),
-    ...fill,
     binId: z.string().nullable().optional(),
   }),
   run(ctx, { solidId, binId, width, height, ...values }) {

@@ -29,14 +29,14 @@ export function subtitlePreset(id: SubtitlePresetId, format: ProjectFormat): Sub
         // Small enough for two lines of a sentence across the frame.
         size: px(0.055),
         weight: "700",
-        fill: { type: "color", color: "#ffffff", opacity: 1 },
+        fill: { paint: "#ffffff", opacity: 1 },
         shadow: { enabled: true },
         background: { enabled: false },
       },
       0.32,
     ],
     punchy: [punchy, 0],
-    intense: [{ ...punchy, fill: { type: "color", color: "#ffd54a", opacity: 1 } }, 0.16],
+    intense: [{ ...punchy, fill: { paint: "#ffd54a", opacity: 1 } }, 0.16],
     whisper: [
       {
         size: px(0.045),

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
 import { createKernel, defineCommand } from "@/core";
+import { DEFAULT_GRADIENT } from "@/modules/element";
 import {
   createEmptyProject,
   createProjectModule,
@@ -8,6 +9,7 @@ import {
   writeKey,
   trackValue,
   type Clip,
+  type Gradient,
   type KeyEase,
   type KeyTrack,
   type Keyframe,
@@ -84,8 +86,8 @@ describe("project file", () => {
 
   it("opens a library solid with no size, and keeps one that has a size", () => {
     const solids = {
-      a: { id: "a", name: "Match", color: "#000000" },
-      b: { id: "b", name: "Own", color: "#000000", width: 10, height: 20 },
+      a: { id: "a", name: "Match", fill: "#000000" },
+      b: { id: "b", name: "Own", fill: "#000000", width: 10, height: 20 },
     };
     const text = file((json) => Object.assign(json.document as object, { solids }));
     expect(decodeProject(text).solids).toEqual(solids);
@@ -427,5 +429,178 @@ describe("project file", () => {
     const graded = masked((clip) => (clip.gradeVersion = "B"));
     const projects = [cue, withMask, followed, graded, keyed({ x: numbers() }), document];
     expect(projects.map(versionOf)).toEqual([7, 6, 5, 4, 3, 2]);
+  });
+});
+
+describe("fills of older files", () => {
+  const S = 1_000_000;
+  const GRADIENT: Gradient = {
+    type: "radial",
+    angle: 30,
+    stops: [
+      { at: 0, color: "#112233", opacity: 0.5 },
+      { at: 0.4, color: "#445566", opacity: 1 },
+      { at: 1, color: "#778899", opacity: 1 },
+    ],
+  };
+  const keys = [
+    { id: "k1", t: 0, value: "#ff0000", ease: { kind: "bezier", x1: 0.3, y1: 0, x2: 0.7, y2: 1 } },
+    { id: "k2", t: S, value: "#00ff00", smooth: true },
+    { id: "k3", t: 2 * S, value: "#0000ff", smooth: true },
+  ];
+  const colors = { blend: "color", before: "loop", after: "pingpong", keys };
+  const types = { blend: "step", keys: [{ id: "k", t: 0, value: "gradient" }] };
+
+  /** What a file of version 8 with this in its document opens as. */
+  const open = (parts: object) =>
+    decodeProject(
+      file((json) => {
+        json.version = 8;
+        Object.assign(json.document as object, parts);
+      }),
+    );
+  const clip = (kind: string, props: unknown, animation?: unknown) => ({
+    id: "c",
+    trackId: "t",
+    kind,
+    start: 0,
+    sourceIn: 0,
+    duration: 3 * S,
+    props,
+    ...(animation !== undefined && { animation }),
+  });
+  const opened = (kind: string, props: unknown, animation?: unknown) =>
+    open({ clips: { c: clip(kind, props, animation) } }).clips.c!;
+  const style = (props: object) => ({
+    id: "s",
+    compositionId: "c",
+    name: "Style",
+    color: "blue",
+    props,
+    position: { x: 0, y: 0 },
+  });
+
+  it("a text's fill becomes one value", () => {
+    const partial = { type: GRADIENT.type, stops: GRADIENT.stops };
+    const cases: [object, object][] = [
+      [
+        { type: "gradient", color: "#ff0000", gradient: GRADIENT, opacity: 0.5 },
+        { paint: GRADIENT, opacity: 0.5 },
+      ],
+      [{ type: "color", color: "#ff0000", gradient: GRADIENT }, { paint: "#ff0000" }],
+      [{ color: "#ff0000" }, { paint: "#ff0000" }],
+      [{ type: "gradient" }, { paint: DEFAULT_GRADIENT }],
+      [{ type: "gradient", gradient: partial }, { paint: { ...GRADIENT, angle: 0 } }],
+      [{ opacity: 0.5 }, { opacity: 0.5 }],
+    ];
+    for (const [fill, now] of cases) {
+      expect(opened("text", { text: "Hi", fill }).props).toEqual({ text: "Hi", fill: now });
+      const styles = { s: style({ size: 9, fill }) };
+      expect(open({ subtitleStyles: styles }).subtitleStyles!.s).toEqual(
+        style({ size: 9, fill: now }),
+      );
+    }
+    expect(opened("text", { fill: { gradient: GRADIENT } }).props).toEqual({});
+  });
+
+  it("a solid's fill becomes one value, on a clip and in the library", () => {
+    const partial = { type: GRADIENT.type, stops: GRADIENT.stops };
+    const cases: [object, object][] = [
+      [{ fillType: "gradient", color: "#ff0000", gradient: GRADIENT }, { fill: GRADIENT }],
+      [{ fillType: "color", color: "#ff0000", gradient: GRADIENT }, { fill: "#ff0000" }],
+      [{ color: "#ff0000" }, { fill: "#ff0000" }],
+      [{ color: "#ff0000", fillType: "gradient" }, { fill: DEFAULT_GRADIENT }],
+      // A solid stored only the members of its gradient that aren't the default's.
+      [
+        { color: "#ff0000", fillType: "gradient", gradient: partial },
+        { fill: { ...GRADIENT, angle: 0 } },
+      ],
+    ];
+    for (const [old, now] of cases) {
+      expect(opened("solid", { width: 5, height: 6, ...old }).props).toEqual({
+        width: 5,
+        height: 6,
+        ...now,
+      });
+      const solids = { a: { id: "a", name: "A", binId: "b", ...old } };
+      expect(open({ solids }).solids).toEqual({ a: { id: "a", name: "A", binId: "b", ...now } });
+    }
+    expect(opened("solid", { gradient: GRADIENT }).props).toEqual({});
+  });
+
+  it("keys on a color become keys on the fill", () => {
+    const paints = { ...colors, blend: "paint" };
+    expect(opened("text", { fill: { type: "color" } }, { "fill.color": colors })).toEqual(
+      clip("text", {}, { "fill.paint": paints }),
+    );
+    expect(opened("solid", { color: "#ff0000" }, { color: colors })).toEqual(
+      clip("solid", { fill: "#ff0000" }, { fill: paints }),
+    );
+    // Other kinds of clip may have a color of their own.
+    const other = clip("junk", { color: "#ff0000", fillType: "gradient" }, { color: colors });
+    expect(open({ clips: { c: other } }).clips.c).toEqual(other);
+  });
+
+  it("drops keys on a color that didn't show, and on the type", () => {
+    const size = { blend: "number", keys: [{ id: "k", t: 0, value: 5 }] };
+    const hidden = opened(
+      "text",
+      { fill: { type: "gradient", gradient: GRADIENT } },
+      { "fill.color": colors, "fill.type": types, size },
+    );
+    expect(hidden).toEqual(clip("text", { fill: { paint: GRADIENT } }, { size }));
+    expect(opened("solid", { fillType: "gradient" }, { color: colors, fillType: types })).toEqual(
+      clip("solid", { fill: DEFAULT_GRADIENT }),
+    );
+    expect(opened("solid", {}, { color: colors, fillType: types }).animation).toEqual({
+      fill: { ...colors, blend: "paint" },
+    });
+  });
+
+  it("never breaks on a fill or keys of another shape", () => {
+    expect(opened("text", { fill: "red" }).props).toEqual({ fill: "red" });
+    expect(opened("text", { fill: { type: "gradient", gradient: 3 } }).props).toEqual({
+      fill: { paint: DEFAULT_GRADIENT },
+    });
+    expect(opened("text", { fill: { color: 3 } }).props).toEqual({});
+    expect(opened("text", { fill: { color: "#ff0000" } }, "abc").animation).toBeUndefined();
+    expect(opened("text", {}, { "fill.color": null, "fill.type": 3 }).animation).toBeUndefined();
+    expect(opened("constructor", { color: "#ff0000" }).props).toEqual({ color: "#ff0000" });
+    const damaged = [
+      null,
+      { clips: 3 },
+      { clips: { c: null } },
+      { clips: { c: clip("text", null) } },
+      { solids: { a: 3 } },
+      { solids: { a: { id: "a", name: "A" } } },
+      { subtitleStyles: { s: null } },
+    ];
+    for (const parts of damaged) {
+      const text = file((json) => {
+        json.version = 8;
+        json.document = parts && { ...(json.document as object), ...parts };
+      });
+      expect(codeOf(text), JSON.stringify(parts)).toBe("workspace.damaged");
+    }
+  });
+
+  it("saves a fill as version 9, and reads it back the same", () => {
+    const version = (project: ProjectState) =>
+      (JSON.parse(encodeProject(project, "1.0.0", new Date(0))) as { version: number }).version;
+    const old = [
+      { clips: { c: clip("text", { fill: { color: "#ff0000" } }) } },
+      { clips: { c: clip("solid", { fillType: "gradient" }) } },
+      { clips: { c: clip("text", {}, { "fill.color": colors }) } },
+      { solids: { a: { id: "a", name: "A", color: "#ff0000" } } },
+      { subtitleStyles: { s: style({ fill: { type: "color", color: "#ff0000", opacity: 1 } }) } },
+    ];
+    for (const parts of old) {
+      const project = open(parts);
+      expect(version(project), JSON.stringify(parts)).toBe(9);
+      expect(decodeProject(encodeProject(project, "1.0.0", new Date(0)))).toEqual(project);
+    }
+    const none = open({ clips: { c: clip("text", { fill: { type: "color", opacity: 0.5 } }) } });
+    expect(version(none)).toBe(2);
+    expect(version(open({ clips: { c: clip("constructor", {}) } }))).toBe(2);
   });
 });

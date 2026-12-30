@@ -1,44 +1,11 @@
 import { useState } from "react";
 import { useKernel, useModule } from "@/core";
 import { mediaRef } from "@/modules/media";
-import { DEFAULT_GRADIENT, gradientCss } from "@/modules/element";
-import { useOpenFormat, type Gradient, type Solid } from "@/modules/project";
-import {
-  Button,
-  ColorField,
-  Dialog,
-  GradientField,
-  NumberField,
-  SegmentedControl,
-  Switch,
-} from "@/ui";
+import { paintCss } from "@/modules/element";
+import { useOpenFormat, type Paint, type Solid } from "@/modules/project";
+import { Button, Dialog, NumberField, PaintField, Switch } from "@/ui";
 import { createSolid, updateSolid } from "../solid.commands";
-
-const QUICK_COLORS = [
-  "#000000",
-  "#ffffff",
-  "#e8772e",
-  "#f0a43a",
-  "#e3bd2f",
-  "#b7c936",
-  "#6f9a3a",
-  "#3f9b6e",
-  "#2aa5a0",
-  "#2f6fb0",
-  "#5f9fd6",
-  "#8f7ac8",
-  "#d4488f",
-  "#e88fb5",
-  "#c9b79a",
-  "#d9a77e",
-  "#a8722a",
-  "#8a5a3c",
-];
-
-const FILLS = [
-  { value: "color", label: "Color" },
-  { value: "gradient", label: "Gradient" },
-] as const;
+import { solidConfig } from "../solid.config";
 
 /** Name, fill and size of a new solid, or of `solid`. A new one matches the frame. */
 export function SolidDialog({ solid, onClose }: { solid?: Solid; onClose(): void }) {
@@ -46,15 +13,13 @@ export function SolidDialog({ solid, onClose }: { solid?: Solid; onClose(): void
   const media = useModule(mediaRef);
   const format = useOpenFormat();
   const [name, setName] = useState(solid?.name ?? "Solid color");
-  const [color, setColor] = useState(solid?.color ?? "#2f6fb0");
-  const [fillType, setFillType] = useState(solid?.fillType ?? "color");
-  const [gradient, setGradient] = useState<Gradient>(solid?.gradient ?? { ...DEFAULT_GRADIENT });
+  const [fill, setFill] = useState<Paint>(solid?.fill ?? solidConfig.newFill);
   const [matchFrame, setMatchFrame] = useState(solid ? solid.width === undefined : true);
   const [width, setWidth] = useState(solid?.width ?? format.width);
   const [height, setHeight] = useState(solid?.height ?? format.height);
 
   const save = async () => {
-    const values = { name, color, fillType, gradient };
+    const values = { name, fill };
     if (solid) {
       const size = matchFrame ? { width: null, height: null } : { width, height };
       const result = await bus.run(updateSolid, { solidId: solid.id, ...values, ...size });
@@ -89,7 +54,7 @@ export function SolidDialog({ solid, onClose }: { solid?: Solid; onClose(): void
     >
       <div
         className="h-16 shadow-[0_0_0_1px_var(--border-strong)]"
-        style={{ background: fillType === "gradient" ? gradientCss(gradient) : color }}
+        style={{ background: paintCss(fill) }}
       />
       <label className="grid grid-cols-[64px_minmax(0,1fr)] items-center gap-2 text-sm text-muted-foreground">
         Name
@@ -101,29 +66,12 @@ export function SolidDialog({ solid, onClose }: { solid?: Solid; onClose(): void
           className="h-[26px] min-w-0 border-b border-border-strong bg-transparent px-1 text-[13px] text-foreground outline-none focus:border-ring"
         />
       </label>
-      <SegmentedControl
+      <PaintField
         label="Fill"
-        options={FILLS}
-        value={fillType}
-        onChange={(next) => setFillType(next)}
+        value={fill}
+        swatches={solidConfig.swatches}
+        onChange={(next) => setFill(next)}
       />
-      {fillType === "color" ? (
-        <ColorField
-          label="Color"
-          color={color}
-          swatches={QUICK_COLORS}
-          onChange={(next) => setColor(next)}
-        />
-      ) : (
-        <GradientField
-          label="Gradient"
-          value={gradient}
-          swatches={QUICK_COLORS}
-          onChange={(next, info) => {
-            if (info.done) setGradient(next);
-          }}
-        />
-      )}
       <div className="flex items-center justify-between text-sm text-muted-foreground">
         Match frame
         <Switch label="Match frame" checked={matchFrame} onChange={setMatchFrame} />
@@ -135,16 +83,14 @@ export function SolidDialog({ solid, onClose }: { solid?: Solid; onClose(): void
             label="Width"
             prefix="W"
             value={width}
-            min={1}
-            max={16384}
+            {...solidConfig.side}
             onChange={setWidth}
           />
           <NumberField
             label="Height"
             prefix="H"
             value={height}
-            min={1}
-            max={16384}
+            {...solidConfig.side}
             onChange={setHeight}
           />
         </div>

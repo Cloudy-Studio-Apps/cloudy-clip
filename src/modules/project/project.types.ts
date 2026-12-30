@@ -62,17 +62,14 @@ export interface Bin {
   parentId: BinId | null;
 }
 
-/** A colour in the library. A clip made from it keeps its own copy, so removing this breaks nothing. */
+/** A colour or a gradient in the library. A clip made from it keeps its own copy, so removing this breaks nothing. */
 export interface Solid {
   id: SolidId;
   name: string;
-  color: string;
+  fill: Paint;
   /** Its own size; missing means it matches the frame of whatever it's placed in. */
   width?: number;
   height?: number;
-  /** What it paints; missing means `color`. */
-  fillType?: "color" | "gradient";
-  gradient?: Gradient;
   /** The bin it sits in; missing means Master. */
   binId?: BinId;
 }

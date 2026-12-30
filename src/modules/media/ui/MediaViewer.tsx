@@ -2,6 +2,7 @@ import { Pause, Play } from "lucide-react";
 import { useRef, useState } from "react";
 import { useStore } from "zustand";
 import { formatTimecode, secondsToMicros, useModule } from "@/core";
+import { paintCss } from "@/modules/element";
 import { projectRef, type MediaAsset } from "@/modules/project";
 import { Button, IconButton } from "@/ui";
 import { mediaRef } from "../media.ref";
@@ -136,7 +137,7 @@ export function MediaViewer() {
     body = (
       <div
         className="aspect-video shadow-[0_0_0_1px_var(--border-strong)]"
-        style={{ backgroundColor: solid.color }}
+        style={{ background: paintCss(solid.fill) }}
       />
     );
   } else if (asset && (status === "missing" || status === "error")) {

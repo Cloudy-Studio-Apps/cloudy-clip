@@ -1,7 +1,7 @@
 import { deepEqual } from "@/core";
 import { getPath, type PropSpec, type ResolvedItem, type ResolvedSection } from "@/modules/element";
 
-/** A field's path and, for a color with an opacity, the sibling its control edits along with it. */
+/** A field's path and, for a color or paint with an opacity, the sibling its control edits along with it. */
 function fieldPaths(path: string, spec: PropSpec | undefined): string[] {
   if (!spec?.opacity) return [path];
   return [path, path.slice(0, path.lastIndexOf(".") + 1) + spec.opacity];

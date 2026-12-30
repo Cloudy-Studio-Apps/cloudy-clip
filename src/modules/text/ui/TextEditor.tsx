@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useKernel, useModule } from "@/core";
-import { gradientCss } from "@/modules/element";
 import { previewRef } from "@/modules/preview";
 import {
   type Clip,
@@ -12,7 +11,7 @@ import {
   useOpenFormat,
 } from "@/modules/project";
 import { textFont, textLayout, textPadding, textStyleOf, clipText } from "../logic/layout";
-import { canvasTextMeasure, setProps } from "@/modules/element";
+import { canvasTextMeasure, paintCss, setProps } from "@/modules/element";
 import { EDIT_HIDDEN_STYLE, editCommitAction } from "../logic/editing";
 
 interface TextEditorProps {
@@ -32,6 +31,7 @@ export function TextEditor({ clip, onDone }: TextEditorProps) {
   const preview = useModule(previewRef);
   const format = useOpenFormat();
   const style = useMemo(() => textStyleOf(clip, format), [clip, format]);
+  const { paint } = style.fill;
   // Where the playhead is as the editor opens: the box stays put while typing.
   const [openedAt] = useState(() => preview.playback.getTime());
   const project = useModule(projectRef).store;
@@ -143,15 +143,15 @@ export function TextEditor({ clip, onDone }: TextEditorProps) {
             padding: `${textPadding(style)}px`,
             whiteSpace: "pre",
             opacity: style.fill.opacity,
-            ...(style.fill.type === "gradient"
-              ? {
-                  background: gradientCss(style.fill.gradient),
+            ...(typeof paint === "string"
+              ? { color: paint, caretColor: paint }
+              : {
+                  background: paintCss(paint),
                   backgroundClip: "text",
                   WebkitBackgroundClip: "text",
                   color: "transparent",
-                  caretColor: style.fill.gradient.stops[0]!.color,
-                }
-              : { color: style.fill.color, caretColor: style.fill.color }),
+                  caretColor: paint.stops[0]!.color,
+                }),
           }}
         />
       </div>

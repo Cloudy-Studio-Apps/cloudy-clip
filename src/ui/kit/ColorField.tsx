@@ -2,8 +2,8 @@ import { useRef } from "react";
 import { CHECKERBOARD } from "./kit.color";
 import { ColorPicker } from "./ColorPicker";
 import { Popover } from "./Popover";
-import { NumberField } from "./NumberField";
 import { HexInput } from "./HexInput";
+import { OpacityBox } from "./OpacityBox";
 import type { ColorChangeInfo } from "./kit.types";
 
 interface ColorFieldProps {
@@ -83,13 +83,10 @@ export function ColorField({
         disabled={disabled}
       />
       {opacity !== undefined && (
-        <NumberField
-          label={`${label} opacity`}
-          value={Math.round(opacity * 100)}
-          min={0}
-          max={100}
-          unit="%"
-          onChange={(percent) => onChange(color, percent / 100, { done: true })}
+        <OpacityBox
+          label={label}
+          opacity={opacity}
+          onChange={(next, info) => onChange(color, next, info)}
           className="w-14"
           disabled={disabled}
         />

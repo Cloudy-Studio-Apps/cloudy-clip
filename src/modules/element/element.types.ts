@@ -15,7 +15,7 @@ import type {
 
 /** The kind of value a property holds. */
 export type PropKind =
-  "string" | "number" | "boolean" | "color" | "gradient" | "paint" | "enum" | "group" | "custom";
+  "string" | "number" | "boolean" | "color" | "paint" | "enum" | "group" | "custom";
 
 /** A condition on the element's values: a path to a boolean (`"outline.enabled"`) or a function. */
 export type PropCondition = string | ((props: Record<string, unknown>) => boolean);

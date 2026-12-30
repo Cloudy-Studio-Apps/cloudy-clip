@@ -1,6 +1,30 @@
 import { cornerOf, type KeyEase, type KeyTrack, type ProjectState } from "@/modules/project";
+import { getPath } from "@/modules/element";
 import { keyTracks } from "./format.tracks";
 import { workspaceConfig } from "../workspace.config";
+
+/** Where a clip keeps its fill, by its kind. */
+const FILLS = new Map<string | undefined, string>([
+  ["text", "fill.paint"],
+  ["solid", "fill"],
+]);
+
+/** Whether a fill is stored anywhere, or keyed, which only version 9 knows as one value. */
+function usesPaints(document: ProjectState): boolean {
+  const filled = (kind: string | undefined, props: unknown) =>
+    FILLS.has(kind) && getPath(props, FILLS.get(kind)!) !== undefined;
+  if (
+    Object.keys(document.solids).length > 0 ||
+    Object.values(document.clips).some((clip) => filled(clip.kind, clip.props)) ||
+    Object.values(document.subtitleStyles ?? {}).some((style) => filled("text", style.props))
+  ) {
+    return true;
+  }
+  for (const [holder, name] of keyTracks(document)) {
+    if ((holder as Record<string, KeyTrack>)[name]!.blend === "paint") return true;
+  }
+  return false;
+}
 
 /**
  * Curves only version 8 knows; so are a `bezier` with a handle past its segment and a hold that
@@ -76,7 +100,8 @@ function usesGrades(document: ProjectState): boolean {
 
 /** Each version that added something, newest first, with whether a document uses it. */
 const VERSIONS = [
-  { version: workspaceConfig.versions.current, uses: usesNewKeys },
+  { version: workspaceConfig.versions.current, uses: usesPaints },
+  { version: workspaceConfig.versions.curves, uses: usesNewKeys },
   { version: workspaceConfig.versions.subtitles, uses: usesSubtitles },
   { version: workspaceConfig.versions.masks, uses: usesMasks },
   { version: workspaceConfig.versions.paths, uses: usesPaths },

@@ -2,14 +2,13 @@ import { X } from "lucide-react";
 import { useState } from "react";
 import { useStore } from "zustand";
 import { useKernel, useModule } from "@/core";
-import { gradientCss } from "@/modules/element";
+import { paintCss } from "@/modules/element";
 import { startMediaDrag } from "@/modules/media";
 import { projectRef } from "@/modules/project";
 import { ContextMenu } from "@/ui";
 import { removeSolid } from "../solid.commands";
+import { solidConfig } from "../solid.config";
 import { SolidDialog } from "./SolidDialog";
-
-const SECONDS = 1_000_000;
 
 /**
  * A solid in the library. Dragged onto a timeline, it makes a clip of five seconds; a double click
@@ -20,7 +19,7 @@ export function SolidTile({ id }: { id: string }) {
   const solid = useStore(useModule(projectRef).store.api, (s) => s.solids[id]);
   const [editing, setEditing] = useState(false);
   if (!solid) return null;
-  const { name, color, fillType, gradient, width, height } = solid;
+  const { name, fill, width, height } = solid;
   const remove = () => void bus.run(removeSolid, { solidId: id });
   const items = [
     { label: "Edit", onSelect: () => setEditing(true) },
@@ -35,21 +34,15 @@ export function SolidTile({ id }: { id: string }) {
           onDoubleClick={() => setEditing(true)}
           onPointerDown={(event) => {
             if (event.button !== 0) return;
-            const props = {
-              color,
-              ...(fillType && { fillType }),
-              ...(gradient && { gradient }),
-              ...(width !== undefined && { width, height }),
-            };
-            const item = { type: "element", kind: "solid", props, duration: 5 * SECONDS } as const;
+            const props = { fill, ...(width !== undefined && { width, height }) };
+            const duration = solidConfig.clipDuration;
+            const item = { type: "element", kind: "solid", props, duration } as const;
             startMediaDrag(item, name, event.nativeEvent);
           }}
         >
           <div
             className="aspect-video w-full shadow-[0_0_0_1px_var(--border-strong)]"
-            style={{
-              background: fillType === "gradient" && gradient ? gradientCss(gradient) : color,
-            }}
+            style={{ background: paintCss(fill) }}
           />
           <p className="mt-1 truncate text-sm text-muted-foreground">{name}</p>
           <button

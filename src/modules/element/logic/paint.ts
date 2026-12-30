@@ -20,7 +20,7 @@ function stopColor({ color, opacity }: GradientStop): string {
  * The line of a linear gradient on a box of this size centered on the origin. `angle` is clockwise
  * in degrees, 0 running left to right; the ends reach the box's corners.
  */
-export function gradientLine(
+function gradientLine(
   { angle }: Gradient,
   width: number,
   height: number,
@@ -33,7 +33,7 @@ export function gradientLine(
 }
 
 /** A canvas paint of the gradient, for a box of this size centered on the origin. */
-export function gradientPaint(
+function gradientPaint(
   ctx: CanvasRenderingContext2D,
   gradient: Gradient,
   width: number,
@@ -49,7 +49,7 @@ export function gradientPaint(
 }
 
 /** The gradient as a CSS background, for tiles and the text editor. */
-export function gradientCss(gradient: Gradient): string {
+function gradientCss(gradient: Gradient): string {
   const stops = [...gradient.stops]
     .sort((a, b) => a.at - b.at)
     .map((stop) => `${stopColor(stop)} ${stop.at * 100}%`)

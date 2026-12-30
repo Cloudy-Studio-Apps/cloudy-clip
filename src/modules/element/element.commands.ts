@@ -81,7 +81,7 @@ export const setProps = defineCommand({
   id: "element.setProps",
   label: "Change properties",
   description:
-    'Changes properties of one or more clips of the same kind. "patch" holds only the fields to change; groups (outline, shadow, …) may be partial, e.g. { "size": 120, "outline": { "enabled": true } }. Shared groups go under their key, e.g. { "transform": { "x": 40 } } (output pixels from the frame center). A field the clip animates needs "at" (timeline time, microseconds): a key is written there, on the nearest frame when "at" is outside it; to make a field animated or edit keys use keyframe_set. List every kind\'s properties, ranges, units and defaults with element_describe. Values are checked against those ranges; nothing changes if one is wrong. Returns the clips.',
+    'Changes properties of one or more clips of the same kind. "patch" holds only the fields to change; groups (outline, shadow, …) may be partial, e.g. { "size": 120, "outline": { "enabled": true } }. Shared groups go under their key, e.g. { "transform": { "x": 40 } } (output pixels from the frame center). A field the clip animates needs "at" (timeline time, microseconds): a key is written there, on the nearest frame when "at" is outside it; to make a field animated or edit keys use keyframe_set. List every kind\'s properties, ranges, units and defaults with element_describe. A fill takes "#rrggbb" or a whole gradient { type, angle, stops: [{ at, color, opacity }] }. Values are checked against those ranges; nothing changes if one is wrong. Returns the clips.',
   undoable: true,
   input: z.object({
     clipIds,

@@ -13,6 +13,7 @@ import {
   setAnimation,
 } from "@/modules/project";
 import type { ProjectEnvelope } from "../workspace.types";
+import { convertPaint } from "./format.paint";
 import { withValidTracks } from "./format.tracks";
 import { versionOf } from "./format.versions";
 import { workspaceConfig } from "../workspace.config";
@@ -159,7 +160,7 @@ const documentSchema = z.looseObject({
       z.looseObject({
         id: z.string(),
         name: z.string(),
-        color: z.string(),
+        fill: z.union([z.string(), z.looseObject({})]),
         width: z.number().optional(),
         height: z.number().optional(),
       }),
@@ -338,7 +339,7 @@ export function encodeProject(document: ProjectState, appVersion: string, now: D
 }
 
 /**
- * Reads a project file of any version up to 8. Throws `workspace.not_a_project`,
+ * Reads a project file of any version up to 9; the fills of one before it become one value (`convertPaint`). Throws `workspace.not_a_project`,
  * `workspace.too_new` or `workspace.damaged`. Key tracks without keys are dropped, and so is a track that can't play, a grade that fails `gradeSchema`, a follow whose path is missing or in another composition, and a matte whose track is missing (with a warning). The document's
  * rules are checked when it replaces the store.
  */
@@ -359,6 +360,7 @@ export function decodeProject(text: string): ProjectState {
       "This project was saved by a newer Cloudy Clip. Update the app to open it.",
     );
   }
+  if (file.data.version < workspaceConfig.versions.current) convertPaint(file.data.document);
   const document = documentSchema.safeParse(file.data.document);
   if (!document.success) {
     throw new CommandFailure("workspace.damaged", "This project file is damaged.");

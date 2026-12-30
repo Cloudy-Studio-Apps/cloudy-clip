@@ -70,7 +70,7 @@ describe("library solids", () => {
   it("go back to matching the frame when an update clears their size", async () => {
     const made = await kernel.bus.run(createSolid, {
       name: "N",
-      color: "#000000",
+      fill: "#000000",
       width: 10,
       height: 20,
     });
@@ -86,21 +86,21 @@ describe("solid colors", () => {
   it("a clip keeps its colour after its library solid is removed", async () => {
     const made = await kernel.bus.run(createSolid, {
       name: "Night",
-      color: "#112233",
+      fill: "#112233",
       width: 1920,
       height: 1080,
     });
     if (!made.ok) throw new Error(made.error.code);
     const solid = doc().solids[made.value.solidId]!;
-    const { color, width, height } = solid;
+    const { fill, width, height } = solid;
     const placed = await kernel.bus.run(addElement, {
       kind: "solid",
-      props: { color, width, height },
+      props: { fill, width, height },
     });
     if (!placed.ok) throw new Error(placed.error.code);
 
     await kernel.bus.run(removeSolid, { solidId: solid.id });
     expect(doc().solids[solid.id]).toBeUndefined();
-    expect(doc().clips[placed.value.id]!.props.color).toBe("#112233");
+    expect(doc().clips[placed.value.id]!.props.fill).toBe("#112233");
   });
 });

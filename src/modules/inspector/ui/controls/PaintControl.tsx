@@ -5,6 +5,7 @@ import type { FieldControlProps } from "../../inspector.types";
 import { inspectorConfig } from "../../inspector.config";
 import { inspectorRef } from "../../inspector.ref";
 import { withOpacity } from "../../logic/paths";
+import { pickedColor } from "../../logic/recents";
 import { FieldRow } from "./FieldRow";
 
 /**
@@ -38,11 +39,8 @@ export function PaintControl({
           if (info.dropped) return live.cancel();
           if (!info.done) return live.input(patch(next, alpha));
           live.commit(patch(next, alpha));
-          if (typeof next === "string") return recents.push(next);
-          // A switch to a gradient picked no color.
-          if (typeof paint === "string") return;
-          const changed = next.stops.find((s, i) => s.color !== paint.stops[i]?.color);
-          if (changed) recents.push(changed.color);
+          const picked = pickedColor(paint, next);
+          if (picked) recents.push(picked);
         }}
       />
     </FieldRow>

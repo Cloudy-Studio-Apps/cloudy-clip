@@ -8,7 +8,7 @@ import { WEIGHT_LABELS } from "./logic/weights";
 import { snapStyleToFamily } from "./logic/snap";
 import { drawText } from "./text.draw";
 import { textPanelLayout } from "./text.panel";
-import type { TextFill, TextProps } from "./text.types";
+import type { TextProps } from "./text.types";
 
 const opacity = (o: { label?: string } = {}) =>
   prop.number({
@@ -19,8 +19,6 @@ const opacity = (o: { label?: string } = {}) =>
     display: { scale: 100, unit: "%" },
     control: "slider",
   });
-
-const fillType = (values: Record<string, unknown>) => (values.fill as TextFill).type;
 
 /** A text clip's declared values: words, font and the look of fill, outline, background, shadow. */
 export const textProperties = {
@@ -62,13 +60,8 @@ export const textProperties = {
   fill: prop.group(
     { label: "Fill" },
     {
-      type: prop.enum(["color", "gradient"], {
-        label: "Fill",
-        labels: { color: "Color", gradient: "Gradient" },
-      }),
-      color: prop.color({ opacity: "opacity", visibleWhen: (v) => fillType(v) === "color" }),
+      paint: prop.paint({ label: "Fill", opacity: "opacity" }),
       opacity: opacity({ label: "Opacity" }),
-      gradient: prop.gradient({ visibleWhen: (v) => fillType(v) === "gradient" }),
     },
   ),
   outline: prop.group(

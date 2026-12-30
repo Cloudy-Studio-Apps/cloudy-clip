@@ -20,7 +20,7 @@ text element: Content, Font, Fill, Outline, Background, Shadow, then Transform.
   `presetTransform`, `textLayout`, `isTextClip`, `normalizeTextStyle`, `defaultTextStyle`,
   `textStyleOf`.
 - **Keys:** the in-place editor places its box with `followedClip(clip, time, paths)` at the playhead as the editor opens (on a motion path too), so it sits on the text as drawn.
-- **Fill:** `fill.type` is `color` or `gradient`. A gradient spans the text box and `fill.opacity` still multiplies it, because in-place editing hides the canvas text with `fill: { opacity: 0 }`; while it shows, that opacity has no control of its own (stops and Composite have one). Presets set `type: "color"`. The editor shows the gradient with `background-clip: text`.
+- **Fill:** `fill.paint` is a `#rrggbb` color or a gradient (`Paint`), one value that can be keyed. A gradient spans the text box. `fill.opacity` multiplies either one, and the fill's control shows it for both; in-place editing hides the canvas text with `fill: { opacity: 0 }`. Presets set a color and full opacity. The editor shows the gradient with `background-clip: text`.
 - **Files:**
   - `text.element.ts`: `textElement` (`textProperties`: words, `font` (custom prop), size, weight,
     italic, letter and line spacing, align, uppercase, fill, outline, background, shadow, with the
@@ -83,7 +83,7 @@ textLayout(…).box, draw: drawText }`. A clip's `props` hold only what differs 
   bottom-left safe area, but commands can't measure text (no DOM in the command layer or node
   tests), so the preset sets `align: "left"` and a transform of `x = -0.2*width`,
   `y = +0.32*height`. The text is therefore not exactly left-anchored.
-- **Not yet:** in/out/loop animations; styling single words (rich text); gradient fills; curved
+- **Not yet:** in/out/loop animations; styling single words (rich text); curved
   text; keyframes; auto captions; vertical alignment and wrapping boxes; exporting fonts with a
   project; an exact left-anchored Lower third.
 

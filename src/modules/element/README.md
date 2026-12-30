@@ -23,11 +23,11 @@ declaration, and one command changes any element's values.
   - `element.types.ts`: `ElementDefinition`, `PropSpec`, `SharedGroup`, `PropType`, layout items,
     `CustomProps`/`CustomValues` (custom prop types extend them with `declare module`).
   - `logic/props.ts`: the `prop.*` builders and `defaultControl` (string → text/textarea, number →
-    number, boolean → toggle, color → color, gradient → gradient, paint → paint, enum → segmented up to 4 values else select, custom →
+    number, boolean → toggle, color → color, paint → paint, enum → segmented up to 4 values else select, custom →
     its type's control; a spec's own `control` wins).
   - `logic/schema.ts`: `patchSchema`: every field optional, groups partial, unknown keys refused,
     colors `#rrggbb` lowercased, `trim` strings trimmed before `min`; shared groups under their key.
-  - `logic/paint.ts`: the `gradient` and `paint` kinds of value (`prop.gradient()`; `prop.paint({ opacity })`, a `#rrggbb` color or a gradient): `paintStyle` (a canvas fill style), `paintCss` (a CSS background), `DEFAULT_GRADIENT`, `gradientLine` (clockwise from left to right, ends reaching the corners), `gradientPaint` (a canvas paint for a box centered on the origin), `gradientCss`. Their schemas are `project`'s `gradientSchema` and `paintSchema` (a gradient is always written whole). A `paint` can be keyed; a `gradient` cannot.
+  - `logic/paint.ts`: the `paint` kind of value (`prop.paint({ opacity })`, a `#rrggbb` color or a gradient): `paintStyle` (a canvas fill style for a box centered on the origin; an angle runs clockwise from left to right, its ends reaching the corners), `paintCss` (a CSS background), `DEFAULT_GRADIENT`. Its schema is `project`'s `paintSchema` (a gradient is always written whole). It can be keyed.
   - `logic/names.ts` (`fieldNames`): every field's full name and section, following the panel's
     layout ("Position X", "Outline color"; `Font` + `Size` only if two fields were both "Size"; a
     property's `name`, for one whose panel label means little on its own, is used as it is), kept in

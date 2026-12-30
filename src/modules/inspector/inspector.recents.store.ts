@@ -1,13 +1,13 @@
 import { createStore } from "zustand/vanilla";
+import { inspectorConfig } from "./inspector.config";
 import { pushRecent } from "./logic/recents";
 import type { RecentColors } from "./inspector.types";
 
-/** Where the list is saved between sessions. */
-export const RECENT_COLORS_KEY = "cloudy-clip.colors.recent";
+const { most, storageKey } = inspectorConfig.recents;
 
 function load(): string[] {
   try {
-    const raw: unknown = JSON.parse(localStorage.getItem(RECENT_COLORS_KEY) ?? "[]");
+    const raw: unknown = JSON.parse(localStorage.getItem(storageKey) ?? "[]");
     if (!Array.isArray(raw)) return [];
     return raw.filter((c): c is string => typeof c === "string" && /^#[0-9a-f]{6}$/i.test(c));
   } catch {
@@ -17,7 +17,7 @@ function load(): string[] {
 
 function save(colors: string[]): void {
   try {
-    localStorage.setItem(RECENT_COLORS_KEY, JSON.stringify(colors));
+    localStorage.setItem(storageKey, JSON.stringify(colors));
   } catch {
     // Storage can be blocked; the list then lives for this session only.
   }
@@ -25,7 +25,7 @@ function save(colors: string[]): void {
 
 /** Creates the recent colors of one kernel, read from `localStorage` (failures are ignored). */
 export function createRecentColors(): RecentColors {
-  const store = createStore<{ colors: string[] }>()(() => ({ colors: load().slice(0, 12) }));
+  const store = createStore<{ colors: string[] }>()(() => ({ colors: load().slice(0, most) }));
   return {
     store,
     push(color) {

@@ -106,7 +106,7 @@ export const addStyle = defineCommand({
 export const updateStyle = defineCommand({
   id: "subtitle.updateStyle",
   label: "Edit subtitle style",
-  description: `Changes a subtitle style: "props" is a patch of text values (font, size, weight, italic, letterSpacing, lineHeight, align, uppercase, fill, outline, background, shadow; groups may be partial, as in element_set_props), "position" its x and/or y. The new values are written into every cue of the style whose value equaled the style's old one, in the same undo step; a cue's own values and keyed fields stay. Weights and italic snap to faces the font has, as on a cue. ${PX} Fails with subtitle.style_not_found and subtitle.invalid_style. Returns { restyled }: the cues that changed.`,
+  description: `Changes a subtitle style: "props" is a patch of text values (font, size, weight, italic, letterSpacing, lineHeight, align, uppercase, fill, outline, background, shadow; groups may be partial, as in element_set_props; "fill" is { paint, opacity }, its paint "#rrggbb" or a gradient), "position" its x and/or y. The new values are written into every cue of the style whose value equaled the style's old one, in the same undo step; a cue's own values and keyed fields stay. Weights and italic snap to faces the font has, as on a cue. ${PX} Fails with subtitle.style_not_found and subtitle.invalid_style. Returns { restyled }: the cues that changed.`,
   undoable: true,
   input: z.object({
     styleId: z.string(),

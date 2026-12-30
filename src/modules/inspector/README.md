@@ -20,7 +20,7 @@ panel, without tabs.
 "command", component }` gets `CommandControlProps` (`clipIds`, `commandId`, `field?`, `label`,
     `icon?`, `run(input)`). Built in (`ui/controls/`): `text`, `textarea`, `number`, `slider`,
     `dial` (a number box for now), `toggle`, `icon-toggle`, `color` (with the sibling opacity the
-    spec names), `gradient` (`GradientField`), `paint` (`PaintField`: a color or a gradient, with the same sibling opacity), `segmented`, `select`; for commands `button` and `choices` (one button per enum
+    spec names), `paint` (`PaintField`: a color or a gradient, with the same sibling opacity), `segmented`, `select`; for commands `button` and `choices` (one button per enum
     value).
   - `sectionLayouts` (keyed by `id`): `{ id, component }` gets `SectionLayoutProps` (`section`,
     `clip`, `values`, `live`, `renderItem`, `enabled(path)`). Built in: `section`
@@ -43,8 +43,8 @@ bare?, component }`, for what isn't a property of an element, so any module can 
     field, so a disabled field can't send a command.
 - **API:** `InspectorApi.view`: the tab per clip kind and the folded sections, per kernel and never
   in history (`inspector.view.store.ts`). `InspectorApi.recents`: the recent colors of every color field (`store` of `{ colors }`,
-  `push(color)`), per kernel, saved in `localStorage` key `cloudy-clip.colors.recent` (max 12;
-  `inspector.recents.store.ts`, `logic/recents.ts`). Exported for custom controls:
+  `push(color)`), per kernel, saved in `localStorage` key `cloudy-clip.colors.recent` (`inspectorConfig.recents`, max 12;
+  `inspector.recents.store.ts`, `logic/recents.ts`). Of a gradient only a color picked for a stop enters (`pickedColor`). Exported for custom controls:
   `PanelSubject` (a clip or a junction, what a panel is about), `ClipTabSections({ tab, noClip?, noSections? })` (the selected clip's sections of one tab, drawn as here, for a page without the inspector: the Sound page's Clip tab), `usePropsLive(clip)`, `useClipAtPlayhead(clip)` (the clip with its keyed values at the playhead), `FieldRow`, `InspectorSection`, `pathPatch`.
 - **Files:** `ui/InspectorPanel.tsx` picks the view (`ProjectView`, `ClipView`, `MultiView`);
   `InspectorHeader` (project, junction and multi-select views; a clip shows no title) and `InspectorSection` (the band: `foldKey`, `leading` slot for a switch,
@@ -121,7 +121,7 @@ index.ts  # What this folder exports.
 inspector.config.ts  # The values the inspector's controls work with.
 inspector.module.ts  # The right column: the project, or the selected clip's panel generated from its element (each value with its control, live while dragging, one command…
 inspector.points.ts  # propertyControls: Controls that edit a value or run a command in an element's panel, by id (`slider`, `color`, `font-picker`, …). Also sectionLayouts, inspectorTabs, inspectorSections, fieldActions.
-inspector.recents.store.ts  # RECENT_COLORS_KEY: Where the list is saved between sessions. Also createRecentColors.
+inspector.recents.store.ts  # Creates the recent colors of one kernel, read from `localStorage` (failures are ignored).
 inspector.ref.ts  # Handle of the inspector module: pass it to `require` / `useModule`.
 inspector.types.ts  # Types: RecentColors, InspectorViewState, InspectorView, InspectorApi, InspectorTab, TabState, PanelEntry, ClipPanel, +15.
 inspector.view.store.ts  # Creates the panel's view state of one kernel.
@@ -131,7 +131,7 @@ logic/
   layout.ts  # A subject's panel, each field with the control it uses by default.
   live.ts  # livePatchChanged: Whether applying `patch` would change any of the `resolved` values (groups field by field). Also createPropsLive.
   paths.ts  # pathPatch: A patch that sets `value` at a dotted path: `("outline.width", 4)` → `{ outline: { width: 4 } }`. Also withOpacity.
-  recents.ts  # MAX_RECENT_COLORS: Colors kept in the picker's "Recent" row. Also pushRecent.
+  recents.ts  # pushRecent: `list` with `color` first: a repeat moves to the front (case ignored), and the list is capped at `max`. Also pickedColor.
   reset.ts  # itemPaths: The paths an item edits (every field of a row or sub-section). Also rowSpecs, sectionPaths, differs.
   source.ts  # A kind's properties as something `resolveLayout` can draw (no shared groups).
   tabs.ts  # tabStates: The strip for a clip whose sections land in `used`: in order, contextual tabs only when used. Also DEFAULT_TAB, sectionTab, pickTab.
@@ -182,7 +182,6 @@ ui/
     ControlIcon.tsx  # The icon a control names (`icon: "Italic"`), or nothing when the name is unknown.
     FieldLabel.tsx  # The name column of a row: right-aligned, so names sit against their values.
     FieldRow.tsx  # A field's name on the left and its control filling the rest of the row.
-    GradientControl.tsx  # A gradient: drags show live; a release commits once, and a changed stop's color is remembered in the recent colors.
     IconToggleControl.tsx  # A square icon button that switches a value on and off (italic, uppercase).
     NumberControl.tsx  # A number box; commits on Enter or blur.
     PaintControl.tsx  # A color or a gradient (with the sibling opacity, when the spec names one): drags show live; a release, typed hex, swatch or switch commits once, and…

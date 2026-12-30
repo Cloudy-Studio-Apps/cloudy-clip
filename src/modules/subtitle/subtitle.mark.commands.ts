@@ -68,7 +68,7 @@ export const resetToStyle = defineCommand({
   id: "subtitle.resetToStyle",
   label: "Reset to style",
   description:
-    'Writes the style\'s values into cues: every value, or only "paths" (style paths such as "size", "fill.color", "transform.x"). Keyed fields keep their keys. One undo step. Fails with subtitle.clip_not_found, subtitle.not_text, subtitle.not_marked and subtitle.invalid_style (a path the style has no value at).',
+    'Writes the style\'s values into cues: every value, or only "paths" (style paths such as "size", "fill.paint", "transform.x"). Keyed fields keep their keys. One undo step. Fails with subtitle.clip_not_found, subtitle.not_text, subtitle.not_marked and subtitle.invalid_style (a path the style has no value at).',
   undoable: true,
   input: z.object({ clipIds, paths: z.array(z.string()).min(1).optional() }),
   async run(ctx, { clipIds: ids, paths }) {
