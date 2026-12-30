@@ -64,7 +64,7 @@ export function easeTrack(
     const out = asked(left, "out");
     const into = asked(right, "in");
     if (!out && !into) return;
-    const change = readingChange(left.ease, changeOf(left, right));
+    const change = readingChange(left.ease, changeOf(track, i));
     const own = segmentHandles(left.ease, change);
     const replaced = !own && bends(left);
     if (replaced && !picked.has(left.id)) return;

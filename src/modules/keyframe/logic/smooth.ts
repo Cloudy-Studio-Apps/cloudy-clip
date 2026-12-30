@@ -13,8 +13,8 @@ export function allSmooth(ownerOf: OwnerOf, selection: readonly KeyRef[]): boole
 }
 
 /**
- * The changes for Smooth. Turning it on sets `smooth` on the selected keys of number
- * tracks and turns their linear segments on both sides into the bezier that moves the same, so
+ * The changes for Smooth. Turning it on sets `smooth` on the selected keys of tracks
+ * with a curve (all but `step`) and turns their linear segments on both sides into the bezier that moves the same, so
  * each side has a handle. Turning it off only clears `smooth`.
  */
 export function smoothChanges(
@@ -31,7 +31,7 @@ export function smoothChanges(
     return found;
   };
   for (const { ref, track, key } of findKeys(ownerOf, selection)) {
-    if (track.blend !== "number") continue;
+    if (track.blend === "step") continue;
     edit(ref).smooth = on;
     if (!on) continue;
     const i = track.keys.indexOf(key);

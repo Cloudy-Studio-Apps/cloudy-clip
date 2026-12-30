@@ -83,7 +83,7 @@ export function PropertyRow({
             view.setState((s) => ({
               primary: id,
               shown:
-                onButton || track.blend !== "number"
+                onButton || track.blend === "step"
                   ? s.shown
                   : s.shown.includes(id)
                     ? s.shown.filter((x) => x !== id)

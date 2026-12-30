@@ -9,13 +9,13 @@ import {
   projectConfig,
   segmentHandles,
   type KeyEase,
-  type Keyframe,
   type KeyTrack,
   type SegmentHandles,
 } from "@/modules/project";
 import type { Handled, SideHandle } from "../keyframe.graph.types";
 import { keyframeConfig } from "../keyframe.config";
 import type { KeySide } from "../keyframe.types";
+import { graphNumber } from "./progress";
 
 const { leastReach, slopeStep, speedSlack } = keyframeConfig.graph;
 
@@ -28,9 +28,9 @@ export const signOf = (side: KeySide) => (side === "out" ? 1 : -1);
 /** The key's other side, which is also the segment's other end. */
 export const otherSide = (side: KeySide): KeySide => (side === "out" ? "in" : "out");
 
-/** How much the value changes on the way between two keys: 1 when it isn't a number. */
-export const changeOf = ({ value: from }: Keyframe, { value: to }: Keyframe) =>
-  typeof from === "number" && typeof to === "number" ? to - from : 1;
+/** How much the graph changes from the key at `left` to the next: 1 where values aren't numbers. */
+export const changeOf = (track: KeyTrack, left: number) =>
+  graphNumber(track, left + 1) - graphNumber(track, left);
 
 /**
  * The change to read a curve's handles by, and to write them back, so none of its numbers is lost: 1,
@@ -98,13 +98,12 @@ export function sideHandle(
   const from = track.keys[left];
   const to = track.keys[left + 1];
   if (!from || !to || track.blend === "step") return undefined;
-  const change = changeOf(from, to);
+  const change = changeOf(track, left);
   const seconds = (owner.toTimeline(to.t) - owner.toTimeline(from.t)) / MICROS_PER_SECOND;
   const handles = bends(from) ? segmentHandles(from.ease, change) : OFF;
-  const start = typeof from.value === "number" ? from.value : 0;
   const slope = handles
     ? handleSlope(handles, side, change)
-    : measuredSlope(from.ease, side, start, change);
+    : measuredSlope(from.ease, side, graphNumber(track, left), change);
   return {
     side,
     left,

@@ -5,6 +5,7 @@ import type { CurveSource } from "../keyframe.graph.types";
 import type { CurveDragKey, GraphEdit, GripMove, GripScene } from "../keyframe.grips.types";
 import { clampDelta, movedKey, movedTime } from "./moves";
 import { refId } from "./picking";
+import { graphNumber } from "./progress";
 import { snapMove } from "./snap";
 
 /** The edit that only moves keys in time. */
@@ -60,10 +61,17 @@ export function previewEdit(
 /** The selected keys that are on shown curves, as a pull needs them. */
 function dragKeys({ curves, selection }: GripScene): CurveDragKey[] {
   return curves.flatMap((curve) =>
-    curve.track.keys.flatMap((key) => {
+    curve.track.keys.flatMap((key, i) => {
       const ref = { ownerId: curve.owner.id, path: curve.path, keyId: key.id };
-      return selection.has(refId(ref)) && typeof key.value === "number"
-        ? [{ ref, moved: movedKey({ owner: curve.owner, key }), curve, value: key.value }]
+      return selection.has(refId(ref))
+        ? [
+            {
+              ref,
+              moved: movedKey({ owner: curve.owner, key }),
+              curve,
+              value: graphNumber(curve.track, i),
+            },
+          ]
         : [];
     }),
   );
@@ -71,8 +79,8 @@ function dragKeys({ curves, selection }: GripScene): CurveDragKey[] {
 
 /**
  * What a pull of the selected keys gives: all of them as far in time, snapped and inside their
- * owners, and each in value by its own curve's scale, inside its range. Shift keeps the axis with
- * the larger movement.
+ * owners, and each number in value by its own curve's scale, inside its range; other keys move in
+ * time only. Shift keeps the axis with the larger movement.
  */
 export function pullKeys(scene: GripScene, { dx, dy, shift, snap }: GripMove): GraphEdit {
   const keys = dragKeys(scene);
@@ -89,6 +97,7 @@ export function pullKeys(scene: GripScene, { dx, dy, shift, snap }: GripMove): G
   if (dy !== 0 && !(shift && sideways)) {
     for (const { ref, curve, value } of keys) {
       const { scale, track } = curve;
+      if (track.blend !== "number") continue;
       const next = inRange(track, scale.toValue(scale.toY(value) + dy));
       if (next !== value) values.set(refId(ref), next);
     }

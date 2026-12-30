@@ -2,7 +2,7 @@ import { clamp, deepEqual, type Micros } from "@/core";
 import type { Clip, KeyLoop, KeyTrack, KeyValue, Keyframe } from "../project.types";
 import { BLENDS, inRange } from "./blend";
 import { contentTime, clampToClip } from "./content";
-import { kindOf } from "./ease";
+import { easeJumps, kindOf } from "./ease";
 import { LOOPS, repeatTimes } from "./loops";
 import { applyPlan, planOf } from "./plan";
 import { projectConfig } from "../project.config";
@@ -99,9 +99,8 @@ function jumpOffsets(keys: readonly Keyframe[]): Micros[] {
   const origin = keys[0]!.t;
   return keys.flatMap(({ t, ease }, i) => {
     const next = keys[i + 1];
-    const jumps = (next && ease && kindOf(ease).jumps?.(ease)) ?? [];
     // Rounded up: at that microsecond the value is already past the jump.
-    return jumps.map(
+    return (next ? easeJumps(ease) : []).map(
       (jump) => t - origin + Math.ceil(jump * (next!.t - t) - projectConfig.keys.jumpSlack),
     );
   });

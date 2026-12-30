@@ -42,12 +42,12 @@ export interface Spot {
 export interface KeySpot extends Spot {
   ref: KeyRef;
   curve: ShownCurve;
+  /** The key's place in its track. */
+  index: number;
 }
 
 /** A handle of a selected key, and what pulling it needs. */
 export interface HandleSpot extends KeySpot {
-  /** The key's place in its track. */
-  index: number;
   /** The handle's side of the key, as its curve is now. */
   at: SideHandle;
   /** Where its key sits, in px. */
@@ -99,6 +99,7 @@ export interface CurveDragKey {
   ref: KeyRef;
   moved: MovedKey;
   curve: ShownCurve;
+  /** Where it sits in value (`graphNumber`). */
   value: number;
 }
 

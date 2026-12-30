@@ -124,6 +124,8 @@ export const keyframeConfig = {
     handleWidth: 1,
     knobWidth: 1.5,
     keyWidth: 1.5,
+    /** The red outline of a selected color key, wider: its fill stays its color. */
+    pickedColorWidth: 2.5,
     curveWidth: 1.25,
     primaryWidth: 2,
     /** How opaque a curve that isn't the primary one is. */

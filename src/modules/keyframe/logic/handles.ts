@@ -7,8 +7,9 @@ import type { EaseChange, ShownCurve } from "../keyframe.graph.types";
 import type { GraphEdit, GripMove, GripScene, HandleSpot } from "../keyframe.grips.types";
 import type { KeySide, OwnerOf, PickedHandle } from "../keyframe.types";
 import { easeEdit } from "./edits";
-import { keyPoint, numeric } from "./graph";
+import { keyPoint } from "./graph";
 import { findKey, refId } from "./picking";
+import { graphNumber } from "./progress";
 import { isOff, otherSide, sideHandle, signOf, turned, withoutSide, withSide } from "./slopes";
 
 /** The name of a handle's spot: its key and its side. */
@@ -41,11 +42,10 @@ function handleSpot(
   side: KeySide,
 ): HandleSpot | undefined {
   const { owner, track, scale } = curve;
-  const key = track.keys[index]!;
   const at = sideHandle(owner, track, index, side);
-  const anchor = keyPoint(curve, key, pxPerSecond, scrollLeft);
-  const value = numeric(key.value);
-  if (!at?.handles || !anchor || value === undefined) return undefined;
+  if (!at?.handles) return undefined;
+  const anchor = keyPoint(curve, index, pxPerSecond, scrollLeft);
+  const value = graphNumber(track, index);
   const { x, v } = at.handles[side];
   const from = track.keys[at.left]!.t;
   const t = from + x * (track.keys[at.left + 1]!.t - from);
@@ -91,7 +91,7 @@ export function pullHandle(
   const share = (owner.toKeyTime(time) - from.t) / (track.keys[at.left + 1]!.t - from.t);
   const ease = withSide(at, {
     x: clamp01(share),
-    v: scale.toValue(y + dy) - (numeric(key.value) ?? 0),
+    v: scale.toValue(y + dy) - graphNumber(track, index),
   });
   const eases = new Map<string, KeyEase>([[keyAt(at.left), ease]]);
   const other = key.smooth && sideHandle(owner, track, index, otherSide(at.side));

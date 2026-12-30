@@ -45,7 +45,7 @@ export interface GraphState {
   preview?: { sources: readonly CurveSource[]; frozen: ReadonlyMap<string, ValueScale> };
 }
 
-/** A place on a curve: a time on the owner's keys and a value. */
+/** A sample of a curve: a time, in the unit it was sampled in, and what the graph draws there. */
 export interface Point {
   t: number;
   v: number;

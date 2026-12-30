@@ -52,6 +52,11 @@ export function kindOf(ease: KeyEase): EaseKind<KeyEase> {
   return EASE_KINDS[ease.kind] as EaseKind<KeyEase>;
 }
 
+/** Where a curve jumps or turns a corner between its ends (0 to 1, in order). */
+export function easeJumps(ease: KeyEase | undefined): readonly number[] {
+  return (ease && kindOf(ease).jumps?.(ease)) ?? [];
+}
+
 /**
  * How far along the way between two keys the value is, for how far along the time is (`u`, 0 to
  * 1). It can pass 1 or dip below 0. No ease means linear, and so does a `value` curve, which only

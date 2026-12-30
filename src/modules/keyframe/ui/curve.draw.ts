@@ -1,12 +1,14 @@
-import { MICROS_PER_SECOND } from "@/core";
-import { trackValue } from "@/modules/project";
+import { MICROS_PER_SECOND, type Micros } from "@/core";
+import { keyMoments } from "@/modules/project";
 import { keyframeConfig } from "../keyframe.config";
 import type { ShownCurve } from "../keyframe.graph.types";
 import type { GripScene } from "../keyframe.grips.types";
 import { keySpots } from "../logic/graph";
 import { handleSpots } from "../logic/handles";
 import { refId } from "../logic/picking";
+import { graphValue } from "../logic/progress";
 import { ownerEnd } from "../logic/range";
+import { sampled } from "../logic/sampling";
 
 /** A number as the labels show it. */
 function label(value: number): string {
@@ -17,23 +19,23 @@ function label(value: number): string {
 function trace(ctx: CanvasRenderingContext2D, curve: ShownCurve, scene: GripScene): void {
   const { pxPerSecond, scrollLeft, width } = scene;
   const { owner, track, scale } = curve;
-  const pxOf = (time: number) => (time / MICROS_PER_SECOND) * pxPerSecond - scrollLeft;
-  const from = Math.max(0, pxOf(owner.start));
-  const to = Math.min(width, pxOf(ownerEnd(owner)));
+  const perPx = MICROS_PER_SECOND / pxPerSecond;
+  const from = Math.round(Math.max(owner.start, scrollLeft * perPx));
+  const to = Math.round(Math.min(ownerEnd(owner), (scrollLeft + width) * perPx));
   if (to <= from) return;
+  // A jump is read at the keys' own times: there and back to the timeline can be off by a rounding.
+  const exact = new Map<Micros, Micros>();
+  const cuts = keyMoments(track, owner.toKeyTime(from), owner.toKeyTime(to)).map((key) => {
+    const time = owner.toTimeline(key);
+    exact.set(time - 1, key - 1).set(time, key);
+    return time;
+  });
+  const runs = sampled(from, to, keyframeConfig.graph.samplePx * perPx, cuts, (time) =>
+    graphValue(track, exact.get(time) ?? owner.toKeyTime(Math.round(time))),
+  );
   ctx.beginPath();
-  let started = false;
-  for (let x = from; ; x = Math.min(to, x + keyframeConfig.graph.samplePx)) {
-    const time = ((x + scrollLeft) / pxPerSecond) * MICROS_PER_SECOND;
-    const value = trackValue(track, owner.toKeyTime(Math.round(time)));
-    if (typeof value === "number" && Number.isFinite(value)) {
-      const y = scale.toY(value);
-      if (started) ctx.lineTo(x, y);
-      else ctx.moveTo(x, y);
-      started = true;
-    }
-    if (x >= to) break;
-  }
+  // A path's first `lineTo` only moves there.
+  for (const { t, v } of runs.flat()) ctx.lineTo(t / perPx - scrollLeft, scale.toY(v));
   ctx.stroke();
 }
 
@@ -76,7 +78,8 @@ function drawHandles(
 
 /**
  * Paints the graph: a grid at each second, the center line, every curve in its color (the primary
- * stronger, with its high and low at the left), then the keys as diamonds, red when selected, and
+ * stronger, with its high and low at the left), then the keys as diamonds, red when selected (a
+ * color's are filled with it and outlined red), and
  * the handles of the selected keys. Only the visible window is sampled.
  */
 export function drawCurves(ctx: CanvasRenderingContext2D, scene: GripScene): void {
@@ -130,7 +133,7 @@ export function drawCurves(ctx: CanvasRenderingContext2D, scene: GripScene): voi
   }
 
   const r = keyframeConfig.graph.keyRadius + keyframeConfig.graph.keyOutline;
-  for (const { x, y, ref, curve } of keySpots(scene)) {
+  for (const { x, y, ref, curve, index } of keySpots(scene)) {
     const picked = selection.has(refId(ref));
     ctx.beginPath();
     ctx.moveTo(x, y - r);
@@ -138,10 +141,12 @@ export function drawCurves(ctx: CanvasRenderingContext2D, scene: GripScene): voi
     ctx.lineTo(x, y + r);
     ctx.lineTo(x - r, y);
     ctx.closePath();
-    ctx.fillStyle = picked ? mark : surface;
+    const own = curve.track.blend === "color" ? String(curve.track.keys[index]!.value) : undefined;
+    ctx.fillStyle = own ?? (picked ? mark : surface);
     ctx.fill();
     ctx.strokeStyle = picked ? mark : (colors[curve.slot % colors.length] ?? text);
-    ctx.lineWidth = keyframeConfig.graph.keyWidth;
+    const { keyWidth, pickedColorWidth } = keyframeConfig.graph;
+    ctx.lineWidth = picked && own ? pickedColorWidth : keyWidth;
     ctx.stroke();
   }
   drawHandles(ctx, scene, { line: text, knob: token("--foreground"), fill: surface, mark });
