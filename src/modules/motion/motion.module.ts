@@ -2,10 +2,12 @@ import { Sparkles } from "lucide-react";
 import { defineModule, pagesRef } from "@/core";
 import { elementRef } from "@/modules/element";
 import { inspectorSections, inspectorTabs, propertyControls } from "@/modules/inspector";
-import { previewRef } from "@/modules/preview";
+import { previewOverlays, previewRef } from "@/modules/preview";
 import { followCompositionSwitch, projectRef } from "@/modules/project";
+import { clipActions } from "@/modules/timeline";
 import { partRun } from "./logic/run";
 import { motionCommands } from "./motion.commands";
+import { motionConfig } from "./motion.config";
 import { motionMcpTools } from "./motion.mcp";
 import { createPartPlayer } from "./motion.play";
 import { motionPresets } from "./motion.points";
@@ -14,9 +16,9 @@ import { createMotionApi } from "./motion.registry";
 import { createMotionView } from "./motion.view.store";
 import { loopPresets } from "./presets/loops";
 import { movePresets } from "./presets/moves";
-import { DirectionControl, motionSection } from "./ui";
+import { DirectionControl, MotionMarks, motionSection, MotionTrail } from "./ui";
 
-/** In, Out and Loop: the `motionPresets` point, the built-in moves, `motion.set`, `motion.stagger` and the Animation tab. */
+/** In, Out and Loop: the `motionPresets` point, the built-in moves, `motion.set`, `motion.stagger`, the Animation tab, and what shows on the timeline and on the canvas. */
 export const motionModule = defineModule({
   ref: motionRef,
   name: "Motion",
@@ -31,6 +33,7 @@ export const motionModule = defineModule({
     "timeline",
     "inspector",
     "keyframe",
+    "transform",
   ],
   commands: motionCommands,
   mcpTools: motionMcpTools,
@@ -43,14 +46,16 @@ export const motionModule = defineModule({
     onDispose(followCompositionSwitch(project, player.stop));
     contribute(motionPresets, ...movePresets, ...loopPresets);
     contribute(inspectorTabs, {
-      id: "motion",
+      id: motionConfig.tab,
       label: "Animation",
       icon: Sparkles,
       order: 110,
     });
+    contribute(clipActions, { id: "motion.marks", badge: MotionMarks });
+    contribute(previewOverlays, { id: "motion.trail", component: MotionTrail });
     contribute(inspectorSections, motionSection(presets.supported));
     contribute(propertyControls, {
-      id: "motion-direction",
+      id: motionConfig.directionControl,
       for: "field",
       component: DirectionControl,
     });

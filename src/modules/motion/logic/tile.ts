@@ -16,6 +16,7 @@ import {
 } from "@/modules/project";
 import { motionConfig } from "../motion.config";
 import type { Block, ClipPicture, PartTile, TileScene, TileStep } from "../motion.types";
+import { drawPlaced } from "./draw";
 
 const { tile } = motionConfig;
 /** The tile as the frame a picture is placed in. */
@@ -122,6 +123,11 @@ export function tileScene(part: MotionPart, block: Block = NOTHING, still?: numb
   const closer = closerFor(block);
   const atRest = { time: rest(duration), opacity: 1, solid: true };
 
+  const moment = (share: number): TileStep => ({
+    time: at(share, duration),
+    opacity: 1,
+    solid: false,
+  });
   const stillSteps: TileStep[] =
     still === undefined
       ? [
@@ -132,16 +138,14 @@ export function tileScene(part: MotionPart, block: Block = NOTHING, still?: numb
           })),
           atRest,
         ]
-      : [
-          { ...atRest, opacity: tile.ghost },
-          { time: at(still, duration), opacity: 1, solid: false },
-        ];
+      : [{ ...atRest, opacity: tile.ghost }, moment(still)];
 
   return {
     playing: (elapsed) => [
       { time: clock(Math.max(0, elapsed) * S, block), opacity: 1, solid: false },
     ],
     still: stillSteps,
+    moment,
     draw(ctx, picture, drawn) {
       const { image } = picture;
       const { transform, dx, dy } = resting(picture);
@@ -157,13 +161,7 @@ export function tileScene(part: MotionPart, block: Block = NOTHING, still?: numb
           x: (moved.x / format.width) * tile.width * closer,
           y: (moved.y / format.height) * tile.height * closer,
         });
-        ctx.save();
-        ctx.globalAlpha = alpha;
-        ctx.translate(place.cx + dx, place.cy + dy);
-        ctx.rotate((place.rotation * Math.PI) / 180);
-        ctx.scale(place.flipX ? -1 : 1, place.flipY ? -1 : 1);
-        ctx.drawImage(image, -place.width / 2, -place.height / 2, place.width, place.height);
-        ctx.restore();
+        drawPlaced(ctx, image, { ...place, cx: place.cx + dx, cy: place.cy + dy }, alpha);
       }
     },
   };

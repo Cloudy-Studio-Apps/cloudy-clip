@@ -20,6 +20,10 @@ import type {
 } from "../timeline.types";
 import { laneBoxes } from "./lane-boxes";
 
+/** How far into a clip the pointer is, in px, also over something drawn on it (`offsetX` counts from that). */
+export const offsetIn = (clip: Element, { clientX }: { clientX: number }) =>
+  clientX - clip.getBoundingClientRect().left;
+
 /** Picks the gesture from where the clip was grabbed. */
 export function gestureMode(offsetX: number, width: number): ClipGestureMode {
   const handle = Math.min(timelineConfig.clip.trimHandle, width / timelineConfig.clip.trimShare);
@@ -64,7 +68,7 @@ export function startClipGesture(options: {
   const { scope, snapCandidates, snapLine, onClick } = options;
   const soundOnly = scope === "sound";
   const { pxPerSecond, selection } = view.getState();
-  const mode = gestureMode(down.offsetX, element.offsetWidth);
+  const mode = gestureMode(offsetIn(element, down), element.offsetWidth);
   const state = project.getState();
   const threshold = pxToTime(timelineConfig.snap.px, pxPerSecond);
   const stripsOfClip = (id: string) => [

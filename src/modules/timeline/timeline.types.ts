@@ -397,7 +397,7 @@ export interface ClipActions extends Scoped {
   items?(clip: Clip): ClipMenuEntry[];
   /**
    * Drawn over the clip, in a layer that takes no pointer; a child may turn pointer events back
-   * on for itself.
+   * on for itself. A badge with `-z-10` is under the others, whatever the order they come in.
    */
   badge?: ComponentType<{ clip: Clip; selected: boolean }>;
 }

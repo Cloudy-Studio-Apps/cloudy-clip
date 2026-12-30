@@ -11,6 +11,7 @@ import type { MediaApi } from "@/modules/media";
 import type { PreviewApi } from "@/modules/preview";
 import type {
   Clip,
+  ClipFit,
   ClipId,
   ClipMotion,
   ClipTransform,
@@ -21,6 +22,7 @@ import type {
   LoopChannel,
   MotionAdd,
   MotionPart,
+  PictureSize,
   ProjectFormat,
   ProjectState,
   Vec2,
@@ -135,7 +137,21 @@ export interface MotionViewState {
   category: string | null;
   /** The order "One after another" writes. */
   order: StaggerOrder;
+  /** The last picture the tab took, for all that draws the clip small. */
+  picture: TakenPicture | null;
 }
+
+/** A clip's picture, and what it was taken of. */
+export interface TakenPicture {
+  look: Clip;
+  image: HTMLCanvasElement;
+  /** Its size in the clip's own px, and how that is fitted in the frame. */
+  source: PictureSize;
+  fit: ClipFit;
+}
+
+/** A picture just made, and its size in the clip's own px. */
+export type MadePicture = Pick<TakenPicture, "image" | "source">;
 
 /** A stretch of playback, and where the playhead is left after it. */
 export interface PartRun {
@@ -212,6 +228,8 @@ export interface TileScene {
   /** What to draw `elapsed` seconds after it began to play. */
   playing(elapsed: number): TileStep[];
   still: TileStep[];
+  /** The moment this share of the way through the movement or the turn, as it plays. */
+  moment(share: number): TileStep;
   /** Draws steps, each over the ones before. */
   draw(ctx: CanvasRenderingContext2D, picture: ClipPicture, steps: readonly TileStep[]): void;
 }

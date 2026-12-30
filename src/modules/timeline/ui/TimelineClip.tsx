@@ -22,7 +22,7 @@ import { timeToPx } from "../logic/geometry";
 import { arrangeMenu } from "../logic/menu";
 import { inScope } from "../logic/scope";
 import { ClipBody } from "./ClipBody";
-import { gestureMode, startClipGesture } from "./clip.gesture";
+import { gestureMode, offsetIn, startClipGesture } from "./clip.gesture";
 import { useTimelineScope } from "./scope.hook";
 import { useSnapCandidates } from "./snap.hook";
 
@@ -119,7 +119,7 @@ export const TimelineClip = memo(function TimelineClip({
         onDoubleClick={() => actions.some((action) => action.doubleClick?.(clip))}
         onPointerMove={(e) => {
           // Show the right cursor for move vs. trim.
-          const mode = gestureMode(e.nativeEvent.offsetX, e.currentTarget.offsetWidth);
+          const mode = gestureMode(offsetIn(e.currentTarget, e), e.currentTarget.offsetWidth);
           e.currentTarget.style.cursor = mode === "move" ? "grab" : "ew-resize";
         }}
         onPointerDown={(e) => {
@@ -163,7 +163,7 @@ export const TimelineClip = memo(function TimelineClip({
           )}
         </div>
         {badges.length > 0 && (
-          <div className="pointer-events-none absolute inset-0">
+          <div className="pointer-events-none absolute inset-0 isolate">
             {badges.map(({ id, Badge }) => (
               <ErrorBoundary key={id} name={id}>
                 <Badge clip={clip} selected={selected} />

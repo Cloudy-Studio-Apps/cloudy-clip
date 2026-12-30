@@ -8,7 +8,7 @@ type Direction = keyof typeof directions;
 /** Where the clip comes from, or goes to. */
 export const direction = prop.enum(Object.keys(directions) as [Direction, ...Direction[]], {
   label: "Direction",
-  control: "motion-direction",
+  control: motionConfig.directionControl,
   labels: Object.fromEntries(Object.entries(directions).map(([id, { label }]) => [id, label])),
 });
 

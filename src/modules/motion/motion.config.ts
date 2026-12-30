@@ -102,6 +102,10 @@ export const motionConfig = {
   categories: { move: "Moves", mask: "Masks", effect: "Effects" },
   /** The parts in the order a clip goes through them. */
   story: ["in", "loop", "out"],
+  /** The tab's id in the inspector. */
+  tab: "motion",
+  /** The control of an option that says where a clip comes from or goes to. */
+  directionControl: "motion-direction",
   /** What the tab says of each part, and the one that can be made from it. */
   parts: {
     in: {
@@ -112,6 +116,7 @@ export const motionConfig = {
       wait: "Waits",
       keyed: "Entering",
       where: "at the start",
+      takes: "How long it takes to enter",
       mirror: { to: "out", label: "Leave the same way" },
     },
     loop: {
@@ -132,6 +137,7 @@ export const motionConfig = {
       wait: "Leaves early",
       keyed: "Leaving",
       where: "at the end",
+      takes: "How long it takes to leave",
       mirror: { to: "in", label: "Enter the same way" },
     },
   },
@@ -206,5 +212,38 @@ export const motionConfig = {
     limit: 3000,
     /** What of a clip changes without another picture: how it moves, and where and when it is. */
     elsewhere: ["motion", "transform", "composite", "start", "trackId"],
+  },
+  /** The marks over a clip on the timeline. */
+  marks: {
+    /** On a clip narrower than this, in px, there are none. */
+    minWidth: 48,
+    /** Where they start, in px from its top: under its name. */
+    top: 17,
+    /** The most still pictures in a part, and the least width of one, in px. */
+    stills: { most: 3, width: 24 },
+    /** A part's curve: its points, and the share of the height its rest is at, under what swings past. */
+    curve: { samples: 24, rise: 0.7 },
+    /**
+     * A Loop's wave: its height and its place over the diamonds of the clip's keys, in px. Turns
+     * narrower than `least` px are drawn as a band.
+     */
+    wave: { height: 8, bottom: 11, least: 5 },
+    /** What a part that a transition replaces says. */
+    joined: "A transition plays here instead",
+  },
+  /** The steps of the part on the canvas. */
+  trail: {
+    /** The longest side of their canvas, in px. */
+    size: 960,
+    /** How far each is from rest, as a share of the way to the dot, and how opaque. */
+    steps: [
+      { away: 0.9, opacity: 0.2 },
+      { away: 0.6, opacity: 0.3 },
+      { away: 0.3, opacity: 0.4 },
+    ],
+    /** The dot stays this far inside the frame, as a share of its shorter side. */
+    margin: 0.06,
+    /** A way shorter than this share of the frame's shorter side has no line. */
+    least: 0.02,
   },
 } as const;

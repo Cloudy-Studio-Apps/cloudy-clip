@@ -4,6 +4,7 @@ import type { FontsApi } from "@/modules/fonts";
 import {
   clipPlacement,
   clipShownAt,
+  clipTransform,
   formatOf,
   IDENTITY_TRANSFORM,
   type Clip,
@@ -11,12 +12,25 @@ import {
   type ProjectState,
 } from "@/modules/project";
 import { motionConfig } from "./motion.config";
-import type { PictureDeps } from "./motion.types";
+import type { ClipPicture, MadePicture, PictureDeps, TakenPicture } from "./motion.types";
 
 const { size: longest, poll, limit } = motionConfig.picture;
+const elsewhere: readonly (keyof Clip)[] = motionConfig.picture.elsewhere;
 
 /** The moment a clip's picture is taken at: its middle, away from how it enters and leaves. */
 export const pictureTime = (clip: Clip): Micros => clip.start + Math.floor(clip.duration / 2);
+
+/** Whether a clip changed only in what its picture leaves out. */
+export function looksSame(a: Clip, b: Clip): boolean {
+  const keys = new Set([...Object.keys(a), ...Object.keys(b)] as (keyof Clip)[]);
+  return a === b || [...keys].every((key) => elsewhere.includes(key) || a[key] === b[key]);
+}
+
+/** A taken picture as the tiles draw it, for the clip as it is now. */
+export const pictureOf = (clip: Clip, { image }: TakenPicture): ClipPicture => ({
+  image,
+  transform: clipTransform(clipShownAt(clip, pictureTime(clip))),
+});
 
 /** A canvas for a picture of this size, its longest side `picture.size`, and its px per px of the picture. */
 function canvasFor({ width, height }: PictureSize) {
@@ -32,7 +46,7 @@ async function drawn(
   { elements, fonts }: PictureDeps,
   state: ProjectState,
   clip: Clip,
-): Promise<HTMLCanvasElement | undefined> {
+): Promise<MadePicture | undefined> {
   const picture = elements.get(clip.kind)?.definition.picture;
   if (!picture?.size || !picture.draw) return undefined;
   const format = formatOf(state, clip);
@@ -67,7 +81,7 @@ async function drawn(
         return ready;
       },
     });
-    if (!loading || performance.now() > deadline) return canvas;
+    if (!loading || performance.now() > deadline) return { image: canvas, source: size };
     await new Promise((resolve) => setTimeout(resolve, poll));
   }
 }
@@ -77,7 +91,7 @@ async function captured(
   { media, preview }: PictureDeps,
   state: ProjectState,
   clip: Clip,
-): Promise<HTMLCanvasElement | undefined> {
+): Promise<MadePicture | undefined> {
   const probe = clip.mediaId ? media.getProbe(clip.mediaId) : undefined;
   const inner = clip.compositionRef && state.compositions[clip.compositionRef]?.format;
   const { width, height } = inner || (probe ?? {});
@@ -105,7 +119,7 @@ async function captured(
       canvas.width,
       canvas.height,
     );
-  return canvas;
+  return { image: canvas, source: { width, height } };
 }
 
 /**
@@ -117,6 +131,8 @@ export async function takePicture(
   deps: PictureDeps,
   state: ProjectState,
   clip: Clip,
-): Promise<HTMLCanvasElement | undefined> {
-  return (await drawn(deps, state, clip)) ?? captured(deps, state, clip);
+): Promise<TakenPicture | undefined> {
+  const made = (await drawn(deps, state, clip)) ?? (await captured(deps, state, clip));
+  const fit = deps.elements.get(clip.kind)?.definition.picture?.fit;
+  return made && fit && { look: clip, fit, ...made };
 }

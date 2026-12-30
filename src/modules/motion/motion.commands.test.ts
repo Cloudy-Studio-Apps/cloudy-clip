@@ -138,7 +138,7 @@ beforeEach(async () => {
     elementModule,
     fixtures,
     stub("keyframe", { curves: { ease: presetEase } }),
-    ...["fonts", "media", "preview", "timeline", "inspector"].map((id) => stub(id)),
+    ...["fonts", "media", "preview", "timeline", "inspector", "transform"].map((id) => stub(id)),
     motionModule,
   ]);
 });

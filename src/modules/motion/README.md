@@ -9,9 +9,10 @@ person does it.
 - **Requires:** `project`, `animation` (finding and writing keys), `element` (a preset's options, whether
   a clip has `transform` and `composite`), `keyframe` (curves by id, the curve picker, opening its panel),
   `inspector` (the tab and its rows), `preview` (live motion, playing a part, a clip's picture), `timeline`
-  (the selection), `media` and `fonts` (a clip's picture)
+  (the selection, dragging a length), `transform` (a press as a point of the frame), `media` and `fonts` (a clip's picture)
 - **Contributes:** the fourteen built-in presets, to its own point; the inspector tab `motion` (Animation)
-  with one bare section, `motion.tab`, which also shows with several clips; the control `motion-direction`
+  with one bare section, `motion.tab`, which also shows with several clips; the control `motion-direction`; the
+  `clipActions` badge `motion.marks` (Edit only) and the `previewOverlays` entry `motion.trail`
 - **Points it owns:** `motionPresets` (id `motion.presets`, keyed by `id`), items made with
   `defineMotionPreset`: `id`, `name`, `category` ("move", "mask", "effect" or an addon's own), `parts`,
   `properties` and `defaults(format)` (its options), `duration`, `ease` (for In and for Out), `edge(options)`
@@ -21,8 +22,8 @@ person does it.
   `supported(state, clip)` (on a video track, with an element that takes `transform` and `composite`),
   `changed(state, clip, change)` (the clip's motion as `motion.set` would store it, saving nothing: what
   a slider passes to the preview as live `motion` while it moves, `{}` for none), `view` (what the tab shows:
-  the part picked, whether the presets are open, their filter, the order), `playPart(clipIds, part, asked?)`
-- **Not yet:** the marks on the timeline and on the canvas, masks and effects, turning a part into keyframes; `blur` is stored but not drawn
+  the part picked, whether the presets are open, their filter, the order, the last picture it took), `playPart(clipIds, part, asked?)`
+- **Not yet:** masks and effects, turning a part into keyframes; `blur` is stored but not drawn
 - **Left out on purpose:** options for Turn and Blink, which would no longer close their turn or would only
   repeat what the Opacity field does
 
@@ -97,7 +98,33 @@ is: short movements are drawn up to five times as far (`tile.closer`), so the Di
 than on the canvas. `motion.picture.ts` takes the clip's picture once and again only when what it looks like changes
 (not its motion, place or time): text, stickers and solids draw themselves on a small transparent canvas; a file or
 a composition is one `captureAt` (`only`, `bare`), so it has the grade but not the masks, and what is transparent in
-it shows the composition's background. Until it is there, the element's icon on its color.
+it shows the composition's background. Until it is there, the element's icon on its color. The last one is in
+`view.picture`, where the marks and the trail find it (`ui/taken.hook.ts`): neither ever takes one.
+
+**The marks on the timeline** (`ui/MotionMarks.tsx`, `logic/marks.ts`), under the clip's name, on every clip with
+motion at least `marks.minWidth` wide: the wait hatched, In and Out shaded with their curve, or as up to three still
+pictures on the selected clip when the tab has taken its picture, and a Loop as a wave with its turns, rest and
+count (one turn drawn, as a pattern). A piece of a cut part shows as much as the clip has of it. A part a
+transition replaces is dimmed, says so and has no line. All places are CSS variables on one element (`markVars`), so
+a zoom renders neither part and a drag writes them by hand. They sit under the other badges (`-z-10`).
+
+- **The white line** at a part's end, on a selected or hovered clip, drags its length (`ui/mark.drag.hook.ts`): live
+  on the timeline and in the picture, one `motion.set` on release, Escape puts it back. It stays inside the trim
+  handles. The press selects the clip and picks the part in the tab. It stops at the shortest the tab's Speed
+  slider takes; too long, both parts shrink as the command has them. Nothing plays after it, unlike in the tab: the
+  playhead stays where the person works. The line of a cut piece starts from where it is and makes the part whole,
+  as any new length does. None where the end isn't in the clip.
+
+**The trail on the canvas** (`ui/MotionTrail.tsx`, `logic/trail.ts`): with one clip picked, the Animation tab open
+and an In or Out that moves, grows or turns it, three faded steps toward its rest and a dotted line, and a red dot
+at the far end when the preset has an option with the control `motion-direction`. DOM only, so never in a capture or
+an export, and painted by hand. Hidden while it plays and where a transition plays instead. The steps go through
+`placedClip` and `clipPlacement`, evenly along the way, about the place the part rests at: the clip's keys and path
+don't bend them. A far place outside the frame shortens the way, dot and steps, to what is inside.
+
+- **The dot** (`ui/DirectionDot.tsx`) turns to the preset's direction nearest to the pointer, by where each would
+  take the clip; the release is one `motion.set` and the part plays, as with the tab's arrows. The arrow keys turn it
+  too. Only the dot takes presses. While the clip's box is dragged the trail stays until the release.
 
 ## File tree
 
@@ -109,24 +136,28 @@ motion.change.ts  # Works out a clip's motion after a change, for `motion.set` a
 motion.commands.ts  # motionCommands: Every command the motion module registers. Also motionPart, setMotion, staggerMotion.
 motion.config.ts  # The numbers and words of the motion module: the presets, the ranges of their options, the keys a part can meet, the Animation tab.
 motion.guards.ts  # requireClips: The clips with these ids, each once, or `motion.clip_not_found` or `motion.unsupported`. Also requirePart, requireBlock, requirePreset, checkFields, invalidOptions.
+motion.marks.types.ts  # Types: EdgeDepth, EdgeSide, LoopWave, Way, Trail.
 motion.mcp.ts  # Agents animate clips with the same commands as the Animation tab.
-motion.module.ts  # In, Out and Loop: the `motionPresets` point, the built-in moves, `motion.set`, `motion.stagger` and the Animation tab.
-motion.picture.ts  # pictureTime: The moment a clip's picture is taken at: its middle, away from how it enters and leaves. Also takePicture.
+motion.module.ts  # In, Out and Loop: the `motionPresets` point, the built-in moves, `motion.set`, `motion.stagger`, the Animation tab, and what shows on the timeline an…
+motion.picture.ts  # pictureTime: The moment a clip's picture is taken at: its middle, away from how it enters and leaves. Also looksSame, pictureOf, takePicture.
 motion.play.ts  # Plays a stretch of the user's preview once and leaves the playhead at its `rest`.
 motion.points.ts  # motionPresets: Every In, Out and Loop preset (built-in and a plugin's). Also defineMotionPreset.
 motion.ref.ts  # Handle of the motion module: pass it to `require` / `useModule`.
 motion.registry.ts  # The presets of one kernel, from the `motionPresets` point, and what they make of a clip.
-motion.types.ts  # Types: MotionPresetDefinition, Changes, MotionChange, StaggerOrder, KeptReason, MotionPresets, MotionApi, Block, +15.
+motion.types.ts  # Types: MotionPresetDefinition, Changes, MotionChange, StaggerOrder, KeptReason, MotionPresets, MotionApi, Block, +17.
 motion.view.store.ts  # What the Animation tab shows, per kernel and never in history.
 logic/
   block.ts  # The values a part moves, from its preset, its options and what is added to it.
+  draw.ts  # Draws a clip's picture where `clipPlacement` puts it, this opaque.
   keyed.ts  # A part a clip doesn't have, whose place in the clip has keyframes: what the keys card shows.
+  marks.ts  # Where the marks of a clip's motion sit on the timeline, and what they draw.
   order.ts  # Clips one after another: the orders they start in, and the waits that makes.
   overlap.ts  # The keys of a clip that sit where a part of its motion plays, and the clip without them.
   run.ts  # What to play to see a part of some clips once.
   sides.ts  # A clip's motion with one part replaced, and how late a part can start.
   subject.ts  # subjectOf: A part of some clips as the tab's sections see it; undefined while none of them has it. Also growsOrTurns.
   tile.ts  # How a part shows in a tile: the clip's picture moved by `project`'s own functions, on a tile for a frame.
+  trail.ts  # A part of a clip as the canvas shows it: its steps, and the directions its far end can be turned to.
 presets/
   loops.ts  # The loops: moves a clip repeats while it is there.
   moves.ts  # The In and Out moves.
@@ -135,13 +166,21 @@ ui/
   AddSection.tsx  # What is mixed into the movement: a switch each, with a slider while it is on.
   ClipStill.tsx  # What stands for the clip's picture while there is none: its element's icon on its color.
   DirectionControl.tsx  # Where the clip comes from or goes to: eight arrows around it (the `motion-direction` control).
+  DirectionDot.tsx  # The red dot at the far end of a part whose preset has a direction: a drag turns it to the nearest of the preset's, live, and the release is one `moti…
+  EdgeGrip.tsx  # The white line where a part ends, to drag how long it takes; none when that end was cut off with the rest.
+  EdgeMark.tsx  # How a clip enters or leaves, over it on the timeline: the wait hatched, and the part as still pictures of the clip when it is selected and there is a…
   KeysCard.tsx  # A part the clip doesn't have but does with keyframes: its fields, and the way to their panel.
   KeysQuestion.tsx  # Asked before a part is added where there are keyframes: keep them, delete them, or don't add it.
+  LoopMark.tsx  # How a clip keeps moving, as a thin wave along its bottom: one swing for each turn, flat while it rests, before the first and after the last.
+  MarkStills.tsx  # A part as a few still pictures of the clip on its way, side by side.
+  MotionMarks.tsx  # Over a clip on the timeline: how it enters, stays and leaves.
   MotionTab.tsx  # The Animation tab: how the selected clips enter, stay and leave, and the settings of the one picked.
+  MotionTrail.tsx  # Over the preview frame, while the Animation tab is open on one clip and an In or Out that moves it: the way it comes or goes (`PartTrail`).
   MovementSection.tsx  # The preset's own options, and the point it grows from.
   OriginRow.tsx  # The point of the clip that stays in place while it grows or turns, as nine dots.
   PartHead.tsx  # The preset the part has, the way to another, and what can be done with it as a whole.
   PartNotes.tsx  # What else is going on where the part plays.
+  PartTrail.tsx  # An In or Out over the frame: faded steps of the clip toward its rest, a dotted line along its way and, when the preset has a direction, the dot that…
   PresetGrid.tsx  # The presets of a part to pick one from, under their filters, None first.
   PresetTile.tsx  # One preset as the clip would do it, with its name under it.
   SliderRow.tsx  # A number of the part: its name, a slider with its box, and its reset.
@@ -154,12 +193,14 @@ ui/
   clips.hook.ts  # The clips the tab is about: the selected ones that can have motion, the panel's own when none is.
   focus.hook.ts  # Keeps the keyboard's place when the presets open or close: what was pressed is gone then, so the focus goes to the element marked `data-motion-next`…
   index.ts  # The Animation tab: one entry that draws its own bands, for clips with a picture that can move.
+  mark.drag.hook.ts  # Drags how long a clip's In or Out takes.
   motion.edit.hook.ts  # Changes a part of the clips that have it: sliders draw it live on every one of them and send one `motion.set` on release, and then the part plays onc…
   part.add.hook.ts  # Puts a preset on clips as a part, then plays it once.
   picture.hook.ts  # The clip's small picture for the tiles, taken once for the clip and again when what it looks like changes: the old one stays meanwhile.
   sections.ts  # The settings of a part, section by section.
   stagger.hook.ts  # Starts a part of the clips one after another: `input` draws it live, `commit` runs `motion.stagger`.
   tab.context.ts  # What the tab's own controls need and a property control isn't given: the part and the clip's picture.
+  taken.hook.ts  # The picture the tab took of this clip, while the clip still looks like it.
   tile.hook.ts  # A part on a preview tile, done by the tab's clip: still until it is hovered or focused.
 ```
 
