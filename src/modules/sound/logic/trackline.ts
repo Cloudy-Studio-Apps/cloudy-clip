@@ -1,12 +1,11 @@
 import type { Micros } from "@/core";
-import type { KeyTrack } from "@/modules/project";
+import { bends, keyMoments, type KeyTrack } from "@/modules/project";
 import { keyShapes } from "@/modules/keyframe";
 import { pxToTime, timeToPx } from "@/modules/timeline";
 import type { LevelAt, LineKey, LinePoint, StrokePoint } from "../sound.line.types";
 import { clampDb, lineDb } from "./automation";
 import { lineXs } from "./clipline";
 import { faderDb } from "./fader";
-import { bends } from "@/modules/project";
 
 /** The keys of a track's volume line, in px from the timeline's start. */
 export function trackLineKeys(line: KeyTrack | undefined, pxPerSecond: number): LineKey[] {
@@ -37,7 +36,11 @@ export function trackLinePoints(
 ): LinePoint[] {
   const keys = trackLineKeys(line, pxPerSecond);
   const curved = line?.keys.some(bends) ?? false;
-  return lineXs(keys, from, to, curved).map((x) => ({
+  const moments = line?.keys.length
+    ? keyMoments(line, pxToTime(from, pxPerSecond), pxToTime(to, pxPerSecond))
+    : [];
+  const xs = moments.map((t) => timeToPx(t, pxPerSecond));
+  return lineXs(keys, from, to, curved, xs).map((x) => ({
     x,
     db: lineDb(line, pxToTime(x, pxPerSecond)),
   }));

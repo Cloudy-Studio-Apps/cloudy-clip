@@ -4,7 +4,8 @@ import type { EaseChange, SideSwitch, SideSwitchId } from "../keyframe.graph.typ
 import type { FoundKey, KeySide, KeySides } from "../keyframe.types";
 import { gatherChanges } from "./edits";
 import { rowId } from "./picking";
-import { isOff, sideHandle, withOwnSide, withoutSide } from "./slopes";
+import { withOwnSide, withoutSide } from "./shaping";
+import { isOff, sideHandle } from "./slopes";
 
 /** Said of a side without a segment, and of a value that jumps. */
 const NO_CURVE: Record<KeySides, string> = {

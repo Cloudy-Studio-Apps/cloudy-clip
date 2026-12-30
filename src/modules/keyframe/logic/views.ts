@@ -6,7 +6,7 @@ import { formatValue, momentText, readoutText } from "./format";
 import { handleTime } from "./handles";
 import { graphNumber, graphValue } from "./progress";
 import { runsOf } from "./runs";
-import { handleAtSpeed } from "./slopes";
+import { handleAtSpeed } from "./shaping";
 import { speedReader, speedsAt } from "./speed";
 
 const value: GraphView = {

@@ -328,8 +328,8 @@ export { projectConfig } from "./project.config";
 /**
  * A key track's value at a time, the times its keys and jumps fall on in a stretch (loops
  * included), whether it stays the same from one key to the next (`isStill`), a clip with every
- * keyed value written in, the time between the keys whose value shows at a time (`timeInKeys`), the key and the progress on from it there (`keyProgress`), and points thinned to those off a straight line (`simplify`: export
- * envelopes, drawn strokes and fader passes).
+ * keyed value written in, the time between the keys whose value shows at a time (`timeInKeys`), and the
+ * key and the progress on from it there (`keyProgress`).
  */
 export {
   animatedClip,
@@ -337,10 +337,11 @@ export {
   isStill,
   keyMoments,
   keyProgress,
-  simplify,
   timeInKeys,
   trackValue,
 } from "./logic/animate";
+/** Points thinned to those off a straight line: export envelopes, drawn strokes and fader passes. */
+export { simplify } from "./logic/simplify";
 /**
  * A number brought into a track's or a field's range as playing does: by whole turns of `wrap`, else
  * stopping at `min` or `max`.

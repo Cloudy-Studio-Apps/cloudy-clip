@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import type { KeyOwner } from "@/modules/animation";
 import { keyEase, presetEase, trackValue, type KeyEase, type KeyTrack } from "@/modules/project";
 import { keyframeConfig } from "../keyframe.config";
-import { sideHandle, withSide } from "./slopes";
+import { withSide } from "./shaping";
+import { sideHandle } from "./slopes";
 import { GRAPH_VIEWS } from "./views";
 
 const S = 1_000_000;

@@ -316,6 +316,18 @@ describe("keyframe.set", () => {
     ]);
   });
 
+  it("keying a key that is already there keeps its value, though a Jump shows the next one", async () => {
+    const at = { ownerId: "a", path: "transform.x", keyId: "k2" };
+    await run(bus().run(setEase, { changes: [{ key: at, ease: "jump" }] }));
+    const values = () => trackOf("a", "transform.x").keys.map(({ value }) => value);
+    const time = 4 * S;
+    await run(bus().run(setKeys, { ownerId: "a", paths: ["transform.x"], at: time }));
+    expect(values()).toEqual([10, 20, 30]);
+    await run(bus().run(setKey, { ownerId: "a", path: "transform.x", at: time, ease: "hold" }));
+    expect(values()).toEqual([10, 20, 30]);
+    expect(presetOf(trackOf("a", "transform.x").keys[1]!.ease)).toBe("hold");
+  });
+
   it("copies the field's limits to the track", async () => {
     await run(bus().run(setKey, { ownerId: "plain", path: "transform.scale", at: 2 * S }));
     expect(trackOf("plain", "transform.scale")).toMatchObject({

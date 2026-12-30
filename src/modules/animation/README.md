@@ -24,7 +24,8 @@ the tracks themselves are `project`'s, so a project plays without it.
   and writes the result (`field` is undefined where nothing declares the path any more, so those keys can
   still go, move and ease; a command that sets values asks `requireField`);
   `keyAt(owner, field, time, value, ease?)` gives the field's track with a key there, the first one
-  with the field's first curve (see Adding values and owners);
+  with the field's first curve (see Adding values and owners); with `value` undefined a key already
+  there keeps its own, and a new one takes what the field shows;
   `trackAt(owner, path)` finds a track by a path from outside, where `owner.animation[path]` would also
   find what every object has (`constructor`); `reachAt(owner, t)` is where another key is the same
   key as one at key time `t` (`{ from, to }`): **two keys merge when they are half a frame apart or less

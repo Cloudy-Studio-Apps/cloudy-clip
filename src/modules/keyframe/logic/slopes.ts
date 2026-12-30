@@ -1,19 +1,18 @@
-import { clamp01, MICROS_PER_SECOND, roundTo, type Micros } from "@/core";
+// One side of a key: its handles, how far they reach and how fast the value moves there.
+import { MICROS_PER_SECOND, type Micros } from "@/core";
 import type { KeyOwner } from "@/modules/animation";
 import {
   bends,
   cornerOf,
   EASE_KINDS,
-  easeOfHandles,
   easeValue,
-  goesForward,
   projectConfig,
   segmentHandles,
   type KeyEase,
   type KeyTrack,
   type SegmentHandles,
 } from "@/modules/project";
-import type { Handled, SideHandle } from "../keyframe.graph.types";
+import type { SideHandle } from "../keyframe.graph.types";
 import { keyframeConfig } from "../keyframe.config";
 import type { KeySide } from "../keyframe.types";
 import { graphNumber } from "./progress";
@@ -21,7 +20,7 @@ import { graphNumber } from "./progress";
 const { leastReach, slopeStep, speedSlack, paceStep } = keyframeConfig.graph;
 
 /** Both handles off: each sits on its key, without a length. */
-const OFF: SegmentHandles = { out: { x: 0, v: 0 }, in: { x: 1, v: 0 } };
+export const OFF: SegmentHandles = { out: { x: 0, v: 0 }, in: { x: 1, v: 0 } };
 
 /** Which way in time a side's handle points: on from its key, or back. */
 export const signOf = (side: KeySide) => (side === "out" ? 1 : -1);
@@ -41,28 +40,12 @@ export const changeOf = (track: KeyTrack, left: number) =>
 export const readingChange = (ease: KeyEase | undefined, change: number) =>
   ease && EASE_KINDS[ease.kind].movesBetweenEqualKeys ? change : 1;
 
-/** The curve with both handles brought between the keys when time would go back. */
-export function forwardBezier<E extends Handled>(ease: E): E {
-  const { x1, x2 } = ease;
-  // Between the keys no pair of handles sends time back.
-  return goesForward(x1, x2) ? ease : { ...ease, x1: clamp01(x1), x2: clamp01(x2) };
-}
-
-/**
- * The curve two handles make, before `forwardBezier`. Two level ones are the same curve on any change:
- * a bezier, which eases once values that are equal differ.
- */
-export function handledEase(handles: SegmentHandles, change: number): Handled {
-  const level = handles.out.v === 0 && handles.in.v === 0;
-  return easeOfHandles(handles, level ? 1 : change) as Handled;
-}
-
 /** Whether a side's handle is off. */
-const none = (handles: SegmentHandles, side: KeySide) =>
+export const none = (handles: SegmentHandles, side: KeySide) =>
   handles[side].x === OFF[side].x && handles[side].v === 0;
 
 /** How far a side's handle reaches into the segment, 0 to 1. */
-const reachOf = (handles: SegmentHandles, side: KeySide) =>
+export const reachOf = (handles: SegmentHandles, side: KeySide) =>
   side === "out" ? handles.out.x : 1 - handles.in.x;
 
 /**
@@ -70,7 +53,7 @@ const reachOf = (handles: SegmentHandles, side: KeySide) =>
  * without a reach has no direction: it is then towards the other handle, or the segment's end when
  * that has none either.
  */
-function handleSlope(handles: SegmentHandles, side: KeySide, change: number): number {
+export function handleSlope(handles: SegmentHandles, side: KeySide, change: number): number {
   const sign = signOf(side);
   const reach = reachOf(handles, side);
   if (reach >= leastReach) return (sign * handles[side].v) / reach;
@@ -130,64 +113,6 @@ export function sideHandle(
 /** Whether this side's handle is off: on its key, without a length. */
 export const isOff = ({ handles, side }: SideHandle): boolean =>
   handles !== undefined && none(handles, side);
-
-/** The curve these handles make on a segment, kept from sending time back; linear when both are off. */
-function curveOf(handles: SegmentHandles, change: number): KeyEase {
-  if (none(handles, "out") && none(handles, "in")) return { kind: "linear" };
-  return forwardBezier(handledEase(handles, change));
-}
-
-/** The segment's curve with this side's handle there. */
-export const withSide = (
-  { side, change, handles = OFF }: SideHandle,
-  handle: SegmentHandles["out"],
-): KeyEase => curveOf({ ...handles, [side]: handle }, change);
-
-/** The segment's curve with this side's handle off. The other one keeps its numbers, also between equal keys. */
-export function withoutSide({ side, change, ease }: SideHandle): KeyEase {
-  const by = readingChange(ease, change);
-  return curveOf({ ...(segmentHandles(ease, by) ?? OFF), [side]: OFF[side] }, by);
-}
-
-/**
- * How far a handle without a reach comes out: as an even move's, but not past the end of the other one,
- * where the speed it takes would throw the value outside the move.
- */
-function comingReach(handles: SegmentHandles, side: KeySide): number {
-  const even = reachOf(projectConfig.ease.evenHandles, side);
-  const reach = Math.min(even, 1 - reachOf(handles, otherSide(side)));
-  return reach < leastReach ? even : reach;
-}
-
-/** Where this side's handle ends when it reaches so far (0 to 1) at a speed. */
-export function handleAtSpeed(
-  { side, seconds }: SideHandle,
-  long: number,
-  speed: number,
-): SegmentHandles["out"] {
-  // Rounded as it is saved, so the speed is the one asked for.
-  const x = roundTo(side === "out" ? long : 1 - long, projectConfig.ease.decimals);
-  const reach = side === "out" ? x : 1 - x;
-  return { x, v: signOf(side) * speed * reach * seconds };
-}
-
-/**
- * The segment's curve with this side's handle at another speed and as long in time as it is. One without a
- * reach comes out (`comingReach`). For a curve that has `handles`.
- */
-export function turned(at: SideHandle, speed: number): KeyEase {
-  const long = at.reach < leastReach ? comingReach(at.handles ?? OFF, at.side) : at.reach;
-  return withSide(at, handleAtSpeed(at, long, speed));
-}
-
-/** The segment's curve with this side's handle out, at the speed the curve has there. The other one keeps its shape. */
-export function withOwnSide(at: SideHandle): KeyEase {
-  const { side, ease } = at;
-  const change = readingChange(ease, at.change);
-  const handles = segmentHandles(ease, change) ?? OFF;
-  // Over a segment one second long, so the speed is the slope.
-  return turned({ ...at, change, handles, seconds: 1 }, handleSlope(handles, side, change));
-}
 
 /** How far off a side's speed can be because its curve is saved with `decimals`: its reach and height by half of the last one. */
 function roundingOf({ ease, handles, change, reach, seconds, speed }: SideHandle): number {

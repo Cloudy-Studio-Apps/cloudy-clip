@@ -8,7 +8,8 @@ import {
   type KeyTrack,
 } from "@/modules/project";
 import type { KeySide } from "../keyframe.types";
-import { sideHandle, withoutSide, withSide } from "./slopes";
+import { withoutSide, withSide } from "./shaping";
+import { sideHandle } from "./slopes";
 
 const S = 1_000_000;
 const same = (time: number) => time;

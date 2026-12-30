@@ -78,9 +78,13 @@ export const pullLevel = (
 ): GraphEdit =>
   pullKeys({ ...scene, selection: new Set([refId(curveRef(curve, level))]) }, { ...move, dx: 0 });
 
+/** How much of a pull one way counts: what is past the dead zone, so it starts from nothing. */
+const pastDeadZone = (pulled: number) =>
+  Math.sign(pulled) * Math.max(0, Math.abs(pulled) - keyframeConfig.graph.cornerDeadZone);
+
 /**
  * What a pull of a corner gives: sideways when the curve jumps, on whole frames and between its two keys;
- * up and down the level it is on. Shift keeps the larger of the two.
+ * up and down the level it is on. Each way has a dead zone, and Shift keeps the larger of the two.
  */
 export function pullCorner(
   { x, ref, curve, index, level }: CornerSpot,
@@ -88,18 +92,17 @@ export function pullCorner(
   move: GripMove,
 ): GraphEdit {
   const { owner, track } = curve;
-  const { dx, dy, shift } = move;
-  const sideways = Math.abs(dx) >= Math.abs(dy);
+  const { shift } = move;
+  const sideways = Math.abs(move.dx) >= Math.abs(move.dy);
+  const dx = shift && !sideways ? 0 : pastDeadZone(move.dx);
+  const dy = shift && sideways ? 0 : pastDeadZone(move.dy);
   const eases = new Map<string, KeyEase>();
-  if (dx !== 0 && !(shift && !sideways)) {
+  if (dx !== 0) {
     const { ease } = track.keys[index]!;
     const time = ((x + dx + scene.scrollLeft) / scene.pxPerSecond) * MICROS_PER_SECOND;
     const corner = shareAt(owner, track, index, nearestFrame(time, owner.fps));
     if (ease && corner !== cornerOf(ease)) eases.set(refId(ref), withCorner(ease, corner));
   }
-  const { keys, values } = pullLevel(scene, curve, level, {
-    ...move,
-    dy: shift && sideways ? 0 : dy,
-  });
+  const { keys, values } = pullLevel(scene, curve, level, { ...move, dy });
   return { keys: values.size > 0 ? keys : [], delta: 0, values, eases };
 }

@@ -21,6 +21,9 @@ type Hold = Extract<KeyEase, { kind: "hold" }>;
 
 const params = { at: { label: "Jumps at", min: 0, max: 1, step: 0.01, missing: 1 } };
 
+/** Where a hold jumps. */
+const atOf = ({ at = params.at.missing }: Hold) => at;
+
 /** The hold that jumps at this part of the way. */
 const jumpingAt = (at: number): Hold =>
   at === params.at.missing ? { kind: "hold" } : { kind: "hold", at };
@@ -31,17 +34,19 @@ export const hold: EaseKind<Hold> = {
       kind: z.literal("hold"),
       at: z.number().min(params.at.min).max(params.at.max).optional(),
     })
-    .overwrite(({ at = params.at.missing }) => jumpingAt(at)),
+    .overwrite((ease) => jumpingAt(atOf(ease))),
   params,
   progress: ({ at }, u) =>
     u === 1 || (at !== undefined && u >= at - projectConfig.ease.stepSlack) ? 1 : 0,
   // The half without the jump lies on one level, and waits.
-  split: ({ at = 1 }, u) =>
-    u < at
+  split(ease, u) {
+    const at = atOf(ease);
+    return u < at
       ? [{ kind: "hold" }, jumpingAt((at - u) / (1 - u))]
-      : [jumpingAt(at / u), { kind: "hold" }],
-  mirror: ({ at = 1 }) => jumpingAt(flip(at)),
+      : [jumpingAt(at / u), { kind: "hold" }];
+  },
+  mirror: (ease) => jumpingAt(flip(atOf(ease))),
   // At an end it jumps on a key, whose time says it already.
-  jumps: ({ at = 1 }) => (at > 0 && at < 1 ? [at] : []),
-  corner: { at: ({ at = 1 }) => at, to: jumpingAt },
+  jumps: (ease) => [atOf(ease)].filter((at) => at > 0 && at < 1),
+  corner: { at: atOf, to: jumpingAt },
 };

@@ -1,5 +1,6 @@
 import {
   contentTime,
+  keyMoments,
   soundOf,
   timeOfContent,
   trackValue,
@@ -17,7 +18,7 @@ import { faderDb, faderPosition, TAPER_DBS } from "./fader";
 
 /** How far apart, in px, the points of a curved stretch are. */
 const SAMPLE_PX = 8;
-/** How far before a key, in px, the value before it is read, so a hold shows as a step. */
+/** How far before a key or a jump, in px, the value before it is read, so a jump is upright. */
 const STEP_PX = 0.01;
 
 /** The keys of the clip's volume that sit on the clip, left to right, in px. */
@@ -55,12 +56,16 @@ export function linePoints(
   if (!track || keys.length === 0) return [at(0), at(width)];
   // A ramp bends time, so a segment between linear keys curves too.
   const curved = rampOf(clip) !== undefined || track.keys.some(bends);
-  return lineXs(keys, 0, width, curved).map(at);
+  const [first, last] = [clip.start, clip.start + clip.duration].map((t) => contentTime(clip, t));
+  const moments = keyMoments(track, first!, last!).map((t) =>
+    timeToPx(timeOfContent(clip, t) - clip.start, pxPerSecond),
+  );
+  return lineXs(keys, 0, width, curved, moments).map(at);
 }
 
 /**
- * Where to read a line drawn from `from` to `to` px: its ends, each key (and just before it, so a
- * hold shows as a step), where a straight stretch between keys crosses a taper breakpoint (the
+ * Where to read a line drawn from `from` to `to` px: its ends, each key and each of `moments`, the x
+ * where it jumps (and just before them, so a jump is upright), where a straight stretch between keys crosses a taper breakpoint (the
  * drawn line kinks there), and every few px when it `bends`. In order, inside `from`..`to`.
  */
 export function lineXs(
@@ -68,11 +73,12 @@ export function lineXs(
   from: number,
   to: number,
   bends: boolean,
+  moments: readonly number[],
 ): number[] {
   const xs = new Set<number>([from, to]);
-  for (const key of keys) {
-    xs.add(key.x);
-    if (key.x > STEP_PX) xs.add(key.x - STEP_PX);
+  for (const x of [...keys.map((key) => key.x), ...moments]) {
+    xs.add(x);
+    if (x > STEP_PX) xs.add(x - STEP_PX);
   }
   for (let i = 1; i < keys.length; i++) {
     const a = keys[i - 1]!;

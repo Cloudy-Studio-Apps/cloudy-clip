@@ -10,7 +10,8 @@ import { easeEdit } from "./edits";
 import { curveRef, keyPoint } from "./graph";
 import { findKey, refId } from "./picking";
 import { graphNumber } from "./progress";
-import { isOff, otherSide, sideHandle, signOf, turned, withSide } from "./slopes";
+import { turned, withSide } from "./shaping";
+import { isOff, otherSide, sideHandle, signOf } from "./slopes";
 import { SIDE_SWITCHES, switched } from "./switches";
 
 /** The name of a handle's spot: its key and its side. */

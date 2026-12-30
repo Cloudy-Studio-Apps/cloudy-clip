@@ -11,7 +11,8 @@ import {
 } from "@/modules/project";
 import { keyframeConfig } from "../keyframe.config";
 import type { KeyShapes, KeySide, SideShape } from "../keyframe.types";
-import { changeOf, forwardBezier, handledEase, readingChange } from "./slopes";
+import { forwardBezier, handledEase } from "./shaping";
+import { changeOf, readingChange } from "./slopes";
 import { settleSmooth } from "./smooth";
 
 const { evenHandles } = projectConfig.ease;

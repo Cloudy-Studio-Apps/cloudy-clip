@@ -48,20 +48,23 @@ export function emptyTrack(field: KeyField): KeyTrack {
 
 /**
  * The field's track with a key at a timeline time (brought into the owner), and that key: the one on
- * that frame updated, or a new one that keeps the motion (`writeKey`). A track's first key takes
- * `ease`, or else the field's `firstEase`. Nothing is stored.
+ * that frame updated, or a new one that keeps the motion (`writeKey`). Without a value a key that is there
+ * keeps its own, which a curve that jumps at once doesn't show, and a new one takes what the field shows.
+ * A track's first key takes `ease`, or else the field's `firstEase`. Nothing is stored.
  */
 export function keyAt(
   owner: KeyOwner,
   field: KeyField,
   time: Micros,
-  value: KeyValue,
+  value: KeyValue | undefined,
   ease?: KeyEase,
 ): { track: KeyTrack; key: Keyframe } {
-  const t = owner.toKeyTime(clampToOwner(owner, time));
+  const at = clampToOwner(owner, time);
+  const t = owner.toKeyTime(at);
   const base = trackAt(owner, field.path) ?? emptyTrack(field);
   const curve = ease ?? firstEase(base, field.firstEase);
   const reach = reachAt(owner, t);
-  const track = writeKey(base, t, value, reach, curve);
+  const kept = value ?? keyNear(base, t, reach)?.value ?? owner.read(field, at);
+  const track = writeKey(base, t, kept, reach, curve);
   return { track, key: keyNear(track, t, reach)! };
 }
