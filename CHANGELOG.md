@@ -10,6 +10,22 @@ Leer en [español](CHANGELOG.es.md).
 
 ### Added
 
+- **Animation: make a clip enter, leave or keep moving with one click.** The inspector's new
+  **Animation** tab has three parts, **Enters**, **Stays** and **Leaves**. Each tile shows your own
+  clip doing it.
+  - **To enter and leave:** Fade, Slide, Rise, Pop, Spring, Zoom, Drop and Spin; the masks Wipe,
+    Circle, Clock, Split and Blocks; and the effects Glitch, Pixelate, Ripple, Blur and Flash.
+  - **While it stays:** Pulse, Float, Sway, Turn, Shake, Blink and Glitch.
+  - Change the direction, strength, length, wait and curve, and mix Fade, Size, Turn or Blur into
+    any entrance or exit. Drag the white line on the clip to change how long it takes, or the red
+    dot on the picture to change where it comes from.
+  - The clip on the timeline shows what it does, and trimming or splitting it keeps the animation in
+    place: a cut never changes the picture.
+  - **One after another** starts the selected clips one by one.
+  - **Convert to keyframes** turns a move into keyframes that play the same, to edit by hand. Masks
+    and effects can't be converted.
+- Agents get `motion_list_presets`, `motion_set`, `motion_stagger` and `motion_convert`.
+- Addons can add their own animations.
 - **Gradients that move:** put keys on the fill of a text or a solid. A gradient changes into another,
   and a color turns into a gradient and back.
 - **One Fill for text and solids,** with a **Color | Gradient** switch. A text's gradient shows its
@@ -96,6 +112,11 @@ Leer en [español](CHANGELOG.es.md).
 - Projects from before open with their text and solid fills converted. Keys that switched a fill
   between color and gradient are dropped. A project with a text or solid fill is saved as version 9,
   which older versions of Cloudy Clip can't open.
+- A project with an animation is saved as version 10, which older versions of Cloudy Clip can't open.
+- The tiles in **Transitions** also play when the keyboard is on them, and stay still when your
+  system asks for reduced motion.
+- The **Blocks** transition deals its blocks in another order.
+- Keyframes can take a clip's **Scale** down to 0 %. The slider and the canvas still stop at 1 %.
 - On the fill of a text or a solid, a curve that overshoots now stops at the color of the next key.
 - Escape cancels a drag on the timeline and puts everything back: a clip, its edge, the playhead, a
   marker, a transition's edge, and anything dragged in from the library.
@@ -154,6 +175,8 @@ Leer en [español](CHANGELOG.es.md).
 
 ### Fixed
 
+- Escape puts back the value of any slider in the inspector while you drag it.
+- Dragging a clip's box in the preview while it plays no longer leaves the box behind the pointer.
 - **Escape** in the middle of a color drag puts the color back and writes nothing.
 - After you drag a number, **Ctrl+Z** and the other shortcuts work at once.
 - Wipes, Dissolve, the circles and Split show the whole new picture. With videos and photos they drew

@@ -147,7 +147,8 @@ as a way to enter and to leave. Its `mix` gets a clear `a` and, as `b`, a clip t
 size of that clip plus what `reach(clip)` says it paints past it; `env.clip` has the clip's own size, and where it is on
 a canvas that can have more room around it, for a Loop: such a preset measures from there (`areaOf`). Marked: `dissolve` (Blocks), `wipe`, `clock`, `iris-open`, `split-h`, `pixelate`,
 `ripple`, `glitch`. Not marked: those that paint a color or a light over the whole frame, and those a move already does.
-Variants aren't listed; their base has the option.
+Variants aren't listed; their base has the option. Pixelate draws the picture as it is over an area with a side under
+1 px (`transitionConfig.pixelate`), a clip shrunk to almost nothing.
 
 ### GPU
 

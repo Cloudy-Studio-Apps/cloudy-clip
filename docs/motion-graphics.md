@@ -28,18 +28,18 @@ An estimate of how much of the feature a user has today, in five steps:
 
 ## Animation
 
-| Feature                 | Description                                        | We have it? | % done | What is missing                                                                                 |
-| ----------------------- | -------------------------------------------------- | ----------- | ------ | ----------------------------------------------------------------------------------------------- |
-| Keyframes               | Change a value over time                           | Yes         | 90     | Keys on a solid's size and on words                                                             |
-| Easing and curves       | Control how a move speeds up and settles           | Yes         | 90     | Editing several handles at once; saved curves in the transitions' Ease option                   |
-| Looping keys            | Repeat an animation without copying keys           | Yes         | 100    | —                                                                                               |
-| Motion paths            | Move a clip along a drawn curve                    | Yes         | 90     | A path that changes shape over time; a line that draws itself in the picture                    |
-| Transitions             | Animated change between two clips                  | Yes         | 75     | Using one at the start or end of a single clip                                                  |
-| Timing to music         | Land moves on the beat                             | Yes         | 100    | —                                                                                               |
-| In / Out / Loop presets | One click makes a clip enter, leave or keep moving | Partly      | 25     | The presets, their panel and their data. Keyframes and curves exist; the prototype has a mockup |
-| Stagger                 | Start many clips or keys one after another         | No          | 0      | A command that offsets the selected clips or keys by a set time and order                       |
-| Automatic motion        | Wiggle, spring, sway and spin without keys         | No          | 0      | Everything                                                                                      |
-| Sound-driven motion     | A value follows the volume of the music            | No          | 0      | Everything                                                                                      |
+| Feature                 | Description                                        | We have it? | % done | What is missing                                                                      |
+| ----------------------- | -------------------------------------------------- | ----------- | ------ | ------------------------------------------------------------------------------------ |
+| Keyframes               | Change a value over time                           | Yes         | 90     | Keys on a solid's size and on words                                                  |
+| Easing and curves       | Control how a move speeds up and settles           | Yes         | 90     | Editing several handles at once; saved curves in the transitions' Ease option        |
+| Looping keys            | Repeat an animation without copying keys           | Yes         | 100    | —                                                                                    |
+| Motion paths            | Move a clip along a drawn curve                    | Yes         | 90     | A path that changes shape over time; a line that draws itself in the picture         |
+| Transitions             | Animated change between two clips                  | Yes         | 90     | Sound with a transition; presets of your own                                         |
+| Timing to music         | Land moves on the beat                             | Yes         | 100    | —                                                                                    |
+| In / Out / Loop presets | One click makes a clip enter, leave or keep moving | Yes         | 75     | By word or letter; presets saved by the user; masks as mask keys; motion blur; sound |
+| Stagger                 | Start many clips or keys one after another         | Partly      | 50     | Keys, words and letters. Selected clips with In, Out or Loop start one after another |
+| Automatic motion        | Wiggle, spring, sway and spin without keys         | Partly      | 50     | The Loop presets move the whole clip; no wiggle on any other value                   |
+| Sound-driven motion     | A value follows the volume of the music            | No          | 0      | Everything                                                                           |
 
 ## Text
 
@@ -106,8 +106,8 @@ Each stage is useful on its own and gets its own design and plan. Keyframes came
 | Stage | What                                                                                       | Why here                                                                    |
 | ----- | ------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------- |
 | First | Keyframes: a new core, easing, the panel, the graph, saved curves and gradient keys (done) | Everything below moves with keys and curves, so they come first             |
-| 1     | In / Out / Loop presets, stagger                                                           | Most visible gain, on top of keyframes and curves we already have           |
-| 2     | Text animators and text animation presets                                                  | The core of motion graphics. Uses the same presets, by letter, word or line |
+| 1     | In / Out / Loop presets, stagger (done)                                                    | Most visible gain, on top of keyframes and curves we already have           |
+| 2     | Text animators and text animation presets (next)                                           | The core of motion graphics. Plays the same presets by letter, word or line |
 | 3     | Shape clips, strokes, self-drawing lines                                                   | Opens logos, callouts, underlines and arrows                                |
 | 4     | Linking, control layer, motion blur                                                        | Lets many parts move as one, and makes moves look finished                  |
 | 5     | Clip effects, adjustment layer                                                             | Glow, blur and shadow                                                       |
@@ -117,8 +117,7 @@ Each stage is useful on its own and gets its own design and plan. Keyframes came
 
 ## Things to know before designing
 
-- **Out animations can't be plain keys.** Keys stick to the picture, so trimming a clip's end leaves them behind. In and Out need their own data, tied to the clip's edges.
-- **Design stages 1 and 2 together.** If a preset can apply to the whole clip, a word or a letter from the start, stage 2 doesn't redo stage 1.
+- **Stage 2 builds on stage 1.** In, Out and Loop are data on the clip, tied to its edges and played on the whole picture (see the [motion README](../src/modules/motion/README.md)). Playing them by word or letter is what stage 2 adds.
 - **A shape clip reverses an earlier decision.** The masks design ruled it out because a masked solid covers it, but a mask has no stroke.
 - **Effects need the GPU.** WebKitGTK has no usable canvas blur. Check first whether a clip filter can draw outside the picture's edges, which glow and shadow need.
 - **The v1 scope in `CLAUDE.md` says "No picture effects yet".** Stage 5 changes that.

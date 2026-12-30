@@ -10,6 +10,22 @@ Read in [English](CHANGELOG.md).
 
 ### Añadido
 
+- **Animación: haz que un clip entre, salga o no pare de moverse con un clic.** La nueva pestaña
+  **Animation** del inspector tiene tres partes: **Enters**, **Stays** y **Leaves**. Cada miniatura
+  muestra tu propio clip haciéndolo.
+  - **Para entrar y salir:** Fade, Slide, Rise, Pop, Spring, Zoom, Drop y Spin; las máscaras Wipe,
+    Circle, Clock, Split y Blocks; y los efectos Glitch, Pixelate, Ripple, Blur y Flash.
+  - **Mientras está:** Pulse, Float, Sway, Turn, Shake, Blink y Glitch.
+  - Cambia la dirección, la intensidad, la duración, la espera y la curva, y mezcla Fade, Size, Turn
+    o Blur en cualquier entrada o salida. Arrastra la línea blanca del clip para cambiar cuánto dura,
+    o el punto rojo de la imagen para cambiar de dónde viene.
+  - El clip en la línea de tiempo muestra lo que hace, y recortarlo o dividirlo deja la animación en
+    su sitio: un corte nunca cambia la imagen.
+  - **One after another** hace que los clips seleccionados empiecen uno tras otro.
+  - **Convert to keyframes** convierte un movimiento en claves que se ven igual, para editarlas a
+    mano. Las máscaras y los efectos no se pueden convertir.
+- Los agentes tienen `motion_list_presets`, `motion_set`, `motion_stagger` y `motion_convert`.
+- Los complementos pueden añadir sus propias animaciones.
 - **Degradados que se mueven:** pon claves en el relleno de un texto o de un sólido. Un degradado se
   transforma en otro, y un color se convierte en degradado y al revés.
 - **Un solo relleno para textos y sólidos,** con un interruptor **Color | Gradient**. El degradado de
@@ -107,6 +123,13 @@ Read in [English](CHANGELOG.md).
 
 ### Cambiado
 
+- Un proyecto con una animación se guarda como versión 10, que las versiones anteriores de Cloudy
+  Clip no pueden abrir.
+- Las miniaturas de **Transitions** también se mueven cuando el teclado está sobre ellas, y se quedan
+  quietas si tu sistema pide reducir el movimiento.
+- La transición **Blocks** reparte sus bloques en otro orden.
+- Las claves pueden bajar **Scale** de un clip hasta el 0 %. El control deslizante y el lienzo se
+  siguen parando en el 1 %.
 - Los proyectos anteriores se abren con los rellenos de textos y sólidos convertidos. Las claves que
   cambiaban un relleno entre color y degradado se descartan. Un proyecto con un relleno de texto o de
   sólido se guarda como versión 9, que las versiones anteriores de Cloudy Clip no pueden abrir.
@@ -178,6 +201,9 @@ value }] }`, y devuelve los ids de las claves que escribió.
 
 ### Corregido
 
+- Escape devuelve el valor de cualquier control deslizante del inspector mientras lo arrastras.
+- Arrastrar el recuadro de un clip en la vista previa mientras se reproduce ya no deja el recuadro
+  atrás del puntero.
 - **Esc** a mitad de un arrastre de color lo deja como estaba y no escribe nada.
 - Después de arrastrar un número, **Ctrl+Z** y los demás atajos funcionan enseguida.
 - Las cortinillas, Disolver, los círculos y Dividir muestran la imagen nueva entera. Con vídeos y fotos

@@ -10,8 +10,10 @@ Cloudy Clip is built so that **a user, an agent (over MCP), and a future plugin 
 │                  host, toasts, bootstrap (reads points;         │
 │                  imports no module)                             │
 │  ui/             UI kit: design tokens, stateless components    │
-│  modules/        project · animation · fonts · media · timeline │
-│                  preview · inspector · transform · text         │
+│  modules/        project · animation · element · junction ·     │
+│                  fonts · media · preview · timeline ·           │
+│                  composition and the features (inspector,       │
+│                  transform, keyframe, motion, …: modules.md)    │
 │                  (each: index.ts, *.ref.ts, *.module.ts,        │
 │                   *.types.ts, *.commands.ts, *.mcp.ts, ui/)     │
 │  core/           command bus · history · stores · module host · │
@@ -52,7 +54,7 @@ A key belongs to an **owner** (a clip, an audio track's volume line, a master's)
 3. `animation.write` checks every track first, stores them in one `ctx.mutate`, and runs what the
    targets declare for afterwards, all in the calling command: one undo step.
 
-Reading is separate: `animatedClip` in `project` plays the saved tracks, with no module needed.
+Reading is separate: `animatedClip` in `project` plays the saved tracks, with no module needed. `placedClip` does the same for where a picture is: keys, then its motion path, then its In, Out and Loop (`Clip.motion`).
 
 ## How an agent call flows
 
@@ -92,7 +94,7 @@ export const timelineModule = defineModule({
 `kernel.modules.loadAll(modules)` sorts by `requires`/`after` (cycles throw), registers each module's commands and tools, then runs `setup` once per kernel. A module whose `setup` throws is removed again (commands, tools, contributions) and marked `failed`; modules that need it are `skipped`; the rest keep working. Built-ins get no API a plugin will not have. A plugin loader only needs to produce module definitions and call `loadAll`.
 
 - **APIs:** what `setup` returns as `api` is reached with `ctx.require(ref)` (setup, commands, MCP tools) or `useModule(ref)` (React). There are no module-level store or service singletons.
-- **Points:** `definePoint<T>(id, { keyOf? })` is a typed place to contribute items; a keyed point rejects duplicate keys and names both modules. The shell reads `layoutPanels` (panels by slot; side panels become tabs of the rail, with their `icon`) and `keybindings` (each maps a key to a command, so shortcuts go through the bus). `usePoint(point)` reads one from React.
+- **Points:** `definePoint<T>(id, { keyOf? })` is a typed place to contribute items; a keyed point rejects duplicate keys and names both modules. The shell reads `layoutPanels` (panels by slot; side panels become tabs of the rail, with their `icon`) and `keybindings` (each maps a key to a command, so shortcuts go through the bus). `usePoint(point)` reads one from React. A module owns the points it reads: `preview`'s `clipMixes` (what redraws a clip's picture at a time), `keyframe`'s `easePresets`, `motion`'s `motionPresets` ([all of them](modules.md#contributing-to-the-ui)).
 - **Tiers:** `core` modules may be required by anyone (lazily; list them in `requires` to use them during `setup`) and load before features; `feature` modules are written only against the public API and must list what they require.
 - **`uses`:** must be loaded, loaded first when possible; mutual `uses` is allowed, so a `uses` module is only safe to `require` lazily.
 
@@ -132,7 +134,7 @@ All times are integer microseconds.
 
 ## Deferred
 
-Picture effects, text animations, mobile builds, the external plugin loader, and the platform layer (`docs/superpowers/specs/2026-10-27-modular-cross-platform-architecture-design.md`).
+Picture effects, text animations (by word or letter), mobile builds, the external plugin loader, and the platform layer (`docs/superpowers/specs/2026-10-27-modular-cross-platform-architecture-design.md`).
 
 ## How a collaborator works next to the user
 

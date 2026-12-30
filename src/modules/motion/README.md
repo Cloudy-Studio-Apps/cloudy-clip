@@ -29,8 +29,6 @@ person does it.
   the part picked, whether the presets are open, their filter, the order, the last picture it took, the keys Convert made), `playPart(clipIds, part, asked?)`,
   `blocked(state, clip, part)` (why a part can't become keyframes, a reason of `motionConfig.convert.reasons`) and
   `conversions(state, clips, part)` (for each clip the tracks, the motion left and the fields rewritten, as `motion.convert` stores them; saves nothing)
-- **Left out on purpose:** options for Turn and Blink, which would no longer close their turn or would only
-  repeat what the Opacity field does
 
 | Command          | MCP tool              | Notes                                                                                                                                                 |
 | ---------------- | --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -202,6 +200,15 @@ don't bend them. A far place outside the frame shortens the way, dot and steps, 
   take the clip; the release is one `motion.set` and the part plays, as with the tab's arrows. The arrow keys turn it
   too. Only the dot takes presses, and a handle of the clip's box under it keeps its own. Deselecting the clip ends the
   drag.
+
+## Left out and open
+
+- **Left out on purpose:** In, Out and Loop by word or letter (they will play the same presets on each piece), presets
+  saved by the user, sound that fades with In and Out, motion on a caption's words, turning masks into mask keys, motion
+  blur. Turn and Blink have no options, which would no longer close their turn or would only repeat what the Opacity
+  field does.
+- **Open:** every clip with the same preset has the same noise; a Loop Glitch darkens the clip's own soft shadows; a
+  Wipe can show thin slices at its very ends; while it plays, the layers are read twice on each tick.
 
 ## File tree
 
