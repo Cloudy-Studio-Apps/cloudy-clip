@@ -65,14 +65,17 @@ function rewritten(api: MotionApi, block: Block, change: MotionChange): Block {
 
 /**
  * The delay of a Loop that started before its clip (the right half of a cut), after a change: the clip
- * starts as far into the same turn, and with a new count of turns that one is the first.
+ * starts as far into the same turn, and with a new count of turns that one is the first. Cut in the rest,
+ * there is no turn to go on with: the count starts at the next one.
  */
 function carriedDelay(before: LoopBlock, after: LoopBlock, counted: boolean): Micros {
   if (after.delay >= 0) return after.delay;
   const turn = after.duration + (after.rest ?? 0);
   const delay = Math.round((after.delay * turn) / (before.duration + (before.rest ?? 0)));
+  if (!counted) return delay || 0;
+  const into = delay % turn;
   // `|| 0`: of a negative number it can be -0.
-  return (counted ? delay % turn : delay) || 0;
+  return (-into >= after.duration ? into + turn : into) || 0;
 }
 
 /** The clip's motion after a change, or undefined for none; see `MotionApi.changed`. */

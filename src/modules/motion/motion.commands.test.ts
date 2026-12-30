@@ -177,6 +177,17 @@ it("a counted Loop on the right half of a cut plays its turns from there", async
   expect([0.2, 1.3, 2.2].map(moves)).toEqual([true, true, false]);
 });
 
+it("a Loop cut in its rest counts from its next turn", async () => {
+  const loop = { clipIds: ["a"], part: "loop" as const };
+  await set({ ...loop, preset: "pulse", duration: S, rest: S });
+  change("a", { motion: splitMotion(doc(), { ...clipOf("a"), duration: 8 * S }, 1.5 * S).right });
+  await set({ ...loop, times: 1 });
+  const moves = [0.2, 0.7, 2.7].map(
+    (at) => placedClip(doc(), clipOf("a"), at * S).transform!.scale > IDENTITY_TRANSFORM.scale,
+  );
+  expect(moves).toEqual([false, true, false]);
+});
+
 it("staggers a Loop as long as its clips", async () => {
   const clipIds = ["a", "b", "c"];
   await set({ clipIds, part: "loop", preset: "turn" });
