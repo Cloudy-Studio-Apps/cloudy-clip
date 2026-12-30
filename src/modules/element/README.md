@@ -27,7 +27,7 @@ declaration, and one command changes any element's values.
     its type's control; a spec's own `control` wins).
   - `logic/schema.ts`: `patchSchema`: every field optional, groups partial, unknown keys refused,
     colors `#rrggbb` lowercased, `trim` strings trimmed before `min`; shared groups under their key.
-  - `logic/paint.ts`: the `paint` kind of value (`prop.paint({ opacity })`, a `#rrggbb` color or a gradient): `paintStyle` (a canvas fill style for a box centered on the origin; an angle runs clockwise from left to right, its ends reaching the corners), `paintCss` (a CSS background). Its schema is `project`'s `paintSchema` (a gradient is always written whole). It can be keyed.
+  - `logic/paint.ts`: the `paint` kind of value (`prop.paint({ opacity })`, a `#rrggbb` color or a gradient): `paintStyle` (a canvas fill style for a box centered on the origin; an angle runs clockwise from left to right, its ends reaching the corners), `paintCss` (a CSS background), `rgbaColor` (a color and an opacity as CSS `rgba()`, for `text`'s shadow). Its schema is `project`'s `paintSchema` (a gradient is always written whole). It can be keyed.
   - `logic/names.ts` (`fieldNames`): every field's full name and section, following the panel's
     layout ("Position X", "Outline color"; `Font` + `Size` only if two fields were both "Size"; a
     property's `name`, for one whose panel label means little on its own, is used as it is), kept in

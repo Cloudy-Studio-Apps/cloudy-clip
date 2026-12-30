@@ -126,7 +126,8 @@ Spin left, Film burn, Woosh up and RGB split.
 Most presets take some of these, named the same way wherever they appear:
 
 - **Ease** (`ease`): one of the keyframe ease presets, the shape of the progress. Presets read it
-  with `eased`; a few ease presets overshoot, so the ones that need 0..1 clamp it.
+  with `eased`; a few ease presets overshoot, so the ones that need 0..1 clamp it. Push
+  and Slide don't: with Spring, as with Overshoot and Elastic, they show past the end.
 - **Direction**: the way the motion goes (`left`, `right`, `up`, `down`, `in`/`out`, `cw`/`ccw`,
   `horizontal`/`vertical`, `dark`/`light`).
 - **Intensity** (0..1): how strong the effect is (a blur, a jolt, a glow, a block size).

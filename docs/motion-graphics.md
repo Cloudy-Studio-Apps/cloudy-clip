@@ -30,8 +30,8 @@ An estimate of how much of the feature a user has today, in five steps:
 
 | Feature                 | Description                                        | We have it? | % done | What is missing                                                                                 |
 | ----------------------- | -------------------------------------------------- | ----------- | ------ | ----------------------------------------------------------------------------------------------- |
-| Keyframes               | Change a value over time                           | Yes         | 75     | Keys on gradients, on a solid's size and on words                                               |
-| Easing and curves       | Control how a move speeds up and settles           | Yes         | 75     | Spring and steps on the strip (agents and the number boxes only), and saving your own curves    |
+| Keyframes               | Change a value over time                           | Yes         | 90     | Keys on a solid's size and on words                                                             |
+| Easing and curves       | Control how a move speeds up and settles           | Yes         | 90     | Editing several handles at once; saved curves in the transitions' Ease option                   |
 | Looping keys            | Repeat an animation without copying keys           | Yes         | 100    | —                                                                                               |
 | Motion paths            | Move a clip along a drawn curve                    | Yes         | 90     | A path that changes shape over time; a line that draws itself in the picture                    |
 | Transitions             | Animated change between two clips                  | Yes         | 75     | Using one at the start or end of a single clip                                                  |
@@ -59,7 +59,7 @@ An estimate of how much of the feature a user has today, in five steps:
 | ------------------ | --------------------------------------------------- | ----------- | ------ | --------------------------------------------------------------------------------------- |
 | Masks              | A shape decides where a clip shows                  | Yes         | 100    | —                                                                                       |
 | Track mattes       | One track cuts out another (video inside letters)   | Yes         | 100    | —                                                                                       |
-| Gradients          | Color blends as a fill                              | Yes         | 75     | Animating them                                                                          |
+| Gradients          | Color blends as a fill                              | Yes         | 90     | Gradients on outlines, shadows, text boxes and stickers                                 |
 | Shape morphing     | One shape turns into another                        | Partly      | 50     | Going between shapes with different points. Today only a mask's own points can be keyed |
 | Shape clips        | Rectangle, circle, star, line, arrow or pen drawing | Partly      | 25     | A real shape clip with its own panel. Today it takes a solid with a mask                |
 | SVG as shapes      | Import a logo and animate each part                 | Partly      | 25     | Splitting it into shapes. Today an SVG is one flat picture                              |
@@ -101,19 +101,19 @@ An estimate of how much of the feature a user has today, in five steps:
 
 ## Build order
 
-Each stage is useful on its own and gets its own design and plan. Keyframes have five stages of their own, in `docs/superpowers/specs/2026-12-27-keyframes-core-design.md`.
+Each stage is useful on its own and gets its own design and plan. Keyframes came first, in five stages of their own.
 
-| Stage | What                                                                                                      | Why here                                                                    |
-| ----- | --------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
-| First | Keyframes: a new core, easing and the panel (done), then the graph (done), and saved curves and gradients | Everything below moves with keys and curves, so they come first             |
-| 1     | In / Out / Loop presets, stagger                                                                          | Most visible gain, on top of keyframes and curves we already have           |
-| 2     | Text animators and text animation presets                                                                 | The core of motion graphics. Uses the same presets, by letter, word or line |
-| 3     | Shape clips, strokes, self-drawing lines                                                                  | Opens logos, callouts, underlines and arrows                                |
-| 4     | Linking, control layer, motion blur                                                                       | Lets many parts move as one, and makes moves look finished                  |
-| 5     | Clip effects, adjustment layer                                                                            | Glow, blur and shadow                                                       |
-| 6     | Templates, animated titles, Lottie, transparent export                                                    | Reuses everything before it                                                 |
-| Later | Repeater, SVG as shapes, counters, captions word by word, align tools, tracking, brand kit                | Pull any of these forward when a real video needs it                        |
-| Last  | 3D and camera, particles, sound-driven and data-driven motion                                             | Big work, and few short videos need it                                      |
+| Stage | What                                                                                       | Why here                                                                    |
+| ----- | ------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------- |
+| First | Keyframes: a new core, easing, the panel, the graph, saved curves and gradient keys (done) | Everything below moves with keys and curves, so they come first             |
+| 1     | In / Out / Loop presets, stagger                                                           | Most visible gain, on top of keyframes and curves we already have           |
+| 2     | Text animators and text animation presets                                                  | The core of motion graphics. Uses the same presets, by letter, word or line |
+| 3     | Shape clips, strokes, self-drawing lines                                                   | Opens logos, callouts, underlines and arrows                                |
+| 4     | Linking, control layer, motion blur                                                        | Lets many parts move as one, and makes moves look finished                  |
+| 5     | Clip effects, adjustment layer                                                             | Glow, blur and shadow                                                       |
+| 6     | Templates, animated titles, Lottie, transparent export                                     | Reuses everything before it                                                 |
+| Later | Repeater, SVG as shapes, counters, captions word by word, align tools, tracking, brand kit | Pull any of these forward when a real video needs it                        |
+| Last  | 3D and camera, particles, sound-driven and data-driven motion                              | Big work, and few short videos need it                                      |
 
 ## Things to know before designing
 

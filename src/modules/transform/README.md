@@ -53,7 +53,7 @@ pivot. Click empty space to deselect.
 - **Keys and paths:** `visibleLayers` reads each clip through `followedClip(clip, time, paths, live)` (`project`), so the box sits on the picture the engine draws, on a follower's motion path too; the live patch goes in as its live values. A follower's layer carries `shift` (what its path adds now), and a gesture takes it off before committing (`unshift`, `logic/commit.ts`), since a follower stores its offset from the path: dragging, rotating or moving the pivot of a follower edits its offset and it doesn't jump on release.
 - **Mattes:** `visibleLayers` keeps clips on a matte track (`matteTracks`, `project`) but marks them `matte: true`; a canvas click skips them, while a selected matte clip still gets its box.
 - **Keyed rotation:** a new track of `transform.rotation` carries `wrap` (`transformConfig.rotation.fullTurn`, 360), so past ±3600° it goes on by whole turns instead of stopping; a track made before has none and stops there. Known limit: a key added where the value has wrapped takes the wrapped number, so the motion around it turns the other way.
-- **Not yet:** crop, a switch on the Composite band, keeping an off-center pivot in place when a composition is resized with `scale` and its aspect changes (`composition/logic/resize.ts`).
+- **Not yet:** fill the frame, crop, a switch on the Composite band, keeping an off-center pivot in place when a composition is resized with `scale` and its aspect changes (`composition/logic/resize.ts`).
 
 | Command                                 | MCP tool                                 |
 | --------------------------------------- | ---------------------------------------- |

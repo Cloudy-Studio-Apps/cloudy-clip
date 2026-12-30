@@ -3,7 +3,9 @@
 Who holds keys, what can be keyed, and how keys are written. A key belongs to an owner (a clip, or
 anything another module says can hold keys) and is named by `{ ownerId, path, keyId }`. This module has
 no UI and no commands: other modules declare their values here and write through it. Reading a value and
-the tracks themselves are `project`'s, so a project plays without it.
+the tracks themselves are `project`'s, so a project plays without it. It is a core module of its own because
+the core `element.setProps` writes keys and can't require the feature `keyframe`, and `project` can't own
+points about elements and modules.
 
 - **Tier:** core
 - **Requires:** `project`

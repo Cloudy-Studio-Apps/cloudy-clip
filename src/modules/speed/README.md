@@ -27,7 +27,7 @@ How fast a clip plays its file: one constant speed or a ramp, backwards or forwa
 
 Fails with `speed.unsupported`, `speed.out_of_range`, `speed.joined`, `speed.ramped`, `speed.reversed_ramp`, `speed.clip_not_found` and `timeline.overlap`.
 
-**Not yet:** speed on composition clips. Very high speeds may drop frames in preview, not in export. Windows (WebView2) hasn't been checked.
+**Not yet:** speed on composition clips. `speed.set` with the values a clip already has leaves an empty undo step. Very high speeds may drop frames in preview, not in export. Windows (WebView2) hasn't been checked.
 
 **Left out on purpose:** frame interpolation or optical flow (frames are picked from the source), speed in frames per second.
 

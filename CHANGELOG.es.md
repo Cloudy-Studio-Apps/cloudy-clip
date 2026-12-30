@@ -10,6 +10,18 @@ Read in [English](CHANGELOG.md).
 
 ### Añadido
 
+- **Degradados que se mueven:** pon claves en el relleno de un texto o de un sólido. Un degradado se
+  transforma en otro, y un color se convierte en degradado y al revés.
+- **Un solo relleno para textos y sólidos,** con un interruptor **Color | Gradient**. El degradado de
+  un texto muestra su opacidad, igual que un color.
+- Curvas **Spring** y **Steps:** dales forma arrastrando su tirador en la gráfica o con sus números.
+  Las transiciones también las tienen, en **Ease**.
+- **Save curve:** guarda una curva tuya con un nombre y vuelve a usarla. Haz clic derecho sobre ella
+  para cambiarle el nombre o borrarla.
+- **Las claves suaves siguen suaves** cuando cambias un valor en el inspector o en el lienzo.
+- Los agentes tienen `keyframe_set_side`, para dar a un lado de una clave un tirador, un hold o una
+  velocidad.
+- Los complementos pueden añadir sus propias curvas.
 - **Curvas con valores reales.** La gráfica muestra los valores en su borde izquierdo. **Alt +
   rueda** los amplía, arrastrar con el botón central los mueve, **Fit values** vuelve a mostrarlo
   todo y un indicador junto al puntero dice dónde va el arrastre. Cada fila tiene su color, y una
@@ -95,6 +107,11 @@ Read in [English](CHANGELOG.md).
 
 ### Cambiado
 
+- Los proyectos anteriores se abren con los rellenos de textos y sólidos convertidos. Las claves que
+  cambiaban un relleno entre color y degradado se descartan. Un proyecto con un relleno de texto o de
+  sólido se guarda como versión 9, que las versiones anteriores de Cloudy Clip no pueden abrir.
+- En el relleno de un texto o de un sólido, una curva que se pasa ahora se detiene en el color de la
+  clave siguiente.
 - Escape cancela un arrastre en la línea de tiempo y deja todo como estaba: un clip, su borde, el
   cabezal, un marcador, el borde de una transición y lo que arrastras desde la biblioteca.
 - La app abre en una pantalla de inicio a ventana completa (proyecto nuevo, proyectos recientes,
@@ -161,6 +178,8 @@ value }] }`, y devuelve los ids de las claves que escribió.
 
 ### Corregido
 
+- **Esc** a mitad de un arrastre de color lo deja como estaba y no escribe nada.
+- Después de arrastrar un número, **Ctrl+Z** y los demás atajos funcionan enseguida.
 - Las cortinillas, Disolver, los círculos y Dividir muestran la imagen nueva entera. Con vídeos y fotos
   dibujaban solo una parte, en pantalla y al exportar.
 - Dibujar una trayectoria vuelve a funcionar: la imagen no recibía el ratón.

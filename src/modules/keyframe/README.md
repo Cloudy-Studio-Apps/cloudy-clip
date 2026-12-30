@@ -90,7 +90,7 @@ Keys on the values of a clip, or of any other owner of keys: add a key, move key
 - **Curves of your own and of addons** (`keyframe.curves.ts`, `keyframe.curves.store.ts`, `keyframe.points.ts`, `logic/names.ts`): `curves.list()` is the built-in presets (`project`'s `EASE_PRESETS`), then those of `easePresets`, then the user's saved ones. A key stores a curve's shape, never its id, so deleting a saved curve changes no project.
 - **Saving a curve** (`ui/SaveCurve.tsx`, `ui/CurveName.tsx`, `ui/saved.menu.hook.ts`, `logic/save.ts`): the saved ones come after the others, behind **Saved:**, in the strip and in `CurveTiles`; with none, neither shows. **Save curve**, at the strip's right end, asks a name for the shape all the picked parts share, offering `curves.firstName` numbered as `save` would, and the strip then scrolls to it. It is off, with the reason as its tooltip (`saveBlock`), with nothing picked, parts that differ, a curve already in the list exactly (a Spring with other numbers can be saved) or a `value` curve. A right click on a saved one offers **Rename** (the same box) and **Delete**, whose toast has **Undo**, which puts it back in its place. None of it runs a command or enters the history.
   - **Names:** `nameOf` gives the first exact match in that order, else the built-in of a `family` kind (any spring is Spring), else nothing ("Custom"). No curve is Linear.
-  - **Saved** ones are the user's own, kept in `localStorage` (`curves.storageKey`), never in the project; each is read on its own, so a broken one is dropped alone. A name is cut to `curves.nameMax`, and one in use gets " 2", " 3"… (`freeName`). A `value` curve is refused.
+  - **Saved** ones are the user's own, kept in `localStorage` (`curves.storageKey`), never in the project, and not shared between computers; agents list and use them but can't save or delete them; each is read on its own, so a broken one is dropped alone. A name is cut to `curves.nameMax`, and one in use gets " 2", " 3"… (`freeName`). A `value` curve is refused.
   - **Addons:** one whose curve doesn't parse or is a `value` one, or that takes a built-in's id, is left out and logged.
 
     ```ts
@@ -148,7 +148,14 @@ Two keys of a field merge when they are half a frame apart or less on the timeli
 | (read)                | `keyframe_list_fields` | Every field of an owner that can hold keys (`path`, `label`, `section`, `blend`, `min`, `max`, `display`, `values`, `loops`, `animated`): the element's and those of `audio`, `speed`, `tint` and `mask`. `loops` and `animated` only when not the default; `prefix` and `animated: true` filter; a field `group` is folded into one `{ prefix, label, fields, animated }` entry unless `prefix` reaches into it or `animated: true`. `animation.owner_not_found`                                                                                                                                                                                                                                                                                                                                                                                                        |
 | (read)                | `keyframe_list_eases`  | Every curve, in order, with its `source`; saved ones can only be used                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 
+- **Left out on purpose:**
+  - Keys on transitions, motion paths and composition settings (`animation`'s owners allow them; nothing declares them), on a text's words and font, and on a solid's width and height (use Scale).
+  - Position as one value with curve handles on the canvas (Follow path moves clips on curves), expressions, linking clips, motion blur, roving keys, a "continue at the last speed" loop.
+  - A preference for the default curve.
+  - Ease reaches 0.42 into a segment (After Effects: 0.33), so F9 gives the preset Ease. The jumps are Shift+J and Shift+K because on a Mac Option+J types another character.
 - **Not there yet:**
+  - A dragged key of a speed ramp lands elsewhere than where it is let go: the ramp changes under it.
+  - The transitions' **Ease** option has no saved or addon curves: it stores an id, so deleting one would change the transition.
   - A color correction's long row names are cut (hovering shows the whole name).
   - While playing, **Previous key** stays on one key: playback passes it again before the next press.
   - Copying or cutting the same field's keys at the same time on two clips keeps one copy; Cut deletes both.
@@ -160,7 +167,6 @@ Two keys of a field merge when they are half a frame apart or less on the timeli
   - Volume lines don't loop, on purpose (`loops: false`).
   - **Ease in** on the strip and **Ease into key** on the toolbar ease opposite ends.
   - The diamonds on a clip's header row aren't dimmed past the clip's end, as the rows' are.
-  - Curves can't be saved.
   - The picture doesn't follow what is pulled on the graph, or a curve's number while it is dragged, until it is let go.
   - The graph edits one handle at a time, doesn't snap a value to another key's, and has no curve for a field that jumps (`step`).
   - Ctrl on two lines with one part between them also picks that part. It is drawn thick, so a preset's reach shows.
@@ -171,9 +177,7 @@ Two keys of a field merge when they are half a frame apart or less on the timeli
   - When the selected keys go while **Handles** is open (an agent, an undo), the focus is lost.
   - Zoomed in, after a drag of the highest or lowest key the range fits again and the view shifts.
   - Zoomed far out, the axis shows values past the field's limits.
-  - Typing a value on a Jump key changes the key, but the picture there keeps showing the next key's.
   - A smooth key left at a peak stays flat when it is dragged back; an extreme edit can leave one sharp.
-  - Agents have no tool to turn one handle or set its speed: they work the curve out and send it.
   - Ctrl+Z while diamonds are dragged in Keyframes, or during a rubber band, undoes an older edit.
   - Never seen on screen: the height Curves asks for, the place of the name on the line, the turning of smooth keys' handles, and headers that stay while the rows scroll.
   - A value typed on a **Jump** key changes that key, while the picture there already shows the next one.

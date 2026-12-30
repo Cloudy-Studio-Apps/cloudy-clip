@@ -86,7 +86,7 @@ textLayout(…).box, draw: drawText }`. A clip's `props` hold only what differs 
   tests), so the preset sets `align: "left"` and a transform of `x = -0.2*width`,
   `y = +0.32*height`. The text is therefore not exactly left-anchored.
 - **Not yet:** in/out/loop animations; styling single words (rich text); curved
-  text; keyframes; auto captions; vertical alignment and wrapping boxes; exporting fonts with a
+  text; keys on the words or the font; auto captions; vertical alignment and wrapping boxes; exporting fonts with a
   project; an exact left-anchored Lower third.
 
 | Command               | MCP tool               | Notes                                                                              |

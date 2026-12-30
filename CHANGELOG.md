@@ -10,6 +10,17 @@ Leer en [español](CHANGELOG.es.md).
 
 ### Added
 
+- **Gradients that move:** put keys on the fill of a text or a solid. A gradient changes into another,
+  and a color turns into a gradient and back.
+- **One Fill for text and solids,** with a **Color | Gradient** switch. A text's gradient shows its
+  opacity, as a color does.
+- **Spring** and **Steps** curves: shape them by dragging their knob on the graph or with their
+  numbers. Transitions have them too, in **Ease**.
+- **Save curve:** keep a curve of your own under a name and use it again. Right-click it to rename or
+  delete it.
+- **Smooth keys stay smooth** when you change a value in the inspector or on the canvas.
+- Agents get `keyframe_set_side`, to give one side of a key a handle, a hold or a speed.
+- Addons can add their own curves.
 - **Curves with real values.** The graph shows the values on its left edge. **Alt + wheel** zooms
   them, a middle-button drag moves them, **Fit values** shows everything again, and a readout next to
   the pointer says where a drag is. Each row has its own color, and a pin keeps its curve on show
@@ -82,6 +93,10 @@ Leer en [español](CHANGELOG.es.md).
 
 ### Changed
 
+- Projects from before open with their text and solid fills converted. Keys that switched a fill
+  between color and gradient are dropped. A project with a text or solid fill is saved as version 9,
+  which older versions of Cloudy Clip can't open.
+- On the fill of a text or a solid, a curve that overshoots now stops at the color of the next key.
 - Escape cancels a drag on the timeline and puts everything back: a clip, its edge, the playhead, a
   marker, a transition's edge, and anything dragged in from the library.
 - The app opens on a full-window start screen (new project, recent projects, open a file) instead of a
@@ -139,6 +154,8 @@ Leer en [español](CHANGELOG.es.md).
 
 ### Fixed
 
+- **Escape** in the middle of a color drag puts the color back and writes nothing.
+- After you drag a number, **Ctrl+Z** and the other shortcuts work at once.
 - Wipes, Dissolve, the circles and Split show the whole new picture. With videos and photos they drew
   only a part of it, on screen and in exports.
 - Drawing a path works again: the picture didn't take the mouse.
