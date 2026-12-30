@@ -7,11 +7,14 @@ import {
   animationRef,
   defineKeyOwner,
   defineKeyTarget,
+  inLine,
   keyField,
   keyOwners,
   keyTargets,
+  sideHandle,
   type KeyOwner,
   type KeyRef,
+  type KeySide,
 } from "@/modules/animation";
 import { audioModule, resetSound, setSound } from "@/modules/audio";
 import {
@@ -52,14 +55,12 @@ import { toPoints } from "./keyframe.points.command";
 import { scaleKeys } from "./keyframe.scale.command";
 import { writeKeySpan } from "./keyframe.span.command";
 import type { GraphEdit, GripScene } from "./keyframe.grips.types";
-import type { KeySide } from "./keyframe.types";
 import { previewEdit } from "./logic/edits";
 import { FIT, withScales } from "./logic/scale";
 import { GRAPH_VIEWS } from "./logic/views";
 import { handleSpots, pullHandle } from "./logic/handles";
 import { parseRef, refId } from "./logic/picking";
 import { pasteTargets } from "./logic/scope";
-import { inLine, sideHandle } from "./logic/slopes";
 import { smoothChanges } from "./logic/smooth";
 import { saveEdit } from "./ui/grip.drag";
 

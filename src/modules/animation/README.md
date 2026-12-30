@@ -19,10 +19,11 @@ the tracks themselves are `project`'s, so a project plays without it.
   - `animated(state, compositionId)`: every owner with keys, clips first (by track order, then along the
     track), then the other kinds in the order they were contributed.
   - `field(owner, path)`: a `KeyField`, or undefined when it can't be keyed.
-  - `write(ctx, edits)`: see Writing.
-- **Exported for commands:** `editKeys(ctx, keys, change)` runs `change` once per track the keys are on
+  - `write(ctx, edits, settle?)`: see Writing.
+- **Exported for commands:** `editKeys(ctx, keys, change, options?)` runs `change` once per track the keys are on
   and writes the result (`field` is undefined where nothing declares the path any more, so those keys can
-  still go, move and ease; a command that sets values asks `requireField`);
+  still go, move and ease; a command that sets values asks `requireField`), with its `shapes` and
+  `settle` as **Smooth keys** says;
   `keyAt(owner, field, time, value, ease?)` gives the field's track with a key there, the first one
   with the field's first curve (see Adding values and owners); with `value` undefined a key already
   there keeps its own, and a new one takes what the field shows;
@@ -33,6 +34,9 @@ the tracks themselves are `project`'s, so a project plays without it.
   itself, so keys stay apart where the speed jumps. It comes from the owner's `toKeyTime` and
   `toTimeline`, so ramps, held frames and any other owner need nothing more; `emptyTrack`, `clampToOwner`, `checkKeyValue`,
   `requireOwner`, `requireField`, `requireKey` and `invalidValue`.
+- **Exported for the graph of `keyframe`:** the sides of a key (`logic/slopes.ts`: `sideHandle`, `inLine`…),
+  the curves its handles make (`logic/shaping.ts`: `withSide`, `turned`…), `settleSmooth` and `alignKeys`,
+  and `animationConfig`, whose `sides` are the numbers they measure with.
 - **Who declares owners:** this module (`clip`) and `sound` (`sound.track` and `sound.master`, the volume lines).
 - **Who declares targets:** `element` (its fields and its shared groups'), `audio`, `speed`, `tint` and
   `mask`. `keyframe`'s commands and `element.setProps` / `resetProps` write through `write`.
@@ -41,7 +45,8 @@ the tracks themselves are `project`'s, so a project plays without it.
   `automask.toPath` (a mask's shape with its tracks), `transform.flip` (the sign of a value and of its
   keys), a change of a composition's format (positions, scale and masks, in `composition`), unfollowing a path
   (`project`'s `bakeFollow`), a speed ramp copied to linked clips (`speed`), a change of grade
-  version (`tint`) and a switch between mix A and B (`sound`). They skip `write`'s checks and `afterWrite`.
+  version (`tint`) and a switch between mix A and B (`sound`). They skip `write`'s checks, its settling of
+  smooth keys and `afterWrite`.
 - **Left out on purpose:** an `animation.*` command, since what users and agents run is `keyframe`'s. New
   kinds of blend can't be contributed: playing a project would then need the addon.
 
@@ -57,7 +62,7 @@ the tracks themselves are `project`'s, so a project plays without it.
 removes it) and, in `statics`, the value each field keeps where its track went (not used where a track is
 left). Several edits of one owner apply in order. All of it is one undo step of the calling command:
 
-1. Everything is checked, and a failure changes nothing. A path that gets a track needs a field, unless
+1. Smooth keys are settled (**Smooth keys**), then everything is checked, and a failure changes nothing. A path that gets a track needs a field, unless
    it already had a track. New values are stored as `checkKeyValue` returns them (colors in lower case);
    those the owner's track already holds always pass, so an old key past its range never blocks an edit.
    A track that couldn't be opened again is refused: a `blend` that is neither the field's nor the current
@@ -72,6 +77,18 @@ left). Several edits of one owner apply in order. All of it is one undo step of 
    each once, with the clip as it was before.
 
 An owner deleted by step 3 or 4 is skipped from there on.
+
+**Smooth keys.** The value goes through a `smooth` key at one speed. `write` keeps it so
+(`settleSmooth`): each track is compared with the one the edits before it left, and a smooth key the edit
+takes out of line has its handles turned, or loses its `smooth` where they can't be. Only smooth keys are
+turned: beside any other key the handles stay as they are. How they turn is in `keyframe`'s README
+(**Smooth**). Playing never settles. What the edit says of its own keys, by id:
+
+| `settle` | For                                                                                                                                                       |
+| -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `named`  | keys that keep their `smooth` and their handles whatever happens (a key just added on the curve)                                                          |
+| `given`  | keys whose curve the edit sets: it is never turned, and a smooth key it takes out of line isn't smooth any more. `editKeys` with `shapes` gives every key |
+| `false`  | tracks stored as given: a drawn stroke, or an edit that settled them itself                                                                               |
 
 | Error                       | When                                                                                         |
 | --------------------------- | -------------------------------------------------------------------------------------------- |
@@ -147,12 +164,14 @@ versions, volume lines): the addon's `find` must cope with a broken one.
 
 ```text
 animation.clip.ts  # Clips as owners of keys: their fields come from `keyTargets`, their time is `contentTime`.
+animation.config.ts  # The numbers the animation module works with.
 animation.edit.ts  # Runs `change` once on every track the keys are on, then writes them all in one step.
 animation.guards.ts  # requireOwner: The owner, or `animation.owner_not_found`. Also requireField, requireKey, invalidValue, checkKeyValue.
 animation.module.ts  # Who holds keys, what can be keyed, and how keys are written.
 animation.points.ts  # keyTargets: What of a clip can be keyed (the element's fields, a module's own). Also keyOwners.
 animation.ref.ts  # Handle of the animation module: pass it to `require` / `useModule`.
 animation.registry.ts  # The owners of one kernel, found once per project state (a state never changes in place) and kept until a point changes, with a map of each one's fiel…
+animation.sides.types.ts  # Types of the two sides of a key, and of what keeps them in line.
 animation.types.ts  # Types: KeyRef, KeyPlace, NumberKeyField, ColorKeyField, PaintKeyField, StepKeyField, MixKeyField, KeyField, +8.
 animation.write.ts  # Writes the edits in one `ctx.mutate`, then makes the static values and runs each owner's `afterWrite`, all inside the calling command (one undo step).
 index.ts  # Animation module: who holds keys (clips, and what other modules contribute), what can be keyed, and how keys are written.
@@ -160,6 +179,9 @@ logic/
   define.ts  # defineKeyTarget: Declares values of a clip that can be keyed; contribute it to `keyTargets`. Also defineKeyOwner.
   field.ts  # Makes a complete field from what is particular to it, one function per kind of value: `number` takes `range`, `wrap` and `display`, `step` takes `val…
   plain.ts  # The first thing in a value a project file couldn't keep (a function, a class instance, `NaN`, null, undefined), in words, or undefined when it is all…
+  settle.ts  # Smooth keys after an edit: their two sides brought back to one speed, or `smooth` gone where they can't be.
+  shaping.ts  # The curves the handles of a segment make: one put elsewhere, taken off, brought out or turned to a speed.
+  slopes.ts  # One side of a key: its handles, how far they reach and how fast the value moves there.
   track.ts  # trackAt: The owner's track at a path, or undefined. Also clampToOwner, reachAt, emptyTrack, keyAt.
 ```
 

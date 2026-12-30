@@ -1,6 +1,5 @@
 // One side of a key: its handles, how far they reach and how fast the value moves there.
 import { MICROS_PER_SECOND, type Micros } from "@/core";
-import type { KeyOwner } from "@/modules/animation";
 import {
   bends,
   cornerOf,
@@ -12,12 +11,11 @@ import {
   type KeyTrack,
   type SegmentHandles,
 } from "@/modules/project";
-import type { SideHandle } from "../keyframe.graph.types";
-import { keyframeConfig } from "../keyframe.config";
-import type { KeySide } from "../keyframe.types";
-import { graphNumber } from "./progress";
+import { animationConfig } from "../animation.config";
+import type { KeySide, SideHandle } from "../animation.sides.types";
+import type { KeyOwner } from "../animation.types";
 
-const { leastReach, slopeStep, speedSlack, paceStep } = keyframeConfig.graph;
+const { leastReach, slopeStep, speedSlack, paceStep } = animationConfig.sides;
 
 /** Both handles off: each sits on its key, without a length. */
 export const OFF: SegmentHandles = { out: { x: 0, v: 0 }, in: { x: 1, v: 0 } };
@@ -39,6 +37,13 @@ export const otherSide = (side: KeySide): KeySide => (side === "out" ? "in" : "o
  * the other way round.
  */
 export const fromSide = (side: KeySide, share: number) => (side === "out" ? share : 1 - share);
+
+/**
+ * The number a key sits at on the graph: its value, or its place in the track where values aren't
+ * numbers.
+ */
+export const graphNumber = (track: KeyTrack, i: number): number =>
+  track.blend === "number" ? (track.keys[i]!.value as number) : i;
 
 /** How much the graph changes from the key at `left` to the next: 1 where values aren't numbers. */
 export const changeOf = (track: KeyTrack, left: number) =>

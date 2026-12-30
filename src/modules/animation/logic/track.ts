@@ -13,7 +13,7 @@ import {
 import type { KeyField, KeyOwner } from "../animation.types";
 
 /** The owner's track at a path, or undefined. Paths come from agents, so only its own members count. */
-export function trackAt(owner: KeyOwner, path: string): KeyTrack | undefined {
+export function trackAt(owner: Pick<KeyOwner, "animation">, path: string): KeyTrack | undefined {
   return Object.hasOwn(owner.animation, path) ? owner.animation[path] : undefined;
 }
 

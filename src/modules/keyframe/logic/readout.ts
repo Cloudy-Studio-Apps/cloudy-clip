@@ -1,13 +1,12 @@
 // What the readout says of a grip while it is pulled: read from the curve as the edit leaves it.
 import { formatTimecode } from "@/core";
+import { graphNumber, sideHandle } from "@/modules/animation";
 import { cornerOf, type KeyTrack } from "@/modules/project";
 import type { ShownCurve } from "../keyframe.graph.types";
 import type { CornerSpot, GraphEdit, HandleSpot } from "../keyframe.grips.types";
 import { previewEdit } from "./edits";
 import { formatValue, momentText, readoutText } from "./format";
 import { handleTime } from "./handles";
-import { graphNumber } from "./progress";
-import { sideHandle } from "./slopes";
 
 /** The curve after the edit, and the place of one of its keys. */
 function edited(curve: ShownCurve, keyId: string, edit: GraphEdit) {

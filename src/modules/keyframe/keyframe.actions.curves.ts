@@ -1,9 +1,8 @@
 /** The actions only Curves has: Smooth, and what each side of a key can switch (`SIDE_SWITCHES`). */
 import { Spline } from "lucide-react";
+import { SIDES, type KeySide } from "@/modules/animation";
 import type { KeyActionSpec, PanelActions } from "./keyframe.actions.types";
 import type { SideSwitchId } from "./keyframe.graph.types";
-import type { KeySide } from "./keyframe.types";
-import { SIDES } from "./logic/slopes";
 import { SIDE_SWITCHES } from "./logic/switches";
 
 /** What the switches share: what they switch and the sides. Their pictures are `SideTiles`. */

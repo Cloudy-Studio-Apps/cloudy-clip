@@ -9,12 +9,14 @@ import type { KeyEdit, KeyRef, PickedKeys } from "./animation.types";
  * twice counts once. A track left without keys keeps its last key's value as the static one. A path
  * no longer declared comes without a `field`; a `change` that sets values asks `requireField` for
  * it. Fails with `animation.owner_not_found` or `animation.key_not_found`, and as `write` does,
- * changing nothing.
+ * changing nothing. With `shapes` the edit is about the curves themselves: none is turned, and a smooth
+ * key they leave out of line loses its `smooth`. `settle: false` stores the tracks as given.
  */
 export async function editKeys(
   ctx: CommandContext,
   keys: readonly KeyRef[],
   change: (at: PickedKeys) => KeyTrack | undefined,
+  { shapes = false, settle }: { shapes?: boolean; settle?: false } = {},
 ): Promise<void> {
   const api = ctx.require(animationRef);
   const state = ctx.require(projectRef).store.getState();
@@ -37,5 +39,9 @@ export async function editKeys(
     const edit = { ownerId: at.owner.id, tracks: { [path]: next } };
     return next?.keys.length ? edit : { ...edit, statics: { [path]: at.track.keys.at(-1)!.value } };
   });
-  await api.write(ctx, edits);
+  const stored = edits.flatMap(({ tracks }) => Object.values(tracks));
+  const given = shapes
+    ? new Set(stored.flatMap((track) => track?.keys.map(({ id }) => id) ?? []))
+    : undefined;
+  await api.write(ctx, edits, settle ?? { given });
 }

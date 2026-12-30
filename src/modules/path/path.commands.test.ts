@@ -466,4 +466,26 @@ describe("trips", () => {
     await ok(kernel.bus.run(unmarkPath, { clipId: "a", keyIds: [keyId] }));
     expect(trackOf("a")).toEqual(before);
   });
+
+  it("a choice stays as it is beside a smooth mark", async () => {
+    await pathWith("a");
+    await ok(kernel.bus.run(setTrip, { clipIds: ["a"], leave: "now", arrive: "stop" }));
+    const mark = async (at: number, place: number) =>
+      (await ok<{ keyId: string }>(kernel.bus.run(markPath, { clipId: "a", at, place }))).keyId;
+    await mark(S / 4, 0.3);
+    const second = await mark(S / 2, 0.6);
+    // Straight through the first mark, at 0.6 a second.
+    await editProgress("a", (keys) => {
+      keys[0]!.ease = { kind: "bezier", x1: 0.4, y1: 0, x2: 0.6, y2: 0.8 };
+      keys[1]!.ease = { kind: "bezier", x1: 0.4, y1: 0.2, x2: 0.6, y2: 0.6 };
+      keys[1]!.smooth = true;
+    });
+    expect(tripOf(trackOf("a"), 1)).toEqual({ leave: null, arrive: "stop" });
+    await ok(kernel.bus.run(unmarkPath, { clipId: "a", keyIds: [second] }));
+    expect(tripOf(trackOf("a"), 1)).toEqual({ leave: null, arrive: "stop" });
+    expect(keysOf("a")[1]).not.toHaveProperty("smooth");
+    kernel.history.undo();
+    await ok(kernel.bus.run(setTrip, { clipIds: ["a"], leave: "now" }));
+    expect(tripOf(trackOf("a"), 1)).toEqual({ leave: "now", arrive: "stop" });
+  });
 });

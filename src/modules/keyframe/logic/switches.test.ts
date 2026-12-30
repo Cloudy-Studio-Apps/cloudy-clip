@@ -1,9 +1,7 @@
 import { expect, it } from "vitest";
-import type { KeyOwner } from "@/modules/animation";
+import { sideHandle, type KeyOwner, type KeySide } from "@/modules/animation";
 import { presetEase, trackValue, type KeyEase, type KeyTrack } from "@/modules/project";
-import type { KeySide } from "../keyframe.types";
 import { SIDE_SWITCHES, switched } from "./switches";
-import { sideHandle } from "./slopes";
 
 const same = (time: number) => time;
 const owner = { start: 0, end: 10, toKeyTime: same, toTimeline: same } as unknown as KeyOwner;

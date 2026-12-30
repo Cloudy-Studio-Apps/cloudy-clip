@@ -29,6 +29,41 @@ export {
 export { clampToOwner, emptyTrack, keyAt, reachAt, trackAt } from "./logic/track";
 /** Changes the tracks some keys are on, all in one step: what a command over chosen keys runs. */
 export { editKeys } from "./animation.edit";
+/**
+ * Smooth keys, for a view that shows an edit before it is saved: `settleSmooth` is what `write` does to
+ * them, `alignKeys` what turning Smooth on does.
+ */
+export { alignKeys, settleSmooth } from "./logic/settle";
+/**
+ * The two sides of a key (`SIDES`): one side's handle, reach and speed (`sideHandle`), whether that
+ * handle is off (`isOff`), whether the two are in line (`inLine`), and what reads and places them.
+ */
+export {
+  changeOf,
+  fromSide,
+  graphNumber,
+  inLine,
+  isOff,
+  otherSide,
+  paceAt,
+  readingChange,
+  sideHandle,
+  SIDES,
+  signOf,
+} from "./logic/slopes";
+/** A segment's curve with a handle put elsewhere (`withSide`), taken off, brought out or turned to a speed. */
+export {
+  forwardBezier,
+  handleAtSpeed,
+  handledEase,
+  turned,
+  withOwnSide,
+  withoutSide,
+  withSide,
+} from "./logic/shaping";
+/** The numbers the sides of a key are measured with. */
+export { animationConfig } from "./animation.config";
+export type { KeySide, SettleOptions, SideHandle } from "./animation.sides.types";
 export type {
   AnimationApi,
   ColorKeyField,

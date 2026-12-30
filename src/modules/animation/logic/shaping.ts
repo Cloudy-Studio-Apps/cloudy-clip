@@ -8,9 +8,8 @@ import {
   type KeyEase,
   type SegmentHandles,
 } from "@/modules/project";
-import type { Handled, SideHandle } from "../keyframe.graph.types";
-import { keyframeConfig } from "../keyframe.config";
-import type { KeySide } from "../keyframe.types";
+import { animationConfig } from "../animation.config";
+import type { Handled, KeySide, SideHandle } from "../animation.sides.types";
 import {
   fromSide,
   handleSlope,
@@ -22,7 +21,7 @@ import {
   signOf,
 } from "./slopes";
 
-const { leastReach } = keyframeConfig.graph;
+const { leastReach } = animationConfig.sides;
 
 /** The curve with both handles brought between the keys when time would go back. */
 export function forwardBezier<E extends Handled>(ease: E): E {

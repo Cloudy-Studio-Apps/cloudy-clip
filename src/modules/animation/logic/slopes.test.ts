@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import type { KeyOwner } from "@/modules/animation";
 import { presetEase, segmentHandles, type KeyEase, type KeyTrack } from "@/modules/project";
-import type { KeySide } from "../keyframe.types";
+import type { KeySide } from "../animation.sides.types";
+import type { KeyOwner } from "../animation.types";
 import { withoutSide, withSide } from "./shaping";
 import { sideHandle } from "./slopes";
 

@@ -1,16 +1,15 @@
 import { useMemo } from "react";
 import { useStore } from "zustand";
 import { useModule } from "@/core";
+import { SIDES, type KeySide } from "@/modules/animation";
 import { CURVE_ACTIONS } from "../keyframe.actions.curves";
 import type { KeyActionSpec } from "../keyframe.actions.types";
 import { keyframeConfig } from "../keyframe.config";
 import type { SidePicture, SideSwitchId } from "../keyframe.graph.types";
 import { keyframeRef } from "../keyframe.ref";
-import type { KeySide } from "../keyframe.types";
 import { DIAMOND_PATHS } from "../logic/diamond";
 import { actionShortcut } from "../logic/format";
 import { findKeys } from "../logic/picking";
-import { SIDES } from "../logic/slopes";
 import { SIDE_SWITCHES, sideState } from "../logic/switches";
 import { useKeyActions } from "./key.actions.hook";
 import { useOwnerOf } from "./owner.hook";

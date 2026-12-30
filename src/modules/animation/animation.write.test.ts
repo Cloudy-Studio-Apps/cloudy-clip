@@ -1,3 +1,4 @@
+import { Film } from "lucide-react";
 import { beforeEach, describe, expect, it } from "vitest";
 import { z } from "zod";
 import {
@@ -8,6 +9,15 @@ import {
   type CommandContext,
   type Kernel,
 } from "@/core";
+import {
+  defineElement,
+  defineSharedGroup,
+  elementModule,
+  elements,
+  prop,
+  setProps,
+  sharedGroups,
+} from "@/modules/element";
 import {
   createProjectModule,
   KEY_PATHS,
@@ -25,9 +35,11 @@ import { editKeys } from "./animation.edit";
 import { animationModule } from "./animation.module";
 import { keyOwners, keyTargets } from "./animation.points";
 import { animationRef } from "./animation.ref";
+import type { SettleOptions } from "./animation.sides.types";
 import type { KeyEdit, KeyOwner } from "./animation.types";
 import { defineKeyOwner, defineKeyTarget } from "./logic/define";
 import { keyField } from "./logic/field";
+import { inLine } from "./logic/slopes";
 import { keyAt, reachAt } from "./logic/track";
 
 const S = 1_000_000;
@@ -36,6 +48,7 @@ const SHAPE = "glow.shape";
 const TURN = "glow.turn";
 const FILL = "glow.fill";
 const LINE = "mix.volumeDb";
+const Y = "transform.y";
 /** Keyed on a clip, but no target declares it any more. */
 const GONE = "old.amount";
 
@@ -144,6 +157,26 @@ const line = defineKeyOwner({
     }),
 });
 
+/** A clip with a position, for what `element.setProps` writes. */
+const moved = defineElement({
+  kind: "test.moved",
+  name: "Moved",
+  source: "none",
+  tracks: ["video"],
+  supports: { transform: true },
+  properties: {},
+  defaults: () => ({}),
+  display: () => ({ icon: Film, color: "clip-video", label: "Moved", body: "none" }),
+});
+const transform = defineSharedGroup({
+  id: "transform",
+  key: "transform",
+  label: "Transform",
+  order: 900,
+  properties: { x: prop.number(), y: prop.number() },
+  defaults: () => ({ x: 0, y: 0, scale: 1, rotation: 0 }),
+});
+
 /** Runs a test's own body as one command. */
 const runBody = defineCommand({
   id: "animation-fixtures.run",
@@ -158,11 +191,13 @@ const fixtures = defineModule({
   ref: defineModuleRef<Record<string, never>>("animation-fixtures"),
   name: "fixtures",
   tier: "feature",
-  requires: ["project", "animation"],
+  requires: ["project", "animation", "element"],
   commands: [runBody],
   setup({ contribute }) {
     contribute(keyTargets, glow);
     contribute(keyOwners, line);
+    contribute(elements, moved);
+    contribute(sharedGroups, transform);
     return { api: {} };
   },
 });
@@ -194,6 +229,23 @@ const clip = (id: string, start: number, animation?: Clip["animation"]): Clip =>
   props: {},
   ...(animation && { animation }),
 });
+
+/** Goes up through its middle key, smooth, at one speed: 100 a second. */
+const rise: KeyTrack = {
+  blend: "number",
+  shared: true,
+  keys: [
+    { id: "low", t: 0, value: 0, ease: { kind: "bezier", x1: 0.4, y1: 0, x2: 0.6, y2: 0.6 } },
+    {
+      id: "mid",
+      t: S,
+      value: 100,
+      ease: { kind: "bezier", x1: 0.4, y1: 0.4, x2: 0.6, y2: 1 },
+      smooth: true,
+    },
+    { id: "high", t: 2 * S, value: 200 },
+  ],
+};
 
 let kernel: Kernel;
 const doc = () => kernel.modules.require(projectRef).store.getState();
@@ -237,6 +289,7 @@ beforeEach(async () => {
       }),
     ),
     animationModule,
+    elementModule,
     fixtures,
   ]);
 });
@@ -427,5 +480,82 @@ describe("animation.write", () => {
     expect(label(doc())).toBe("Renamed");
     expect(label(before)).toBe("Glow amount");
     expect(api().owner(doc(), "plain")).toBe(api().owner(doc(), "plain"));
+  });
+});
+
+describe("smooth keys", () => {
+  beforeEach(() =>
+    run(async (ctx) => {
+      ctx.mutate(ctx.require(projectRef).store, (draft) => {
+        const risen = clip("risen", 5 * S, { [Y]: rise });
+        draft.clips.risen = { ...risen, trackId: "v2", kind: "test.moved" };
+        draft.tracks.v2!.clipIds.push("risen");
+      });
+    }),
+  );
+
+  const track = () => doc().clips.risen!.animation![Y]!;
+  const middle = () => track().keys.findIndex(({ id }) => id === "mid");
+  const straight = () => inLine(api().owner(doc(), "risen")!, track(), middle());
+  const setY = async (at: number, y: number) => {
+    const input = { clipIds: ["risen"], patch: { transform: { y } }, at: 5 * S + at };
+    expect((await kernel.bus.run(setProps, input)).ok).toBe(true);
+  };
+  /** The track with its middle key at another value, its curves as they were. */
+  const raised = (value: number): KeyTrack => ({
+    ...rise,
+    keys: rise.keys.map((key) => (key.id === "mid" ? { ...key, value } : key)),
+  });
+
+  it("stay in line when their value, or one beside them, changes in the inspector", async () => {
+    expect(straight()).toBe(true);
+    await setY(S, 160);
+    expect(track().keys[1]).toMatchObject({ value: 160, smooth: true });
+    expect(straight()).toBe(true);
+    await setY(1.5 * S, 20);
+    expect(track().keys.map(({ value }) => value)).toEqual([0, 160, 20, 200]);
+    expect(track().keys[1]!.smooth).toBe(true);
+    expect(straight()).toBe(true);
+  });
+
+  it("are left as given when the edit names them, or asks for no settling", async () => {
+    for (const settle of [{ named: new Set(["mid"]) }, false] as (SettleOptions | false)[]) {
+      const next = raised(settle ? 160 : 170);
+      await run((ctx) => api().write(ctx, [{ ownerId: "risen", tracks: { [Y]: next } }], settle));
+      expect(track()).toEqual(next);
+    }
+  });
+
+  it("settle, in a call with several edits, as with a call for each", async () => {
+    // Not smooth after the first, so the second finds the key as it is and turns nothing.
+    const keys = raised(160).keys.map(({ smooth: _smooth, ...key }) => key);
+    const edits = [{ ...rise, keys }, raised(160)].map((next): KeyEdit => ({
+      ownerId: "risen",
+      tracks: { [Y]: next },
+    }));
+    for (const edit of edits) await write(edit);
+    const apart = track();
+    edits.forEach(() => kernel.history.undo());
+    expect(track()).toEqual(rise);
+    await write(...edits);
+    expect(track()).toEqual(apart);
+  });
+
+  it("aren't written again when nothing about them changed", async () => {
+    const before = doc();
+    await write({ ownerId: "risen", tracks: { [Y]: { ...rise, keys: [...rise.keys] } } });
+    expect(doc()).toBe(before);
+  });
+
+  it("settle in the order of time, however the keys are given", async () => {
+    await write({ ownerId: "risen", tracks: { [Y]: raised(160) } });
+    const inOrder = track();
+    kernel.history.undo();
+    await write({
+      ownerId: "risen",
+      tracks: { [Y]: { ...rise, keys: [...raised(160).keys].reverse() } },
+    });
+    expect(track()).toEqual(inOrder);
+    expect(straight()).toBe(true);
   });
 });

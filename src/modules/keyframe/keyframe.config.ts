@@ -104,17 +104,6 @@ export const keyframeConfig = {
     stub: 16,
     /** Radius of the dot of a handle that is off, in px. */
     offRadius: 3.5,
-    /** Under this share of the segment a handle has no direction of its own; a speed is set at no less. */
-    leastReach: 0.001,
-    /** Share of a segment over which a speed that no handle gives is measured. */
-    slopeStep: 0.001,
-    /** Speeds closer than this share of the greater one are the same: a key's handles are in line. */
-    speedSlack: 0.0001,
-    /**
-     * Two lengths of a segment this close are the same, in µs of the keys' time: moving both its keys
-     * alike rounds each, up to 10 on a clip ten times as fast.
-     */
-    sameLength: 20,
     /** How far a key's drawing passes `keyRadius`, in px: about what `diamond.halves` reach. */
     keyOutline: 1,
     /** The labels: weight and size, and the token of the family. */
@@ -141,11 +130,6 @@ export const keyframeConfig = {
     rangeSamples: 64,
     /** And how many of each part between two keys that bends, so a short one's peak isn't missed. */
     segmentSamples: 16,
-    /**
-     * How far each way a clip's clock is timed for its pace, in µs. Its times are whole, so not too
-     * short.
-     */
-    paceStep: 20_000,
     /** Two heights of one key closer than this, in px, are drawn as one diamond. */
     pairMinPx: 1,
     /** Dashes and gaps of the line that joins a key's two diamonds, in px. */

@@ -3,6 +3,7 @@ import { defineCommand } from "@/core";
 import {
   animationRef,
   checkKeyValue,
+  editKeys,
   invalidValue,
   keyAt,
   requireField,
@@ -32,7 +33,6 @@ import {
   presetOrEase,
   time,
 } from "./keyframe.guards";
-import { editSettled, writeSettled } from "./keyframe.write";
 import { withLastCurve } from "./logic/last";
 import { movedTime } from "./logic/moves";
 import { refId } from "./logic/picking";
@@ -66,7 +66,7 @@ export const setKey = defineCommand({
     const next = old && ease && track.keys.at(-1) !== key ? withLastCurve(old, track) : track;
     // A new key is smooth only where it leaves the motion as it was.
     const ids = new Set([key.id]);
-    await writeSettled(ctx, [{ ownerId: owner.id, tracks: { [input.path]: next } }], {
+    await animation.write(ctx, [{ ownerId: owner.id, tracks: { [input.path]: next } }], {
       ...(!old?.keys.some(({ id }) => id === key.id) && { named: ids }),
       ...(ease && { given: ids }),
     });
@@ -93,7 +93,7 @@ export const setKeys = defineCommand({
       tracks[path] = made.track;
       keys[path] = made.key.id;
     }
-    await writeSettled(ctx, [{ ownerId: owner.id, tracks }], {
+    await animation.write(ctx, [{ ownerId: owner.id, tracks }], {
       named: new Set(Object.values(keys)),
     });
     return { keys };
@@ -108,7 +108,7 @@ export const removeKeys = defineCommand({
   undoable: true,
   input: z.object({ keys: z.array(keyRef).min(1) }),
   async run(ctx, { keys }) {
-    await editSettled(ctx, keys, ({ track, picked }) =>
+    await editKeys(ctx, keys, ({ track, picked }) =>
       withoutKeys(track, new Set(picked.map(({ id }) => id))),
     );
     return { removed: keys.length };
@@ -129,7 +129,7 @@ export const moveKeys = defineCommand({
     const animation = ctx.require(animationRef);
     // By whole reference, since the halves of a split clip share key ids. The last one wins.
     const asked = new Map(keys.map((ref) => [refId(ref), ref]));
-    await editSettled(ctx, keys, ({ owner, path, track, picked }) => {
+    await editKeys(ctx, keys, ({ owner, path, track, picked }) => {
       const moves = new Map<string, number>();
       const values = new Map<string, KeyValue>();
       for (const { id: keyId, t } of picked) {
@@ -159,7 +159,7 @@ export const setKeyValues = defineCommand({
   async run(ctx, { keys }) {
     const animation = ctx.require(animationRef);
     const asked = new Map(keys.map((ref) => [refId(ref), ref]));
-    await editSettled(ctx, keys, ({ owner, path, track, picked }) => {
+    await editKeys(ctx, keys, ({ owner, path, track, picked }) => {
       const values = new Map<string, KeyValue>();
       for (const key of picked) {
         const place = { ownerId: owner.id, keyId: key.id };

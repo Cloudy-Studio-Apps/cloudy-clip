@@ -1,5 +1,5 @@
 import type { Micros } from "@/core";
-import { reachAt, type KeyRef } from "@/modules/animation";
+import { graphNumber, reachAt, settleSmooth, type KeyRef } from "@/modules/animation";
 import { inRange, moveTrackKeys, withValues, type Keyframe } from "@/modules/project";
 import { pxToTime } from "@/modules/timeline";
 import type { CurveSource, EaseChange } from "../keyframe.graph.types";
@@ -7,8 +7,6 @@ import type { CurveDragKey, GraphEdit, GripMove, GripScene } from "../keyframe.g
 import { curveRef } from "./graph";
 import { clampDelta, movedKey, movedTime } from "./moves";
 import { refId } from "./picking";
-import { graphNumber } from "./progress";
-import { settleSmooth } from "./settle";
 import { snapMove } from "./snap";
 
 /** The edit that only moves keys in time. */

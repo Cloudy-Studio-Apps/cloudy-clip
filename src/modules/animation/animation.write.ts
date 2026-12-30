@@ -8,13 +8,15 @@ import {
   type ProjectState,
 } from "@/modules/project";
 import { checkKeyValue, invalidValue, requireField, requireOwner } from "./animation.guards";
+import type { SettleOptions } from "./animation.sides.types";
 import type { AnimationApi, KeyEdit, KeyOwner, OwnerPlan } from "./animation.types";
+import { settleSmooth } from "./logic/settle";
 import { trackAt } from "./logic/track";
 
 /**
- * The track as it is stored, its keys in order; one that couldn't be read back is refused. Values
- * the owner's track already has pass whatever the field says, so an old one past its range never
- * blocks an edit, and neither does a path that can't be keyed any more.
+ * The track as it is stored; one that couldn't be read back is refused. Values the owner's track
+ * already has pass whatever the field says, so an old one past its range never blocks an edit, and
+ * neither does a path that can't be keyed any more.
  */
 function checkedTrack(api: AnimationApi, owner: KeyOwner, path: string, track: KeyTrack): KeyTrack {
   const refuse = (why: string, keyId?: string) =>
@@ -54,11 +56,16 @@ function checkedTrack(api: AnimationApi, owner: KeyOwner, path: string, track: K
     const value = stored(key);
     return value === key.value ? key : { ...key, value };
   });
-  return { ...track, keys: keys.sort((a, b) => a.t - b.t) };
+  return { ...track, keys };
 }
 
-/** What the edits leave on each owner, everything checked. Edits of one owner apply in order. */
-function planned(api: AnimationApi, state: ProjectState, edits: readonly KeyEdit[]) {
+/** What the edits leave on each owner, settled and checked. Edits of one owner apply in order. */
+function planned(
+  api: AnimationApi,
+  state: ProjectState,
+  edits: readonly KeyEdit[],
+  settle: SettleOptions | false,
+) {
   const plans = new Map<string, OwnerPlan>();
   for (const { ownerId, tracks, statics } of edits) {
     const owner = requireOwner(api, state, ownerId);
@@ -69,8 +76,15 @@ function planned(api: AnimationApi, state: ProjectState, edits: readonly KeyEdit
     };
     plans.set(ownerId, plan);
     for (const [path, track] of Object.entries(tracks)) {
-      if (track?.keys.length) plan.animation[path] = checkedTrack(api, owner, path, track);
-      else delete plan.animation[path];
+      if (!track?.keys.length) {
+        delete plan.animation[path];
+        continue;
+      }
+      // In the order of time first: settling looks at the keys beside each.
+      const next = { ...track, keys: [...track.keys].sort((a, b) => a.t - b.t) };
+      const old = trackAt(plan, path) ?? { ...next, keys: [] };
+      const settled = settle ? settleSmooth(owner, old, next, settle) : next;
+      plan.animation[path] = checkedTrack(api, owner, path, settled);
     }
     for (const [path, value] of Object.entries(statics ?? {})) {
       const field = api.field(owner, path);
@@ -94,16 +108,17 @@ function planned(api: AnimationApi, state: ProjectState, edits: readonly KeyEdit
 
 /**
  * Writes the edits in one `ctx.mutate`, then makes the static values and runs each owner's
- * `afterWrite`, all inside the calling command (one undo step). Everything is checked before
- * anything is written. What is unchanged isn't written.
+ * `afterWrite`, all inside the calling command (one undo step). Smooth keys are settled first
+ * (`settleSmooth`), unless `settle` is false. Everything is checked before anything is written. What is unchanged isn't written.
  */
 export async function writeKeys(
   api: AnimationApi,
   ctx: CommandContext,
   edits: readonly KeyEdit[],
+  settle: SettleOptions | false = {},
 ): Promise<void> {
   const { store } = ctx.require(projectRef);
-  const plans = planned(api, store.getState(), edits);
+  const plans = planned(api, store.getState(), edits, settle);
   const written = plans.filter(({ changed }) => changed.length > 0);
   if (written.length > 0) {
     ctx.mutate(store, (draft) => {

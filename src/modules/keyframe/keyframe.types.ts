@@ -1,7 +1,7 @@
 import type { GraphEdit } from "./keyframe.grips.types";
 import type { StoreApi } from "zustand";
 import type { ActorId, Micros, TimelineScopeName } from "@/core";
-import type { AnimationApi, KeyField, KeyOwner, KeyRef } from "@/modules/animation";
+import type { AnimationApi, KeyField, KeyOwner, KeyRef, KeySide } from "@/modules/animation";
 import type { ScreenBox } from "@/modules/timeline";
 import type { MenuItem, MenuPoint } from "@/ui";
 import type {
@@ -18,19 +18,8 @@ import type { GraphView, ValueZoom } from "./keyframe.graph.types";
 /** Whether the keyed paths of a row have keys: none, some, or one on the playhead's frame. */
 export type KeyState = "off" | "animated" | "on-key";
 
-/** A side of a key: `in` is the way into it, from the key before, and `out` the way on to the next. */
-export type KeySide = "in" | "out";
-
 /** The sides of a key `keyframe.easeKeys` eases: one of them, or both. */
 export type KeySides = KeySide | "both";
-
-/** What settling the smooth keys of an edit leaves alone (`settleSmooth`), by key id. */
-export interface SettleOptions {
-  /** Keys that keep their `smooth` and their handles whatever the edit does. */
-  named?: ReadonlySet<string>;
-  /** Keys whose curve the edit sets, which is stored as it is. */
-  given?: ReadonlySet<string>;
-}
 
 /** The way to the next key or the one before. */
 export type KeyJump = "prev" | "next";

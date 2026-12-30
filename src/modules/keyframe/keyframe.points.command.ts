@@ -1,9 +1,8 @@
 import { z } from "zod";
 import { CommandFailure, defineCommand } from "@/core";
-import { reachAt, type KeyRef, type PickedKeys } from "@/modules/animation";
+import { editKeys, reachAt, type KeyRef, type PickedKeys } from "@/modules/animation";
 import { EASE_KINDS, withPoints } from "@/modules/project";
 import { OWNER_HELP, keyRef } from "./keyframe.guards";
-import { editSettled } from "./keyframe.write";
 
 /** Said where there is no room for a point. */
 export const TOO_CLOSE = "These keys are too close for a point between them.";
@@ -29,7 +28,7 @@ export const toPoints = defineCommand({
         made.push(...points.added.map((keyId) => ({ ownerId: owner.id, path, keyId })));
         return points.track;
       }, track);
-    await editSettled(ctx, keys, split, { shapes: true });
+    await editKeys(ctx, keys, split, { shapes: true });
     if (made.length === 0) {
       throw new CommandFailure(
         "keyframe.nothing_to_split",

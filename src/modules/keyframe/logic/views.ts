@@ -1,13 +1,18 @@
 // The ways to look at a curve on the graph: what each draws, and what dragging in it means.
 import { clamp, roundTo } from "@/core";
+import {
+  animationConfig,
+  fromSide,
+  graphNumber,
+  handleAtSpeed,
+  sideHandle,
+} from "@/modules/animation";
 import { keyframeConfig } from "../keyframe.config";
 import type { GraphView } from "../keyframe.graph.types";
 import { formatValue, momentText, readoutText } from "./format";
 import { handleTime } from "./handles";
-import { graphNumber, graphValue } from "./progress";
+import { graphValue } from "./progress";
 import { runsOf } from "./runs";
-import { handleAtSpeed } from "./shaping";
-import { fromSide, sideHandle } from "./slopes";
 import { speedReader, speedsAt, speedSide } from "./speed";
 
 const value: GraphView = {
@@ -61,7 +66,7 @@ const speed: GraphView = {
   slope: () => 0,
   // One without a reach has no speed of its own.
   pulled: (side, reach, height) =>
-    handleAtSpeed(side, clamp(reach, keyframeConfig.graph.leastReach, 1), height),
+    handleAtSpeed(side, clamp(reach, animationConfig.sides.leastReach, 1), height),
   handleSays({ field }, { speed: now, reach }) {
     const reaches = roundTo(reach * 100, keyframeConfig.cell.rowDecimals);
     const said = `${formatValue(now, speed.shows(field)!)}${speed.per}`;

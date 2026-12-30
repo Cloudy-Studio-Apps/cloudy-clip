@@ -58,7 +58,7 @@ export function createAnimationApi(points: PointReader): {
       }
       return byPath.get(path);
     },
-    write: (ctx, edits) => writeKeys(api, ctx, edits),
+    write: (ctx, edits, settle) => writeKeys(api, ctx, edits, settle),
   };
   return { api, dispose: unsubscribe };
 }

@@ -1,11 +1,10 @@
 // What a side of a key can have or not (a handle, a hold), and turning it on and off.
+import { isOff, sideHandle, withoutSide, withOwnSide, type KeySide } from "@/modules/animation";
 import { cornerOf, presetEase, projectConfig, type Keyframe } from "@/modules/project";
 import type { EaseChange, SideSwitch, SideSwitchId } from "../keyframe.graph.types";
-import type { FoundKey, KeySide, KeySides } from "../keyframe.types";
+import type { FoundKey, KeySides } from "../keyframe.types";
 import { gatherChanges } from "./edits";
 import { rowId } from "./picking";
-import { withOwnSide, withoutSide } from "./shaping";
-import { isOff, sideHandle } from "./slopes";
 
 /** Said of a side without a segment, and of a value that jumps. */
 const NO_CURVE: Record<KeySides, string> = {

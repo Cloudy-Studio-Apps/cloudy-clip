@@ -1,12 +1,9 @@
 // Types of what plots keys: the Curves view (scales, curves, handles) and the motion path.
 import type { Micros } from "@/core";
-import type { KeyField, KeyOwner, KeyRef } from "@/modules/animation";
+import type { KeyField, KeyOwner, KeyRef, KeySide, SideHandle } from "@/modules/animation";
 import type { EasePresetId, KeyEase, KeyTrack, SegmentHandles } from "@/modules/project";
 import type { MenuPoint } from "@/ui";
-import type { KeySide, KeySpan, ScreenPoint } from "./keyframe.types";
-
-/** A curve with two handles. */
-export type Handled = Extract<KeyEase, { kind: "bezier" | "value" }>;
+import type { KeySpan, ScreenPoint } from "./keyframe.types";
 
 /**
  * How far the values are zoomed and moved, over every curve's own scale. `{ factor: 1, offset: 0 }`
@@ -134,27 +131,6 @@ export interface EaseChange {
   key: KeyRef;
   ease?: KeyEase | EasePresetId;
   smooth?: boolean;
-}
-
-/** One side of a key: its segment, its handle and how fast the value moves there. */
-export interface SideHandle {
-  side: KeySide;
-  /** Index of the key whose ease holds this handle: the key itself for `out`, the one before for `in`. */
-  left: number;
-  /**
-   * How long the segment takes, in seconds of the timeline, at the pace of its owner's clock at the key
-   * (its length there, unless a speed ramp changes the pace on the way), and how much its value changes.
-   */
-  seconds: number;
-  change: number;
-  /** The segment's curve; undefined is linear. */
-  ease?: KeyEase;
-  /** Both handles of the segment; undefined for a curve without them (hold, named, spring, steps, parts). */
-  handles?: SegmentHandles;
-  /** How far this side's handle reaches into the segment, 0 to 1. */
-  reach: number;
-  /** Units per second at the key; always finite. */
-  speed: number;
 }
 
 /** The things a side of a key can switch (`SIDE_SWITCHES`). */

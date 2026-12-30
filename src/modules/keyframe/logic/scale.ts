@@ -1,5 +1,6 @@
 // How the values of a curve sit on the graph: the range it shows, and the zoom over it.
 import { clamp } from "@/core";
+import { graphNumber, type KeySide } from "@/modules/animation";
 import { bends } from "@/modules/project";
 import { keyframeConfig } from "../keyframe.config";
 import type {
@@ -9,9 +10,7 @@ import type {
   ValueScale,
   ValueZoom,
 } from "../keyframe.graph.types";
-import type { KeySide } from "../keyframe.types";
 import { KNOB_REACH } from "./grips";
-import { graphNumber } from "./progress";
 import { spanEnd } from "./range";
 import { momentsIn } from "./runs";
 import { stepOf } from "./value";

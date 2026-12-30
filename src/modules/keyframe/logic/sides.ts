@@ -1,5 +1,12 @@
 import { deepEqual } from "@/core";
 import {
+  changeOf,
+  forwardBezier,
+  handledEase,
+  readingChange,
+  type KeySide,
+} from "@/modules/animation";
+import {
   bends,
   cornerOf,
   easeOfHandles,
@@ -9,9 +16,7 @@ import {
   type KeyTrack,
 } from "@/modules/project";
 import { keyframeConfig } from "../keyframe.config";
-import type { KeyShapes, KeySide, SideShape } from "../keyframe.types";
-import { forwardBezier, handledEase } from "./shaping";
-import { changeOf, readingChange } from "./slopes";
+import type { KeyShapes, SideShape } from "../keyframe.types";
 
 const { evenHandles } = projectConfig.ease;
 

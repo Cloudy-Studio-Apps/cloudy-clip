@@ -1,9 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { KeyOwner } from "@/modules/animation";
+import { animationConfig, sideHandle, withSide, type KeyOwner } from "@/modules/animation";
 import { keyEase, presetEase, trackValue, type KeyEase, type KeyTrack } from "@/modules/project";
-import { keyframeConfig } from "../keyframe.config";
-import { withSide } from "./shaping";
-import { sideHandle } from "./slopes";
 import { GRAPH_VIEWS } from "./views";
 
 const S = 1_000_000;
@@ -43,6 +40,6 @@ describe("the speed view", () => {
   it("never saves a speed that isn't a number", () => {
     const ease = pulledTo(presetEase("ease")!, 0, -80);
     expect(keyEase.safeParse(ease).success).toBe(true);
-    expect(ease).toMatchObject({ x1: keyframeConfig.graph.leastReach });
+    expect(ease).toMatchObject({ x1: animationConfig.sides.leastReach });
   });
 });

@@ -1,12 +1,19 @@
 // How fast what the graph draws moves, per second of the timeline: along a curve and on both sides of a key.
 import { MICROS_PER_SECOND, type Micros } from "@/core";
-import { reachAt, type KeyOwner } from "@/modules/animation";
+import {
+  animationConfig,
+  paceAt,
+  reachAt,
+  sideHandle,
+  SIDES,
+  signOf,
+  type KeyOwner,
+  type KeySide,
+  type SideHandle,
+} from "@/modules/animation";
 import { keyProgress, timeInKeys, type KeyTrack } from "@/modules/project";
-import { keyframeConfig } from "../keyframe.config";
-import type { CurveSource, SideHandle } from "../keyframe.graph.types";
-import type { KeySide } from "../keyframe.types";
+import type { CurveSource } from "../keyframe.graph.types";
 import { graphValue } from "./progress";
-import { paceAt, sideHandle, signOf, SIDES } from "./slopes";
 
 /** The track without its range when its values go round: each turn would be a jump back, with no speed. */
 const unwrapped = (track: KeyTrack): KeyTrack =>
@@ -37,7 +44,7 @@ function probeAt(track: KeyTrack, t: Micros): Micros {
   const { keys } = track;
   const right = Math.min(keyProgress(track, t).index + 1, keys.length - 1);
   const left = Math.max(0, right - 1);
-  return keyframeConfig.graph.slopeStep * (keys[right]!.t - keys[left]!.t);
+  return animationConfig.sides.slopeStep * (keys[right]!.t - keys[left]!.t);
 }
 
 /** The speed at a key time, over what of `probe` each way lies in `low..high`, where nothing jumps. */

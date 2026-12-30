@@ -1,18 +1,28 @@
 // The handles of the selected keys: where they show, and what pulling one or taking one off gives.
 import { clamp01, type Micros } from "@/core";
-import type { KeyOwner, KeyRef } from "@/modules/animation";
+import {
+  fromSide,
+  graphNumber,
+  isOff,
+  otherSide,
+  sideHandle,
+  SIDES,
+  signOf,
+  turned,
+  withSide,
+  type KeyOwner,
+  type KeyRef,
+  type KeySide,
+} from "@/modules/animation";
 import type { KeyEase, KeyTrack } from "@/modules/project";
 import { timeToPx } from "@/modules/timeline";
 import { keyframeConfig } from "../keyframe.config";
 import type { EaseChange, ShownCurve } from "../keyframe.graph.types";
 import type { GraphEdit, GripMove, GripScene, HandleSpot } from "../keyframe.grips.types";
-import type { KeySide, OwnerOf, PickedHandle } from "../keyframe.types";
+import type { OwnerOf, PickedHandle } from "../keyframe.types";
 import { easeEdit } from "./edits";
 import { curveRef, keyPoint, timeAt } from "./graph";
 import { findKey, refId } from "./picking";
-import { graphNumber } from "./progress";
-import { turned, withSide } from "./shaping";
-import { fromSide, isOff, otherSide, sideHandle, SIDES, signOf } from "./slopes";
 import { SIDE_SWITCHES, switched } from "./switches";
 
 /** The name of a handle's spot: its key and its side. */

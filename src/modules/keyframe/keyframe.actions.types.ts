@@ -1,9 +1,9 @@
 import type { LucideIcon } from "lucide-react";
 import type { KeyShortcut, Micros } from "@/core";
-import type { KeyRef } from "@/modules/animation";
+import type { KeyRef, KeySide } from "@/modules/animation";
 import type { EasePresetId } from "@/modules/project";
 import type { SideSwitch, SideSwitchId } from "./keyframe.graph.types";
-import type { KeyJump, KeySide, KeySides, ScreenPoint } from "./keyframe.types";
+import type { KeyJump, KeySides, ScreenPoint } from "./keyframe.types";
 
 /** What the panel's buttons, keys and menus do to the selected keys. The shell shows why one failed. */
 export interface KeyActions {

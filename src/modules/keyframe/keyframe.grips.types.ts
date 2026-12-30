@@ -1,9 +1,9 @@
 // Types of what can be grabbed on the graph: the grips and their spots, a pull, and the edit it makes.
 import type { Micros } from "@/core";
-import type { KeyRef } from "@/modules/animation";
+import type { KeyRef, SideHandle } from "@/modules/animation";
 import type { KeyEase } from "@/modules/project";
 import type { MenuItem, MenuPoint } from "@/ui";
-import type { GraphState, ShownCurve, SideHandle } from "./keyframe.graph.types";
+import type { GraphState, ShownCurve } from "./keyframe.graph.types";
 import type { PanelActions } from "./keyframe.actions.types";
 import type { KeyframeApi, KeyMenus, KeySnap, MovedKey, ScreenPoint } from "./keyframe.types";
 

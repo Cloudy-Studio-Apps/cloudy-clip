@@ -1,6 +1,16 @@
 import { z } from "zod";
 import { CommandFailure, defineCommand } from "@/core";
-import { animationRef, editKeys, invalidValue, requireOwner, trackAt } from "@/modules/animation";
+import {
+  alignKeys,
+  animationRef,
+  editKeys,
+  invalidValue,
+  requireOwner,
+  settleSmooth,
+  SIDES,
+  trackAt,
+  type KeySide,
+} from "@/modules/animation";
 import { projectConfig, projectRef, type KeyTrack } from "@/modules/project";
 import {
   OWNER_HELP,
@@ -11,13 +21,9 @@ import {
   ownerId,
   presetOrEase,
 } from "./keyframe.guards";
-import type { KeySide } from "./keyframe.types";
-import { editSettled } from "./keyframe.write";
 import { withLastCurve, withLastEased } from "./logic/last";
 import { refId } from "./logic/picking";
 import { easeTrack } from "./logic/sides";
-import { alignKeys, settleSmooth } from "./logic/settle";
-import { SIDES } from "./logic/slopes";
 
 /** Sets how keys ease to the next key, or whether their handles stay in line. */
 export const setEase = defineCommand({
@@ -39,37 +45,43 @@ export const setEase = defineCommand({
   async run(ctx, { changes }) {
     const asked = new Map(changes.map((change) => [refId(change.key), change]));
     const refs = changes.map(({ key }) => key);
-    await editKeys(ctx, refs, ({ owner, path, track, picked }) => {
-      const chosen = new Set(picked);
-      const here = picked.map(({ id }) =>
-        asked.get(refId({ ownerId: owner.id, path, keyId: id }))!,
-      );
-      const keys = track.keys.map((key) => {
-        if (!chosen.has(key)) return key;
-        const place = { ownerId: owner.id, keyId: key.id };
-        const change = asked.get(refId({ ...place, path }))!;
-        if (change.ease === undefined && change.smooth === undefined) {
-          throw invalidValue(path, "needs an ease or smooth", place);
-        }
-        const smooth = change.smooth ?? key.smooth;
-        const ease = askedEase(change.ease) ?? key.ease;
-        return {
-          id: key.id,
-          t: key.t,
-          value: key.value,
-          ...(ease && { ease }),
-          ...(smooth && { smooth }),
-        };
-      });
-      const idsOf = (what: (change: (typeof changes)[number]) => boolean) =>
-        new Set(here.filter(what).map(({ key }) => key.keyId));
-      const given = idsOf(({ ease }) => ease !== undefined);
-      const named = idsOf(({ smooth }) => smooth !== undefined);
-      const on = idsOf(({ smooth }) => smooth === true);
-      const aligned = alignKeys(owner, { ...track, keys }, on, given);
-      const next = settleSmooth(owner, track, aligned, { named, given });
-      return given.has(keys.at(-1)!.id) ? next : withLastCurve(track, next);
-    });
+    await editKeys(
+      ctx,
+      refs,
+      ({ owner, path, track, picked }) => {
+        const chosen = new Set(picked);
+        const here = picked.map(({ id }) =>
+          asked.get(refId({ ownerId: owner.id, path, keyId: id }))!,
+        );
+        const keys = track.keys.map((key) => {
+          if (!chosen.has(key)) return key;
+          const place = { ownerId: owner.id, keyId: key.id };
+          const change = asked.get(refId({ ...place, path }))!;
+          if (change.ease === undefined && change.smooth === undefined) {
+            throw invalidValue(path, "needs an ease or smooth", place);
+          }
+          const smooth = change.smooth ?? key.smooth;
+          const ease = askedEase(change.ease) ?? key.ease;
+          return {
+            id: key.id,
+            t: key.t,
+            value: key.value,
+            ...(ease && { ease }),
+            ...(smooth && { smooth }),
+          };
+        });
+        const idsOf = (what: (change: (typeof changes)[number]) => boolean) =>
+          new Set(here.filter(what).map(({ key }) => key.keyId));
+        const given = idsOf(({ ease }) => ease !== undefined);
+        const named = idsOf(({ smooth }) => smooth !== undefined);
+        const on = idsOf(({ smooth }) => smooth === true);
+        // Settled here, since a change can also name `smooth`.
+        const aligned = alignKeys(owner, { ...track, keys }, on, given);
+        const next = settleSmooth(owner, track, aligned, { named, given });
+        return given.has(keys.at(-1)!.id) ? next : withLastCurve(track, next);
+      },
+      { settle: false },
+    );
     return { changed: changes.length };
   },
 });
@@ -93,7 +105,7 @@ export const easeKeys = defineCommand({
   async run(ctx, { keys, side, amount }) {
     const sides: readonly KeySide[] = side === "both" ? SIDES : [side];
     let eased = 0;
-    await editSettled(
+    await editKeys(
       ctx,
       keys,
       ({ track, picked }) => {

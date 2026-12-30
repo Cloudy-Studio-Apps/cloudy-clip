@@ -68,7 +68,8 @@ export const writeKeySpan = defineCommand({
         owner.read(field, from),
       );
     }
-    await animation.write(ctx, [{ ownerId: owner.id, tracks: { [path]: track } }]);
+    // Stored as drawn.
+    await animation.write(ctx, [{ ownerId: owner.id, tracks: { [path]: track } }], false);
 
     const had = new Set(old.keys.map(({ id }) => id));
     const inside = ({ t }: Keyframe) => written.some(({ low, high }) => t >= low && t <= high);

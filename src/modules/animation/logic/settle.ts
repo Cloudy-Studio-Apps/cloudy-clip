@@ -1,6 +1,5 @@
 // Smooth keys after an edit: their two sides brought back to one speed, or `smooth` gone where they can't be.
 import { deepEqual } from "@/core";
-import type { KeyOwner } from "@/modules/animation";
 import {
   bends,
   easeOfHandles,
@@ -9,9 +8,9 @@ import {
   type KeyEase,
   type KeyTrack,
 } from "@/modules/project";
-import { keyframeConfig } from "../keyframe.config";
-import type { SideHandle } from "../keyframe.graph.types";
-import type { KeySide, SettleOptions } from "../keyframe.types";
+import { animationConfig } from "../animation.config";
+import type { KeySide, SettleOptions, SideHandle } from "../animation.sides.types";
+import type { KeyOwner } from "../animation.types";
 import { turned, withOwnSide } from "./shaping";
 import {
   changeOf,
@@ -24,7 +23,7 @@ import {
   SIDES,
 } from "./slopes";
 
-const { leastReach, sameLength } = keyframeConfig.graph;
+const { leastReach, sameLength } = animationConfig.sides;
 const NONE: ReadonlySet<string> = new Set();
 
 /** The bezier that moves as a straight line does, with both handles out. */

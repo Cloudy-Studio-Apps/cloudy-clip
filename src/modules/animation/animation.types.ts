@@ -10,6 +10,7 @@ import type {
   ProjectState,
   Track,
 } from "@/modules/project";
+import type { SettleOptions } from "./animation.sides.types";
 
 /** Names one key: whose it is, on which value, and which one. */
 export interface KeyRef {
@@ -183,10 +184,16 @@ export interface AnimationApi {
   /**
    * The one way to write keys: checks every edit, stores the tracks in one step, makes values static
    * where a track went, then runs `afterWrite` once per owner. Edits of one owner apply in order.
+   * Smooth keys an edit takes out of line are settled (`settleSmooth`), as `settle` says; false stores
+   * the tracks as given.
    * Fails with `animation.owner_not_found`, `animation.not_keyable` or `animation.invalid_value`,
    * changing nothing.
    */
-  write(ctx: CommandContext, edits: readonly KeyEdit[]): Promise<void>;
+  write(
+    ctx: CommandContext,
+    edits: readonly KeyEdit[],
+    settle?: SettleOptions | false,
+  ): Promise<void>;
 }
 
 /** One track `editKeys` changes, and its keys that were named, in the order given. */
