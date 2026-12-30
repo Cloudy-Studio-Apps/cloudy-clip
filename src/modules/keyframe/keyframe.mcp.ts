@@ -11,6 +11,7 @@ import { easeKeys, setEase, setLoop } from "./keyframe.ease.commands";
 import { scaleKeys } from "./keyframe.scale.command";
 import { moveKeys, removeKeys, setKey, setKeys, setKeyValues } from "./keyframe.edit.commands";
 import { OWNER_HELP, ownerId, time } from "./keyframe.guards";
+import { toPoints } from "./keyframe.points.command";
 import { writeKeySpan } from "./keyframe.span.command";
 
 /** Reads a field's value at times along the timeline. */
@@ -122,6 +123,7 @@ export const keyframeMcpTools = [
   commandTool(easeKeys, { name: "keyframe_ease_keys" }),
   commandTool(setLoop, { name: "keyframe_set_loop" }),
   commandTool(scaleKeys, { name: "keyframe_scale" }),
+  commandTool(toPoints, { name: "keyframe_to_points" }),
   commandTool(copyKeys, { name: "keyframe_copy" }),
   commandTool(pasteKeys, { name: "keyframe_paste" }),
   sample,

@@ -15,6 +15,15 @@ import {
 import { projectConfig } from "../../project.config";
 import type { EaseKind } from "./ease.types";
 
+/** A `bezier` curve from its four numbers. */
+export const bezierEase = (x1: number, y1: number, x2: number, y2: number): KeyEase => ({
+  kind: "bezier",
+  x1,
+  y1,
+  x2,
+  y2,
+});
+
 function half(segment: BezierSegment, change: number | undefined): KeyEase {
   const flat = flatEase(segment, change);
   if (flat) return flat;

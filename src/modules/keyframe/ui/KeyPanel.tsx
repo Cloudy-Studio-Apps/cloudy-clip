@@ -186,7 +186,7 @@ function OpenPanel() {
             )}
           </div>
         </div>
-        {curves && <CurveGraph sources={sources} menus={menus} />}
+        {curves && <CurveGraph sources={sources} menus={menus} actions={actions} />}
       </div>
       <PresetStrip />
       {/* The editor's panel stays mounted under a page with its own: only the one in view opens it. */}

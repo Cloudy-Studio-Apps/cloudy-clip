@@ -1,8 +1,10 @@
 import { useEffect, type MutableRefObject, type RefObject } from "react";
 import { flushSync } from "react-dom";
 import { useKernel, useModule } from "@/core";
-import type { MenuPoint } from "@/ui";
+import { pxToTime } from "@/modules/timeline";
+import { DRAG_PX, type MenuPoint } from "@/ui";
 import { keyframeRef } from "../keyframe.ref";
+import type { PanelActions } from "../keyframe.actions.types";
 import type { GraphState } from "../keyframe.graph.types";
 import type { Grabbed, GripScene, ReadoutHandle } from "../keyframe.grips.types";
 import { keyBoxes } from "../logic/graph";
@@ -12,10 +14,12 @@ import { saveEdit, startGripDrag } from "./grip.drag";
 import { useCurrentOwnerOf } from "./owner.hook";
 import { useKeySnap } from "./snap.hook";
 
+const isAdditive = ({ ctrlKey, metaKey, shiftKey }: MouseEvent) => ctrlKey || metaKey || shiftKey;
+
 /**
  * The graph's presses: on one of `GRIPS`, what it selects and then a drag of it, saved as one step on
  * release; on empty plane, a rubber band. Any press lets go of the picked handle, unless it is on one.
- * Where the pointer is goes in `state.pointer`, and `look` finds the spot under it, at most once a frame.
+ * A double click opens what it is on (`Grip.open`), but not with Ctrl or Shift, nor after a drag.
  * `scene` gives the graph as it is on screen, `gripUnder` what is there at a point, and a drag shows
  * through `state.preview`, with `readout` saying where it is.
  */
@@ -25,9 +29,9 @@ export function useCurvePointer(
   state: MutableRefObject<GraphState>,
   scene: () => GripScene,
   gripUnder: (at: MenuPoint, scene: GripScene) => Grabbed | undefined,
-  look: (scene: GripScene) => boolean,
   redraw: () => void,
   readout: RefObject<ReadoutHandle | null>,
+  actions: PanelActions,
 ): void {
   const { bus } = useKernel();
   const panel = useModule(keyframeRef);
@@ -40,12 +44,14 @@ export function useCurvePointer(
     if (!element || !area) return;
     const { view } = panel;
 
+    /** The last two presses and what each was on: the first one may bring a handle under the second. */
+    let presses: readonly (MenuPoint & { hit?: Grabbed })[] = [];
     const onDown = (event: PointerEvent) => {
-      state.current = { ...state.current, pointer: undefined };
       if (event.button !== 0) return;
       const now = scene();
-      const additive = event.ctrlKey || event.metaKey || event.shiftKey;
+      const additive = isAdditive(event);
       const hit = gripUnder(event, now);
+      presses = [...presses.slice(-1), { hit, clientX: event.clientX, clientY: event.clientY }];
       view.setState({ handle: null });
       if (hit) {
         // Drawn before the drag begins: a press can change which curves show, and the drag is of those.
@@ -75,33 +81,44 @@ export function useCurvePointer(
       });
     };
 
-    let frame = 0;
-    // Not with a button down: what is being dragged stays the one under the pointer.
-    const onMove = ({ buttons, clientX, clientY }: PointerEvent) => {
-      if (buttons !== 0) return;
-      state.current = { ...state.current, pointer: { clientX, clientY } };
-      frame ||= requestAnimationFrame(() => {
-        frame = 0;
-        if (look(scene())) redraw();
+    /** After both presses, which are over by then and only selected: what the first one was on opens. */
+    const onDouble = (event: MouseEvent) => {
+      const [first, second] = presses;
+      presses = [];
+      const moved = [first, second].some(
+        (press) =>
+          !press ||
+          Math.hypot(event.clientX - press.clientX, event.clientY - press.clientY) >= DRAG_PX,
+      );
+      if (!first?.hit || moved || isAdditive(event)) return;
+      const { pxPerSecond, scrollLeft } = scene();
+      const x = event.clientX - element.getBoundingClientRect().left;
+      const { grip, spot } = first.hit;
+      grip.open?.(spot, actions, {
+        x: event.clientX,
+        y: event.clientY,
+        time: pxToTime(scrollLeft + x, pxPerSecond),
       });
-    };
-    const onLeave = () => {
-      const { hovered } = state.current;
-      state.current = { ...state.current, pointer: undefined, hovered: undefined };
-      if (hovered !== undefined) redraw();
     };
 
     element.addEventListener("pointerdown", onDown);
-    element.addEventListener("pointermove", onMove);
-    // A release leaves the pointer where it is: it is over something again without moving.
-    element.addEventListener("pointerup", onMove);
-    element.addEventListener("pointerleave", onLeave);
+    element.addEventListener("dblclick", onDouble);
     return () => {
       element.removeEventListener("pointerdown", onDown);
-      cancelAnimationFrame(frame);
-      element.removeEventListener("pointermove", onMove);
-      element.removeEventListener("pointerup", onMove);
-      element.removeEventListener("pointerleave", onLeave);
+      element.removeEventListener("dblclick", onDouble);
     };
-  }, [bus, panel, ownerOf, canvas, root, state, scene, gripUnder, look, redraw, readout, snapFor]);
+  }, [
+    bus,
+    panel,
+    ownerOf,
+    canvas,
+    root,
+    state,
+    scene,
+    gripUnder,
+    redraw,
+    readout,
+    actions,
+    snapFor,
+  ]);
 }

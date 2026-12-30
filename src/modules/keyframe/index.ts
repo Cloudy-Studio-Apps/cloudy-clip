@@ -10,6 +10,8 @@ export { easeKeys, setEase, setLoop } from "./keyframe.ease.commands";
 export { scaleKeys } from "./keyframe.scale.command";
 /** Changes the time, value and curve of keys in one step. */
 export { changeKeys } from "./keyframe.change.command";
+/** Turns a bounce or an elastic between two keys into keys to move one by one. */
+export { toPoints } from "./keyframe.points.command";
 /** Copies keys to another time on their own fields, without the clipboard. */
 export { duplicateKeys } from "./keyframe.duplicate.command";
 /** Copy keys to your own clipboard and paste them onto other owners. */

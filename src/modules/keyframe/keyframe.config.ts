@@ -97,7 +97,7 @@ export const keyframeConfig = {
     slopeStep: 0.001,
     /** Speeds closer than this share of the greater one are the same: a key's handles are in line. */
     speedSlack: 0.0001,
-    /** How far a key's drawing passes `keyRadius`, in px. */
+    /** How far a key's drawing passes `keyRadius`, in px: about what `diamond.halves` reach. */
     keyOutline: 1,
     /** The labels: weight and size, and the token of the family. */
     font: "700 11px",
@@ -136,6 +136,9 @@ export const keyframeConfig = {
     handleRoom: 0.5,
     /** Limits of the zoom of the values, in times: out to see around the curve, in to set a value finely. */
     zoom: { least: 0.2, most: 50 },
+    /** The name on the picked part, in px: its height, how far its top is over the line (under it, its
+     * bottom), and the least of the part that must be in view. */
+    tag: { height: 21, gap: 32, minRoom: 96 },
     /** Between the pointer and the readout, in px. */
     readoutGap: 16,
     /** Least room between the readout and the window's edge, in px. */

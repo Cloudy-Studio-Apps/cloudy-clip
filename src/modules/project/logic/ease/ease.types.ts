@@ -1,5 +1,6 @@
 import type { z } from "zod";
-import type { KeyEase } from "../../project.types";
+import type { Micros } from "@/core";
+import type { KeyEase, KeyValue } from "../../project.types";
 
 /** The schema of a curve. Its `kind` tells it from the others, so `keyEase` can pick it. */
 export type EaseSchema<E extends KeyEase = KeyEase> = z.ZodType<E> & z.core.$ZodTypeDiscriminable;
@@ -8,6 +9,22 @@ export type EaseSchema<E extends KeyEase = KeyEase> = z.ZodType<E> & z.core.$Zod
 export interface SegmentHandles {
   out: { x: number; v: number };
   in: { x: number; v: number };
+}
+
+/** A place where a curve can be split into keys, and the curve from it to the next one. */
+export interface EasePoint {
+  /** How much of the time has passed, 0 to 1. */
+  u: number;
+  /** How far along the way the value is. It can pass 1. */
+  p: number;
+  ease: KeyEase;
+}
+
+/** An `EasePoint` on a track: its value there, and `past`, how far the curve is over the track's range. */
+export interface PlacedPoint extends Pick<EasePoint, "ease"> {
+  t: Micros;
+  value: KeyValue;
+  past: number;
 }
 
 /** What a kind of curve can do. One file per kind, all of them in `EASE_KINDS`. */
@@ -27,6 +44,11 @@ export interface EaseKind<E extends KeyEase> {
   split(ease: E, u: number, change: number | undefined): readonly [KeyEase, KeyEase];
   /** It can't be cut: both halves take it whole, so a key added inside it changes the motion. */
   uncuttable?: true;
+  /**
+   * The same motion, or close to it, as keys: the start (`u` 0), whose curve the left key takes, then
+   * each key to add, in order, inside 0 to 1.
+   */
+  points?(ease: E): readonly EasePoint[];
   /** The same segment played backwards. */
   mirror(ease: E): E;
   /** The number at `u` between two values, when it isn't just the progress between them. */

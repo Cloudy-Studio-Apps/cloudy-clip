@@ -16,6 +16,7 @@ import { duplicateKeys } from "./keyframe.duplicate.command";
 import { easeKeys, setEase, setLoop } from "./keyframe.ease.commands";
 import { scaleKeys } from "./keyframe.scale.command";
 import { moveKeys, removeKeys, setKey, setKeys, setKeyValues } from "./keyframe.edit.commands";
+import { toPoints } from "./keyframe.points.command";
 import { writeKeySpan } from "./keyframe.span.command";
 import { toggleMode } from "./keyframe.view.commands";
 
@@ -60,6 +61,7 @@ export const keyframeCommands = [
   easeKeys,
   setLoop,
   scaleKeys,
+  toPoints,
   copyKeys,
   pasteKeys,
   toggleMode,

@@ -47,6 +47,31 @@ export const projectConfig = {
     amount: 0.42,
     /** Where the handles of an even move sit, for a change of 1: thirds of the way, a straight line. */
     evenHandles: { out: { x: 1 / 3, v: 1 / 3 }, in: { x: 2 / 3, v: -1 / 3 } },
+    bounce: {
+      /** It counts time in these: how many the move lasts. The first fall takes one. */
+      beats: 2.75,
+      /** How steeply it falls, `beats` squared: the first fall covers the whole move in one beat. */
+      fall: 7.5625,
+      /** Its hops: the beat each ends on, the beat of its top and how far along the way the top is. */
+      hops: [
+        { end: 1, top: 0, height: 0 },
+        { end: 2, top: 1.5, height: 0.75 },
+        { end: 2.5, top: 2.25, height: 0.9375 },
+        { end: 2.75, top: 2.625, height: 0.984375 },
+      ],
+    },
+    elastic: {
+      /** It counts time in these: its swings halve on each. */
+      beats: 10,
+      /** Beats one swing lasts. */
+      swing: 3,
+      /** A quarter of a swing, so it starts from its lowest point. */
+      shift: 0.75,
+    },
+    points: {
+      /** Swings of Elastic smaller than this share of the move get no key: too small to see or grab. */
+      least: 0.01,
+    },
   },
   keys: {
     /** So rounding doesn't take a jump that falls on a whole microsecond to the next one (µs). */

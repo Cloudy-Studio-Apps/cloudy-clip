@@ -10,7 +10,7 @@ import { clickKeys, pressKeys } from "./press";
 /**
  * The line between two keys: a press selects both (Ctrl/Shift adds them, and drags nothing), so the strip
  * changes that part, and a pull moves them with the rest of the selection. A line that holds only goes up
- * and down, with the key that starts it, where a height is a value.
+ * and down, with the key that starts it, where a height is a value. A double click adds a point there.
  */
 export const lineGrip: Grip<LineSpot> = {
   id: "line",
@@ -27,4 +27,5 @@ export const lineGrip: Grip<LineSpot> = {
   // Of its left key, which a line that holds moves alone.
   says: ({ curve, refs }, edit) => keySays(curve, refs[0].keyId, edit),
   menu: (_spot, menus) => menus.curves(),
+  open: ({ refs }, actions, { time }) => actions.addPoint(refs[0], time),
 };

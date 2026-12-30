@@ -1,5 +1,6 @@
 import type { LucideIcon } from "lucide-react";
 import type { KeyShortcut, Micros } from "@/core";
+import type { KeyRef } from "@/modules/animation";
 import type { EasePresetId } from "@/modules/project";
 import type { SideSwitch, SideSwitchId } from "./keyframe.graph.types";
 import type { KeyJump, KeySide, KeySides, ScreenPoint } from "./keyframe.types";
@@ -26,6 +27,12 @@ export interface KeyActions {
 export interface PanelActions extends KeyActions {
   /** Adds a key at the playhead on the selected keys' row, else the primary one, else the first (`targetRow`). */
   add(): void;
+  /**
+   * Adds a key to the segment after `segment`, the motion staying, on the whole frame nearest to `at` (the
+   * middle when left out) that is a frame or more from both its keys; a curve with points (`EaseKind.points`)
+   * becomes keys instead. Selects the new keys. Says so when there is no room.
+   */
+  addPoint(segment: KeyRef, at?: Micros): Promise<void>;
   /** Takes the playhead to the closest listed key that way. */
   jump(dir: KeyJump): void;
   /**

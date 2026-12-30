@@ -1,6 +1,13 @@
-import type { Micros } from "@/core";
+import { clamp, type Micros } from "@/core";
 import { clampToOwner, reachAt, type KeyOwner } from "@/modules/animation";
-import { inReach, stepFrames, type Keyframe, type KeyTrack } from "@/modules/project";
+import {
+  inReach,
+  nearestFrame,
+  projectConfig,
+  stepFrames,
+  type Keyframe,
+  type KeyTrack,
+} from "@/modules/project";
 import type { FoundKey, MovedKey } from "../keyframe.types";
 import { refId } from "./picking";
 import { draggedNumber, limitSteps } from "./value";
@@ -35,6 +42,27 @@ export function movedTime(owner: KeyOwner, t: Micros, delta: Micros): Micros {
   const time = owner.toTimeline(t);
   const inside = clampToOwner(owner, time) === time;
   return owner.toKeyTime(inside ? clampToOwner(owner, time + delta) : time + delta);
+}
+
+/**
+ * The timeline time for a key added between two others: the whole frame nearest to `at` (the middle when
+ * left out) that is a frame or more from both and inside the owner; undefined when none is.
+ */
+export function timeBetween(
+  owner: KeyOwner,
+  left: Keyframe,
+  right: Keyframe,
+  at?: Micros,
+): Micros | undefined {
+  const { start, end, frame, fps } = owner;
+  const least = frame - projectConfig.frames.slack;
+  const low = Math.max(start, owner.toTimeline(left.t) + least);
+  const high = Math.min(end, owner.toTimeline(right.t) - least);
+  const wanted = nearestFrame(clamp(at ?? (low + high) / 2, low, high), fps);
+  // The nearest frame can be just past a limit that isn't on one.
+  return [wanted, stepFrames(wanted, 1, fps), stepFrames(wanted, -1, fps)].find(
+    (time) => time >= low && time <= high,
+  );
 }
 
 /** The earliest of the keys on the timeline, the first of two at once; undefined with none. */

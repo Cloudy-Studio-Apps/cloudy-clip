@@ -9,7 +9,8 @@ const { keyRadius, keyOutline, slack } = keyframeConfig.graph;
 
 /**
  * A key: a press selects it (Ctrl/Shift toggles, and drags nothing), and a pull moves every selected key
- * in time and value. A click on one of several selected keys leaves only that one.
+ * in time and value. A click on one of several selected keys leaves only that one, and a
+ * double click opens the popover that edits it.
  */
 export const keyGrip: Grip<KeySpot> = {
   id: "key",
@@ -23,4 +24,5 @@ export const keyGrip: Grip<KeySpot> = {
   pull: (_spot, scene, move) => pullKeys(scene, move),
   says: ({ curve, ref }, edit) => keySays(curve, ref.keyId, edit),
   menu: (_spot, menus, at) => menus.selection(at),
+  open: (_spot, actions, { x, y }) => actions.edit({ x, y }),
 };

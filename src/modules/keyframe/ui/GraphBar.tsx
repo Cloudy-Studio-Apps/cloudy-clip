@@ -5,13 +5,10 @@ import { Popover, SegmentedControl, ToolbarButton, ToolbarSeparator } from "@/ui
 import { keyframeRef } from "../keyframe.ref";
 import { FIT, isFit } from "../logic/scale";
 import { GRAPH_VIEWS } from "../logic/views";
+import { focusFirst } from "./focus";
 import { SideTiles } from "./SideTiles";
 
 const VIEWS = Object.values(GRAPH_VIEWS).map(({ id, label, hint }) => ({ value: id, label, hint }));
-
-/** Takes the focus into the popover, so the keyboard reaches its pictures. */
-const focusFirst = (box: HTMLElement | null) =>
-  box?.querySelector<HTMLElement>("button:enabled")?.focus();
 
 /**
  * The buttons in the graph's top right corner: Handles opens the pictures of the selected keys' sides,

@@ -401,6 +401,8 @@ export {
   NO_FOLLOW,
   scalePath,
 } from "./logic/follow";
+/** A curve between two keys made of keys instead (`withPoints`): Bounce and Elastic. */
+export { withPoints } from "./logic/points";
 /**
  * Editing key tracks: writing (`writeKey` cuts the curve it lands on, so the motion stays), adding a
  * key only where it changes nothing (`withKeyAt`), finding the key a write updates (`keyNear`, `inReach`), moving and removing keys, changing the value of keys that exist (`withValues`),

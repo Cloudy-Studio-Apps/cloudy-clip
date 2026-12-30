@@ -107,6 +107,8 @@ export interface GraphState {
   selected: ReadonlySet<string>;
   /** Where the pointer is over the graph with no button down, on screen. */
   pointer?: MenuPoint;
+  /** Where the last press was, until the pointer moves away from it. */
+  pressed?: MenuPoint;
   /** Id of the spot under the pointer, as of the last look. With a button down it stays the pressed one. */
   hovered?: string;
   /** A drag in progress: the sources as it shows them, and the scales it began with. */

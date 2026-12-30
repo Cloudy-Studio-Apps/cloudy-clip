@@ -32,6 +32,7 @@ import {
   projectRef,
   seedProject,
   soundOf,
+  trackValue,
   type Clip,
   type KeyEase,
   type KeyTrack,
@@ -46,6 +47,7 @@ import { easeKeys, setEase, setLoop } from "./keyframe.ease.commands";
 import { moveKeys, removeKeys, setKey, setKeys, setKeyValues } from "./keyframe.edit.commands";
 import { keyframeModule } from "./keyframe.module";
 import { keyframeRef } from "./keyframe.ref";
+import { toPoints } from "./keyframe.points.command";
 import { scaleKeys } from "./keyframe.scale.command";
 import { writeKeySpan } from "./keyframe.span.command";
 import type { GripScene } from "./keyframe.grips.types";
@@ -218,6 +220,21 @@ const clip = (id: string, start: number, animation: Clip["animation"]): Clip => 
   duration: 6 * S,
   animation,
 });
+
+/** Keys 0 to 100 on a clip in 3 s with a curve, and the value at 50 times on the way. */
+async function eased(ease: string) {
+  const place = { ownerId: "plain", path: "transform.x" };
+  const { key } = await run(bus().run(setKey, { ...place, at: 2 * S, value: 0, ease }));
+  await run(bus().run(setKey, { ...place, at: 5 * S, value: 100 }));
+  const values = () =>
+    Array.from({ length: 50 }, (_, i) =>
+      Number(trackValue(trackOf(place.ownerId, place.path), Math.round(((i + 0.5) * 3 * S) / 50))),
+    );
+  return { ref: { ...place, keyId: key }, values };
+}
+
+const furthest = (a: readonly number[], b: readonly number[]) =>
+  Math.max(...a.map((value, i) => Math.abs(value - b[i]!)));
 
 const keys = (...at: number[]) => at.map((t, i) => ({ id: `k${t / S}`, t, value: (i + 1) * 10 }));
 
@@ -637,6 +654,38 @@ describe("keyframe.easeKeys", () => {
     expect(gone).toBe("animation.key_not_found");
     expect(curves()).toEqual([undefined, undefined, undefined]);
     expect(past()).toBe(0);
+  });
+});
+
+describe("keyframe.toPoints", () => {
+  it("turns a bounce into points that play the same", async () => {
+    const { ref, values } = await eased("bounce");
+    const before = trackOf(ref.ownerId, ref.path);
+    const played = values();
+    const { keys: made } = await run(bus().run(toPoints, { keys: [ref] }));
+    const { keys: now } = trackOf(ref.ownerId, ref.path);
+    expect(now.slice(1, -1).map(({ id }) => id)).toEqual(made.map(({ keyId }) => keyId));
+    expect(now.map(({ value }) => value)).toEqual([0, 100, 75, 100, 93.75, 100, 98.4375, 100]);
+    // Its touches are corners.
+    expect(now.map(({ smooth }) => smooth === true)).toEqual([0, 0, 1, 0, 1, 0, 1, 0].map(Boolean));
+    expect(furthest(values(), played)).toBeLessThan(0.5);
+    kernel.history.undo();
+    expect(trackOf(ref.ownerId, ref.path)).toEqual(before);
+  });
+
+  it("turns an elastic into points close to it", async () => {
+    const { ref, values } = await eased("elastic");
+    const played = values();
+    const { keys: made } = await run(bus().run(toPoints, { keys: [ref] }));
+    expect(made.length).toBeGreaterThan(2);
+    expect(furthest(values(), played)).toBeLessThan(12);
+  });
+
+  it("changes nothing when a segment is neither", async () => {
+    const { ref } = await eased("ease");
+    const before = trackOf(ref.ownerId, ref.path);
+    expect(await code(bus().run(toPoints, { keys: [ref] }))).toBe("keyframe.nothing_to_split");
+    expect(trackOf(ref.ownerId, ref.path)).toBe(before);
   });
 });
 

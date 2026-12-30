@@ -4,7 +4,8 @@ import type { KeyRef } from "@/modules/animation";
 import type { KeyEase } from "@/modules/project";
 import type { MenuItem, MenuPoint } from "@/ui";
 import type { GraphState, ShownCurve, SideHandle } from "./keyframe.graph.types";
-import type { KeyframeApi, KeyMenus, KeySnap, MovedKey } from "./keyframe.types";
+import type { PanelActions } from "./keyframe.actions.types";
+import type { KeyframeApi, KeyMenus, KeySnap, MovedKey, ScreenPoint } from "./keyframe.types";
 
 /** Everything a pull on the graph can change, before it is saved. */
 export interface GraphEdit {
@@ -81,6 +82,11 @@ export interface GripMove {
 /** What a press needs to change the selection. */
 export type GripPanel = Pick<KeyframeApi, "view">;
 
+/** Where a double click is: on screen, and its timeline time. */
+export interface OpenPoint extends ScreenPoint {
+  time: Micros;
+}
+
 /** One kind of thing to grab. One file each in `ui/grips/`; `GRIPS` lists them in the order they win a press. */
 export interface Grip<S extends Spot = Spot> {
   id: "handle" | "corner" | "key" | "line";
@@ -103,6 +109,8 @@ export interface Grip<S extends Spot = Spot> {
   says(spot: S, edit: GraphEdit): string | undefined;
   /** Its entries for a right click at `at`, after its press. */
   menu?(spot: S, menus: KeyMenus, at: MenuPoint): readonly MenuItem[];
+  /** What a double click does, after its two presses. */
+  open?(spot: S, actions: PanelActions, at: OpenPoint): void;
 }
 
 /** A grip and the spot of it that was pressed. A spot only goes back to the grip it came from. */
@@ -124,6 +132,12 @@ export interface CurveDragKey {
 export interface ReadoutHandle {
   show(text: string, at: MenuPoint): void;
   hide(): void;
+}
+
+/** The name on the picked part of a curve (`CurveTag`). */
+export interface TagHandle {
+  /** Puts it on its line in this scene; hidden without one, or where it has no place. */
+  place(scene: GripScene | undefined): void;
 }
 
 /** What a drag of a grip needs. */

@@ -23,6 +23,7 @@ import { editorPlace } from "./editor.place";
 import { useKeyActions } from "./key.actions.hook";
 import { useNudge } from "./nudge.hook";
 import { useCurrentOwnerOf } from "./owner.hook";
+import { useAddPoint } from "./point.hook";
 
 /**
  * The row Add key works on, of those listed: the selected keys' when they are all on one, else the
@@ -56,6 +57,7 @@ export function usePanelActions(
   const scope = useTimelineScope();
   const keyActions = useKeyActions();
   const { nudge, nudgeValue } = useNudge(root);
+  const addPoint = useAddPoint();
   const ownerOf = useCurrentOwnerOf();
 
   return useMemo(() => {
@@ -66,6 +68,7 @@ export function usePanelActions(
       ...keyActions,
       nudge,
       nudgeValue,
+      addPoint,
       add() {
         const { selection, primary } = view.getState();
         const row = targetRow(rows, selection, primary);
@@ -146,6 +149,7 @@ export function usePanelActions(
     keyActions,
     nudge,
     nudgeValue,
+    addPoint,
     ownerOf,
   ]);
 }

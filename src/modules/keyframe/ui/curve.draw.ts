@@ -1,10 +1,13 @@
-import type { Vec2 } from "@/modules/project";
+import type { KeyTrack, Vec2 } from "@/modules/project";
 import { keyframeConfig } from "../keyframe.config";
 import type { GripScene } from "../keyframe.grips.types";
+import type { SideShape } from "../keyframe.types";
 import { axisMarks } from "../logic/axis";
+import { DIAMOND_PATHS } from "../logic/diamond";
 import { curveColor, keySpots } from "../logic/graph";
 import { handleSpots } from "../logic/handles";
 import { curvePoints, pickedLines } from "../logic/lines";
+import { keyShapes } from "../logic/sides";
 import { drawGrid, drawLabels } from "./curve.axis";
 
 function stroke(ctx: CanvasRenderingContext2D, points: readonly Vec2[]): void {
@@ -51,11 +54,19 @@ function drawHandles(
   }
 }
 
+/** A key's drawing around its point, square on a side whose value holds, as in Keyframes. */
+function keyOutline(track: KeyTrack, i: number): Path2D {
+  const { in: arrives, out: leaves } = keyShapes(track, i);
+  const half = (shape: SideShape) => (shape === "hold" ? shape : "straight");
+  return new Path2D(DIAMOND_PATHS[half(arrives)][half(leaves)]);
+}
+
 /**
  * Paints the graph: a grid at round times and at the primary curve's values, every curve in its row's color
  * (the primary stronger), the parts the strip would change thicker, the values at the left, then the keys as
- * diamonds, red when selected (a color's are filled with it and outlined red; a dashed line joins the two
- * of one key), and the handles of the selected keys. Only the visible window is sampled.
+ * diamonds, square on a side that holds and red when selected (a color's are filled with it and outlined
+ * red; a dashed line joins the two of one key), and the handles of the selected keys. Only the visible
+ * window is sampled.
  */
 export function drawCurves(ctx: CanvasRenderingContext2D, scene: GripScene): void {
   const { width, height, curves, selection } = scene;
@@ -88,7 +99,6 @@ export function drawCurves(ctx: CanvasRenderingContext2D, scene: GripScene): voi
     text,
   });
 
-  const r = keyframeConfig.graph.keyRadius + keyframeConfig.graph.keyOutline;
   const { keyWidth, pickedColorWidth, handleWidth, pairDash } = keyframeConfig.graph;
   for (const { x, y, id, curve, index, other } of keySpots(scene)) {
     const picked = selection.has(id);
@@ -102,17 +112,16 @@ export function drawCurves(ctx: CanvasRenderingContext2D, scene: GripScene): voi
       ]);
       ctx.setLineDash([]);
     }
-    ctx.beginPath();
-    ctx.moveTo(x, y - r);
-    ctx.lineTo(x + r, y);
-    ctx.lineTo(x, y + r);
-    ctx.lineTo(x - r, y);
-    ctx.closePath();
+    const outline = keyOutline(curve.track, index);
     const own = curve.track.blend === "color" ? String(curve.track.keys[index]!.value) : undefined;
     ctx.fillStyle = own ?? (picked ? mark : surface);
-    ctx.fill();
     ctx.lineWidth = picked && own ? pickedColorWidth : keyWidth;
-    ctx.stroke();
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.miterLimit = keyframeConfig.diamond.miterLimit;
+    ctx.fill(outline);
+    ctx.stroke(outline);
+    ctx.restore();
   }
   drawHandles(ctx, scene, { line: text, knob: token("--foreground"), fill: surface, mark });
 }
