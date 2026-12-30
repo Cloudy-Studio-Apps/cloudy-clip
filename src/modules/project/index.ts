@@ -48,12 +48,13 @@ export {
 } from "./project.geometry";
 /** Linked clips: a clip's partners. */
 export { partnersOf, withPartners } from "./logic/links";
-/** Junctions and layout: overlaps, ripples and the junctions a layout leaves stale. */
+/** Junctions and layout: whether one plays (`junctionPlays`), overlaps, ripples and the junctions a layout leaves stale. */
 export {
   allowedOverlap,
   applyMoves,
   findLayoutConflict,
   junctionBetween,
+  junctionPlays,
   junctionsOfClip,
   orderedJunctions,
   rippleMoves,
@@ -430,9 +431,10 @@ export {
 /**
  * A clip's motion (In, Out and Loop): when In and Out play (`motionSpans`), what it adds at a time
  * (`motionAt`), the clip as its picture is placed, motion included (`placedClip`), and what each half of
- * a split keeps (`splitMotion`).
+ * a split keeps (`splitMotion`) and what two clips made one keep (`joinMotion`).
  */
-export { motionAt, motionSpans, placedClip, splitMotion } from "./logic/clip.motion";
+export { motionAt, placedClip } from "./logic/clip.motion";
+export { joinMotion, motionSpans, splitMotion } from "./logic/clip.motion.spans";
 /** The schema of a clip's motion, shared by every command that sets it and by opening a file. */
 export { clipMotionSchema } from "./logic/clip.motion.schema";
 /** A curve between two keys made of keys instead (`withPoints`): Bounce and Elastic. */

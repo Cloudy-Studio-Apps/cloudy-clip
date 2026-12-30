@@ -26,6 +26,7 @@ import {
   placedClip,
   projectRef,
   seedProject,
+  splitMotion,
   trackClips,
   type Clip,
   type ClipMotion,
@@ -454,6 +455,82 @@ describe("keys on a clip", () => {
     expect(turn(whole, 5 * S)).toBeGreaterThan(0);
     // At the cut, and once the turns it counts are over.
     for (const at of [5 * S, 6.2 * S, 7.5 * S]) expect(turn(right, at)).toBe(turn(whole, at));
+  });
+
+  describe("a cut never changes the picture", () => {
+    const FRAME = 100_000;
+    const block = { preset: "test", options: {}, ease: { kind: "linear" } } as const;
+    const enter = { ...block, channels: [{ field: "x" as const, away: -1 }] };
+    const leave = { ...block, channels: [{ field: "rotation" as const, away: 90 }] };
+    /** In waits 0.5 s and lasts 1.5 s, Out lasts 1 s and is over 0.5 s before the end. */
+    const roomy: ClipMotion = {
+      in: { ...enter, delay: 0.5 * S, duration: 1.5 * S },
+      out: { ...leave, delay: 0.5 * S, duration: S },
+    };
+    /** Twice too long for the clip. */
+    const tight: ClipMotion = {
+      in: { ...enter, delay: S, duration: 3 * S },
+      out: { ...leave, delay: 0, duration: 4 * S },
+    };
+    const set = (id: string, change: Partial<Clip>) =>
+      kernel.modules.require(projectRef).store.api.setState((s) => ({
+        clips: { ...s.clips, [id]: { ...s.clips[id]!, ...change } },
+      }));
+    /** Where the picture is on every frame of the clip, which plays from 2 s to 6 s. */
+    const looks = () =>
+      Array.from({ length: (4 * S) / FRAME }, (_, i) => {
+        const at = 2 * S + i * FRAME;
+        const shown = Object.values(doc().clips).find(
+          (c) => c.mediaId === "mv" && at >= c.start && at < c.start + c.duration && isPicture(c),
+        )!;
+        const { transform, composite } = placedClip(doc(), shown, at);
+        return { transform, composite };
+      });
+    const isPicture = (clip: Clip) => doc().tracks[clip.trackId]!.kind === "video";
+    const cut = (at: number) => run(kernel.bus.run(splitAt, { at }));
+
+    it.each([
+      ["in In's wait", roomy, [2.3]],
+      ["inside In", roomy, [3]],
+      ["inside Out", roomy, [5]],
+      ["after Out", roomy, [5.7]],
+      ["twice inside In", roomy, [3, 3.4]],
+      ["twice inside In, the later first", roomy, [3.4, 3]],
+      ["inside In, then between the two", roomy, [3, 4.2]],
+      ["inside both", roomy, [5.2, 3]],
+      ["inside a shrunk In", tight, [3]],
+      ["inside a shrunk Out", tight, [5]],
+      ["where the two shrunk ones meet", tight, [4]],
+    ])("%s", async (_, motion, cuts) => {
+      const id = await keyed();
+      set(id, { motion });
+      const whole = looks();
+      for (const at of cuts) await cut(at * S);
+      expect(looks()).toEqual(whole);
+    });
+
+    it("inside an In that a transition replaces", async () => {
+      const id = await keyed();
+      const before = { ...clipOf(id), id: "before", start: 0, duration: 2.4 * S };
+      kernel.modules.require(projectRef).store.api.setState((s) => ({
+        clips: { ...s.clips, before },
+        junctions: {
+          j: {
+            id: "j",
+            kind: "test",
+            trackId: clipOf(id).trackId,
+            leftClipId: "before",
+            rightClipId: id,
+            duration: 0.4 * S,
+            props: {},
+          },
+        },
+      }));
+      set(id, { motion: roomy });
+      const next = splitMotion(doc(), clipOf(id), S);
+      expect(next.left).toMatchObject({ in: roomy.in });
+      expect(next.right).toEqual({ out: roomy.out });
+    });
   });
 
   it("gives both halves of a split the same composite", async () => {

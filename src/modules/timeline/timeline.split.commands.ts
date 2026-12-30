@@ -49,7 +49,7 @@ export function splitClips(
     for (const target of targets) {
       const left = draft.clips[target.id]!;
       const offset = at - left.start;
-      const motion = target.motion && splitMotion(target.motion, offset);
+      const motion = splitMotion(state, target, offset);
       let linkId: string | undefined;
       if (left.linkId) {
         linkId = rightLinks.get(left.linkId) ?? createId("link");
@@ -79,8 +79,8 @@ export function splitClips(
         ...(target.maskOrder && { maskOrder: [...target.maskOrder] }),
         ...(target.matte && { matte: { ...target.matte } }),
         ...(target.subtitle && { subtitle: { ...target.subtitle } }),
-        // In stays on the left half, Out goes to the right one, and a Loop goes on in both.
-        ...(motion?.right && { motion: structuredClone(motion.right) }),
+        // Each half plays its piece of In, Out and Loop.
+        ...(motion.right && { motion: structuredClone(motion.right) }),
         ...(left.disabled && { disabled: true as const }),
         // A fade stays on the outer edge of its piece.
         ...(left.sound && { sound: { ...structuredClone(target.sound!), fadeIn: 0 } }),
@@ -102,7 +102,7 @@ export function splitClips(
       }
       left.duration = offset;
       if (left.sound) left.sound.fadeOut = 0;
-      if (motion?.left) left.motion = motion.left;
+      if (motion.left) left.motion = motion.left;
       else delete left.motion;
       draft.clips[right.id] = right;
       const track = draft.tracks[left.trackId]!;

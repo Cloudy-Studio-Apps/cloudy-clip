@@ -27,6 +27,16 @@ export function junctionBetween(
   );
 }
 
+/** Whether a junction plays: both its clips are there and on. If not, the one left plays plainly. */
+export function junctionPlays(
+  state: ProjectState,
+  { leftClipId, rightClipId, duration }: Junction,
+): boolean {
+  const left = state.clips[leftClipId];
+  const right = state.clips[rightClipId];
+  return duration > 0 && !!left && !!right && !left.disabled && !right.disabled;
+}
+
 /** Junctions that have this clip on either side. */
 export function junctionsOfClip(state: ProjectState, clipId: ClipId): Junction[] {
   return Object.values(state.junctions).filter(

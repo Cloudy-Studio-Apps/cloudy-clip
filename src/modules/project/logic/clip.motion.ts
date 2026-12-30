@@ -1,4 +1,4 @@
-/** How a clip enters, leaves and loops: when each part plays, what it adds to the clip, and what a split keeps. */
+/** What a clip's In, Out and Loop add to it at a time, and the clip as its picture is placed. */
 import { clamp, clamp01, lerp, type Micros } from "@/core";
 import { projectConfig } from "../project.config";
 import { clipComposite, clipTransform } from "../project.geometry";
@@ -6,17 +6,15 @@ import { formatOf } from "../project.selectors";
 import type {
   Clip,
   ClipMotion,
-  EdgeBlock,
   EdgeChannel,
-  Junction,
   LoopBlock,
   LoopChannel,
   MotionField,
   MotionPose,
-  MotionSpan,
   PlacedLive,
   ProjectState,
 } from "../project.types";
+import { isJoined, motionSpans } from "./clip.motion.spans";
 import { easeProgress, easeValue } from "./ease";
 import { followedClip } from "./follow";
 
@@ -32,54 +30,25 @@ const FIELDS: Record<MotionField, typeof ADDED> = {
   opacity: MULTIPLIED,
 };
 
-/** In and Out: the side of a junction the clip is on when it takes the part's place, and how far away the clip is. */
-const EDGES = {
-  in: { side: "rightClipId", away: (progress: number) => 1 - progress },
-  out: { side: "leftClipId", away: (progress: number) => progress },
-} as const satisfies Record<
-  "in" | "out",
-  { side: keyof Junction; away: (progress: number) => number }
->;
-
-const lengthOf = (block: EdgeBlock | undefined) => (block ? block.delay + block.duration : 0);
-
-/**
- * When each part plays, in time from the clip's start. When In and Out don't fit in the clip with
- * their waits, both shrink in proportion. A junction isn't looked at: `motionAt` does.
- */
-export function motionSpans({ duration, motion }: Pick<Clip, "duration" | "motion">): {
-  in?: MotionSpan;
-  out?: MotionSpan;
-} {
-  const enter = motion?.in;
-  const leave = motion?.out;
-  const shrink = Math.min(1, duration / (lengthOf(enter) + lengthOf(leave)));
-  const fit = (time: Micros) => Math.round(time * shrink);
-  const leaves = duration - fit(lengthOf(leave));
-  return {
-    // Rounding both could make them cross by a microsecond.
-    ...(enter && { in: { from: fit(enter.delay), to: Math.min(fit(lengthOf(enter)), leaves) } }),
-    ...(leave && { out: { from: leaves, to: duration - fit(leave.delay) } }),
-  };
-}
+/** How far from rest an In or Out has the clip, by its progress (1 is far away). */
+const AWAY = {
+  in: (progress: number) => 1 - progress,
+  out: (progress: number) => progress,
+};
 
 /** The In or Out playing `t` after the clip's start, and how far from rest it has the clip (1 is far away). */
 function edgeAt(state: ProjectState, clip: Clip, t: Micros) {
   const spans = motionSpans(clip);
   const part =
     spans.in && t < spans.in.to ? "in" : spans.out && t >= spans.out.from ? "out" : undefined;
-  if (!part) return undefined;
-  const { side, away } = EDGES[part];
   // The transition already brings the clip in or takes it out.
-  if (Object.values(state.junctions).some((junction) => junction[side] === clip.id)) {
-    return undefined;
-  }
+  if (!part || isJoined(state, clip, part)) return undefined;
   const block = clip.motion![part]!;
   const { from, to } = spans[part]!;
   const passed = to > from ? (t - from) / (to - from) : 1;
   return {
     block,
-    away: away(easeProgress(block.ease, passed)),
+    away: AWAY[part](easeProgress(block.ease, passed)),
     hidden: t < from || t >= to,
   };
 }
@@ -183,25 +152,5 @@ export function placedClip(state: ProjectState, clip: Clip, time: Micros, live?:
       ...(pose.about && { about: pose.about }),
     },
     composite: { ...composite, opacity: composite.opacity * pose.opacity },
-  };
-}
-
-/**
- * The motion each half keeps of a clip split `offset` after its start: In stays on the left, Out on
- * the right, and the right half's Loop goes on where it was, the turns it counts included. A half
- * with nothing left has none.
- */
-export function splitMotion(
-  { in: enter, out: leave, loop }: ClipMotion,
-  offset: Micros,
-): { left?: ClipMotion; right?: ClipMotion } {
-  return {
-    ...((enter || loop) && { left: { ...(enter && { in: enter }), ...(loop && { loop }) } }),
-    ...((leave || loop) && {
-      right: {
-        ...(leave && { out: leave }),
-        ...(loop && { loop: { ...loop, delay: loop.delay - offset } }),
-      },
-    }),
   };
 }

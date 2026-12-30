@@ -404,6 +404,35 @@ describe("speed.freezeFrame", () => {
     }
   });
 
+  it.each([
+    ["In", 1.2],
+    ["Out", 3.2],
+  ])("a freeze inside %s leaves both sides as they were", async (_, at) => {
+    const block = { preset: "test", options: {}, delay: 0.5 * S, duration: S };
+    const ease = { kind: "linear" } as const;
+    await load((s) => {
+      s.clips.A!.motion = {
+        in: { ...block, ease, channels: [{ field: "x", away: -1 }] },
+        out: { ...block, ease, channels: [{ field: "opacity", away: 0 }] },
+      };
+    });
+    const whole = clipOf("A");
+    const look = (clip: Clip, time: number) => {
+      const placed = placedClip(doc(), clip, time);
+      return [clipTransform(placed), clipComposite(placed)];
+    };
+    const { hold } = await freeze(at * S);
+    const right = Object.values(doc().clips).find(
+      (c) => c.trackId === whole.trackId && c.start === (at + 3) * S,
+    )!;
+    for (let time = 0; time < 4 * S; time += 100_000) {
+      const held = time >= at * S;
+      const shown = held ? look(right, time + 3 * S) : look(clipOf("A"), time);
+      expect(shown, String(time)).toEqual(look(whole, time));
+    }
+    expect(look(clipOf(hold), (at + 1) * S)).toEqual(look(whole, at * S));
+  });
+
   it("a frozen hold keeps its masks at the frozen moment", async () => {
     const mask = {
       id: "m1",

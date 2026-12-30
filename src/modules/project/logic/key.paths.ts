@@ -5,6 +5,7 @@ export const KEY_PATHS = {
   speed: "speed.rate",
   x: "transform.x",
   y: "transform.y",
+  scale: "transform.scale",
   rotation: "transform.rotation",
   progress: "follow.progress",
 } as const;

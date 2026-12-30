@@ -665,6 +665,11 @@ export interface ClipMotion {
   in?: EdgeBlock;
   out?: EdgeBlock;
   loop?: LoopBlock;
+  /**
+   * Time a split inside In or Out cut off before the clip's start and after its end: the two play on
+   * the clip plus that time. Missing means none.
+   */
+  cut?: { before: Micros; after: Micros };
 }
 
 /** When a part plays, in time from the clip's start. */

@@ -45,8 +45,8 @@ export function followShift(clip: Clip, paths: ProjectState["paths"]): FollowShi
  * The clip as it is placed at a timeline time: `animatedClip`, then `live` values over it (an
  * unsaved edit in progress, such as a slider being dragged: the offset and the follow settings),
  * then, when it follows a path, its position moved onto the path (its own `x`, `y` being the
- * offset) and, with orient, the path's direction added to its rotation. Every placement of a
- * picture reads clips through this.
+ * offset) and, with orient, the path's direction added to its rotation. Without its motion:
+ * a placement of a picture reads clips through `placedClip`.
  */
 export function followedClip(
   clip: Clip,

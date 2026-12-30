@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { seedProject } from "../project.testing";
 import type { Clip, ClipMotion, EdgeBlock, KeyEase } from "../project.types";
-import { motionAt, motionSpans, placedClip } from "./clip.motion";
+import { motionAt, placedClip } from "./clip.motion";
+import { motionSpans } from "./clip.motion.spans";
 import { presetEase } from "./ease";
 
 const S = 1_000_000;
@@ -81,6 +82,7 @@ describe("motionAt", () => {
     };
     const joined = seedProject({
       format,
+      clips: { a: clip(motion), z: { ...clip(), id: "z" } },
       junctions: {
         j: {
           id: "j",
@@ -95,6 +97,13 @@ describe("motionAt", () => {
     });
     expect(pose(motion, 0, joined)).toBeUndefined();
     expect(pose(motion, 9.5 * S, joined)!.x).toBe(500);
+    // Without its other clip a transition doesn't play, so In does.
+    const other = { ...clip(), id: "z" };
+    const without: Record<string, Clip>[] = [{}, { z: { ...other, disabled: true } }];
+    for (const clips of without) {
+      const alone = { ...joined, clips: { a: clip(motion), ...clips } };
+      expect(pose(motion, 1.5 * S, alone)!.x).toBe(-500);
+    }
   });
 });
 

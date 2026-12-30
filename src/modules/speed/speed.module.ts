@@ -18,6 +18,7 @@ export const speedModule = defineModule({
   requires: [
     "project",
     "animation",
+    "element",
     "junction",
     "media",
     "timeline",

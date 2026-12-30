@@ -4,9 +4,6 @@ import type { EasePresetId, Gradient, MotionField, ProjectFormat } from "./proje
 /** Named here because `ease.maxHeight` is its inverse. */
 const FLAT_CHANGE = 0.0001;
 
-/** The range of a value that can be any number. */
-const FREE = { min: -Infinity, max: Infinity };
-
 /** The numbers the project module works with: curves, keys, speed ramps, sound sampling, motion paths, and In, Out and Loop. */
 export const projectConfig = {
   /** Format of what has no composition to take one from: vertical full HD, for short-form video. */
@@ -145,13 +142,13 @@ export const projectConfig = {
     fitMinHandle: 1e-6,
   },
   motion: {
-    /** The range of what a part makes of each value: x and y are shares of the frame, scale and opacity
-     * factors. A curve that swings past it stops at it. */
+    /** The range of what a part makes of each value, stored or played: x and y are shares of the frame,
+     * scale and opacity factors, rotation degrees. A curve that swings past it stops at it. */
     ranges: {
-      x: FREE,
-      y: FREE,
-      scale: { min: 0, max: Infinity },
-      rotation: FREE,
+      x: { min: -10, max: 10 },
+      y: { min: -10, max: 10 },
+      scale: { min: 0, max: 20 },
+      rotation: { min: -3600, max: 3600 },
       opacity: { min: 0, max: 1 },
     } satisfies Record<MotionField, { min: number; max: number }>,
     /** The farthest an `origin` is from the picture's center, as a share of it: its edge. */

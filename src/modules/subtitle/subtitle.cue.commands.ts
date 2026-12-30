@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { CommandFailure, defineCommand } from "@/core";
 import { setProps } from "@/modules/element";
-import { formatOf, frameDuration, projectRef } from "@/modules/project";
+import { formatOf, frameDuration, joinMotion, projectRef } from "@/modules/project";
 import {
   addElement,
   addTrack,
@@ -112,7 +112,7 @@ export const mergeCues = defineCommand({
   id: "subtitle.mergeCues",
   label: "Merge subtitles",
   description:
-    'Merges two cues on one track, the second starting where the first ends (within a microsecond), into the first: it ends where the second did and its words are both joined with a space, or "text". Fails with subtitle.not_adjacent, subtitle.clip_not_found, subtitle.not_text and subtitle.not_marked. Returns { clipId }.',
+    'Merges two cues on one track, the second starting where the first ends (within a microsecond), into the first: it ends where the second did and its words are both joined with a space, or "text". It enters and loops as the first did and leaves as the second did. Fails with subtitle.not_adjacent, subtitle.clip_not_found, subtitle.not_text and subtitle.not_marked. Returns { clipId }.',
   undoable: true,
   input: z.object({
     clipIds: z.tuple([z.string(), z.string()]),
@@ -138,6 +138,12 @@ export const mergeCues = defineCommand({
       time: second.start + second.duration,
     });
     await ctx.execute(setProps, { clipIds: [firstId], patch: { text: joined } });
+    const motion = joinMotion(first.motion, second.motion);
+    ctx.mutate(ctx.require(projectRef).store, (draft) => {
+      const clip = draft.clips[firstId]!;
+      if (motion) clip.motion = structuredClone(motion);
+      else delete clip.motion;
+    });
     return { clipId: firstId };
   },
 });

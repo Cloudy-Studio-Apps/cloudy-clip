@@ -1,6 +1,7 @@
 import { microsToSeconds, type Micros } from "@/core";
 import {
   allowedOverlap,
+  junctionPlays,
   type ClipId,
   type Composition,
   type CrossfadeLevels,
@@ -17,12 +18,8 @@ export function activeJunctions(
 ): ActiveJunction[] {
   const result: ActiveJunction[] = [];
   for (const junction of Object.values(project.junctions)) {
-    if (junction.trackId !== trackId || junction.duration <= 0) continue;
-    const right = project.clips[junction.rightClipId];
-    const left = project.clips[junction.leftClipId];
-    // A disabled side isn't there, so the other clip plays plainly.
-    if (!right || !left || right.disabled || left.disabled) continue;
-    const since = time - right.start;
+    if (junction.trackId !== trackId || !junctionPlays(project, junction)) continue;
+    const since = time - project.clips[junction.rightClipId]!.start;
     if (since < 0 || since >= junction.duration) continue;
     result.push({ junction, progress: since / junction.duration, elapsed: microsToSeconds(since) });
   }

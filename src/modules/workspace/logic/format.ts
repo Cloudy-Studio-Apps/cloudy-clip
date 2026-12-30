@@ -323,7 +323,7 @@ function withValidMattes(document: ProjectState): ProjectState {
   return document;
 }
 
-/** The document without the In, Out or Loop it can't play, each dropped alone with a warning. */
+/** The document without the In, Out, Loop or cut it can't read, each dropped alone with a warning. */
 function withValidMotion(document: ProjectState): ProjectState {
   for (const clip of Object.values(document.clips)) {
     if (clip.motion === undefined) continue;
@@ -335,7 +335,7 @@ function withValidMotion(document: ProjectState): ProjectState {
       }
       return result.success;
     });
-    if (valid.length > 0) clip.motion = Object.fromEntries(valid);
+    if (valid.some(([part]) => part !== "cut")) clip.motion = Object.fromEntries(valid);
     else delete clip.motion;
   }
   return document;

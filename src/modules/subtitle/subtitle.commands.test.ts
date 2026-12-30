@@ -15,6 +15,7 @@ import {
   seedProject,
   stylesOf,
   type Clip,
+  type ClipMotion,
   type SubtitleStyle,
 } from "@/modules/project";
 import { textModule } from "@/modules/text";
@@ -318,6 +319,26 @@ describe("cues", () => {
     expect(Object.keys(doc().clips)).toHaveLength(count);
     expect(doc().clips[id]!.props.text).toBe("Hello world");
     expect(doc().clips[id]!.duration).toBe(2 * S);
+  });
+
+  it("merging the halves of a split cue gives back its motion", async () => {
+    const id = await cue(10 * S, "Hello brave world", 4 * S);
+    const block = { preset: "test", options: {}, delay: 0, duration: 2 * S };
+    const ease = { kind: "linear" } as const;
+    const motion: ClipMotion = {
+      in: { ...block, ease, channels: [{ field: "x", away: -1 }] },
+      out: { ...block, ease, channels: [{ field: "x", away: 1 }] },
+      loop: { ...block, channels: [{ field: "y", points: [{ at: 0, value: 0.1 }] }] },
+    };
+    kernel.modules.require(projectRef).store.api.setState((s) => ({
+      clips: { ...s.clips, [id]: { ...s.clips[id]!, motion } },
+    }));
+    const { clipIds } = await ok<{ clipIds: [string, string] }>(
+      kernel.bus.run(splitCue, { clipId: id, at: 6 }),
+    );
+    expect(doc().clips[clipIds[1]]!.motion!.cut).toBeDefined();
+    await ok(kernel.bus.run(mergeCues, { clipIds }));
+    expect(doc().clips[id]!.motion).toEqual(motion);
   });
 
   it("mergeCues joins adjacent cues and refuses a gap", async () => {

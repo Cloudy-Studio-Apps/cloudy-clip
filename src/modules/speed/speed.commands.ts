@@ -1,10 +1,12 @@
 import { produce } from "immer";
 import { z } from "zod";
 import { CommandFailure, createId, defineCommand, type CommandContext } from "@/core";
+import { elementRef } from "@/modules/element";
 import { mediaRef } from "@/modules/media";
 import { previewRef } from "@/modules/preview";
 import {
   DEFAULT_SPEED,
+  KEY_PATHS,
   animatedClip,
   applyMoves,
   canChangeSpeed,
@@ -179,6 +181,7 @@ export const freezeFrame = defineCommand({
     const probe = ctx.require(mediaRef).probes.getState().probes[clip.mediaId ?? ""];
     const picture =
       probe?.width && probe.height ? { width: probe.width, height: probe.height } : undefined;
+    const scales = ctx.require(elementRef).get(clip.kind)?.fields.get(KEY_PATHS.scale);
     const hold: Clip = {
       id: createId("clip"),
       kind: clip.kind,
@@ -190,7 +193,7 @@ export const freezeFrame = defineCommand({
       speed: { ...DEFAULT_SPEED, rate: 0 },
       ...(clip.mediaId !== undefined && { mediaId: clip.mediaId }),
       // Where its motion has it, too: the hold has no motion of its own.
-      ...heldPlace(before, clip, time, picture),
+      ...heldPlace(before, clip, time, picture, scales),
       // Held on its motion path where Progress is at that moment (keyed into `baked`).
       ...(baked.follow && { follow: { ...baked.follow } }),
       // Keyed grade values are already written into `baked.grade`, so the hold is a still grade.

@@ -249,9 +249,12 @@ describe("project file", () => {
       return decodeProject(text).clips.c!.motion;
     };
     expect(reopened(motion)).toEqual(motion);
+    const cut = { before: 3, after: 0 };
+    expect(reopened({ ...motion, cut })).toEqual({ ...motion, cut });
+    expect(reopened({ ...motion, cut: { before: -1 } })).toEqual(motion);
     const curved = { ...motion.in, ease: { kind: "value", x1: 0, v1: 0, x2: 1, v2: 0 } };
     expect(reopened({ ...motion, in: curved })).toEqual({ loop: motion.loop });
-    for (const broken of [{ in: curved }, { sideways: motion.in }, "slide"]) {
+    for (const broken of [{ in: curved, cut }, { sideways: motion.in }, "slide"]) {
       expect(reopened(broken)).toBeUndefined();
     }
   });
