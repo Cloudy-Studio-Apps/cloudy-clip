@@ -1,6 +1,7 @@
 import { ChevronRight } from "lucide-react";
 import { useState } from "react";
 import { cn } from "../lib/cn";
+import { kitConfig } from "./kit.config";
 import type { MenuItem } from "./kit.types";
 
 interface MenuListProps {
@@ -9,10 +10,7 @@ interface MenuListProps {
   onClose(): void;
 }
 
-/** Space kept between a submenu and the window's edges. */
-const EDGE = 6;
-/** Space between a submenu and its entry. */
-const BESIDE = 4;
+const { edge, beside: gap } = kitConfig.menu;
 
 /**
  * Puts a submenu beside its entry, inside the window: to the left when there's no room on the
@@ -22,11 +20,11 @@ function placeSubmenu(box: HTMLDivElement | null): void {
   const entry = box?.parentElement?.getBoundingClientRect();
   if (!box || !entry) return;
   const { width, height } = box.getBoundingClientRect();
-  const beside = entry.right + BESIDE;
-  const left = beside + width > window.innerWidth - EDGE ? entry.left - BESIDE - width : beside;
-  const top = Math.min(entry.top, window.innerHeight - EDGE - height);
-  box.style.left = `${Math.max(EDGE, left)}px`;
-  box.style.top = `${Math.max(EDGE, top)}px`;
+  const beside = entry.right + gap;
+  const left = beside + width > window.innerWidth - edge ? entry.left - gap - width : beside;
+  const top = Math.min(entry.top, window.innerHeight - edge - height);
+  box.style.left = `${Math.max(edge, left)}px`;
+  box.style.top = `${Math.max(edge, top)}px`;
 }
 
 /**

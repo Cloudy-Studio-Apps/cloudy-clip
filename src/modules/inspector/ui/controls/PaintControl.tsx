@@ -24,7 +24,7 @@ export function PaintControl({
 }: FieldControlProps) {
   const recents = useModule(inspectorRef).recents;
   const colors = useStore(recents.store, (s) => s.colors);
-  const paint = (value ?? "#000000") as PaintValue;
+  const paint = (value ?? inspectorConfig.fallbackColor) as PaintValue;
   const { opacity, change } = withOpacity(path, spec, values, live);
   return (
     <FieldRow label={label}>

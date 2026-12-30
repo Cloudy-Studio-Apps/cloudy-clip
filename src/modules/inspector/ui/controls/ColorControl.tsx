@@ -23,7 +23,7 @@ export function ColorControl({
 }: FieldControlProps) {
   const recents = useModule(inspectorRef).recents;
   const colors = useStore(recents.store, (s) => s.colors);
-  const shown = typeof value === "string" ? value : "#000000";
+  const shown = typeof value === "string" ? value : inspectorConfig.fallbackColor;
   const { opacity, change } = withOpacity(path, spec, values, live);
   return (
     <FieldRow label={label}>

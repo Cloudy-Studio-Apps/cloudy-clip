@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactElement } from 
 import { createPortal } from "react-dom";
 import { isTab } from "../lib/keys";
 import { popupsOver } from "../lib/popup";
+import { kitConfig } from "./kit.config";
 import type { MenuItem, MenuPoint } from "./kit.types";
 import { MenuList } from "./MenuList";
 
@@ -16,8 +17,7 @@ interface ContextMenuProps {
   children: ReactElement;
 }
 
-/** Space kept between the menu and the window's edges. */
-const EDGE = 6;
+const { edge } = kitConfig.menu;
 
 /**
  * A menu at the pointer, opened by a right click on its child. It stays inside the window. Tab goes into it,
@@ -36,11 +36,11 @@ export function ContextMenu({ items, onPressOutside, gap = 0, children }: Contex
     const box = panel.current;
     if (!open || !box) return;
     const { width, height } = box.getBoundingClientRect();
-    box.style.left = `${Math.max(EDGE, Math.min(open.x, window.innerWidth - width - EDGE))}px`;
-    const most = window.innerHeight - height - EDGE;
+    box.style.left = `${Math.max(edge, Math.min(open.x, window.innerWidth - width - edge))}px`;
+    const most = window.innerHeight - height - edge;
     const under = open.y + gap;
     const top = gap > 0 && under > most ? open.y - gap - height : Math.min(under, most);
-    box.style.top = `${Math.max(EDGE, top)}px`;
+    box.style.top = `${Math.max(edge, top)}px`;
   }, [open, gap]);
 
   useEffect(() => {

@@ -172,6 +172,7 @@ Two keys of a field merge when they are half a frame apart or less on the timeli
   - Ctrl on two lines with one part between them also picks that part. It is drawn thick, so a preset's reach shows.
   - Pulling a handle of a `bezier` between two equal keys levels the other one.
   - A curve cut where one half is nearly flat gets very tall handles.
+  - Adding a key on a color or a fill whose curve swings past its keys (Overshoot, Anticipate) changes the motion a little there.
   - A very short Elastic, or one that swings past the field's limit, is off by some percent once turned into points.
   - A second Alt+Up or Alt+Down tap before the first is saved can lose a step when the app is busy.
   - When the selected keys go while **Handles** is open (an agent, an undo), the focus is lost.

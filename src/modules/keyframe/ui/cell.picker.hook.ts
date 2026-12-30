@@ -6,8 +6,9 @@ import type { CellShown, ValueCellProps } from "../keyframe.cell.types";
 
 /**
  * A cell whose value is picked in a popover: `picked` is what the picker shows (null while it is
- * closed), a drag in it is drawn live, and each pick or finished drag is saved once. `read` gives
- * the picker's value for the cell's.
+ * closed), a drag in it is drawn live, and each pick or finished drag is saved once. One that comes as the
+ * picker closes (a press outside a box being typed in) is saved and leaves it closed. `read` gives the
+ * picker's value for the cell's.
  */
 export function usePickerCell<T extends PaintValue>(
   { value, onStart, onLive, onCommit, onCancel }: ValueCellProps,
@@ -32,7 +33,7 @@ export function usePickerCell<T extends PaintValue>(
       onLive?.(stored);
       return;
     }
-    setPicked(() => next);
+    setPicked((now) => (now === null ? null : next));
     shown.release();
     // A dropped drag saves nothing, even where keys differ and there is no value to compare with.
     if (dropped || deepEqual(stored, shown.read())) onCancel?.();

@@ -1,7 +1,8 @@
+import { kitConfig } from "../kit/kit.config";
 import type { DragOptions } from "./drag.types";
 
 /** How far the pointer goes before a press is a drag, in px. */
-export const DRAG_PX = 3;
+export const DRAG_PX = kitConfig.drag.threshold;
 
 /**
  * Keeps the click that ends a drag from what is under it, which would take it as a press of its own: a

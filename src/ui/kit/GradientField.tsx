@@ -30,7 +30,8 @@ const background = (stops: readonly GradientValueStop[]) =>
 
 /**
  * A gradient: its type and angle, a bar of draggable stops (a click adds one) and the selected
- * stop's color. Dragging a stop moves the bar through the DOM, without re-rendering.
+ * stop's color. Dragging a stop moves the bar through the DOM, without re-rendering; a drag the system
+ * cancels reports what it started from, with `done` and `dropped`.
  */
 export function GradientField({
   label,
@@ -42,7 +43,8 @@ export function GradientField({
 }: GradientFieldProps) {
   const [selected, setSelected] = useState(0);
   const bar = useRef<HTMLDivElement>(null);
-  const dragged = useRef<GradientValueStop[] | null>(null);
+  /** The stop's drag: what it started from, and the stops as it leaves them. */
+  const drag = useRef<{ from: GradientValue; stops: GradientValueStop[] } | null>(null);
   const index = Math.min(selected, value.stops.length - 1);
   const stop = value.stops[index]!;
   const done = { done: true };
@@ -67,27 +69,37 @@ export function GradientField({
     setSelected(0);
   };
 
+  const draw = (handle: HTMLElement, i: number, stops: readonly GradientValueStop[]) => {
+    handle.style.left = `${stops[i]!.at * 100}%`;
+    bar.current!.style.background = background(stops);
+  };
   const dragHandlers = (i: number) => ({
     onPointerDown(event: PointerEvent<HTMLElement>) {
       event.stopPropagation();
       if (disabled || event.button !== 0) return;
       setSelected(i);
       event.currentTarget.setPointerCapture(event.pointerId);
-      dragged.current = value.stops;
+      drag.current = { from: value, stops: value.stops };
     },
     onPointerMove(event: PointerEvent<HTMLElement>) {
-      if (!dragged.current) return;
+      if (!drag.current) return;
       const at = placeOnBar(event);
-      const stops = dragged.current.map((s, n) => (n === i ? { ...s, at } : s));
-      dragged.current = stops;
-      event.currentTarget.style.left = `${at * 100}%`;
-      bar.current!.style.background = background(stops);
+      const stops = drag.current.stops.map((s, n) => (n === i ? { ...s, at } : s));
+      drag.current.stops = stops;
+      draw(event.currentTarget, i, stops);
       onChange({ ...value, stops }, { done: false });
     },
     onPointerUp() {
-      const stops = dragged.current;
-      dragged.current = null;
+      const stops = drag.current?.stops;
+      drag.current = null;
       if (stops && stops !== value.stops) onChange({ ...value, stops }, done);
+    },
+    onPointerCancel(event: PointerEvent<HTMLElement>) {
+      const at = drag.current;
+      drag.current = null;
+      if (!at || at.stops === at.from.stops) return;
+      draw(event.currentTarget, i, at.from.stops);
+      onChange(at.from, { done: true, dropped: true });
     },
   });
 

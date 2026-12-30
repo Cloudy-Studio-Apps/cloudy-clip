@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
 import { cn } from "../lib/cn";
+import { kitConfig } from "./kit.config";
 import { toStep } from "./kit.number";
 import { NumberScrub } from "./NumberScrub";
 
@@ -114,7 +115,8 @@ export function NumberField({
           else if (event.key === "Escape") setText(String(value));
           else if (event.key === "ArrowUp" || event.key === "ArrowDown") {
             event.preventDefault();
-            const delta = (event.key === "ArrowUp" ? 1 : -1) * step * (event.shiftKey ? 10 : 1);
+            const steps = event.shiftKey ? kitConfig.number.shiftSteps : 1;
+            const delta = (event.key === "ArrowUp" ? 1 : -1) * step * steps;
             commit(String(Math.round((Number(text) + delta) / step) * step));
           }
         }}
