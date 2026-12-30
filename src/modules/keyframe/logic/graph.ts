@@ -5,20 +5,20 @@ import type { KeyBox, PanelOwner } from "../keyframe.types";
 import type { CurveSource, ShownCurve } from "../keyframe.graph.types";
 import type { GripScene, KeySpot } from "../keyframe.grips.types";
 import { refId, rowId } from "./picking";
-import { graphNumber } from "./progress";
 
-/** Where the key at `i` sits on the plane, in px from its top-left corner. */
+/** How far right the key at `i` is on the plane, in px. */
+const keyX = ({ owner, track }: ShownCurve, i: number, pxPerSecond: number, scrollLeft: number) =>
+  (owner.toTimeline(track.keys[i]!.t) / MICROS_PER_SECOND) * pxPerSecond - scrollLeft;
+
+/** Where the key at `i` sits on the plane at one of its heights, in px from the top-left corner. */
 export function keyPoint(
   curve: ShownCurve,
   i: number,
+  height: number,
   pxPerSecond: number,
   scrollLeft: number,
 ): { x: number; y: number } {
-  const time = curve.owner.toTimeline(curve.track.keys[i]!.t);
-  return {
-    x: (time / MICROS_PER_SECOND) * pxPerSecond - scrollLeft,
-    y: curve.scale.toY(graphNumber(curve.track, i)),
-  };
+  return { x: keyX(curve, i, pxPerSecond, scrollLeft), y: curve.scale.toY(height) };
 }
 
 /** The key at `i` of a curve, as a reference. */
@@ -30,7 +30,8 @@ export const curveRef = ({ owner, path, track }: CurveSource, i: number): KeyRef
 
 /**
  * The keys of the curves in view, each where it sits on the plane, in the order they are drawn: the
- * selected ones last, on top, and of the others the primary curve's.
+ * selected ones last, on top, and of the others the primary curve's. A key whose two heights are seen
+ * apart (`pairMinPx`) is there at both, the one after it on top.
  */
 export function keySpots({
   curves,
@@ -40,17 +41,18 @@ export function keySpots({
   height,
   selection,
 }: GripScene): KeySpot[] {
-  const { keyRadius } = keyframeConfig.graph;
+  const { keyRadius, pairMinPx } = keyframeConfig.graph;
   const spots = curves.flatMap((curve) =>
-    curve.track.keys.flatMap((_key, index) => {
-      const p = keyPoint(curve, index, pxPerSecond, scrollLeft);
+    curve.track.keys.flatMap((_key, index): KeySpot[] => {
+      const x = keyX(curve, index, pxPerSecond, scrollLeft);
+      if (x < -keyRadius || x > width + keyRadius) return [];
+      const ys = curve.view.heights(curve, index).map(curve.scale.toY);
+      // In view with either one, for the line between them.
+      if (Math.max(...ys) < -keyRadius || Math.min(...ys) > height + keyRadius) return [];
       const ref = curveRef(curve, index);
-      const inView =
-        p.x >= -keyRadius &&
-        p.x <= width + keyRadius &&
-        p.y >= -keyRadius &&
-        p.y <= height + keyRadius;
-      return inView ? [{ ...p, id: refId(ref), ref, curve, index }] : [];
+      const spot = { x, y: ys.at(-1)!, id: refId(ref), ref, curve, index };
+      const apart = Math.abs(ys[0]! - spot.y) > pairMinPx;
+      return apart ? [{ ...spot, y: ys[0]!, other: spot.y }, spot] : [spot];
     }),
   );
   return spots.sort((a, b) => Number(selection.has(a.id)) - Number(selection.has(b.id)));

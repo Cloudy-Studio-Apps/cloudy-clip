@@ -50,6 +50,7 @@ import { scaleKeys } from "./keyframe.scale.command";
 import { writeKeySpan } from "./keyframe.span.command";
 import type { GripScene } from "./keyframe.grips.types";
 import { FIT, withScales } from "./logic/scale";
+import { GRAPH_VIEWS } from "./logic/views";
 import { handleSpots, pullHandle } from "./logic/handles";
 import { parseRef, refId } from "./logic/picking";
 import { pasteTargets } from "./logic/scope";
@@ -477,7 +478,7 @@ describe("keyframe.setEase", () => {
     const field = owner.fields.find(({ path }) => path === "transform.x")!;
     const source = { id: "a:x", owner, path: field.path, field, track, slot: 0, primary: true };
     const scene: GripScene = {
-      curves: withScales([source], 300, FIT),
+      curves: withScales([source], 300, GRAPH_VIEWS.value, FIT),
       pxPerSecond: 100,
       scrollLeft: 0,
       width: 900,

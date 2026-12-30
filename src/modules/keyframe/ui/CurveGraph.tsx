@@ -14,6 +14,7 @@ import { gripAt } from "../logic/grips";
 import { handleId } from "../logic/handles";
 import { refId } from "../logic/picking";
 import { withScales } from "../logic/scale";
+import { GRAPH_VIEWS } from "../logic/views";
 import { drawCurves } from "./curve.draw";
 import { useCurvePointer } from "./curve.pointer.hook";
 import { useCurveZoom } from "./curve.zoom.hook";
@@ -50,14 +51,15 @@ export function CurveGraph({ sources, menus }: CurveGraphProps) {
   const current = useCallback((): ShownCurve[] => {
     const height = box.current?.clientHeight ?? 0;
     const { sources: list, preview } = state.current;
-    const { nudged, valueZoom } = view.getState();
-    if (preview) return withScales(preview.sources, height, valueZoom, preview.frozen);
-    const curves = withScales(list, height, valueZoom);
+    const { nudged, graph, valueZoom } = view.getState();
+    const shown = GRAPH_VIEWS[graph];
+    if (preview) return withScales(preview.sources, height, shown, valueZoom, preview.frozen);
+    const curves = withScales(list, height, shown, valueZoom);
     if (!nudged) return curves;
     // On the scales the keys have where they are, as a drag shows them.
     const frozen = new Map(curves.map((curve) => [curve.id, curve.scale]));
     const moved = previewEdit(list, timeEdit(nudged.keys, nudged.delta));
-    return withScales(moved, height, valueZoom, frozen);
+    return withScales(moved, height, shown, valueZoom, frozen);
   }, [view]);
 
   const scene = useCallback((): GripScene => {

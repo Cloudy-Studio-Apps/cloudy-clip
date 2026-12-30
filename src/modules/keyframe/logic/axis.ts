@@ -26,17 +26,22 @@ export function ticks(
   return Array.from({ length: count }, (_, i) => (first + i) * step);
 }
 
-/** The marks of a curve's values: numbers as their field shows them, and of any other value its keys, "key 1". */
-export function axisMarks({ field, track, scale }: ShownCurve, height: number): AxisMark[] {
-  if (field.blend !== "number") {
+/** The marks of a curve's heights: as its view shows them, or where they count keys "key 1". */
+export function axisMarks({ field, track, scale, view }: ShownCurve, height: number): AxisMark[] {
+  const read = view.shows(field);
+  if (!read) {
     return ticks(scale.low, scale.high, height, 1)
       .filter((i) => i >= 0 && i < track.keys.length)
-      .map((i) => ({ y: scale.toY(i), label: `key ${i + 1}` }));
+      .map((i) => ({ y: scale.toY(i), label: `key ${i + 1}`, strong: false }));
   }
-  const { display } = field;
+  const { display } = read;
   const [low, high] = [toDisplay(scale.low, display), toDisplay(scale.high, display)];
   return ticks(low, high, height).map((shown) => {
     const value = fromDisplay(shown, display);
-    return { y: scale.toY(value), label: formatValue(value, field) };
+    return {
+      y: scale.toY(value),
+      label: formatValue(value, read) + view.per,
+      strong: view.zero && value === 0,
+    };
   });
 }

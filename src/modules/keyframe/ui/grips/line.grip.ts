@@ -10,7 +10,7 @@ import { clickKeys, pressKeys } from "./press";
 /**
  * The line between two keys: a press selects both (Ctrl/Shift adds them, and drags nothing), so the strip
  * changes that part, and a pull moves them with the rest of the selection. A line that holds only goes up
- * and down, with the key that starts it.
+ * and down, with the key that starts it, where a height is a value.
  */
 export const lineGrip: Grip<LineSpot> = {
   id: "line",
@@ -20,7 +20,8 @@ export const lineGrip: Grip<LineSpot> = {
   press: ({ refs, curve }, panel, additive) => pressKeys(panel, curve.id, refs, additive, added),
   click: ({ refs, curve }, panel) => clickKeys(panel, curve.id, refs),
   pull({ refs, curve, index }, scene, move) {
-    if (presetOf(curve.track.keys[index]!.ease) !== "hold") return pullKeys(scene, move);
+    const holds = presetOf(curve.track.keys[index]!.ease) === "hold";
+    if (!holds || !curve.view.dragsValue) return pullKeys(scene, move);
     return pullKeys({ ...scene, selection: new Set([refId(refs[0])]) }, { ...move, dx: 0 });
   },
   // Of its left key, which a line that holds moves alone.

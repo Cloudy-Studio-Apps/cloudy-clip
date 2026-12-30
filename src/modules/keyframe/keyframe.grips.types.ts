@@ -38,12 +38,14 @@ export interface Spot {
   y: number;
 }
 
-/** A key in view, and the curve it is on. */
+/** A key in view, and the curve it is on. One that shows at two heights has two, with the same `id`. */
 export interface KeySpot extends Spot {
   ref: KeyRef;
   curve: ShownCurve;
   /** The key's place in its track. */
   index: number;
+  /** How high the key's other diamond is, for the line between the two: on the first of them. */
+  other?: number;
 }
 
 /** The part of a curve between two keys. */
@@ -58,7 +60,7 @@ export interface LineSpot extends Spot {
 }
 
 /** A handle of a selected key, and what pulling it needs. */
-export interface HandleSpot extends KeySpot {
+export interface HandleSpot extends Omit<KeySpot, "other"> {
   /** The handle's side of the key, as its curve is now. */
   at: SideHandle;
   /** Where its key sits, in px. */

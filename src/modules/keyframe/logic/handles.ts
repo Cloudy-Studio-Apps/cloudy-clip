@@ -48,20 +48,21 @@ function handleSpot(
   index: number,
   side: KeySide,
 ): HandleSpot | undefined {
-  const { owner, track, scale } = curve;
+  const { owner, track, scale, view } = curve;
   const at = sideHandle(owner, track, index, side);
   if (!at?.handles) return undefined;
-  const anchor = keyPoint(curve, index, pxPerSecond, scrollLeft);
-  const value = graphNumber(track, index);
-  const { x, v } = at.handles[side];
-  const time = handleTime(owner, track, at.left, x);
+  const heights = view.heights(curve, index);
+  // The key's height on this side.
+  const height = (side === "in" ? heights[0] : heights.at(-1))!;
+  const anchor = keyPoint(curve, index, height, pxPerSecond, scrollLeft);
+  const time = handleTime(owner, track, at.left, at.handles[side].x);
   let dx = (time / MICROS_PER_SECOND) * pxPerSecond - scrollLeft - anchor.x;
-  let dy = scale.toY(value + v) - anchor.y;
+  let dy = scale.toY(view.handleAt(at, graphNumber(track, index))) - anchor.y;
   const { stub } = keyframeConfig.graph;
   if (Math.hypot(dx, dy) < stub) {
     if (dx === 0 && dy === 0) {
       dx = signOf(side) * pxPerSecond;
-      dy = signOf(side) * (scale.toY(value + at.speed) - anchor.y);
+      dy = signOf(side) * (scale.toY(height + view.slope(at)) - anchor.y);
     }
     const grown = stub / Math.hypot(dx, dy);
     dx *= grown;
@@ -82,23 +83,23 @@ function handleSpot(
 
 /**
  * What a pull of a handle gives: its segment's curve with the handle under the pointer, in time between
- * the two keys and as high as wanted, and on a smooth key the other side's turned to the same speed.
+ * the two keys and as high as wanted (a value or a speed, as its view says), and on a smooth key the
+ * other side's turned to the same speed.
  */
 export function pullHandle(
   { x, y, ref, curve, index, at }: HandleSpot,
   { pxPerSecond, scrollLeft }: GripScene,
   { dx, dy }: GripMove,
 ): GraphEdit {
-  const { owner, track, scale } = curve;
+  const { owner, track, scale, view } = curve;
   const keyAt = (i: number) => refId({ ...ref, keyId: track.keys[i]!.id });
   const key = track.keys[index]!;
   const from = track.keys[at.left]!;
   const time = ((x + dx + scrollLeft) / pxPerSecond) * MICROS_PER_SECOND;
   const share = (owner.toKeyTime(time) - from.t) / (track.keys[at.left + 1]!.t - from.t);
-  const ease = withSide(at, {
-    x: clamp01(share),
-    v: scale.toValue(y + dy) - graphNumber(track, index),
-  });
+  const reach = clamp01(at.side === "out" ? share : 1 - share);
+  const height = scale.toValue(y + dy);
+  const ease = withSide(at, view.pulled(at, reach, height, graphNumber(track, index)));
   const eases = new Map<string, KeyEase>([[keyAt(at.left), ease]]);
   const other = key.smooth && sideHandle(owner, track, index, otherSide(at.side));
   if (other && other.handles) {

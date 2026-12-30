@@ -92,11 +92,12 @@ function dragKeys({ curves, selection }: GripScene): CurveDragKey[] {
 
 /**
  * What a pull of the selected keys gives: all of them as far in time, snapped and inside their
- * owners, and each number in value by its own curve's scale, inside its range; other keys move in
- * time only. Shift keeps the axis with the larger movement.
+ * owners, and each number in value by its own curve's scale, inside its range; other keys, and all of
+ * them in a view where a height isn't a value, move in time only. Shift keeps the axis with the larger movement.
  */
-export function pullKeys(scene: GripScene, { dx, dy, shift, snap }: GripMove): GraphEdit {
+export function pullKeys(scene: GripScene, { dx, dy: down, shift, snap }: GripMove): GraphEdit {
   const keys = dragKeys(scene);
+  const dy = scene.curves.some(({ view }) => view.dragsValue) ? down : 0;
   const { pxPerSecond } = scene;
   const sideways = Math.abs(dx) >= Math.abs(dy);
   let delta = 0;

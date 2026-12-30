@@ -20,6 +20,7 @@ export function createKeyframeView(): StoreApi<KeyframeViewState> {
     handle: null,
     pinned: [],
     primary: null,
+    graph: "value",
     valueZoom: FIT,
     panelHeight: null,
     focused: false,

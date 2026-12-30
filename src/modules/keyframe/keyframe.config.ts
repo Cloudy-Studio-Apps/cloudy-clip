@@ -91,9 +91,9 @@ export const keyframeConfig = {
     stub: 16,
     /** Radius of the dot of a handle that is off, in px. */
     offRadius: 3.5,
-    /** Under this share of the segment a handle has no direction of its own. */
+    /** Under this share of the segment a handle has no direction of its own; a speed is set at no less. */
     leastReach: 0.001,
-    /** Share of a segment over which the speed of a curve without handles is measured. */
+    /** Share of a segment over which a speed that no handle gives is measured. */
     slopeStep: 0.001,
     /** Speeds closer than this share of the greater one are the same: a key's handles are in line. */
     speedSlack: 0.0001,
@@ -118,6 +118,16 @@ export const keyframeConfig = {
     tickLabel: { left: 3, pad: 3, height: 15 },
     /** How many places along an owner's span are sampled to find the range its curve covers. */
     rangeSamples: 64,
+    /** And how many of each part between two keys that bends, so a short one's peak isn't missed. */
+    segmentSamples: 16,
+    /** How far each way a clip's clock is timed for its pace, in µs. Its times are whole, so not too short. */
+    paceStep: 20_000,
+    /** Two heights of one key closer than this, in px, are drawn as one diamond. */
+    pairMinPx: 1,
+    /** Dashes and gaps of the line that joins a key's two diamonds, in px. */
+    pairDash: [3, 3],
+    /** A curve further than this from the graph is drawn here, in px: canvases lose their way with huge numbers. */
+    farthest: 4000,
     /** A curve whose values span less than this is flat: its range is widened (`flatSteps`). */
     flatRange: 1e-9,
     /** How many steps of its field a curve that never changes shows around its value. */
@@ -132,8 +142,8 @@ export const keyframeConfig = {
     readoutEdge: 4,
     /** A row's color, by order: the token of its mark and its curve (`curveColor`). Every theme has them. */
     colors: ["--primary", "--warning", "--online", "--foreground", "--accent-soft-foreground"],
-    /** Widths of the lines drawn, in px: the grid and center line, a handle's arm, the outline of its
-     * knob and of a key, and a curve, the primary one stronger. */
+    /** Widths of the lines drawn, in px: the grid, a handle's arm and what joins a key's two diamonds, the
+     * outline of a knob and of a key, and a curve, the primary one stronger. */
     gridWidth: 1,
     handleWidth: 1,
     knobWidth: 1.5,

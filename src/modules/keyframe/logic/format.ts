@@ -1,4 +1,4 @@
-import { shortcutOf } from "@/core";
+import { formatTimecode, shortcutOf, type Micros } from "@/core";
 import type { KeyField } from "@/modules/animation";
 import type { KeyValue } from "@/modules/project";
 import type { KeyActionSpec } from "../keyframe.actions.types";
@@ -27,6 +27,10 @@ export function formatValue(
   if (typeof value !== "string") return "Shape";
   return field.labels && Object.hasOwn(field.labels, value) ? field.labels[value]! : value;
 }
+
+/** A time on the timeline and what is there, for the readout: "00:02.20   520 px". */
+export const momentText = (time: Micros, value?: string): string =>
+  [formatTimecode(time), ...(value === undefined ? [] : [value])].join("   ");
 
 /** The shortcut an action shows, as it reads ("Ctrl+C"): the first of its own, if it has any. */
 export function actionShortcut({ shortcuts: [shown] = [] }: KeyActionSpec): string | undefined {

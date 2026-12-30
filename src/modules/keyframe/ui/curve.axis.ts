@@ -3,17 +3,22 @@ import { keyframeConfig } from "../keyframe.config";
 import type { AxisMark } from "../keyframe.graph.types";
 import type { GripScene } from "../keyframe.grips.types";
 
-/** Paints a line down at round times and one across at each mark. */
+/** Paints a line down at round times and one across at each mark, the strong one over the others. */
 export function drawGrid(
   ctx: CanvasRenderingContext2D,
   { width, height, scrollLeft, pxPerSecond }: GripScene,
   marks: readonly AxisMark[],
-  color: string,
+  colors: { line: string; strong: string },
 ): void {
   const { gridSteps, gridMinPx, gridCoarsest, gridWidth } = keyframeConfig.graph;
   const step = gridSteps.find((s) => s * pxPerSecond >= gridMinPx) ?? gridCoarsest;
   ctx.lineWidth = gridWidth;
-  ctx.strokeStyle = color;
+  const across = (y: number) => {
+    const at = Math.round(y) + 0.5;
+    ctx.moveTo(0, at);
+    ctx.lineTo(width, at);
+  };
+  ctx.strokeStyle = colors.line;
   ctx.beginPath();
   const first = Math.ceil(scrollLeft / pxPerSecond / step) * step;
   for (let s = first; s * pxPerSecond - scrollLeft <= width; s += step) {
@@ -21,11 +26,11 @@ export function drawGrid(
     ctx.moveTo(x, 0);
     ctx.lineTo(x, height);
   }
-  for (const mark of marks) {
-    const y = Math.round(mark.y) + 0.5;
-    ctx.moveTo(0, y);
-    ctx.lineTo(width, y);
-  }
+  for (const { y, strong } of marks) if (!strong) across(y);
+  ctx.stroke();
+  ctx.strokeStyle = colors.strong;
+  ctx.beginPath();
+  for (const { y, strong } of marks) if (strong) across(y);
   ctx.stroke();
 }
 

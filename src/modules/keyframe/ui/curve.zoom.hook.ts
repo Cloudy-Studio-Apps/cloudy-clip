@@ -3,7 +3,7 @@ import { useModule } from "@/core";
 import { wheelZoom } from "@/modules/timeline";
 import { startDrag } from "@/ui";
 import { keyframeRef } from "../keyframe.ref";
-import { zoomedAt } from "../logic/scale";
+import { zoomedAt, zoomMoved } from "../logic/scale";
 
 /**
  * Zooms and moves the graph's values: Alt and the wheel zoom around the pointer, and a drag with the
@@ -22,16 +22,18 @@ export function useCurveZoom(root: RefObject<HTMLElement | null>): void {
       if (!event.altKey || event.ctrlKey || event.metaKey) return;
       event.preventDefault();
       if (event.buttons !== 0) return;
-      const y = event.clientY - area.getBoundingClientRect().top;
+      const { top, height } = area.getBoundingClientRect();
       const by = wheelZoom(event.deltaY);
-      view.setState(({ valueZoom }) => ({ valueZoom: zoomedAt(valueZoom, y, by) }));
+      view.setState(({ valueZoom }) => ({
+        valueZoom: zoomedAt(valueZoom, event.clientY - top, by, height),
+      }));
     };
 
     const onDown = (event: PointerEvent) => {
       if (event.button !== 1) return;
       const start = view.getState().valueZoom;
       const move = (dy: number) =>
-        view.setState({ valueZoom: { ...start, offset: start.offset + dy } });
+        view.setState({ valueZoom: zoomMoved(start, dy, area.clientHeight) });
       const end = () => {
         area.style.cursor = "";
       };
@@ -44,7 +46,7 @@ export function useCurveZoom(root: RefObject<HTMLElement | null>): void {
         onEnd: end,
         onCancel() {
           end();
-          move(0);
+          view.setState({ valueZoom: start });
         },
       });
     };

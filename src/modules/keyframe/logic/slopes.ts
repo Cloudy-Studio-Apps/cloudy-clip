@@ -1,4 +1,4 @@
-import { clamp01, MICROS_PER_SECOND, roundTo } from "@/core";
+import { clamp01, MICROS_PER_SECOND, roundTo, type Micros } from "@/core";
 import type { KeyOwner } from "@/modules/animation";
 import {
   bends,
@@ -17,7 +17,7 @@ import { keyframeConfig } from "../keyframe.config";
 import type { KeySide } from "../keyframe.types";
 import { graphNumber } from "./progress";
 
-const { leastReach, slopeStep, speedSlack } = keyframeConfig.graph;
+const { leastReach, slopeStep, speedSlack, paceStep } = keyframeConfig.graph;
 
 /** Both handles off: each sits on its key, without a length. */
 const OFF: SegmentHandles = { out: { x: 0, v: 0 }, in: { x: 1, v: 0 } };
@@ -87,6 +87,10 @@ function measuredSlope(ease: KeyEase | undefined, side: KeySide, from: number, c
   return (at(start + slopeStep) - at(start)) / slopeStep;
 }
 
+/** How much of the timeline passes for each unit of the keys' own time, at a time of theirs. */
+export const paceAt = (owner: KeyOwner, t: Micros): number =>
+  (owner.toTimeline(t + paceStep) - owner.toTimeline(t - paceStep)) / (2 * paceStep);
+
 /** One side of the key at `i`; undefined where it has no segment, and on a track whose values jump. */
 export function sideHandle(
   owner: KeyOwner,
@@ -99,7 +103,8 @@ export function sideHandle(
   const to = track.keys[left + 1];
   if (!from || !to || track.blend === "step") return undefined;
   const change = changeOf(track, left);
-  const seconds = (owner.toTimeline(to.t) - owner.toTimeline(from.t)) / MICROS_PER_SECOND;
+  // One pace for both sides of a key, so they compare however its times round.
+  const seconds = ((to.t - from.t) * paceAt(owner, track.keys[i]!.t)) / MICROS_PER_SECOND;
   const handles = bends(from) ? segmentHandles(from.ease, change) : OFF;
   const slope = handles
     ? handleSlope(handles, side, change)
@@ -149,17 +154,25 @@ function comingReach(handles: SegmentHandles, side: KeySide): number {
   return reach < leastReach ? even : reach;
 }
 
+/** Where this side's handle ends when it reaches so far (0 to 1) at a speed. */
+export function handleAtSpeed(
+  { side, seconds }: SideHandle,
+  long: number,
+  speed: number,
+): SegmentHandles["out"] {
+  // Rounded as it is saved, so the speed is the one asked for.
+  const x = roundTo(side === "out" ? long : 1 - long, projectConfig.ease.decimals);
+  const reach = side === "out" ? x : 1 - x;
+  return { x, v: signOf(side) * speed * reach * seconds };
+}
+
 /**
  * The segment's curve with this side's handle at another speed and as long in time as it is. One without a
  * reach comes out (`comingReach`). For a curve that has `handles`.
  */
 export function turned(at: SideHandle, speed: number): KeyEase {
-  const { side, seconds, handles = OFF } = at;
-  // Rounded as it is saved, so the speed is the one asked for.
-  const long = at.reach < leastReach ? comingReach(handles, side) : at.reach;
-  const x = roundTo(side === "out" ? long : 1 - long, projectConfig.ease.decimals);
-  const reach = reachOf({ ...handles, [side]: { x, v: 0 } }, side);
-  return withSide(at, { x, v: signOf(side) * speed * reach * seconds });
+  const long = at.reach < leastReach ? comingReach(at.handles ?? OFF, at.side) : at.reach;
+  return withSide(at, handleAtSpeed(at, long, speed));
 }
 
 /** The segment's curve with this side's handle out, at the speed the curve has there. The other one keeps its shape. */

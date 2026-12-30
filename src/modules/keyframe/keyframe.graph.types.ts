@@ -10,8 +10,9 @@ export type Handled = Extract<KeyEase, { kind: "bezier" | "value" }>;
 
 /** How far the values are zoomed and moved, over every curve's own scale. `{ factor: 1, offset: 0 }` is Fit. */
 export interface ValueZoom {
+  /** How many times closer, growing from the bottom of the plane (the graph without its paddings). */
   factor: number;
-  /** Px down, after the zoom, which grows from the top of the graph. */
+  /** How far up it is moved after that, as a share of the plane, so it holds when the graph changes height. */
   offset: number;
 }
 
@@ -19,6 +20,8 @@ export interface ValueZoom {
 export interface AxisMark {
   y: number;
   label: string;
+  /** Its line is stronger: 0, in a view that shows it (`GraphView.zero`). */
+  strong: boolean;
 }
 
 /** How a curve's values sit on screen: value to y and back. */
@@ -44,9 +47,47 @@ export interface CurveSource {
   primary: boolean;
 }
 
-/** A curve ready to draw. */
+/** A curve ready to draw: how it is looked at, and its scale there. */
 export interface ShownCurve extends CurveSource {
+  view: GraphView;
   scale: ValueScale;
+}
+
+/** What the graph draws in one view, and what dragging in it means. */
+export interface GraphView {
+  id: "value" | "speed";
+  label: string;
+  /** Its tooltip. */
+  hint: string;
+  /** After the field's unit: "" or "/s". */
+  per: string;
+  /** Keys can be dragged up and down: a key's height is its value. */
+  dragsValue: boolean;
+  /** 0 is always in the range, with a stronger line across. */
+  zero: boolean;
+  /** How its heights read, before `per`; undefined where they count keys ("key 1"). */
+  shows(field: KeyField): Pick<KeyField, "display"> | undefined;
+  /**
+   * The curve from `from` to `to` of the timeline as runs to join: a new one starts where it jumps.
+   * `moments` are its `keyMoments` there or in more of it, when they are known.
+   */
+  runs(
+    curve: CurveSource,
+    from: Micros,
+    to: Micros,
+    step: Micros,
+    moments?: readonly Micros[],
+  ): readonly (readonly Point[])[];
+  /** The heights a key shows at: one, or the one before it and the one after it. */
+  heights(curve: CurveSource, i: number): readonly number[];
+  /** The height of a side's handle; `key` is what the graph draws of its key (`graphNumber`). */
+  handleAt(side: SideHandle, key: number): number;
+  /** How much a side's handle rises each second: where one without a length points. */
+  slope(side: SideHandle): number;
+  /** The handle a pointer at this reach (0 to 1) and height asks for. */
+  pulled(side: SideHandle, reach: number, height: number, key: number): SegmentHandles["out"];
+  /** What the readout says of a side's handle. */
+  handleSays(curve: CurveSource, side: SideHandle, key: number): string;
 }
 
 /** Which part of a curve to draw or measure: all that is in view when nothing is said. */
@@ -90,7 +131,10 @@ export interface SideHandle {
   side: KeySide;
   /** Index of the key whose ease holds this handle: the key itself for `out`, the one before for `in`. */
   left: number;
-  /** Length of the segment on the timeline, in seconds, and how much its value changes. */
+  /**
+   * How long the segment takes, in seconds of the timeline, at the pace of its owner's clock at the key
+   * (its length there, unless a speed ramp changes the pace on the way), and how much its value changes.
+   */
   seconds: number;
   change: number;
   /** The segment's curve; undefined is linear. */

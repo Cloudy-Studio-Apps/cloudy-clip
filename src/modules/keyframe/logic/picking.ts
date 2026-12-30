@@ -4,13 +4,15 @@ import type { Keyframe } from "@/modules/project";
 import { trackAt, type KeyOwner, type KeyRef } from "@/modules/animation";
 import type { FoundKey, KeyBox, OwnerOf } from "../keyframe.types";
 
-/** The keys whose diamond's center lies in the box. */
+/** The keys whose diamond's center lies in the box, each once: a key can have two. */
 export function keysInBox(boxes: readonly KeyBox[], box: ScreenBox): KeyRef[] {
-  return boxes.flatMap(({ ref, box: b }) => {
+  const found = boxes.flatMap(({ ref, box: b }) => {
     const x = (b.left + b.right) / 2;
     const y = (b.top + b.bottom) / 2;
-    return x >= box.left && x <= box.right && y >= box.top && y <= box.bottom ? [ref] : [];
+    const inside = x >= box.left && x <= box.right && y >= box.top && y <= box.bottom;
+    return inside ? [[refId(ref), ref] as const] : [];
   });
+  return [...new Map(found).values()];
 }
 
 /** Every key of an owner at a timeline time: what its summary diamond stands for. */

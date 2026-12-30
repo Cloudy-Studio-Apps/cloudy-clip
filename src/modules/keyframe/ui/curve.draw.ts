@@ -54,8 +54,8 @@ function drawHandles(
 /**
  * Paints the graph: a grid at round times and at the primary curve's values, every curve in its row's color
  * (the primary stronger), the parts the strip would change thicker, the values at the left, then the keys as
- * diamonds, red when selected (a color's are filled with it and outlined red), and the handles of the
- * selected keys. Only the visible window is sampled.
+ * diamonds, red when selected (a color's are filled with it and outlined red; a dashed line joins the two
+ * of one key), and the handles of the selected keys. Only the visible window is sampled.
  */
 export function drawCurves(ctx: CanvasRenderingContext2D, scene: GripScene): void {
   const { width, height, curves, selection } = scene;
@@ -69,7 +69,7 @@ export function drawCurves(ctx: CanvasRenderingContext2D, scene: GripScene): voi
   ctx.clearRect(0, 0, width, height);
   const primary = curves.find((curve) => curve.primary);
   const marks = primary ? axisMarks(primary, height) : [];
-  drawGrid(ctx, scene, marks, token("--border"));
+  drawGrid(ctx, scene, marks, { line: token("--border"), strong: token("--border-strong") });
 
   for (const curve of curves) {
     ctx.strokeStyle = colors.get(curve.slot)!;
@@ -89,8 +89,19 @@ export function drawCurves(ctx: CanvasRenderingContext2D, scene: GripScene): voi
   });
 
   const r = keyframeConfig.graph.keyRadius + keyframeConfig.graph.keyOutline;
-  for (const { x, y, id, curve, index } of keySpots(scene)) {
+  const { keyWidth, pickedColorWidth, handleWidth, pairDash } = keyframeConfig.graph;
+  for (const { x, y, id, curve, index, other } of keySpots(scene)) {
     const picked = selection.has(id);
+    ctx.strokeStyle = picked ? mark : colors.get(curve.slot)!;
+    if (other !== undefined) {
+      ctx.lineWidth = handleWidth;
+      ctx.setLineDash([...pairDash]);
+      stroke(ctx, [
+        { x, y },
+        { x, y: other },
+      ]);
+      ctx.setLineDash([]);
+    }
     ctx.beginPath();
     ctx.moveTo(x, y - r);
     ctx.lineTo(x + r, y);
@@ -100,8 +111,6 @@ export function drawCurves(ctx: CanvasRenderingContext2D, scene: GripScene): voi
     const own = curve.track.blend === "color" ? String(curve.track.keys[index]!.value) : undefined;
     ctx.fillStyle = own ?? (picked ? mark : surface);
     ctx.fill();
-    ctx.strokeStyle = picked ? mark : colors.get(curve.slot)!;
-    const { keyWidth, pickedColorWidth } = keyframeConfig.graph;
     ctx.lineWidth = picked && own ? pickedColorWidth : keyWidth;
     ctx.stroke();
   }
