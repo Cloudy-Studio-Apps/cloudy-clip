@@ -11,8 +11,8 @@ person does it.
   `inspector` (the tab and its rows), `preview` (live motion, playing a part, a clip's picture), `timeline`
   (the selection, dragging a length), `transform` (a press as a point of the frame, `pressHandle`, who works on the canvas, the size of a picture), `media` and `fonts` (a clip's picture),
   `transition` (its presets that work on one clip alone, the Glitch look)
-- **Contributes:** the seventeen presets of its own, to its own point; three `clipMixes` of `preview` (`motion.edge`,
-  `motion.loop`, `motion.blur`); the inspector tab `motion` (Animation)
+- **Contributes:** the seventeen presets of its own, to its own point; three `clipMixes` of `preview` (`motion.loop`,
+  `motion.edge`, `motion.blur`); the inspector tab `motion` (Animation)
   with one bare section, `motion.tab`, which also shows with several clips; the control `motion-direction`; the
   `clipActions` badge `motion.marks` (Edit only) and the `previewOverlays` entry `motion.trail`
 - **Points it owns:** `motionPresets` (id `motion.presets`, keyed by `id`), items made with
@@ -115,8 +115,9 @@ preview, captures, thumbnails and exports draw the same.
   (`alone.cuts`: Glitch, Pixelate) plays only the half that shows the clip, over the whole time: an In starts at once in full effect.
 - **Of its own:** Blur, Flash, and Glitch as a Loop, which is the transition's look once a turn and costs nothing
   between its bursts (`idle`).
-- **Order:** the In's or Out's, then the Loop's, then the blur added to the first. A mask crosses the clip and not
-  the room a Loop Glitch needs, so its slices also throw what the mask shows.
+- **Order:** the Loop's, then the In's or Out's, then the blur added to that one. A Loop Glitch darkens what is
+  see-through, so it can't come after a soft edge. The room it needs doesn't move that edge: masks and effects measure
+  from the clip (`env.clip.box`), never from the canvas, and an addon's has to as well.
 - **Cuts:** the noise comes from the preset's id, and time from the part or, in a Loop, from its turn, so a cut shows
   nothing. Two clips with the same preset therefore have the same noise. A Freeze frame stands
   at its moment.

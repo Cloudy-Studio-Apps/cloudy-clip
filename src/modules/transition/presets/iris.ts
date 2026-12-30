@@ -3,7 +3,7 @@ import { prop } from "@/modules/element";
 import { defineTransitionPreset } from "../transition.points";
 import { clamp01, eased } from "../logic/easing";
 import { easeProp, softnessProp } from "./presets.props";
-import { drawOnly, revealThrough } from "./presets.mask";
+import { areaOf, drawOnly, revealThrough } from "./presets.mask";
 
 /** A circle growing from the centre to reveal b (`out`), or shrinking over b to hide a (`in`). */
 export const irisPreset = defineTransitionPreset({
@@ -18,11 +18,11 @@ export const irisPreset = defineTransitionPreset({
     ease: easeProp(),
   },
   defaults: () => ({ direction: "out", softness: 0.15, ease: "ease" }),
-  mix(ctx, a, b, progress, props) {
+  mix(ctx, a, b, progress, props, env) {
     const p = clamp01(eased(props, progress));
     if (p <= 0) return drawOnly(ctx, a);
     if (p >= 1) return drawOnly(ctx, b);
-    const { width, height } = ctx.canvas;
+    const { x, y, width, height } = areaOf(ctx, env);
     const s = clamp01(Number(props.softness ?? 0.15));
     const inward = props.direction === "in";
     const q = inward ? 1 - p : p; // radius progress of the circle
@@ -30,11 +30,11 @@ export const irisPreset = defineTransitionPreset({
     const outer = Math.max(1e-3, q * reach * (1 + s));
     const inner = Math.max(0, outer - s * reach);
     const gradient = ctx.createRadialGradient(
-      width / 2,
-      height / 2,
+      x + width / 2,
+      y + height / 2,
       0,
-      width / 2,
-      height / 2,
+      x + width / 2,
+      y + height / 2,
       outer,
     );
     // `in` shows b outside the circle, so the alphas swap.

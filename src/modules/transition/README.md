@@ -39,7 +39,7 @@ name, overrides)` makes a variant of a preset.
     into a temporary canvas); no pixel reads and no `ctx.filter`. Shared helpers:
     - `presets.props.ts`: the `ease`, `intensity` and `softness` options (`easeProp()`, `intensityProp()`,
       `softnessProp()`).
-    - `presets.mask.ts`: `maskableSurface`, `revealThrough`, `drawDissolve`, `drawOnly`.
+    - `presets.mask.ts`: `maskableSurface`, `revealThrough`, `drawDissolve`, `drawOnly`, `areaOf`.
     - `presets.cache.ts`: scratch canvases per owner (`ghostCanvas`, `blurCanvas`, `dissolveCanvas`).
     - `presets.blur.ts`: `drawBlurred` (the GPU blur, with the 2D fallback through `withoutGpu`) and
       `drawStacked`.
@@ -144,7 +144,8 @@ grow with it, so there are as many across it while it grows.
 
 A preset with `alone` (`{ name?, cuts?, reach? }`; `cuts` for one that cuts in the middle) also works on one clip coming out of nothing: the `motion` module lists it
 as a way to enter and to leave. Its `mix` gets a clear `a` and, as `b`, a clip that may be transparent, on a canvas the
-size of that clip plus what `reach(clip)` says it paints past it; `env.clip` has the clip's own size. Marked: `dissolve` (Blocks), `wipe`, `clock`, `iris-open`, `split-h`, `pixelate`,
+size of that clip plus what `reach(clip)` says it paints past it; `env.clip` has the clip's own size, and where it is on
+a canvas that can have more room around it, for a Loop: such a preset measures from there (`areaOf`). Marked: `dissolve` (Blocks), `wipe`, `clock`, `iris-open`, `split-h`, `pixelate`,
 `ripple`, `glitch`. Not marked: those that paint a color or a light over the whole frame, and those a move already does.
 Variants aren't listed; their base has the option.
 
@@ -224,7 +225,7 @@ presets/
   presets.blur.ts  # drawBlurred: Draws `scene` over `ctx` blurred by `pass` (which reads source `-1`, the scene): the scene goes into a cleared scratch canvas, which the GPU blurs on… Also drawStacked.
   presets.cache.ts  # ghostCanvas: A 2D canvas of this size owned by `owner`, resized only when the size changes; null if unavailable. Also blurCanvas, dissolveCanvas.
   presets.camera.ts  # Draws `source` full-frame, scaled by `scale` and turned by `angle` radians about the center, then moved by (`dx`, `dy`).
-  presets.mask.ts  # maskableSurface: A 2D context to mask `b` with `destination-in`. Also revealThrough, drawDissolve, drawOnly.
+  presets.mask.ts  # areaOf: What a mix measures its edge or its blocks from: the clip it redraws alone, whose canvas can have room around it for a Loop, or the whole canvas unde… Also maskableSurface, revealThrough, drawDissolve, drawOnly.
   presets.props.ts  # easeProp: The "Ease" option: one of the keyframe ease presets. Also intensityProp, softnessProp.
   presets.ts  # The built-in transition presets, each routine followed by its variants, in the order the Transitions tab lists them.
   push.ts  # WebKitGTK spike not run; a and b side by side in a scratch canvas, blurred along the move by a GPU pass (ruling R1).

@@ -3,7 +3,7 @@ import { clamp01, bump } from "../logic/easing";
 import { drawGpu, mixPass, ripplePass } from "../logic/gpu";
 import { transitionConfig } from "../transition.config";
 import { defineTransitionPreset } from "../transition.points";
-import { drawDissolve, drawOnly } from "./presets.mask";
+import { areaOf, drawDissolve, drawOnly } from "./presets.mask";
 import { intensityProp } from "./presets.props";
 
 /** Rings spread from the center and bend both pictures while a dissolves into b; the ripple peaks at the cut. Needs the GPU, else a cross dissolve with a slight scale. */
@@ -37,6 +37,13 @@ export const ripplePreset = defineTransitionPreset({
       return;
     }
     const phase = progress * 20;
+    const { width, height } = ctx.canvas;
+    const area = areaOf(ctx, env);
+    const center: [number, number] = [
+      (area.x + area.width / 2) / width,
+      (area.y + area.height / 2) / height,
+    ];
+    const share = area.height / height;
     ctx.save();
     ctx.globalCompositeOperation = "source-over";
     ctx.globalAlpha = 1;
@@ -45,8 +52,8 @@ export const ripplePreset = defineTransitionPreset({
       env.gpu,
       [a, b],
       [
-        ripplePass(-1, [0.5, 0.5], amount, phase),
-        ripplePass(-2, [0.5, 0.5], amount, phase),
+        ripplePass(-1, center, amount, phase, share),
+        ripplePass(-2, center, amount, phase, share),
         mixPass(0, 1, progress),
       ],
     );

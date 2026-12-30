@@ -1,3 +1,13 @@
+import type { MixClip, MixEnv } from "@/modules/junction";
+
+/**
+ * What a mix measures its edge or its blocks from: the clip it redraws alone, whose canvas can have room around it
+ * for a Loop, or the whole canvas under a junction.
+ */
+export function areaOf({ canvas }: CanvasRenderingContext2D, { clip }: MixEnv): MixClip["box"] {
+  return clip?.box ?? { x: 0, y: 0, width: canvas.width, height: canvas.height };
+}
+
 /**
  * A 2D context to mask `b` with `destination-in`. In the preview `b` is the engine's own scratch
  * canvas, redrawn every frame, so it is masked in place; any other source (a thumbnail's image)

@@ -101,13 +101,14 @@ const RIPPLE = `${ASPECT}
 uniform vec2 u_center;
 uniform float u_amount;
 uniform float u_phase;
+uniform float u_height;
 const float RINGS = 40.0;
 void main() {
   vec2 scale = vec2(aspect(), 1.0);
-  vec2 d = (v_uv - u_center) * scale;
+  vec2 d = (v_uv - u_center) * scale / u_height;
   float r = length(d);
   vec2 ray = r > 0.0 ? d / r : vec2(0.0);
-  float push = u_amount * sin(RINGS * r - u_phase);
+  float push = u_height * u_amount * sin(RINGS * r - u_phase);
   o = texture(u_in0, v_uv + ray * push / scale);
 }`;
 
@@ -176,19 +177,25 @@ export function lumaKeyPass(
 /**
  * Ripples `input` out from `center` (canvas uv, y down): each pixel moves along its ray from the
  * center by `amount` frame heights times a sine of its distance (40 radians per frame height)
- * minus `phase`. 0 returns the input unchanged.
+ * minus `phase`. 0 returns the input unchanged. `height` is the share of the canvas that counts as the frame's.
  */
 export function ripplePass(
   input: number,
   center: [number, number],
   amount: number,
   phase: number,
+  height = 1,
 ): GpuPass {
   return {
     key: "transition.ripple",
     fragment: RIPPLE,
     inputs: [input],
-    uniforms: { u_center: [center[0], up(center[1])], u_amount: amount, u_phase: phase },
+    uniforms: {
+      u_center: [center[0], up(center[1])],
+      u_amount: amount,
+      u_phase: phase,
+      u_height: height,
+    },
   };
 }
 

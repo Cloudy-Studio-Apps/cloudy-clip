@@ -18,8 +18,9 @@ const addedBlur: ClipMixFrame["mix"] = (ctx, _, clip, progress, { most }, env) =
   drawBlurred(ctx, clip, Number(most) * (1 - progress), env);
 
 /**
- * The clip's In or Out, then its Loop, then the blur added to the first: a mask crosses the clip and not what a
- * Loop throws past it. The noise of a preset is the same on every clip, since a cut piece has another id.
+ * The clip's Loop, then its In or Out, then the blur added to that one: what it does while it is there is part of
+ * what comes in, and a Loop Glitch, which darkens what is see-through, never gets the soft edge of a mask. The
+ * noise of a preset is the same on every clip, since a cut piece has another id.
  */
 export function createClipMixes(find: MotionPresets["find"]): ClipMix[] {
   const drawnBy = ({ preset: id, options }: Block) => {
@@ -35,15 +36,6 @@ export function createClipMixes(find: MotionPresets["find"]): ClipMix[] {
   };
   return [
     {
-      id: "motion.edge",
-      at(clip, time, project) {
-        const edge = clip.motion && motionPlaying(project, clip, time)?.edge;
-        if (!edge || edge.away <= 0) return undefined;
-        const drawn = drawnBy(edge.block);
-        return drawn && { ...drawn, ...edgeFrame(edge) };
-      },
-    },
-    {
       id: "motion.loop",
       at(clip, time, project) {
         const loop = clip.motion?.loop && motionPlaying(project, clip, time)?.loop;
@@ -54,6 +46,15 @@ export function createClipMixes(find: MotionPresets["find"]): ClipMix[] {
         // Counted from its turn, which a cut keeps, and not from the clip.
         const elapsed = microsToSeconds(share * block.duration);
         return { ...drawn, from: "clip", progress: share, elapsed };
+      },
+    },
+    {
+      id: "motion.edge",
+      at(clip, time, project) {
+        const edge = clip.motion && motionPlaying(project, clip, time)?.edge;
+        if (!edge || edge.away <= 0) return undefined;
+        const drawn = drawnBy(edge.block);
+        return drawn && { ...drawn, ...edgeFrame(edge) };
       },
     },
     {

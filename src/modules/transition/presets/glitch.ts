@@ -6,6 +6,7 @@ import { transitionConfig } from "../transition.config";
 import { defineTransitionPreset } from "../transition.points";
 import { intensityProp } from "./presets.props";
 import { ghostCanvas } from "./presets.cache";
+import { areaOf } from "./presets.mask";
 
 /** A cut at the middle; around it, seeded horizontal slice offsets and a red/blue split. */
 export const glitchPreset = defineTransitionPreset({
@@ -23,8 +24,7 @@ export const glitchPreset = defineTransitionPreset({
   defaults: () => ({ intensity: 0.6, slices: 1 }),
   mix(ctx, a, b, progress, props, env) {
     const { width, height } = ctx.canvas;
-    // A clip alone has room around it: what is cut and how far it goes are the clip's.
-    const area = env.clip?.box ?? { y: 0, width, height };
+    const area = areaOf(ctx, env);
     const intensity = Math.min(1, Math.max(0, Number(props.intensity ?? 0.6)));
     const amount = intensity * bump(progress);
     const source = progress < 0.5 ? a : b;

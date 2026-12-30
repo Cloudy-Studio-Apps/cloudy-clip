@@ -3,7 +3,7 @@ import { prop } from "@/modules/element";
 import { defineTransitionPreset } from "../transition.points";
 import { clamp01, eased } from "../logic/easing";
 import { easeProp, softnessProp } from "./presets.props";
-import { drawOnly } from "./presets.mask";
+import { areaOf, drawOnly } from "./presets.mask";
 
 /** b revealed by a pie sweeping from 12 o'clock by 2π·progress. */
 export const clockPreset = defineTransitionPreset({
@@ -17,11 +17,13 @@ export const clockPreset = defineTransitionPreset({
     ease: easeProp(),
   },
   defaults: () => ({ direction: "cw", softness: 0.05, ease: "linear" }),
-  mix(ctx, a, b, progress, props) {
+  mix(ctx, a, b, progress, props, env) {
     const p = clamp01(eased(props, progress));
     if (p <= 0) return drawOnly(ctx, a);
     if (p >= 1) return drawOnly(ctx, b);
     const { width, height } = ctx.canvas;
+    const area = areaOf(ctx, env);
+    const [cx, cy] = [area.x + area.width / 2, area.y + area.height / 2];
     const s = clamp01(Number(props.softness ?? 0.05));
     const ccw = props.direction === "ccw";
     const radius = Math.hypot(width, height);
@@ -31,8 +33,8 @@ export const clockPreset = defineTransitionPreset({
       const angle = (sweep: number) => -Math.PI / 2 + (ccw ? -sweep : sweep);
       ctx.save();
       ctx.beginPath();
-      ctx.moveTo(width / 2, height / 2);
-      ctx.arc(width / 2, height / 2, radius, angle(from), angle(to), ccw);
+      ctx.moveTo(cx, cy);
+      ctx.arc(cx, cy, radius, angle(from), angle(to), ccw);
       ctx.closePath();
       ctx.clip();
       ctx.globalAlpha = alpha;
