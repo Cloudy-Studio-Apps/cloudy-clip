@@ -57,6 +57,9 @@ export function createCurveList(points: PointReader, log: Logger): CurveList {
       .filter(({ id }) => id !== but)
       .map(({ label }) => label);
 
+  /** Every saved curve's id seen, in the order they were saved: what a removed one goes back by. */
+  const order = store.getState().curves.map(({ id }) => id);
+
   const change = (make: (curves: readonly SavedCurve[]) => SavedCurve[]) =>
     store.setState(({ curves }) => ({ curves: make(curves) }));
 
@@ -78,6 +81,7 @@ export function createCurveList(points: PointReader, log: Logger): CurveList {
         label: freeName(label, names()),
         ease: storable(ease),
       };
+      order.push(curve.id);
       change((curves) => [...curves, curve]);
       return { ...curve, source: "saved" };
     },
@@ -86,10 +90,12 @@ export function createCurveList(points: PointReader, log: Logger): CurveList {
       change((curves) => curves.map((c) => (c.id === id ? { ...c, label: free } : c)));
     },
     remove: (id) => change((curves) => curves.filter((c) => c.id !== id)),
-    restore({ id, label, ease }, index) {
+    restore({ id, label, ease }) {
       if (list().some((curve) => curve.id === id)) return;
       const curve = { id, label: freeName(label, names()), ease: storable(ease) };
-      change((curves) => [...curves.slice(0, index), curve, ...curves.slice(index)]);
+      change((curves) =>
+        [...curves, curve].sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id)),
+      );
     },
   };
 }

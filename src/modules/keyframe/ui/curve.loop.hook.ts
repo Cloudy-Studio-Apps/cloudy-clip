@@ -6,8 +6,8 @@ import { keyframeRef } from "../keyframe.ref";
 
 /**
  * Runs `paint` on the graph's canvas, sized for the device, in an animation frame after the project, the
- * view, the list of curves, either zoom, the scroll, the size or the theme change, and when `redrawRef` is called. Never per
- * playback frame.
+ * view, the list of curves, either zoom, the scroll, the size or the theme change, and when `redrawRef`
+ * is called. Never per playback frame.
  */
 export function useCurveLoop(
   box: RefObject<HTMLElement | null>,

@@ -21,10 +21,12 @@ export function SaveCurve({ onSaved }: { onSaved(): void }) {
   const [open, setOpen] = useState(false);
   const why = saveBlock(picked, list);
   const { ease } = picked;
+  // A reason that turns up (an agent's edit) closes the box for good: it must not come back by itself.
+  if (open && why) setOpen(false);
 
   return (
     <Popover
-      open={open && !why}
+      open={open}
       onOpenChange={(next) => setOpen(next && !why)}
       trigger={
         <Button

@@ -34,6 +34,26 @@ describe("saved curves", () => {
     expect(saved()).toEqual(["Good", "New"]);
   });
 
+  it("puts removed curves back where they were, undone in any order", () => {
+    const list = create();
+    const own = ["A", "B", "C"].map((label) => list.save(label, ease));
+    const [a, b] = [own[0]!, own[1]!];
+    for (const gone of [
+      [a, b],
+      [b, a],
+    ]) {
+      for (const back of [
+        [a, b],
+        [b, a],
+      ]) {
+        gone.forEach(({ id }) => list.remove(id));
+        back.forEach((curve) => list.restore(curve));
+        const names = list.list().filter((c) => c.source === "saved");
+        expect(names.map((c) => c.label)).toEqual(["A", "B", "C"]);
+      }
+    }
+  });
+
   it("numbers a name in use, within the maximum", () => {
     const list = create();
     expect(list.save(" linear ", ease).label).toBe("linear 2");

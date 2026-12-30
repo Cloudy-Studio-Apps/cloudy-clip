@@ -148,9 +148,12 @@ export {
 export type { Micros } from "./time/time.types";
 
 // Notifications
-export { dismiss, notificationsStore, notify } from "./notifications/notifications";
-export type { NotificationAction } from "./notifications/notifications.types";
-export type { Notification, NotificationLevel } from "./notifications/notifications.types";
+export { dismiss, hold, notificationsStore, notify, release } from "./notifications/notifications";
+export type {
+  Notification,
+  NotificationAction,
+  NotificationLevel,
+} from "./notifications/notifications.types";
 
 // React
 export { KernelProvider, useHistory, useKernel, useModule, usePoint } from "./react/react.context";

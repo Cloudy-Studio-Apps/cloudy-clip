@@ -24,7 +24,11 @@ export function CurveName({ title, ease, name, onName }: CurveNameProps) {
   const blank = !typed.trim();
   return (
     <form
-      className="flex flex-col gap-1.5"
+      // No shortcut runs while this is open, wherever the focus is.
+      data-own-keys=""
+      // Takes the focus of a press between its parts, so the keys pressed next still come here.
+      tabIndex={-1}
+      className="flex flex-col gap-1.5 outline-none"
       onSubmit={(event) => {
         event.preventDefault();
         if (!blank) onName(typed);

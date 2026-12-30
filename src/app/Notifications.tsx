@@ -1,5 +1,5 @@
 import { useStore } from "zustand";
-import { dismiss, notificationsStore } from "@/core";
+import { dismiss, hold, notificationsStore, release } from "@/core";
 import { Button, cn } from "@/ui";
 
 /** The colored edge that tells toasts apart at a glance. */
@@ -18,6 +18,16 @@ export function Notifications() {
         <div
           key={n.id}
           role="status"
+          // Its time waits while the pointer or the focus is on it.
+          onPointerEnter={() => hold(n.id)}
+          onPointerLeave={({ currentTarget }) => {
+            if (!currentTarget.contains(document.activeElement)) release(n.id);
+          }}
+          onFocus={() => hold(n.id)}
+          onBlur={({ currentTarget, relatedTarget }) => {
+            const stays = currentTarget.contains(relatedTarget) || currentTarget.matches(":hover");
+            if (!stays) release(n.id);
+          }}
           className={cn(
             "pointer-events-auto flex items-center gap-2 rounded-sm border border-l-[3px] border-border bg-popover text-sm text-foreground shadow-popover",
             LEVEL_STYLE[n.level],

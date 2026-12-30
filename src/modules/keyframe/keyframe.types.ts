@@ -78,8 +78,8 @@ export interface CurveList {
   rename(id: string, label: string): void;
   /** Removes a saved curve. Keys that use it keep their shape. */
   remove(id: string): void;
-  /** Puts a removed curve back, with its id, at `index` among the saved ones. */
-  restore(curve: ListedCurve, index: number): void;
+  /** Puts a curve removed in this session back, with its id, where it was among the saved ones. */
+  restore(curve: ListedCurve): void;
 }
 
 /** The keyframe module's API. */

@@ -12,21 +12,28 @@ import { useSavedMenu } from "./saved.menu.hook";
 
 interface CurveProps {
   curve: ListedCurve;
-  look?: "tile" | "strip";
+  look: "tile" | "strip";
+  on: boolean;
+  disabled: boolean;
+  onPress(): void;
 }
 
-function CurvePicture({ curve: { id, label, ease, hint, source }, look }: CurveProps) {
-  const actions = useKeyActions();
-  const { segments, preset } = usePickedCurve();
+function CurvePicture({
+  curve: { label, ease, hint, source },
+  look,
+  on,
+  disabled,
+  onPress,
+}: CurveProps) {
   return (
     <PictureButton
       look={look}
       label={label}
       title={hint ?? label}
-      on={preset === id}
-      disabled={segments.length === 0}
+      on={on}
+      disabled={disabled}
       reachable={source === "saved"}
-      onPress={() => actions.ease(id)}
+      onPress={onPress}
     >
       <EaseThumb ease={ease} />
     </PictureButton>
@@ -34,7 +41,8 @@ function CurvePicture({ curve: { id, label, ease, hint, source }, look }: CurveP
 }
 
 /** A saved curve's picture, with Rename and Delete on a right click. */
-function SavedPicture({ curve, look }: CurveProps) {
+function SavedPicture(props: CurveProps) {
+  const { curve } = props;
   const { items, renaming, rename, close } = useSavedMenu(curve);
   const box = useRef<HTMLSpanElement>(null);
   const done = () => {
@@ -45,7 +53,7 @@ function SavedPicture({ curve, look }: CurveProps) {
     <>
       <ContextMenu items={items}>
         <span ref={box} className="flex shrink-0 flex-col">
-          <CurvePicture curve={curve} look={look} />
+          <CurvePicture {...props} />
         </span>
       </ContextMenu>
       {renaming && (
@@ -83,13 +91,23 @@ export function CurveButtons({
   children?: ReactNode;
 }) {
   const list = useCurves();
+  const actions = useKeyActions();
+  // Read once for all the pictures: it looks through the picked keys at every change of the project.
+  const { segments, preset } = usePickedCurve();
+  const picture = (curve: ListedCurve) => ({
+    curve,
+    look,
+    on: preset === curve.id,
+    disabled: segments.length === 0,
+    onPress: () => actions.ease(curve.id),
+  });
   const saved = list.filter(({ source }) => source === "saved");
   return (
     <>
       {list
         .filter(({ source }) => source !== "saved")
         .map((curve) => (
-          <CurvePicture key={curve.id} curve={curve} look={look} />
+          <CurvePicture key={curve.id} {...picture(curve)} />
         ))}
       {children}
       {saved.length > 0 && (
@@ -98,7 +116,7 @@ export function CurveButtons({
         </span>
       )}
       {saved.map((curve) => (
-        <SavedPicture key={curve.id} curve={curve} look={look} />
+        <SavedPicture key={curve.id} {...picture(curve)} />
       ))}
     </>
   );

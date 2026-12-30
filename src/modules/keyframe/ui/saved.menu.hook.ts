@@ -11,12 +11,10 @@ export function useSavedMenu(curve: ListedCurve) {
   const [renaming, setRenaming] = useState<ScreenPoint | null>(null);
 
   const remove = () => {
-    const saved = curves.list().filter(({ source }) => source === "saved");
-    const index = saved.findIndex(({ id }) => id === curve.id);
     curves.remove(curve.id);
     notify("info", `Deleted "${curve.label}"`, {
       label: "Undo",
-      run: () => curves.restore(curve, index),
+      run: () => curves.restore(curve),
     });
   };
 
