@@ -1,4 +1,4 @@
-import type { CommandBus } from "@/core";
+import { matchKeybinding, undoShortcut, type CommandBus } from "@/core";
 import { startDrag } from "@/ui";
 import { changeKeys } from "../keyframe.change.command";
 import { setEase } from "../keyframe.ease.commands";
@@ -11,7 +11,7 @@ import { findKey, findKeys, parseRef, refId } from "../logic/picking";
 /**
  * Drags a grip: what its `pull` gives shows once per animation frame, on the scales the press found,
  * with `readout` saying where it is, and is saved on release; both stay until that is done. Escape
- * cancels.
+ * cancels, and so does undo, which then undoes nothing: the edit it would take back is out of sight.
  */
 export function startGripDrag({
   event,
@@ -55,6 +55,7 @@ export function startGripDrag({
       if (!dragged) grip.click?.(spot, panel);
       else if (edit) void save(edit).then(clear);
     },
+    cancelsOn: (e) => matchKeybinding([undoShortcut], e) !== undefined,
     onCancel: clear,
   });
 }

@@ -60,7 +60,7 @@ function handleSpot(
   side: KeySide,
 ): HandleSpot | undefined {
   const { owner, track, scale, view } = curve;
-  const at = sideHandle(owner, track, index, side);
+  const at = view.side(curve, index, side);
   if (!at?.handles) return undefined;
   const heights = view.heights(curve, index);
   // The key's height on this side.

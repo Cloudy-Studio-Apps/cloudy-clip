@@ -1,9 +1,12 @@
 import { z } from "zod";
 import { CommandFailure, defineCommand } from "@/core";
 import { reachAt, type KeyRef } from "@/modules/animation";
-import { withPoints } from "@/modules/project";
+import { EASE_KINDS, withPoints } from "@/modules/project";
 import { OWNER_HELP, keyRef } from "./keyframe.guards";
 import { editSettled } from "./keyframe.write";
+
+/** Said where there is no room for a point. */
+export const TOO_CLOSE = "These keys are too close for a point between them.";
 
 /** Turns a bounce or an elastic between two keys into ordinary keys that move the same. */
 export const toPoints = defineCommand({
@@ -14,10 +17,15 @@ export const toPoints = defineCommand({
   input: z.object({ keys: z.array(keyRef).min(1) }),
   async run(ctx, { keys }) {
     const made: KeyRef[] = [];
+    let hadPoints = false;
     await editSettled(ctx, keys, ({ owner, path, track, picked }) => {
       return picked.reduce((now, { id }) => {
         const split = withPoints(now, id, (t) => reachAt(owner, t));
-        if (!split) return now;
+        if (!split) {
+          const { ease } = now.keys.slice(0, -1).find((key) => key.id === id) ?? {};
+          hadPoints ||= now.blend !== "step" && !!ease && !!EASE_KINDS[ease.kind].points;
+          return now;
+        }
         made.push(...split.added.map((keyId) => ({ ownerId: owner.id, path, keyId })));
         return split.track;
       }, track);
@@ -25,7 +33,7 @@ export const toPoints = defineCommand({
     if (made.length === 0) {
       throw new CommandFailure(
         "keyframe.nothing_to_split",
-        "No points to add: only Bounce and Elastic turn into points, between keys with room for them.",
+        hadPoints ? TOO_CLOSE : "No points to add: only Bounce and Elastic turn into points.",
       );
     }
     return { keys: made };

@@ -5,4 +5,7 @@ import { handleGrip } from "./handle.grip";
 import { keyGrip } from "./key.grip";
 import { lineGrip } from "./line.grip";
 
-export const GRIPS: readonly Grip[] = [handleGrip, cornerGrip, keyGrip, lineGrip];
+/** Those that sit at a place, which nothing else may cover. */
+export const SPOT_GRIPS: readonly Grip[] = [handleGrip, cornerGrip, keyGrip];
+
+export const GRIPS: readonly Grip[] = [...SPOT_GRIPS, lineGrip];

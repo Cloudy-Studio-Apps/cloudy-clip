@@ -77,8 +77,15 @@ export const keyframeConfig = {
     straight: { kind: "bezier", x1: 0, y1: 0, x2: 1, y2: 1 },
   },
   graph: {
-    /** Room over the curves for the buttons in the corner, and under them for a key's lower half, in px. */
-    padding: { top: 32, bottom: 20 },
+    /** Height of the buttons in the corner over the curves, in px. */
+    barHeight: 28,
+    /** Room under the curves for a key's lower half, in px. */
+    bottom: 20,
+    /**
+     * Least height the panel asks the lanes for in Curves, in px: under the buttons and a handle's reach it
+     * leaves 100 px, room for four values on the axis.
+     */
+    leastHeight: 160,
     /** Half the side of a key's diamond on the graph, in px. */
     keyRadius: 5,
     /** Radius of a curve handle's knob, in px. */
@@ -153,9 +160,12 @@ export const keyframeConfig = {
     handleRoom: 0.5,
     /** Limits of the zoom of the values, in times: out to see around the curve, in to set a value finely. */
     zoom: { least: 0.2, most: 50 },
-    /** The name on the picked part, in px: its height, how far its top is over the line (under it, its
-     * bottom), and the least of the part that must be in view. */
-    tag: { height: 21, gap: 32, minRoom: 96 },
+    /**
+     * The name on the picked part, in px: its height, how far its top is over the line (under it, its
+     * bottom), the nearest first, and the least of the part that must be in view. `places` are how far
+     * along what is in view its middle can be, as shares of it, the best first.
+     */
+    tag: { height: 21, gaps: [32, 54, 76], minRoom: 96, places: [0.5, 0.35, 0.65, 0.2, 0.8, 0, 1] },
     /** Between the pointer and the readout, in px. */
     readoutGap: 16,
     /** Least room between the readout and the window's edge, in px. */

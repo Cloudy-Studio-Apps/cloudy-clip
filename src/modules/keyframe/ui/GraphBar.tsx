@@ -2,6 +2,7 @@ import { MoveVertical, Tangent } from "lucide-react";
 import { useStore } from "zustand";
 import { useModule } from "@/core";
 import { Popover, SegmentedControl, ToolbarButton, ToolbarSeparator } from "@/ui";
+import { keyframeConfig } from "../keyframe.config";
 import { keyframeRef } from "../keyframe.ref";
 import { FIT, isFit } from "../logic/scale";
 import { GRAPH_VIEWS } from "../logic/views";
@@ -22,7 +23,10 @@ export function GraphBar() {
   const graph = useStore(view, (s) => s.graph);
   return (
     // Between the buttons a press is the graph's.
-    <div className="pointer-events-none absolute right-0 top-0 flex items-center rounded-bl-sm bg-surface-sunken [&_button]:pointer-events-auto [&_button]:!h-6">
+    <div
+      className="pointer-events-none absolute right-0 top-0 flex items-center rounded-bl-sm bg-surface-sunken [&_button]:pointer-events-auto [&_button]:!h-6"
+      style={{ height: keyframeConfig.graph.barHeight }}
+    >
       <Popover
         trigger={
           <ToolbarButton

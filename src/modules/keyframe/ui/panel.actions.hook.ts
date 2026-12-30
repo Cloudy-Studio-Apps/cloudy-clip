@@ -16,7 +16,7 @@ import { openKeyEditor } from "../keyframe.view.store";
 import { curveSources, keysOnShow } from "../logic/graph";
 import { earliestKey, movedKey } from "../logic/moves";
 import { listedTimes, neighborTime } from "../logic/neighbor";
-import { findKeys, rowId, soleRow } from "../logic/picking";
+import { findKeys, rowId, shownSelection, soleRow } from "../logic/picking";
 import { spanEnd } from "../logic/range";
 import { keysInScope, pasteTargets } from "../logic/scope";
 import { allSmooth, smoothChanges } from "../logic/smooth";
@@ -138,7 +138,7 @@ export function usePanelActions(
             keyId,
           })),
         );
-        view.setState({ selection: all });
+        view.setState(mode === "curves" ? shownSelection(all) : { selection: all });
       },
       fit() {
         const panel = root.current;

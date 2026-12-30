@@ -72,6 +72,15 @@ export function soleRow(refs: readonly KeyRef[]): string | undefined {
   return rows.size === 1 ? [...rows][0] : undefined;
 }
 
+/**
+ * What the view takes to select these keys in Curves: with all of them on one row, that row is the primary
+ * one too, so an undo that brings another row back can't take their curve out of sight.
+ */
+export function shownSelection(selection: KeyRef[]): { selection: KeyRef[]; primary?: string } {
+  const primary = soleRow(selection);
+  return { selection, ...(primary !== undefined && { primary }) };
+}
+
 /** The key a `data-key-ref` names. */
 export function parseRef(id: string): KeyRef | undefined {
   const [ownerId, path, keyId] = id.split("|");

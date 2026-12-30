@@ -4,7 +4,7 @@ import type { KeyRef } from "@/modules/animation";
 import { EASE_KINDS } from "@/modules/project";
 import type { PanelActions } from "../keyframe.actions.types";
 import { setKey } from "../keyframe.edit.commands";
-import { toPoints } from "../keyframe.points.command";
+import { TOO_CLOSE, toPoints } from "../keyframe.points.command";
 import { keyframeRef } from "../keyframe.ref";
 import { timeBetween } from "../logic/moves";
 import { findKey, rowId } from "../logic/picking";
@@ -42,7 +42,7 @@ export function useAddPoint(): PanelActions["addPoint"] {
       }
       const time = timeBetween(found.owner, found.key, next, at);
       if (time === undefined) {
-        return notify("info", "These two keys are too close for a point between them.");
+        return notify("info", TOO_CLOSE);
       }
       const made = await bus.run(setKey, { ownerId, path, at: time });
       if (made.ok) select([{ ownerId, path, keyId: made.value.key }]);

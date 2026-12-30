@@ -84,6 +84,8 @@ export interface GraphView {
     step: Micros,
     moments?: readonly Micros[],
   ): readonly (readonly Point[])[];
+  /** One side of a key; undefined where it has no segment, or the view shows none there. */
+  side(curve: CurveSource, i: number, side: KeySide): SideHandle | undefined;
   /** The heights a key shows at: one, or the one before it and the one after it. */
   heights(curve: CurveSource, i: number): readonly number[];
   /** The height of a side's handle; `key` is what the graph draws of its key (`graphNumber`). */

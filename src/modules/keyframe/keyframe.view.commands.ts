@@ -3,7 +3,7 @@ import { defineCommand } from "@/core";
 import { timelineRef } from "@/modules/timeline";
 import { keyframeConfig } from "./keyframe.config";
 import { keyframeRef } from "./keyframe.ref";
-import { soleRow } from "./logic/picking";
+import { shownSelection } from "./logic/picking";
 
 /** Switches the timeline between Normal, Keyframes and Curves. Moves the user's view, so no tool. */
 export const toggleMode = defineCommand({
@@ -25,8 +25,8 @@ export const toggleMode = defineCommand({
       timeline.setHeaderWidth(null);
     } else {
       // So the graph shows the curve of the keys selected in Keyframes.
-      const row = next === "curves" && state.mode !== next ? soleRow(state.selection) : undefined;
-      view.setState({ mode: next, last: next, ...(row !== undefined && { primary: row }) });
+      const shown = next === "curves" && state.mode !== next && shownSelection(state.selection);
+      view.setState({ mode: next, last: next, ...shown });
       timeline.setHeaderWidth(keyframeConfig.panel.headerWidth);
     }
     return { mode: next };

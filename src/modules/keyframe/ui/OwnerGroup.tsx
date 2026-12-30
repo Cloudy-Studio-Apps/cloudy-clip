@@ -68,7 +68,7 @@ export function OwnerGroup({
         style={{ height: keyframeConfig.panel.groupHeight }}
       >
         <div
-          className="flex shrink-0 items-center border-r-[1.5px] border-border-strong pr-1"
+          className="flex min-w-0 items-center border-r-[1.5px] border-border-strong pr-1"
           style={{ width: keyframeConfig.panel.headerWidth }}
         >
           <button
@@ -125,7 +125,7 @@ export function OwnerGroup({
           style={{ height: keyframeConfig.panel.rowHeight }}
         >
           <div
-            className="flex shrink-0 items-center border-r-[1.5px] border-border-strong bg-muted px-2"
+            className="flex min-w-0 items-center border-r-[1.5px] border-border-strong bg-muted px-2"
             style={{ width: keyframeConfig.panel.headerWidth }}
           >
             Nothing moves yet

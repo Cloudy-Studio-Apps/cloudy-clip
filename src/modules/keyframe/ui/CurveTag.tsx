@@ -8,6 +8,7 @@ import type { TagHandle } from "../keyframe.grips.types";
 import { tagPlace } from "../logic/tag";
 import { CurveTiles } from "./CurveTiles";
 import { focusFirst } from "./focus";
+import { SPOT_GRIPS } from "./grips";
 import { usePickedCurve } from "./picked.curve.hook";
 
 /**
@@ -43,7 +44,7 @@ export function CurveTag({ ref, actions }: CurveTagProps) {
       place(scene) {
         const element = box.current;
         if (!element) return;
-        const at = scene && segment && tagPlace(scene, segment, width.current);
+        const at = scene && segment && tagPlace(scene, segment, width.current, SPOT_GRIPS);
         element.style.visibility = at ? "visible" : "hidden";
         if (at) element.style.transform = `translate(${at.x}px, ${at.y}px)`;
       },

@@ -8,7 +8,7 @@ import type { PanelActions } from "../keyframe.actions.types";
 import type { GraphState } from "../keyframe.graph.types";
 import type { Grabbed, GripScene, ReadoutHandle } from "../keyframe.grips.types";
 import { keyBoxes } from "../logic/graph";
-import { added, keysInBox } from "../logic/picking";
+import { added, keysInBox, shownSelection } from "../logic/picking";
 import { startBoxSelect } from "./box.gesture";
 import { saveEdit, startGripDrag } from "./grip.drag";
 import { useCurrentOwnerOf } from "./owner.hook";
@@ -76,7 +76,7 @@ export function useCurvePointer(
         root: area,
         onDone: (found) => {
           const picked = keysInBox(boxes, found);
-          view.setState({ selection: additive ? added(selection, picked) : picked });
+          view.setState(shownSelection(additive ? added(selection, picked) : picked));
         },
       });
     };

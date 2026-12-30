@@ -84,7 +84,7 @@ export function PropertyRow({
           data-field-row={id}
           onClick={() => actions.highlight(id)}
           className={cn(
-            "group/cell grid shrink-0 cursor-pointer grid-cols-[10px_minmax(0,1fr)_auto_auto] items-center gap-1 border-r-[1.5px] border-border-strong pl-2 pr-1 text-sm",
+            "group/cell grid min-w-0 cursor-pointer grid-cols-[10px_minmax(0,1fr)_auto_auto] items-center gap-1 border-r-[1.5px] border-border-strong pl-2 pr-1 text-sm",
             primary
               ? "bg-accent-soft text-foreground shadow-[inset_2px_0_0_var(--on)]"
               : "bg-muted text-muted-foreground hover:text-foreground",

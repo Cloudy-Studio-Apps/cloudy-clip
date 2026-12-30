@@ -21,12 +21,22 @@ import { usePanelRows } from "./panel.rows.hook";
 import { usePanelScroll, usePanelWindow } from "./panel.scroll.hook";
 import { usePanelShortcuts } from "./panel.shortcuts.hook";
 
-const { borderHeight, toolbarHeight, groupHeight, rowHeight, leastRows, compactStripHeight } =
-  keyframeConfig.panel;
+const {
+  borderHeight,
+  toolbarHeight,
+  groupHeight,
+  rowHeight,
+  leastRows,
+  stripHeight,
+  compactStripHeight,
+  compactBelow,
+} = keyframeConfig.panel;
 /** The least height that is of use: the toolbar, an owner's row and `leastRows` of its properties. */
 const LEAST = borderHeight + toolbarHeight + groupHeight + leastRows * rowHeight;
 /** The least with room for the strip too, the short one. A shorter panel has none. */
 const FLOOR = LEAST + compactStripHeight;
+/** In Curves, what the graph at its least height takes with the toolbar, without a strip. */
+const GRAPH_LEAST = borderHeight + toolbarHeight + keyframeConfig.graph.leastHeight;
 
 /** The dock under the tracks: every listed owner of keys, with its keys, on the timeline's own scale. Nothing in Normal. */
 export function KeyPanel() {
@@ -67,19 +77,20 @@ function OpenPanel() {
   useEffect(() => {
     const panel = root.current;
     if (!panel) return;
+    const compact = curves ? GRAPH_LEAST + stripHeight : compactBelow;
     const observer = new ResizeObserver(() => {
       const height = panel.offsetHeight;
-      panel.toggleAttribute("data-compact", height < keyframeConfig.panel.compactBelow);
+      panel.toggleAttribute("data-compact", height < compact);
       panel.toggleAttribute("data-no-strip", height < FLOOR);
     });
     observer.observe(panel);
     return () => observer.disconnect();
-  }, []);
+  }, [curves]);
 
   const yields = !maximized && panelHeight === null;
   // Read by the classes of a panel that yields, so losing `data-dock-yields` drops them all.
   const firstSizes = {
-    "--dock-floor": `${FLOOR}px`,
+    "--dock-floor": `${curves ? GRAPH_LEAST + compactStripHeight : FLOOR}px`,
     "--dock-full": `${curves ? keyframeConfig.panel.curvesHeight : keyframeConfig.panel.height}px`,
   } as CSSProperties;
   const style = maximized
@@ -171,7 +182,7 @@ function OpenPanel() {
             )}
             <div className="flex flex-1">
               <div
-                className="shrink-0 border-r-[1.5px] border-border-strong bg-muted"
+                className="min-w-0 border-r-[1.5px] border-border-strong bg-muted"
                 style={{ width: keyframeConfig.panel.headerWidth }}
               />
             </div>

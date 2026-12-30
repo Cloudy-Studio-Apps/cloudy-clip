@@ -17,10 +17,7 @@ import { soundConfig } from "../sound.config";
 import type { LineKey, LinePoint } from "../sound.line.types";
 import { faderDb, faderPosition, TAPER_DBS } from "./fader";
 
-/** How far apart, in px, the points of a curved stretch are. */
-const SAMPLE_PX = 8;
-/** How far to each side of a key or a jump, in px, the line is read too, so a jump is upright. */
-const STEP_PX = 0.01;
+const { samplePx, stepPx, jumpGapPx } = soundConfig.line;
 
 /** The keys of the clip's volume that sit on the clip, left to right, in px. */
 export function lineKeys(clip: Clip, track: KeyTrack | undefined, pxPerSecond: number): LineKey[] {
@@ -70,7 +67,6 @@ export function linePoints(
  * upright too.
  */
 function apart(moments: readonly number[]): number[] {
-  const { jumpGapPx } = soundConfig.line;
   let last = -Infinity;
   return moments.filter((x, i) => {
     const next = moments[i + 1] ?? Infinity;
@@ -95,7 +91,7 @@ export function lineXs(
 ): number[] {
   const own = keys.map((key) => key.x);
   const xs = new Set<number>([from, to, ...own]);
-  for (const x of [...own, ...apart(moments)]) xs.add(x - STEP_PX).add(x + STEP_PX);
+  for (const x of [...own, ...apart(moments)]) xs.add(x - stepPx).add(x + stepPx);
   for (let i = 1; i < keys.length; i++) {
     const a = keys[i - 1]!;
     const b = keys[i]!;
@@ -103,7 +99,7 @@ export function lineXs(
       if ((db - a.db) * (db - b.db) < 0) xs.add(a.x + ((db - a.db) / (b.db - a.db)) * (b.x - a.x));
     }
   }
-  if (bends) for (let x = from + SAMPLE_PX; x < to; x += SAMPLE_PX) xs.add(x);
+  if (bends) for (let x = from + samplePx; x < to; x += samplePx) xs.add(x);
   return [...xs].filter((x) => x >= from && x <= to).sort((a, b) => a - b);
 }
 
@@ -140,7 +136,7 @@ export function movedLine(
   to: LinePoint,
 ): LinePoint[] {
   return [
-    ...points.filter(({ x }) => ![from.x - STEP_PX, from.x, from.x + STEP_PX].includes(x)),
+    ...points.filter(({ x }) => ![from.x - stepPx, from.x, from.x + stepPx].includes(x)),
     { x: to.x, db: to.db },
   ].sort((a, b) => a.x - b.x);
 }

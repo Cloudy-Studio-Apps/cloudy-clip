@@ -7,8 +7,8 @@ import { handleTime } from "./handles";
 import { graphNumber, graphValue } from "./progress";
 import { runsOf } from "./runs";
 import { handleAtSpeed } from "./shaping";
-import { fromSide } from "./slopes";
-import { speedReader, speedsAt } from "./speed";
+import { fromSide, sideHandle } from "./slopes";
+import { speedReader, speedsAt, speedSide } from "./speed";
 
 const value: GraphView = {
   id: "value",
@@ -20,6 +20,7 @@ const value: GraphView = {
   shows: (field) => (field.blend === "number" ? field : undefined),
   runs: (curve, from, to, step, moments) =>
     runsOf(curve, from, to, step, moments, () => (t) => graphValue(curve.track, t)),
+  side: ({ owner, track }, i, side) => sideHandle(owner, track, i, side),
   heights: ({ track }, i) => [graphNumber(track, i)],
   handleAt: ({ side, handles }, key) => key + (handles?.[side].v ?? 0),
   slope: ({ speed }) => speed,
@@ -54,6 +55,7 @@ const speed: GraphView = {
   },
   runs: (curve, from, to, step, moments) =>
     runsOf(curve, from, to, step, moments, (...between) => speedReader(curve, ...between)),
+  side: speedSide,
   heights: speedsAt,
   handleAt: (side) => side.speed,
   slope: () => 0,

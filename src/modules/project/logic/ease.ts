@@ -120,8 +120,12 @@ export function mirrorEase(ease: KeyEase | undefined): KeyEase | undefined {
   return ease && kindOf(ease).mirror(ease);
 }
 
-/** The preset an ease is, comparing numbers exactly; anything else is `"custom"`. */
+/**
+ * The preset an ease is, comparing numbers exactly; anything else is `"custom"`. A curve that waits is Hold
+ * wherever its jump was moved to, but for Jump itself.
+ */
 export function presetOf(ease: KeyEase | undefined): EasePresetId | "custom" {
   if (ease === undefined) return "linear";
-  return EASE_PRESETS.find((preset) => deepEqual(preset.ease, ease))?.id ?? "custom";
+  const like = (curve: KeyEase) => EASE_PRESETS.find((p) => deepEqual(p.ease, curve))?.id;
+  return like(ease) ?? like(withCorner(ease, 1)) ?? "custom";
 }

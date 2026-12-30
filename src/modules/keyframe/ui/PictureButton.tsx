@@ -20,9 +20,10 @@ interface PictureButtonProps {
 const LOOKS = {
   tile: {
     button:
-      "rounded-sm px-1 pb-0.5 pt-1 enabled:hover:border-on enabled:hover:text-foreground disabled:opacity-45",
+      // Hover leaves the border: a blue one is only what is on, and the ring only what has the keyboard.
+      "rounded-sm px-1 pb-0.5 pt-1 enabled:hover:text-foreground disabled:opacity-45",
     on: "border-on bg-primary-soft text-foreground",
-    off: "border-border-strong bg-background text-muted-foreground",
+    off: "border-border-strong bg-background text-muted-foreground enabled:hover:bg-hover",
     drawing: { on: "text-on", off: "text-border-strong" },
     name: "text-2xs",
   },
