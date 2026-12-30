@@ -21,7 +21,7 @@ function thumbPath(ease: KeyEase | undefined): string {
     .join("");
 }
 
-/** The little drawing of an ease on the preset strip. */
+/** The little drawing of an ease, on the strip and in a menu's pictures. */
 export function EaseThumb({ ease }: { ease: KeyEase }) {
   return (
     <svg

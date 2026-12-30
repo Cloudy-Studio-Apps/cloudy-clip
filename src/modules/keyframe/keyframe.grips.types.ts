@@ -2,7 +2,7 @@
 import type { Micros } from "@/core";
 import type { KeyRef } from "@/modules/animation";
 import type { KeyEase } from "@/modules/project";
-import type { MenuItem } from "@/ui";
+import type { MenuItem, MenuPoint } from "@/ui";
 import type { GraphState, ShownCurve, SideHandle } from "./keyframe.graph.types";
 import type { KeyframeApi, KeyMenus, KeySnap, MovedKey } from "./keyframe.types";
 
@@ -46,6 +46,15 @@ export interface KeySpot extends Spot {
   index: number;
 }
 
+/** The part of a curve between two keys. */
+export interface LineSpot extends Spot {
+  /** The keys at its two ends, the left one first. */
+  refs: readonly [KeyRef, KeyRef];
+  curve: ShownCurve;
+  /** The left key's place in its track. */
+  index: number;
+}
+
 /** A handle of a selected key, and what pulling it needs. */
 export interface HandleSpot extends KeySpot {
   /** The handle's side of the key, as its curve is now. */
@@ -76,16 +85,18 @@ export interface Grip<S extends Spot = Spot> {
   distance?(spot: S, x: number, y: number, scene: GripScene): number;
   /** How far a press still takes it, in px. */
   reach: number;
+  /** Whether the spot's own drawing is under the point: of those the last one, on top, wins over a nearer one. */
+  covers?(spot: S, x: number, y: number): boolean;
   /** A grip that takes a press nearer to one of its spots, though it comes later in `GRIPS`. */
   yieldsTo?: Grip;
-  /** What pressing it selects, before any drag. False when the press ends there, with nothing to pull. */
+  /** What pressing it selects and highlights, before any drag. False when the press ends there, with nothing to pull. */
   press(spot: S, panel: GripPanel, additive: boolean): boolean;
   /** What letting go without a pull does. */
   click?(spot: S, panel: GripPanel): void;
   /** What a pull gives, on the scene of the press; undefined for nothing. */
   pull(spot: S, scene: GripScene, move: GripMove): GraphEdit | undefined;
-  /** Its entries for a right click. */
-  menu?(spot: S, menus: KeyMenus): readonly MenuItem[];
+  /** Its entries for a right click at `at`, after its press. */
+  menu?(spot: S, menus: KeyMenus, at: MenuPoint): readonly MenuItem[];
 }
 
 /** A grip and the spot of it that was pressed. A spot only goes back to the grip it came from. */

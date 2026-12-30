@@ -13,6 +13,8 @@ export const keyframeConfig = {
     groupHeight: 22,
     /** Height of the panel until the divider is dragged, in px, where the timeline has room. */
     height: 240,
+    /** The same in Curves, in px: a curve needs more room than its rows. */
+    curvesHeight: 320,
     /** Thickness of the line over the panel, in px (`border-t`). */
     borderHeight: 1,
     /** Least the panel is dragged down to, in px. */
@@ -81,7 +83,7 @@ export const keyframeConfig = {
     /** Radius of a curve handle's knob, in px. */
     handleRadius: 5,
     /** How far past a grip a press still takes it, in px. */
-    slack: { key: 3, handle: 7 },
+    slack: { key: 3, handle: 7, line: 7 },
     /** How much the knob under the pointer grows, in px. */
     hoverGrow: 2,
     /** A handle that ends closer to its key than this is drawn this far from it, in px, so both can be grabbed. */
@@ -116,8 +118,8 @@ export const keyframeConfig = {
     rangeSamples: 64,
     /** A curve whose values span less than this is flat: its range is widened so it sits mid-plane. */
     flatRange: 1e-9,
-    /** The tokens curves are drawn in, by row order. */
-    colors: ["--mark", "--primary", "--foreground", "--muted-foreground"],
+    /** A row's color, by order: the token of its mark and its curve (`curveColor`). Every theme has them. */
+    colors: ["--primary", "--warning", "--online", "--foreground", "--accent-soft-foreground"],
     /** Widths of the lines drawn, in px: the grid and center line, a handle's arm, the outline of its
      * knob and of a key, and a curve, the primary one stronger. */
     gridWidth: 1,
@@ -128,9 +130,17 @@ export const keyframeConfig = {
     pickedColorWidth: 2.5,
     curveWidth: 1.25,
     primaryWidth: 2,
+    /** Width of the parts the strip would change, in px. */
+    pickedWidth: 4,
     /** How opaque a curve that isn't the primary one is. */
     curveAlpha: 0.6,
   },
+  tiles: {
+    /** How many curves go in a row of a menu. */
+    curveColumns: 6,
+  },
+  /** Room between a press on the graph and its menu, in px, so a key's handles stay in view. */
+  menuGap: 14,
   /** What a field can do outside its keys: `label` in the row's menu, `says` on its repeat icon. */
   loops: [
     { id: "hold", label: "Hold" },

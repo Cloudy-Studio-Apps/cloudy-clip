@@ -5,6 +5,7 @@ import { timelineRef, useTimelineScope } from "@/modules/timeline";
 import { cn, startDrag } from "@/ui";
 import { keyframeConfig } from "../keyframe.config";
 import { keyframeRef } from "../keyframe.ref";
+import { curveSources, rowSlots } from "../logic/graph";
 import { refId } from "../logic/picking";
 import { KeyEditor } from "./KeyEditor";
 import { OwnerGroup } from "./OwnerGroup";
@@ -41,6 +42,8 @@ function OpenPanel() {
   const scope = useStore(view, (s) => s.scope);
   const curves = useStore(view, (s) => s.mode) === "curves";
   const selection = useStore(view, (s) => s.selection);
+  const pinned = useStore(view, (s) => s.pinned);
+  const primary = useStore(view, (s) => s.primary);
   const editing = useStore(view, (s) => s.editing);
   const timeline = useModule(timelineRef);
   const timelineScope = useTimelineScope();
@@ -53,6 +56,12 @@ function OpenPanel() {
   usePanelShortcuts(rows, actions);
   usePanelSelection(rows);
   const selectedIds = useMemo(() => new Set(selection.map(refId)), [selection]);
+  const slots = useMemo(() => rowSlots(rows), [rows]);
+  const sources = useMemo(
+    () => (curves ? curveSources(rows, pinned, primary) : []),
+    [curves, rows, pinned, primary],
+  );
+  const drawn = useMemo(() => new Set(sources.map(({ id }) => id)), [sources]);
 
   // The strip reads this mark: written here, so a resize renders nothing.
   useEffect(() => {
@@ -71,7 +80,7 @@ function OpenPanel() {
   // Read by the classes of a panel that yields, so losing `data-dock-yields` drops them all.
   const firstSizes = {
     "--dock-floor": `${FLOOR}px`,
-    "--dock-full": `${keyframeConfig.panel.height}px`,
+    "--dock-full": `${curves ? keyframeConfig.panel.curvesHeight : keyframeConfig.panel.height}px`,
   } as CSSProperties;
   const style = maximized
     ? ({ "--dock-least": `${LEAST}px` } as CSSProperties)
@@ -153,6 +162,8 @@ function OpenPanel() {
                   scale={scale}
                   menus={menus}
                   selectedIds={selectedIds}
+                  slots={slots}
+                  drawn={drawn}
                   headersOnly={curves}
                 />
               ))
@@ -175,7 +186,7 @@ function OpenPanel() {
             )}
           </div>
         </div>
-        {curves && <CurveGraph rows={rows} menus={menus} />}
+        {curves && <CurveGraph sources={sources} menus={menus} />}
       </div>
       <PresetStrip />
       {/* The editor's panel stays mounted under a page with its own: only the one in view opens it. */}

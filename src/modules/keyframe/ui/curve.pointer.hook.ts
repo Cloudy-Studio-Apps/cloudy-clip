@@ -1,11 +1,12 @@
 import { useEffect, type MutableRefObject, type RefObject } from "react";
+import { flushSync } from "react-dom";
 import { useKernel, useModule } from "@/core";
 import type { MenuPoint } from "@/ui";
 import { keyframeRef } from "../keyframe.ref";
 import type { GraphState } from "../keyframe.graph.types";
 import type { Grabbed, GripScene } from "../keyframe.grips.types";
 import { keyBoxes } from "../logic/graph";
-import { keysInBox, refId } from "../logic/picking";
+import { added, keysInBox } from "../logic/picking";
 import { startBoxSelect } from "./box.gesture";
 import { saveEdit, startGripDrag } from "./grip.drag";
 import { useCurrentOwnerOf } from "./owner.hook";
@@ -46,16 +47,16 @@ export function useCurvePointer(
       const hit = gripUnder(event, now);
       view.setState({ handle: null });
       if (hit) {
-        if (!hit.grip.press(hit.spot, panel, additive)) return;
-        const { selection } = view.getState();
+        // Drawn before the drag begins: a press can change which curves show, and the drag is of those.
+        if (!flushSync(() => hit.grip.press(hit.spot, panel, additive))) return;
         startGripDrag({
           ...hit,
           event,
-          scene: { ...now, selection: new Set(selection.map(refId)) },
+          scene: scene(),
           panel,
           state,
           redraw,
-          snap: snapFor(selection),
+          snap: snapFor(view.getState().selection),
           save: (edit) => saveEdit(bus, ownerOf, edit),
         });
         return;
@@ -67,14 +68,7 @@ export function useCurvePointer(
         root: area,
         onDone: (found) => {
           const picked = keysInBox(boxes, found);
-          view.setState({
-            selection: additive
-              ? [
-                  ...selection,
-                  ...picked.filter((f) => !selection.some((s) => refId(s) === refId(f))),
-                ]
-              : picked,
-          });
+          view.setState({ selection: additive ? added(selection, picked) : picked });
         },
       });
     };

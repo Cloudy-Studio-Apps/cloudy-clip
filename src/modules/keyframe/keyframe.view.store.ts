@@ -17,7 +17,7 @@ export function createKeyframeView(): StoreApi<KeyframeViewState> {
     nudged: null,
     editing: null,
     handle: null,
-    shown: [],
+    pinned: [],
     primary: null,
     panelHeight: null,
     focused: false,

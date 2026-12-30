@@ -1,7 +1,7 @@
 import { trackAt, type KeyRef } from "@/modules/animation";
 import type { KeyTrack } from "@/modules/project";
 import type { OwnerOf } from "../keyframe.types";
-import { rowId } from "./picking";
+import { refId, rowId } from "./picking";
 
 /**
  * On one track, the ids of the left keys of the segments the picked keys mean, in the track's order:
@@ -18,6 +18,16 @@ export function pickedSegments(track: KeyTrack, picked: ReadonlySet<string>): st
     const beforeLast = only && i + 2 === on.length && on[i + 1];
     return between || after || beforeLast ? [key.id] : [];
   });
+}
+
+/** `pickedSegments` on one row, from the `refId`s of a whole selection. */
+export function rowSegments(
+  { ownerId, path }: Omit<KeyRef, "keyId">,
+  track: KeyTrack,
+  selected: ReadonlySet<string>,
+): ReadonlySet<string> {
+  const picked = track.keys.filter(({ id }) => selected.has(refId({ ownerId, path, keyId: id })));
+  return new Set(pickedSegments(track, new Set(picked.map(({ id }) => id))));
 }
 
 /** The keys `pick` names on each row of a selection, given the row's track and its picked keys. */

@@ -1,5 +1,5 @@
 import { MICROS_PER_SECOND } from "@/core";
-import type { KeyOwner } from "@/modules/animation";
+import type { KeyOwner, KeyRef } from "@/modules/animation";
 import type { KeyTrack } from "@/modules/project";
 import { keyframeConfig } from "../keyframe.config";
 import type { KeyBox, PanelOwner } from "../keyframe.types";
@@ -86,18 +86,35 @@ export function keyPoint(
   };
 }
 
-/** The keys of the curves in view, each where it sits on the plane. */
-export function keySpots({ curves, pxPerSecond, scrollLeft, width }: GripScene): KeySpot[] {
+/** The key at `i` of a curve, as a reference. */
+export const curveRef = ({ owner, path, track }: CurveSource, i: number): KeyRef => ({
+  ownerId: owner.id,
+  path,
+  keyId: track.keys[i]!.id,
+});
+
+/**
+ * The keys of the curves in view, each where it sits on the plane, in the order they are drawn: the
+ * selected ones last, on top, and of the others the primary curve's.
+ */
+export function keySpots({
+  curves,
+  pxPerSecond,
+  scrollLeft,
+  width,
+  selection,
+}: GripScene): KeySpot[] {
   const { keyRadius } = keyframeConfig.graph;
-  return curves.flatMap((curve) =>
-    curve.track.keys.flatMap((key, index) => {
+  const spots = curves.flatMap((curve) =>
+    curve.track.keys.flatMap((_key, index) => {
       const p = keyPoint(curve, index, pxPerSecond, scrollLeft);
-      const ref = { ownerId: curve.owner.id, path: curve.path, keyId: key.id };
+      const ref = curveRef(curve, index);
       return p.x >= -keyRadius && p.x <= width + keyRadius
         ? [{ ...p, id: refId(ref), ref, curve, index }]
         : [];
     }),
   );
+  return spots.sort((a, b) => Number(selection.has(a.id)) - Number(selection.has(b.id)));
 }
 
 /** The diamonds of the keys in view as boxes in screen px, for the rubber band. `origin` is the plane's corner on screen. */
@@ -114,32 +131,40 @@ export function keyBoxes(scene: GripScene, origin: { left: number; top: number }
   }));
 }
 
+/** The token of a row's color, for its mark and its curve, by its place in the list (`rowSlots`). */
+export function curveColor(slot: number): string {
+  const { colors } = keyframeConfig.graph;
+  return colors[slot % colors.length]!;
+}
+
+/** Every listed row by its name (`rowId`), with its place in the list. */
+export function rowSlots(rows: readonly PanelOwner[]): ReadonlyMap<string, number> {
+  const ids = rows.flatMap(({ owner, fields }) => fields.map(({ path }) => rowId(owner.id, path)));
+  return new Map(ids.map((id, slot) => [id, slot]));
+}
+
 /**
- * The curves on show, with a color slot by row order. With nothing shown, the primary row is
- * (or the first number row when there is no primary, else the first with a curve), without touching
- * the view. Values that jump (`step`) have no curve. In the order they are drawn: the primary last,
- * on top.
+ * The curves on show: the primary row's, or the first row's with one, and the pinned ones. Values that
+ * jump (`step`) have no curve. In the order they are drawn: the primary last, on top.
  */
 export function curveSources(
   rows: readonly PanelOwner[],
-  shown: readonly string[],
+  pinned: readonly string[],
   primary: string | null,
 ): CurveSource[] {
-  const all = rows.flatMap(({ owner, fields }) =>
-    fields.map((field) => ({ owner, path: field.path, id: rowId(owner.id, field.path) })),
+  const slots = rowSlots(rows);
+  const curved = rows.flatMap(({ owner, fields }) =>
+    fields.flatMap(({ path }) => {
+      const id = rowId(owner.id, path);
+      const track = owner.animation[path];
+      return track && track.blend !== "step"
+        ? [{ id, owner, path, track, slot: slots.get(id)! }]
+        : [];
+    }),
   );
-  const blendOf = ({ owner, path }: (typeof all)[number]) => owner.animation[path]?.blend;
-  const curved = all.filter((r) => blendOf(r) !== "step");
-  const fallback =
-    curved.find((r) => r.id === primary) ??
-    curved.find((r) => blendOf(r) === "number") ??
-    curved[0];
-  const on = shown.length > 0 ? new Set(shown) : new Set(fallback ? [fallback.id] : []);
-  const sources = all.flatMap(({ owner, path, id }, slot) => {
-    const track = owner.animation[path];
-    return track && track.blend !== "step" && on.has(id)
-      ? [{ id, owner, path, track, slot, primary: id === primary || (on.size === 1 && on.has(id)) }]
-      : [];
-  });
-  return sources.sort((a, b) => Number(a.primary) - Number(b.primary));
+  const main = curved.find(({ id }) => id === primary) ?? curved[0];
+  return curved
+    .filter((curve) => curve === main || pinned.includes(curve.id))
+    .map((curve) => ({ ...curve, primary: curve === main }))
+    .sort((a, b) => Number(a.primary) - Number(b.primary));
 }

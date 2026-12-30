@@ -59,7 +59,7 @@ export function refId(ref: KeyRef): string {
   return `${ref.ownerId}|${ref.path}|${ref.keyId}`;
 }
 
-/** The name of a row: a field of an owner, as `view.shown` and `view.primary` keep it. */
+/** The name of a row: a field of an owner, as `view.pinned` and `view.primary` keep it. */
 export function rowId(ownerId: string, path: string): string {
   return `${ownerId}:${path}`;
 }
@@ -70,11 +70,20 @@ export function parseRef(id: string): KeyRef | undefined {
   return ownerId && path && keyId ? { ownerId, path, keyId } : undefined;
 }
 
+/** Whether all of these are in a selection. */
+export const hasAll = (selection: readonly KeyRef[], refs: readonly KeyRef[]): boolean =>
+  refs.every((ref) => selection.some((s) => refId(s) === refId(ref)));
+
+/** A selection with these added, each once. */
+export const added = (selection: readonly KeyRef[], refs: readonly KeyRef[]): KeyRef[] => [
+  ...selection,
+  ...refs.filter((ref) => !hasAll(selection, [ref])),
+];
+
 /** Toggles refs in a selection: all in, they come out; otherwise they are added. */
 export function toggled(selection: readonly KeyRef[], refs: readonly KeyRef[]): KeyRef[] {
   const ids = new Set(refs.map(refId));
-  const all = refs.every((r) => selection.some((s) => refId(s) === refId(r)));
-  return all
+  return hasAll(selection, refs)
     ? selection.filter((s) => !ids.has(refId(s)))
-    : [...selection, ...refs.filter((r) => !selection.some((s) => refId(s) === refId(r)))];
+    : added(selection, refs);
 }

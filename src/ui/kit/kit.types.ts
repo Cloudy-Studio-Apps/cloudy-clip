@@ -1,4 +1,4 @@
-import type { ComponentType, PointerEvent } from "react";
+import type { ComponentType, PointerEvent, ReactNode } from "react";
 
 /** One choice of a `SegmentedControl`. */
 export interface SegmentedOption<T extends string> {
@@ -97,6 +97,8 @@ export interface MenuItem {
   items?: readonly MenuItem[];
   /** Shown in the destructive colour. */
   destructive?: boolean;
+  /** Drawn in place of the entry, which `label` then only names. A press inside it doesn't close the menu. */
+  content?: ReactNode;
 }
 
 /** What a rich tooltip says besides the name of the thing. */

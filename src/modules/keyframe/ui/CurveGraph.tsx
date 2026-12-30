@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import { useStore } from "zustand";
 import { useModule } from "@/core";
 import { projectRef } from "@/modules/project";
@@ -6,11 +6,11 @@ import { timelineRef } from "@/modules/timeline";
 import { ContextMenu, type MenuPoint } from "@/ui";
 import { keyframeConfig } from "../keyframe.config";
 import { keyframeRef } from "../keyframe.ref";
-import type { KeyMenus, PanelOwner } from "../keyframe.types";
-import type { GraphState, ShownCurve } from "../keyframe.graph.types";
+import type { KeyMenus } from "../keyframe.types";
+import type { CurveSource, GraphState, ShownCurve } from "../keyframe.graph.types";
 import type { GripScene } from "../keyframe.grips.types";
 import { previewEdit, timeEdit } from "../logic/edits";
-import { curveSources, withScales } from "../logic/graph";
+import { withScales } from "../logic/graph";
 import { gripAt } from "../logic/grips";
 import { handleId } from "../logic/handles";
 import { refId } from "../logic/picking";
@@ -20,21 +20,20 @@ import { GRIPS } from "./grips";
 import { PanelPlayhead } from "./PanelPlayhead";
 
 interface CurveGraphProps {
-  rows: readonly PanelOwner[];
+  /** The curves on show (`curveSources`). */
+  sources: readonly CurveSource[];
   menus: KeyMenus;
 }
 
 /**
  * The Curves view: one canvas with every shown curve. It redraws in an animation frame when the
  * project, the view, the zoom, the scroll, the size or the theme change, never per playback frame (the
- * playhead is DOM over it). With nothing shown it draws one row (`curveSources`).
+ * playhead is DOM over it).
  */
-export function CurveGraph({ rows, menus }: CurveGraphProps) {
+export function CurveGraph({ sources, menus }: CurveGraphProps) {
   const { view } = useModule(keyframeRef);
   const timeline = useModule(timelineRef);
   const project = useModule(projectRef).store;
-  const shown = useStore(view, (s) => s.shown);
-  const primary = useStore(view, (s) => s.primary);
   const selection = useStore(view, (s) => s.selection);
   const box = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -42,7 +41,6 @@ export function CurveGraph({ rows, menus }: CurveGraphProps) {
   const redraw = useRef<() => void>(() => undefined);
   const schedule = useCallback(() => redraw.current(), []);
 
-  const sources = useMemo(() => curveSources(rows, shown, primary), [rows, shown, primary]);
   const selected = useMemo(() => new Set(selection.map(refId)), [selection]);
 
   const current = useCallback((): ShownCurve[] => {
@@ -93,7 +91,8 @@ export function CurveGraph({ rows, menus }: CurveGraphProps) {
     [gripUnder],
   );
 
-  useEffect(() => {
+  // As soon as they change: a drag begins with what its press put on show.
+  useLayoutEffect(() => {
     state.current = { ...state.current, sources, selected };
     redraw.current();
   }, [sources, selected]);
@@ -155,13 +154,13 @@ export function CurveGraph({ rows, menus }: CurveGraphProps) {
     const hit = gripUnder(at, scene());
     if (hit?.grip.menu) {
       hit.grip.press(hit.spot, { view }, false);
-      return hit.grip.menu(hit.spot, menus);
+      return hit.grip.menu(hit.spot, menus, at);
     }
     return selection.length > 0 ? menus.selection(at) : [];
   };
 
   return (
-    <ContextMenu items={menu}>
+    <ContextMenu items={menu} gap={keyframeConfig.menuGap}>
       <div ref={box} className="relative min-w-0 flex-1 overflow-hidden bg-surface-sunken">
         <canvas ref={canvas} className="absolute inset-0 size-full" />
         <div className="pointer-events-none absolute inset-0 overflow-hidden">

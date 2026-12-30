@@ -1,8 +1,7 @@
 import { Check, ClipboardPaste, Trash2 } from "lucide-react";
-import { useMemo } from "react";
+import { createElement, useMemo } from "react";
 import { LOCAL_ACTOR, useKernel, useModule } from "@/core";
 import { previewRef } from "@/modules/preview";
-import { EASE_PRESETS } from "@/modules/project";
 import type { MenuItem } from "@/ui";
 import { KEY_ACTIONS } from "../keyframe.actions";
 import { setLoop } from "../keyframe.ease.commands";
@@ -14,6 +13,7 @@ import type { PanelActions, ShownKeyAction } from "../keyframe.actions.types";
 import type { KeyMenus } from "../keyframe.types";
 import { actionShortcut } from "../logic/format";
 import { selectedSegments } from "../logic/segments";
+import { CurveTiles } from "./CurveTiles";
 import { useCurrentOwnerOf } from "./owner.hook";
 
 const OUTSIDE = [
@@ -36,7 +36,9 @@ export function useKeyMenus(actions: PanelActions): KeyMenus {
       shortcut: actionShortcut(action),
       onSelect: () => action.run(actions),
     });
+    const curves: MenuItem = { label: "Curve between keys", content: createElement(CurveTiles) };
     return {
+      curves: () => [curves],
       selection: ({ clientX, clientY }) => [
         {
           ...entry("edit", KEY_ACTIONS.edit),
@@ -50,13 +52,10 @@ export function useKeyMenus(actions: PanelActions): KeyMenus {
         entry("keys", KEY_ACTIONS.duplicate),
         { ...entry("keys", KEY_ACTIONS.remove), destructive: true },
         {
-          label: "Curve between keys",
+          label: curves.label,
           disabled: selectedSegments(ownerOf, view.getState().selection).length === 0,
           group: "curve",
-          items: EASE_PRESETS.map((preset) => ({
-            label: preset.label,
-            onSelect: () => actions.ease(preset.id),
-          })),
+          items: [curves],
         },
       ],
       handle: (off) => [

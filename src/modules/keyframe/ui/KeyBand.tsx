@@ -10,7 +10,7 @@ import { keysInWindow, spansInWindow } from "../logic/range";
 import { KeyDiamond } from "./KeyDiamond";
 import { RepeatKeys } from "./RepeatKeys";
 import { refId } from "../logic/picking";
-import { pickedSegments } from "../logic/segments";
+import { rowSegments } from "../logic/segments";
 import { keyShapes } from "../logic/sides";
 
 /** What a band slides by: the timeline's scroll, kept on the panel as a CSS variable. */
@@ -33,12 +33,10 @@ export function KeyBand({ owner, path, track, scale, selectedIds }: KeyBandProps
   const spans = useMemo(() => spansInWindow(track, owner, from, to), [track, owner, from, to]);
   const step = track.blend === "step";
   // The segments the strip would change, by their left key.
-  const picked = useMemo(() => {
-    const ids = track.keys.filter((k) =>
-      selectedIds.has(refId({ ownerId: owner.id, path, keyId: k.id })),
-    );
-    return new Set(pickedSegments(track, new Set(ids.map((k) => k.id))));
-  }, [track, owner.id, path, selectedIds]);
+  const picked = useMemo(
+    () => rowSegments({ ownerId: owner.id, path }, track, selectedIds),
+    [track, owner.id, path, selectedIds],
+  );
   return (
     <div data-key-plane className="absolute inset-0 will-change-transform" style={SCROLLED}>
       {!step &&

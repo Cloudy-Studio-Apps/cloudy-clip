@@ -1,24 +1,8 @@
-import { useMemo, type CSSProperties } from "react";
-import { useStore } from "zustand";
-import { useModule } from "@/core";
-import type { KeyRef } from "@/modules/animation";
-import { EASE_PRESETS, presetOf, type EasePresetId } from "@/modules/project";
+import type { CSSProperties } from "react";
 import { cn } from "@/ui";
 import { keyframeConfig } from "../keyframe.config";
-import { keyframeRef } from "../keyframe.ref";
-import type { OwnerOf } from "../keyframe.types";
-import { findKeys } from "../logic/picking";
-import { selectedSegments } from "../logic/segments";
-import { EaseThumb } from "./EaseThumb";
-import { useOwnerOf } from "./owner.hook";
-import { useKeyActions } from "./panel.actions.hook";
-
-/** The preset every one of these keys has, `"custom"` when they agree on none, null when they differ. */
-function sharedPreset(ownerOf: OwnerOf, keys: readonly KeyRef[]): EasePresetId | "custom" | null {
-  const found = findKeys(ownerOf, keys).map((hit) => presetOf(hit.key.ease));
-  const first = found[0];
-  return first !== undefined && found.every((p) => p === first) ? first : null;
-}
+import { CurveButtons } from "./CurveTiles";
+import { usePickedCurve } from "./picked.curve.hook";
 
 /**
  * Under the panel in Keyframes and Curves: every preset as a thumbnail, applied with a click to the
@@ -26,13 +10,7 @@ function sharedPreset(ownerOf: OwnerOf, keys: readonly KeyRef[]): EasePresetId |
  * clicked.
  */
 export function PresetStrip() {
-  const actions = useKeyActions();
-  const { view } = useModule(keyframeRef);
-  const ownerOf = useOwnerOf();
-  const selection = useStore(view, (s) => s.selection);
-  const segments = useMemo(() => selectedSegments(ownerOf, selection), [ownerOf, selection]);
-  const current = useMemo(() => sharedPreset(ownerOf, segments), [ownerOf, segments]);
-  const none = segments.length === 0;
+  const { preset } = usePickedCurve();
 
   return (
     <div
@@ -48,27 +26,12 @@ export function PresetStrip() {
       <span className="mr-1 shrink-0 font-hand text-sm font-bold text-muted-foreground">
         Between keys:
       </span>
-      {EASE_PRESETS.map((preset) => (
-        <button
-          key={preset.id}
-          type="button"
-          disabled={none}
-          title={keyframeConfig.presetHints[preset.id] ?? preset.label}
-          className={cn(
-            "flex shrink-0 cursor-pointer flex-col items-center rounded-xs border px-1.5 pb-0.5 [[data-compact]_&]:pb-0 text-muted-foreground hover:bg-hover hover:text-foreground disabled:cursor-default disabled:opacity-35 disabled:hover:bg-transparent",
-            current === preset.id ? "border-mark text-foreground" : "border-transparent",
-          )}
-          onClick={() => actions.ease(preset.id)}
-        >
-          <EaseThumb ease={preset.ease} />
-          <span className="text-2xs leading-3 [[data-compact]_&]:sr-only">{preset.label}</span>
-        </button>
-      ))}
+      <CurveButtons look="strip" />
       <div
         title="Custom: a curve you shaped with the handles"
         className={cn(
           "flex shrink-0 flex-col items-center rounded-xs border border-dashed px-1.5 pb-0.5 text-subtle-foreground [[data-compact]_&]:pb-0",
-          current === "custom" ? "border-mark text-foreground" : "border-border-strong",
+          preset === "custom" ? "border-mark text-foreground" : "border-border-strong",
         )}
       >
         <svg

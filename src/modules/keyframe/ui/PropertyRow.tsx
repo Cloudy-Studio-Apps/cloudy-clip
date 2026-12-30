@@ -11,8 +11,10 @@ import { keyframeRef } from "../keyframe.ref";
 import type { KeyMenus, PanelWindow } from "../keyframe.types";
 import type { ValueCellHandle } from "../keyframe.cell.types";
 import { KeyBand } from "./KeyBand";
-import { parseRef, refId, rowId } from "../logic/picking";
+import { curveColor } from "../logic/graph";
+import { hasAll, parseRef, rowId } from "../logic/picking";
 import { KeyControls } from "./KeyControls";
+import { PinButton } from "./PinButton";
 import { ValueCell } from "./ValueCell";
 import { useValueEdit } from "./value.edit.hook";
 
@@ -23,13 +25,17 @@ interface PropertyRowProps {
   scale: PanelWindow;
   menus: KeyMenus;
   selectedIds: ReadonlySet<string>;
+  /** Its place in the list, which gives its color (`curveColor`). */
+  slot: number;
+  /** Its curve is on the graph. */
+  drawn: boolean;
   /** Curves: no band, the graph draws the keys. */
   headersOnly?: boolean;
 }
 
 /**
- * One animated field of an owner: swatch, name, value at the playhead, previous key, diamond and
- * next key on the left, and its keys along the timeline on the right.
+ * One animated field of an owner: its color, name, a pin in Curves, value at the playhead, previous key,
+ * diamond and next key on the left, and its keys along the timeline on the right.
  */
 export function PropertyRow({
   owner,
@@ -38,6 +44,8 @@ export function PropertyRow({
   scale,
   menus,
   selectedIds,
+  slot,
+  drawn,
   headersOnly,
 }: PropertyRowProps) {
   const { playback } = useModule(previewRef);
@@ -45,7 +53,7 @@ export function PropertyRow({
   const id = rowId(owner.id, field.path);
   const loop = keyframeConfig.loops.find((l) => l.id === (track.after ?? track.before));
   const primary = useStore(view, (s) => s.primary === id);
-  const shown = useStore(view, (s) => s.shown.includes(id));
+  const color = `var(${curveColor(slot)})`;
   const paths = useMemo(() => [field.path], [field.path]);
   const cell = useRef<ValueCellHandle>(null);
   const edit = useValueEdit(owner, field);
@@ -56,7 +64,7 @@ export function PropertyRow({
     const hit = document.elementFromPoint(clientX, clientY)?.closest<HTMLElement>("[data-key-ref]");
     const ref = hit ? parseRef(hit.dataset.keyRef ?? "") : undefined;
     if (!ref) return menus.row(owner, field);
-    if (!view.getState().selection.some((s) => refId(s) === refId(ref))) {
+    if (!hasAll(view.getState().selection, [ref])) {
       view.setState({ selection: [ref], focused: true });
     }
     return menus.selection(point);
@@ -77,19 +85,7 @@ export function PropertyRow({
       >
         <div
           data-field-row={id}
-          onClick={(e) => {
-            // The diamond and arrows only make the row primary; the rest of the row also shows or hides its curve.
-            const onButton = e.target instanceof Element && e.target.closest("button") !== null;
-            view.setState((s) => ({
-              primary: id,
-              shown:
-                onButton || track.blend === "step"
-                  ? s.shown
-                  : s.shown.includes(id)
-                    ? s.shown.filter((x) => x !== id)
-                    : [...s.shown, id],
-            }));
-          }}
+          onClick={() => view.setState({ primary: id })}
           className={cn(
             "group/cell grid shrink-0 cursor-pointer grid-cols-[10px_minmax(0,1fr)_auto_auto] items-center gap-1 border-r-[1.5px] border-border-strong pl-2 pr-1 text-sm",
             primary
@@ -102,7 +98,7 @@ export function PropertyRow({
             scrollMarginTop: keyframeConfig.panel.groupHeight,
           }}
         >
-          <i className={cn("h-0.5 w-2", shown ? "bg-on" : "bg-subtle-foreground")} />
+          <i className={cn("h-0.5 w-2", !drawn && "opacity-35")} style={{ background: color }} />
           <span className="flex items-center gap-1 truncate">
             <span className="truncate" title={field.label}>
               {field.label}
@@ -110,6 +106,7 @@ export function PropertyRow({
             {loop && "says" in loop && (
               <Repeat aria-label={loop.says} className="size-3 shrink-0 text-on" />
             )}
+            {headersOnly && track.blend !== "step" && <PinButton id={id} color={color} />}
           </span>
           <span
             style={{ width: keyframeConfig.panel.valueWidth }}

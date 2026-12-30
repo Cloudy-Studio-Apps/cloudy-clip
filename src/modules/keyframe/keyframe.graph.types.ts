@@ -18,12 +18,12 @@ export interface ValueScale {
 
 /** A curve on show, before it has a scale: its track, its color slot and whether it is the primary. */
 export interface CurveSource {
-  /** `ownerId:path`, as `view.shown` keeps it. */
+  /** The row's name (`rowId`), as `view.pinned` and `view.primary` keep it. */
   id: string;
   owner: KeyOwner;
   path: string;
   track: KeyTrack;
-  /** Index into `keyframeConfig.graph.colors`. */
+  /** The row's place in the list, which gives its color (`rowSlots`, `curveColor`). */
   slot: number;
   primary: boolean;
 }

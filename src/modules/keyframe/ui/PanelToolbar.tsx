@@ -18,7 +18,14 @@ import { useOwnerOf } from "./owner.hook";
 const TOOLBAR: readonly (readonly ShownKeyAction[])[] = [
   [KEY_ACTIONS.previous, KEY_ACTIONS.add, KEY_ACTIONS.next, KEY_ACTIONS.smooth],
   [KEY_ACTIONS.ease, KEY_ACTIONS.easeInto, KEY_ACTIONS.easeOutOf],
-  [KEY_ACTIONS.cut, KEY_ACTIONS.copy, KEY_ACTIONS.paste, KEY_ACTIONS.duplicate, KEY_ACTIONS.fit],
+  [
+    KEY_ACTIONS.cut,
+    KEY_ACTIONS.copy,
+    KEY_ACTIONS.paste,
+    KEY_ACTIONS.remove,
+    KEY_ACTIONS.duplicate,
+    KEY_ACTIONS.fit,
+  ],
 ];
 
 interface ActionButtonProps extends Omit<

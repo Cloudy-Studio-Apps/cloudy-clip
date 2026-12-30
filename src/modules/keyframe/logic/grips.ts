@@ -1,18 +1,22 @@
 import type { Grabbed, Grip, GripScene } from "../keyframe.grips.types";
 
-/** The spot of a grip nearest to `x, y`, of those in reach: the last, drawn over the others, when two are as near. */
+/**
+ * The spot of a grip a press at `x, y` takes, of those in reach: one drawn under it (`covers`), else the
+ * nearest, and of two alike the last, which is drawn on top.
+ */
 function nearest(scene: GripScene, grip: Grip, x: number, y: number) {
-  let found: (Grabbed & { away: number }) | undefined;
+  let found: (Grabbed & { away: number; rank: number }) | undefined;
   for (const spot of grip.spots(scene)) {
     const away = grip.distance?.(spot, x, y, scene) ?? Math.hypot(spot.x - x, spot.y - y);
-    if (away <= grip.reach && away <= (found?.away ?? Infinity)) found = { grip, spot, away };
+    const rank = grip.covers?.(spot, x, y) ? 0 : away;
+    if (away <= grip.reach && rank <= (found?.rank ?? Infinity)) found = { grip, spot, away, rank };
   }
   return found;
 }
 
 /**
- * What a press at `x, y` of the plane takes: the first of `grips` with a spot in reach, and of its
- * spots the nearest. One that yields to another grip (`yieldsTo`) leaves it a press nearer to it.
+ * What a press at `x, y` of the plane takes: the first of `grips` with a spot in reach, and of
+ * its spots the one `nearest` says. One that yields to another grip (`yieldsTo`) leaves it a press nearer to it.
  */
 export function gripAt(
   scene: GripScene,

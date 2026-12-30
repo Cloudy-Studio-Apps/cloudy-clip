@@ -1,41 +1,19 @@
-import { MICROS_PER_SECOND, type Micros } from "@/core";
-import { keyMoments } from "@/modules/project";
+import type { Vec2 } from "@/modules/project";
 import { keyframeConfig } from "../keyframe.config";
-import type { ShownCurve } from "../keyframe.graph.types";
 import type { GripScene } from "../keyframe.grips.types";
-import { keySpots } from "../logic/graph";
+import { curveColor, keySpots } from "../logic/graph";
 import { handleSpots } from "../logic/handles";
-import { refId } from "../logic/picking";
-import { graphValue } from "../logic/progress";
-import { ownerEnd } from "../logic/range";
-import { sampled } from "../logic/sampling";
+import { curvePoints, pickedLines } from "../logic/lines";
 
 /** A number as the labels show it. */
 function label(value: number): string {
   return String(Math.round(value * 100) / 100);
 }
 
-/** Traces one curve over the part of its owner's span that is in view, one sample per few pixels. */
-function trace(ctx: CanvasRenderingContext2D, curve: ShownCurve, scene: GripScene): void {
-  const { pxPerSecond, scrollLeft, width } = scene;
-  const { owner, track, scale } = curve;
-  const perPx = MICROS_PER_SECOND / pxPerSecond;
-  const from = Math.round(Math.max(owner.start, scrollLeft * perPx));
-  const to = Math.round(Math.min(ownerEnd(owner), (scrollLeft + width) * perPx));
-  if (to <= from) return;
-  // A jump is read at the keys' own times: there and back to the timeline can be off by a rounding.
-  const exact = new Map<Micros, Micros>();
-  const cuts = keyMoments(track, owner.toKeyTime(from), owner.toKeyTime(to)).map((key) => {
-    const time = owner.toTimeline(key);
-    exact.set(time - 1, key - 1).set(time, key);
-    return time;
-  });
-  const runs = sampled(from, to, keyframeConfig.graph.samplePx * perPx, cuts, (time) =>
-    graphValue(track, exact.get(time) ?? owner.toKeyTime(Math.round(time))),
-  );
+function stroke(ctx: CanvasRenderingContext2D, points: readonly Vec2[]): void {
   ctx.beginPath();
   // A path's first `lineTo` only moves there.
-  for (const { t, v } of runs.flat()) ctx.lineTo(t / perPx - scrollLeft, scale.toY(v));
+  for (const { x, y } of points) ctx.lineTo(x, y);
   ctx.stroke();
 }
 
@@ -77,8 +55,8 @@ function drawHandles(
 }
 
 /**
- * Paints the graph: a grid at each second, the center line, every curve in its color (the primary
- * stronger, with its high and low at the left), then the keys as diamonds, red when selected (a
+ * Paints the graph: a grid at each second, the center line, every curve in its row's color (the
+ * primary stronger, with its high and low at the left), the parts the strip would change thicker, then the keys as diamonds, red when selected (a
  * color's are filled with it and outlined red), and
  * the handles of the selected keys. Only the visible window is sampled.
  */
@@ -86,7 +64,7 @@ export function drawCurves(ctx: CanvasRenderingContext2D, scene: GripScene): voi
   const { width, height, scrollLeft, pxPerSecond, curves, selection } = scene;
   const style = getComputedStyle(ctx.canvas);
   const token = (name: string) => style.getPropertyValue(name).trim();
-  const colors = keyframeConfig.graph.colors.map(token);
+  const colors = new Map(curves.map(({ slot }) => [slot, token(curveColor(slot))]));
   const grid = token("--border");
   const axis = token("--border-strong");
   const surface = token("--surface");
@@ -115,13 +93,14 @@ export function drawCurves(ctx: CanvasRenderingContext2D, scene: GripScene): voi
   ctx.stroke();
 
   for (const curve of curves) {
-    const color = colors[curve.slot % colors.length] ?? text;
-    ctx.strokeStyle = color;
-    const { primaryWidth, curveWidth, curveAlpha } = keyframeConfig.graph;
+    ctx.strokeStyle = colors.get(curve.slot)!;
+    const { primaryWidth, curveWidth, curveAlpha, pickedWidth } = keyframeConfig.graph;
     ctx.lineWidth = curve.primary ? primaryWidth : curveWidth;
     ctx.globalAlpha = curve.primary ? 1 : curveAlpha;
-    trace(ctx, curve, scene);
+    stroke(ctx, curvePoints(curve, scene));
     ctx.globalAlpha = 1;
+    ctx.lineWidth = pickedWidth;
+    for (const points of pickedLines(curve, scene)) stroke(ctx, points);
     if (curve.primary) {
       ctx.fillStyle = text;
       ctx.font = keyframeConfig.graph.font;
@@ -133,8 +112,8 @@ export function drawCurves(ctx: CanvasRenderingContext2D, scene: GripScene): voi
   }
 
   const r = keyframeConfig.graph.keyRadius + keyframeConfig.graph.keyOutline;
-  for (const { x, y, ref, curve, index } of keySpots(scene)) {
-    const picked = selection.has(refId(ref));
+  for (const { x, y, id, curve, index } of keySpots(scene)) {
+    const picked = selection.has(id);
     ctx.beginPath();
     ctx.moveTo(x, y - r);
     ctx.lineTo(x + r, y);
@@ -144,7 +123,7 @@ export function drawCurves(ctx: CanvasRenderingContext2D, scene: GripScene): voi
     const own = curve.track.blend === "color" ? String(curve.track.keys[index]!.value) : undefined;
     ctx.fillStyle = own ?? (picked ? mark : surface);
     ctx.fill();
-    ctx.strokeStyle = picked ? mark : (colors[curve.slot % colors.length] ?? text);
+    ctx.strokeStyle = picked ? mark : colors.get(curve.slot)!;
     const { keyWidth, pickedColorWidth } = keyframeConfig.graph;
     ctx.lineWidth = picked && own ? pickedColorWidth : keyWidth;
     ctx.stroke();

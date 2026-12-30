@@ -94,8 +94,9 @@ export interface KeyframeViewState {
   editing: ScreenPoint | null;
   /** The handle picked on the graph, which Delete takes off; null with none. */
   handle: PickedHandle | null;
-  /** `ownerId:path` of curves on show. */
-  shown: string[];
+  /** Rows (`rowId`) whose curve stays on show next to the primary one's. One that is gone just isn't drawn. */
+  pinned: string[];
+  /** The highlighted row (`rowId`), whose curve shows. */
   primary: string | null;
   /** The height the divider was dragged to; null until then. */
   panelHeight: number | null;
@@ -227,8 +228,10 @@ export interface BoxSelectOptions {
 
 /** What a right click offers: on selected keys, and on a row. */
 export interface KeyMenus {
-  /** The actions on the selected keys (`KEY_ACTIONS`) and the presets. `at` is the click. */
+  /** The actions on the selected keys (`KEY_ACTIONS`) and the curves. `at` is the click. */
   selection(at: MenuPoint): readonly MenuItem[];
+  /** The curves as pictures, for the segments the selection means (`CurveTiles`). */
+  curves(): readonly MenuItem[];
   /** Taking the picked handle off, disabled when it is `off` already. */
   handle(off: boolean): readonly MenuItem[];
   /** Paste keys here, what the row does outside its keys, and Remove animation. */

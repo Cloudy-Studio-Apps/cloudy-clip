@@ -6,7 +6,7 @@ import { timeToPx } from "@/modules/timeline";
 import { keyframeConfig } from "../keyframe.config";
 import { keyframeRef } from "../keyframe.ref";
 import type { KeyMenus, PanelOwner, PanelWindow } from "../keyframe.types";
-import { keysAtTime, refId } from "../logic/picking";
+import { keysAtTime, refId, rowId } from "../logic/picking";
 import { keysInWindow, ownerEnd, summaryTimes } from "../logic/range";
 import { AddFieldButton } from "./AddFieldButton";
 import { KeyDiamond } from "./KeyDiamond";
@@ -19,6 +19,9 @@ interface OwnerGroupProps {
   scale: PanelWindow;
   menus: KeyMenus;
   selectedIds: ReadonlySet<string>;
+  /** The place of each row in the list (`rowSlots`), and the rows whose curve is drawn, by `rowId`. */
+  slots: ReadonlyMap<string, number>;
+  drawn: ReadonlySet<string>;
   /** Curves: the rows keep their headers and the graph draws the keys. */
   headersOnly?: boolean;
 }
@@ -27,7 +30,15 @@ interface OwnerGroupProps {
  * An owner of keys in the panel: a fold arrow, its name, + Add and a summary band, then a row per
  * animated field, or one saying nothing moves yet.
  */
-export function OwnerGroup({ entry, scale, menus, selectedIds, headersOnly }: OwnerGroupProps) {
+export function OwnerGroup({
+  entry,
+  scale,
+  menus,
+  selectedIds,
+  slots,
+  drawn,
+  headersOnly,
+}: OwnerGroupProps) {
   const { owner, fields } = entry;
   const { view } = useModule(keyframeRef);
   const folded = useStore(view, (s) => s.folded.includes(owner.id));
@@ -126,6 +137,7 @@ export function OwnerGroup({ entry, scale, menus, selectedIds, headersOnly }: Ow
       {!folded &&
         fields.map((field) => {
           const track = owner.animation[field.path];
+          const id = rowId(owner.id, field.path);
           return track ? (
             <PropertyRow
               key={field.path}
@@ -135,6 +147,8 @@ export function OwnerGroup({ entry, scale, menus, selectedIds, headersOnly }: Ow
               scale={scale}
               menus={menus}
               selectedIds={selectedIds}
+              slot={slots.get(id)!}
+              drawn={drawn.has(id)}
               headersOnly={headersOnly}
             />
           ) : null;

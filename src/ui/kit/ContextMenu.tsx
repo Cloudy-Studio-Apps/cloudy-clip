@@ -8,6 +8,8 @@ interface ContextMenuProps {
   items: readonly MenuItem[] | ((point: MenuPoint) => readonly MenuItem[]);
   /** A press outside is closing the menu. It runs before what is under the press, which still gets it. */
   onPressOutside?(event: PointerEvent): void;
+  /** Room left between the press and the menu, in px: with none under the press, it opens over it. */
+  gap?: number;
   /** The element that is right-clicked. */
   children: ReactElement;
 }
@@ -16,7 +18,7 @@ interface ContextMenuProps {
 const EDGE = 6;
 
 /** A menu at the pointer, opened by a right click on its child. It stays inside the window. */
-export function ContextMenu({ items, onPressOutside, children }: ContextMenuProps) {
+export function ContextMenu({ items, onPressOutside, gap = 0, children }: ContextMenuProps) {
   const [open, setOpen] = useState<{ x: number; y: number; items: readonly MenuItem[] } | null>(
     null,
   );
@@ -27,8 +29,11 @@ export function ContextMenu({ items, onPressOutside, children }: ContextMenuProp
     if (!open || !box) return;
     const { width, height } = box.getBoundingClientRect();
     box.style.left = `${Math.max(EDGE, Math.min(open.x, window.innerWidth - width - EDGE))}px`;
-    box.style.top = `${Math.max(EDGE, Math.min(open.y, window.innerHeight - height - EDGE))}px`;
-  }, [open]);
+    const most = window.innerHeight - height - EDGE;
+    const under = open.y + gap;
+    const top = gap > 0 && under > most ? open.y - gap - height : Math.min(under, most);
+    box.style.top = `${Math.max(EDGE, top)}px`;
+  }, [open, gap]);
 
   useEffect(() => {
     if (!open) return;

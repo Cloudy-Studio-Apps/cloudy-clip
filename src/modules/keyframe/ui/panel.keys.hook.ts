@@ -9,7 +9,15 @@ import type { PanelActions } from "../keyframe.actions.types";
 import type { KeyBox, PanelOwner } from "../keyframe.types";
 import { keepListed, openKeyEditor } from "../keyframe.view.store";
 import { landsOnItself, movedKey } from "../logic/moves";
-import { findKeys, keysAtTime, keysInBox, parseRef, refId, toggled } from "../logic/picking";
+import {
+  added,
+  findKeys,
+  hasAll,
+  keysAtTime,
+  keysInBox,
+  parseRef,
+  toggled,
+} from "../logic/picking";
 import { startBoxSelect } from "./box.gesture";
 import { startKeyDrag } from "./key.gesture";
 import { useCurrentOwnerOf } from "./owner.hook";
@@ -59,7 +67,7 @@ export function usePanelKeys(root: RefObject<HTMLElement | null>, actions: Panel
         view.setState({ selection: toggled(current, refs) });
         return;
       }
-      const held = refs.every((r) => current.some((s) => refId(s) === refId(r)));
+      const held = hasAll(current, refs);
       const next = held ? current : refs.slice();
       if (!held) view.setState({ selection: next });
       const narrows = held && current.length > refs.length;
@@ -120,11 +128,7 @@ export function usePanelKeys(root: RefObject<HTMLElement | null>, actions: Panel
             });
             const hit = keysInBox(boxes, box);
             const current = view.getState().selection;
-            view.setState({
-              selection: additive
-                ? [...current, ...hit.filter((h) => !current.some((s) => refId(s) === refId(h)))]
-                : hit,
-            });
+            view.setState({ selection: additive ? added(current, hit) : hit });
           },
         });
       }
