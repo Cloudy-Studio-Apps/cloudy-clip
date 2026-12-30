@@ -10,13 +10,14 @@ import {
 import { checkKeyValue, invalidValue, requireField, requireOwner } from "./animation.guards";
 import type { SettleOptions } from "./animation.sides.types";
 import type { AnimationApi, KeyEdit, KeyOwner, OwnerPlan } from "./animation.types";
+import { plainProblem } from "./logic/plain";
 import { settleSmooth } from "./logic/settle";
 import { trackAt } from "./logic/track";
 
 /**
  * The track as it is stored; one that couldn't be read back is refused. Values the owner's track
  * already has pass whatever the field says, so an old one past its range never blocks an edit, and
- * neither does a path that can't be keyed any more.
+ * neither does a path that can't be keyed any more. Its curves pass the same way.
  */
 function checkedTrack(api: AnimationApi, owner: KeyOwner, path: string, track: KeyTrack): KeyTrack {
   const refuse = (why: string, keyId?: string) =>
@@ -52,6 +53,11 @@ function checkedTrack(api: AnimationApi, owner: KeyOwner, path: string, track: K
     if (!Number.isFinite(key.t)) throw refuse("has a key whose time isn't a number", key.id);
     if (key.ease?.kind === "value" && blend !== "number") {
       throw refuse("can't take a value curve, which is for numbers only", key.id);
+    }
+    // Curves are computed after the input was checked, so one can come out infinite.
+    const problem = key.ease && plainProblem(key.ease);
+    if (problem && !known.some((old) => deepEqual(old.ease, key.ease))) {
+      throw refuse(`has a curve a project can't keep: ${problem}`, key.id);
     }
     const value = stored(key);
     return value === key.value ? key : { ...key, value };

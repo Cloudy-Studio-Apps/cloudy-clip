@@ -366,6 +366,7 @@ describe("animation.write", () => {
     const curved = shapes([0], [1]);
     curved.keys[0]!.ease = { kind: "value", x1: 0.3, v1: 5, x2: 0.7, v2: 5 };
     const [first, second] = numbers(0, 1).keys as [Keyframe, Keyframe];
+    const endless = { kind: "bezier", x1: 0.3, y1: Infinity, x2: 0.7, y2: 1 } as const;
     const keyed = (...keys: Keyframe[]): KeyTrack => ({ ...numbers(), keys });
     for (const [path, track, message] of [
       [AMOUNT, numbers(0, 2), "from 0 to 1"],
@@ -374,6 +375,7 @@ describe("animation.write", () => {
       [SHAPE, shapes([1, undefined]), "points.1"],
       [SHAPE, shapes(new Date(0)), "points"],
       [SHAPE, curved, "value curve"],
+      [AMOUNT, keyed({ ...first, ease: endless }, second), "y1 is Infinity"],
       [AMOUNT, { ...numbers(1), blend: "color" }, "color"],
       [AMOUNT, keyed({ ...first, t: NaN }), "time"],
       [AMOUNT, keyed(first, { ...second, id: first.id }), "id"],
