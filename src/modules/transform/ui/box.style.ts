@@ -1,4 +1,10 @@
-import type { ClipPlacement, ClipTransform, ProjectFormat } from "@/modules/project";
+import {
+  clipPlacement,
+  type ClipPlacement,
+  type ClipTransform,
+  type ProjectFormat,
+} from "@/modules/project";
+import type { VisibleLayer } from "../transform.types";
 
 /** CSS that puts an element over a placed picture, in % of the frame (zoom-independent). */
 export function boxStyle(
@@ -34,4 +40,15 @@ export function pivotStyle(transform: ClipTransform): { left: string; top: strin
     left: `${50 + transform.pivotX * sx * 100}%`,
     top: `${50 + transform.pivotY * sy * 100}%`,
   };
+}
+
+/** Puts the box and its pivot's cross on a picture, straight on the DOM. */
+export function boxPicture(
+  box: HTMLElement,
+  { source, transform, fit }: Pick<VisibleLayer, "source" | "transform" | "fit">,
+  format: ProjectFormat,
+): void {
+  applyBox(box, clipPlacement(format, source, transform, fit), format);
+  const cross = box.querySelector<HTMLElement>('[data-handle="pivot"]');
+  if (cross) Object.assign(cross.style, pivotStyle(transform));
 }

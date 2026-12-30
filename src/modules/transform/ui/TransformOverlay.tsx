@@ -9,10 +9,10 @@ import { transformRef } from "../transform.ref";
 import { topmostAt } from "../logic/picking";
 import type { TransformGestureMode } from "../transform.types";
 import { toFramePoint } from "../logic/frame";
-import { applyBox } from "./box.style";
+import { boxPicture } from "./box.style";
 import { SelectionBox } from "./SelectionBox";
 import { startTransformGesture } from "./transform.gesture";
-import { useVisibleLayers } from "./layers.hook";
+import { useLayerMoves, useVisibleLayers } from "./layers.hook";
 
 /**
  * Canvas tools over the preview frame: click a picture to select its clip, then move, scale,
@@ -57,6 +57,11 @@ export function TransformOverlay() {
   const selected =
     hasSubject && !hidden ? placed.find((layer) => selection.includes(layer.clipId)) : undefined;
 
+  useLayerMoves((now) => {
+    const layer = now.find(({ clipId }) => clipId === selected?.clipId);
+    if (layer && boxRef.current) boxPicture(boxRef.current, layer, format);
+  });
+
   const onPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     const frame = frameRef.current;
     if (e.button !== 0 || !frame) return;
@@ -91,7 +96,7 @@ export function TransformOverlay() {
         preview.previewTransform(clipId, transform);
         // Read now: a clip selected by this press gets its box after it.
         if (!transform || !boxRef.current) return;
-        applyBox(boxRef.current, clipPlacement(format, source, transform, fit), format);
+        boxPicture(boxRef.current, { source, transform, fit }, format);
       };
       const drag = { clipId, down: e.nativeEvent, frame, format, show };
       if (moves.some((move) => move.start(drag))) return;

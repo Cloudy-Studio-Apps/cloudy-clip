@@ -8,11 +8,11 @@ import {
 } from "@/modules/project";
 import { cn } from "@/ui";
 import { MOVE_HANDLE, presetHandles, withPatch } from "../logic/handles";
-import { toFrame, turn, vecToFrame } from "../logic/mapping";
+import { toFrame } from "../logic/mapping";
 import type { MaskHandle, MaskHandleKind } from "../mask.types";
 import { startMaskDrag } from "./mask.box.gesture";
 import type { useMaskEdit } from "./mask.edit.hook";
-import { boxData, outlineData, overlayOf, paintMask, spot } from "./mask.paint";
+import { arrowTurn, boxData, outlineData, overlayOf, paintMask, spot } from "./mask.paint";
 
 interface MaskBoxProps {
   /** The selected preset mask at the playhead. */
@@ -82,9 +82,6 @@ export function MaskBox({ mask, mapping, format, edit }: MaskBoxProps) {
 
   const color = MARKER_HEX[mask.color];
   const filled = maskOutline(mask) !== null;
-  // The feather arrow points along the mask's own y axis, however the picture is turned.
-  const down = vecToFrame(mapping, turn({ x: 0, y: 1 }, mask.rotation));
-  const arrow = (Math.atan2(down.y, down.x) * 180) / Math.PI - 90;
   const { width, height } = format;
   return (
     <>
@@ -135,7 +132,13 @@ export function MaskBox({ mask, mapping, format, edit }: MaskBoxProps) {
             style={spot(at, format)}
             onPointerDown={(e) => grab(e, handle)}
           >
-            {feather && <MoveVertical className="size-3" style={{ rotate: `${arrow}deg` }} />}
+            {feather && (
+              <MoveVertical
+                data-mask-arrow
+                className="size-3"
+                style={{ rotate: arrowTurn(mask, mapping) }}
+              />
+            )}
           </i>
         );
       })}

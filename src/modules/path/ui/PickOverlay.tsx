@@ -1,13 +1,25 @@
+import { useRef } from "react";
 import { Check } from "lucide-react";
 import { useStore } from "zustand";
 import { useModule } from "@/core";
 import { elementRef } from "@/modules/element";
-import { clipPlacement, projectRef, useOpenFormat } from "@/modules/project";
-import { toFramePoint, topmostAt, useVisibleLayers } from "@/modules/transform";
+import {
+  clipPlacement,
+  projectRef,
+  useOpenFormat,
+  type ClipPlacement,
+  type ProjectFormat,
+} from "@/modules/project";
+import { toFramePoint, topmostAt, useLayerMoves, useVisibleLayers } from "@/modules/transform";
 import { Button } from "@/ui";
 import { canFollow } from "../logic/clips";
 import { pathRef } from "../path.ref";
+import { spot } from "./path.paint";
 import { usePicking, usePickingEnd } from "./picking.hook";
+
+/** Where a picked picture's ✓ goes: its center. */
+const markAt = ({ cx, cy }: ClipPlacement, format: ProjectFormat) =>
+  spot(cx - format.width / 2, cy - format.height / 2, format);
 
 /**
  * Over the frame while clips are added to a path (`ui.picking`): a click on a picture picks its clip
@@ -29,6 +41,14 @@ function PickFrame() {
   const state = useStore(project);
   const format = useOpenFormat();
   const layers = useVisibleLayers();
+  const root = useRef<HTMLDivElement>(null);
+  useLayerMoves((now) => {
+    for (const { clipId, source, transform, fit } of now) {
+      const mark = root.current?.querySelector<SVGElement>(`[data-picked="${clipId}"]`);
+      if (mark)
+        Object.assign(mark.style, markAt(clipPlacement(format, source, transform, fit), format));
+    }
+  });
   if (!picking || !format) return null;
 
   const pictures = layers
@@ -42,6 +62,7 @@ function PickFrame() {
 
   return (
     <div
+      ref={root}
       className="pointer-events-auto absolute inset-0 cursor-copy"
       onPointerDown={(e) => {
         e.preventDefault();
@@ -65,11 +86,9 @@ function PickFrame() {
             <Check
               key={clipId}
               aria-hidden
+              data-picked={clipId}
               className="pointer-events-none absolute size-6 -translate-x-1/2 -translate-y-1/2 rounded-xs bg-primary p-1 text-primary-foreground"
-              style={{
-                left: `${(placement.cx / format.width) * 100}%`,
-                top: `${(placement.cy / format.height) * 100}%`,
-              }}
+              style={markAt(placement, format)}
             />
           ),
       )}

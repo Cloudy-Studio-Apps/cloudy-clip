@@ -11,7 +11,7 @@ import {
 } from "../logic/gestures";
 import type { ClipTransform } from "@/modules/project";
 import type { TransformGestureOptions } from "../transform.types";
-import { applyBox, pivotStyle } from "./box.style";
+import { boxPicture } from "./box.style";
 import { transformConfig } from "../transform.config";
 
 const CURSORS: Record<TransformGestureOptions["mode"], string> = {
@@ -54,11 +54,9 @@ export function startTransformGesture(options: TransformGestureOptions): void {
   });
   const at = (e: PointerEvent) => toFramePoint(frame, format, e.clientX, e.clientY);
   const from = at(down);
-  const startPlacement = clipPlacement(format, source, start, fit);
   const stillPlacement = clipPlacement(format, source, still, fit);
   // Scale, stretch and rotation turn about the pivot, which sits at x/y.
   const pivot = { x: format.width / 2 + start.x, y: format.height / 2 + start.y };
-  const crosshair = box?.querySelector<HTMLElement>('[data-handle="pivot"]') ?? null;
   const snap = (transformConfig.snap.screenPx * format.width) / frame.getBoundingClientRect().width;
   let current = start;
 
@@ -91,8 +89,7 @@ export function startTransformGesture(options: TransformGestureOptions): void {
     }
     current = supported(current);
     preview.previewTransform(clipId, current);
-    if (box) applyBox(box, clipPlacement(format, source, current, fit), format);
-    if (crosshair) Object.assign(crosshair.style, pivotStyle(current));
+    if (box) boxPicture(box, { source, transform: current, fit }, format);
   };
 
   const finish = async () => {
@@ -111,8 +108,7 @@ export function startTransformGesture(options: TransformGestureOptions): void {
       : null;
     preview.previewTransform(clipId, null);
     // On failure (or no change) React won't re-render the box: put it back where it was.
-    if (box && !result?.ok) applyBox(box, startPlacement, format);
-    if (crosshair && !result?.ok) Object.assign(crosshair.style, pivotStyle(start));
+    if (box && !result?.ok) boxPicture(box, { source, transform: start, fit }, format);
   };
 
   document.body.style.cursor = CURSORS[mode];

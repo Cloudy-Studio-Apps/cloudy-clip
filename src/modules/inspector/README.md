@@ -92,7 +92,7 @@ bare?, component }`, for what isn't a property of an element, so any module can 
     the pending patch and clears the preview, sending nothing (a color drag given up with Escape); `dispose`
     clears without committing (clip deleted or deselected mid-drag). `ui/props.live.hook.ts`:
     `usePropsLive(clip)` wraps it per clip and disposes on unmount.
-  - `ui/clip.values.hook.ts`: `useClipAtPlayhead(clip)`, the clip with its animated values at the playhead (`animatedClip` at `clampToClip`), which `ClipSection` resolves for its fields. A clip with no `animation` is returned as is and subscribes to nothing; otherwise it follows `playback.onTime` at most every 100 ms while playing and sets state only when a value differs. `usePropsLive` commits `element.setProps` with `at` (the playhead), and reads the values at the playhead, so an animated field writes a key.
+  - `ui/clip.values.hook.ts`: `useClipAtPlayhead(clip)`, the clip with its animated values at the playhead (`animatedClip` at `clampToClip`), which `ClipSection` resolves for its fields. A clip with no `animation` is returned as is and subscribes to nothing; otherwise it follows `playback.onTime` at most every 100 ms while playing, and is right as a press starts (`onPressInPlay`), and sets state only when a value differs. `usePropsLive` commits `element.setProps` with `at` (the playhead), and reads the values at the playhead, so an animated field writes a key.
   - `ui/PropertyPanel.tsx`: every section of a `LayoutSource` without tabs, for junctions.
     `renderCommand` draws command items (junctions have none: they show as unavailable). Controls
     get a `PanelSubject` (`{ id, kind }`) in `clip`.

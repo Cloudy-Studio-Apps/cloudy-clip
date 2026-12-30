@@ -205,6 +205,7 @@ url(clip, mask, { reversed }), prepare(clip, mask, { reversed }, onProgress) }`)
   - `preview.controller.ts`: wires clock, engine, project and media (injected, so it runs in
     node). It draws the composition the user has open (`project`'s `view`); an agent's clock runs on the length of its own open composition, and `captureAt(time, compositionId)` draws any composition. `logic/playheads.ts`: each composition keeps its playhead and its loop, restored on a switch (a remembered loop that no longer fits is cleared). Renders every frame while playing, on demand while paused.
   - `preview.viewport.ts`: viewer zoom/pan state (view only, not undoable).
+  - `ui/press.ts`: `onPressInPlay(playback, refresh)`, exported: what follows the playhead without rendering (`transform`'s layers, `inspector`'s `useClipAtPlayhead`) is brought up to date and rendered as a press starts during playback, before any handler of the press runs.
   - `ui/`: `PreviewStage` (exported, with `PlayButton` and `Timecode`, for a page of its own; `bare`: no overlays, so no canvas tools, and fitted 22 px in from the stage's edges, ignoring and not changing the viewer's zoom and pan, with `FieldGuide` drawn over the frame itself; `children`: a layer of the page's own over the frame, sized to it (the Subtitles page picks cues with it); `Timecode compact`: the time alone, `mm:ss` with `.cc` muted in `--subtle-foreground`, both written through the DOM on each tick, and no length) (frame + overlays, placed imperatively by `stage.layout.hook.ts`;
     Ctrl/Cmd + wheel zooms at the pointer, wheel and middle-drag pan via
     `stage.navigation.hook.ts`; while `picture.view.compare` is set it shows `WipeLine`, whose drag moves the line through `--wipe` with no React state and calls `setCompare` once on release), `Transport` (`Timecode`, `PlayButton`, `ViewerZoom`).
@@ -318,6 +319,7 @@ ui/
   ViewerZoom.tsx  # Viewer zoom: out, the current level (click to fit), in.
   WipeLine.tsx  # The compare wipe over the frame: left of the line the picture without filters, right of it with them.
   index.ts  # What this folder exports.
+  press.ts  # Calls `refresh` when a press starts while it plays, before anything on the page gets it, and renders what it sets at once.
   stage.layout.hook.ts  # Sizes and places the frame from the stage size, the project format and the viewer's zoom and pan.
   stage.navigation.hook.ts  # Viewer navigation on the stage: Ctrl/Cmd + wheel zooms at the pointer, wheel and middle-drag pan.
 ```

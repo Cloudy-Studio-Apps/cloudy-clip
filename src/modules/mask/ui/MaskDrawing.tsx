@@ -3,6 +3,7 @@ import { useStore } from "zustand";
 import { notify, useKernel, useModule } from "@/core";
 import { startFreehand, startPenPoint } from "@/modules/path";
 import { fitStroke, useOpenFormat, type PathPoint } from "@/modules/project";
+import { useLayerReader } from "@/modules/transform";
 import { Button, SegmentedControl } from "@/ui";
 import { frameMapping, invertible, pointsToMask } from "../logic/mapping";
 import { addMask } from "../mask.commands";
@@ -35,7 +36,7 @@ function distinct(points: readonly PathPoint[], close: number): PathPoint[] {
   return kept;
 }
 
-/** The drawing layer, mounted only while drawing: what it needs follows every frame. */
+/** The drawing layer, mounted only while drawing: what it needs follows the playhead. */
 export function MaskDrawing() {
   const { ui } = useModule(maskRef);
   const drawing = useStore(ui, (s) => s.drawing !== null);
@@ -61,6 +62,7 @@ function DrawingLayer() {
   );
   const ready =
     drawing !== null && clip !== undefined && mapping !== undefined && invertible(mapping);
+  const layersNow = useLayerReader();
   const line = useRef<SVGPathElement>(null);
   const pen = useRef<PathPoint[]>([]);
   const [count, setCount] = useState(0);
@@ -75,9 +77,11 @@ function DrawingLayer() {
   const create = (points: PathPoint[], close: number) => {
     stop();
     const kept = distinct(points, close);
-    if (!clip || !mapping || kept.length < 3) return;
-    const clipId = clip.id;
-    const mapped = pointsToMask(mapping, ORIGIN, 1, kept);
+    // Where the picture is as the shape closes, which Enter also does while it plays.
+    const at = layersNow().find((l) => l.clipId === clip?.id);
+    if (!at || kept.length < 3) return;
+    const { clipId, source, transform } = at;
+    const mapped = pointsToMask(frameMapping(format, source, transform), ORIGIN, 1, kept);
     void bus.run(addMask, { clipIds: [clipId], points: mapped }).then((result) => {
       if (!result.ok) return;
       const { maskIds } = result.value as { maskIds: Record<string, string> };

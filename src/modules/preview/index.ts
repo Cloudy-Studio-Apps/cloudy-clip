@@ -83,3 +83,5 @@ export { PlayButton, PreviewStage, Timecode } from "./ui";
 export { previewModule } from "./preview.module";
 /** Handle for `require(previewRef)` / `useModule(previewRef)`. */
 export { previewRef } from "./preview.ref";
+/** Brings what follows the playhead without rendering up to date when a press starts while it plays. */
+export { onPressInPlay } from "./ui";

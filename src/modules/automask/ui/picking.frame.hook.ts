@@ -1,9 +1,10 @@
 import { useEffect, useRef } from "react";
 import { useStore } from "zustand";
-import { notify, useModule } from "@/core";
+import { deepEqual, notify, useModule } from "@/core";
 import { mediaRef } from "@/modules/media";
 import { previewRef } from "@/modules/preview";
 import { MARKER_COLORS, MARKER_HEX, projectRef, type AutoPrompt } from "@/modules/project";
+import { useLayerMoves } from "@/modules/transform";
 import { frameSource } from "../automask.frame";
 import { automaskRef } from "../automask.ref";
 import { decodeMask, paintPicking } from "./picking.paint";
@@ -41,17 +42,31 @@ export function usePickingFrame({
   const cache = useRef<{ key: string; image: HTMLImageElement; prompt: AutoPrompt | null } | null>(
     null,
   );
+  /** Where the picture is, and what draws the view on it again: while it plays it moves without a render. */
+  const place = useRef(layer);
+  const repaint = useRef<(() => void) | null>(null);
+  useLayerMoves((layers) => {
+    const now = layers.find((l) => l.clipId === clip?.id);
+    if (!now || deepEqual(now.transform, place.current?.transform)) return;
+    place.current = now;
+    repaint.current?.();
+  });
 
   useEffect(() => {
     const el = canvas.current;
     if (!el || !layer) return;
+    place.current = layer;
     let run = 0;
     let shown: string | null = null;
     let failed: string | null = null;
     const show = (id: string, image: HTMLImageElement | null, clicks: AutoPrompt | null) => {
       shown = id;
       prompt.current = clicks;
-      paintPicking(el, { format, layer, view, color, mask: image, prompt: clicks });
+      repaint.current = () => {
+        const at = place.current ?? layer;
+        paintPicking(el, { format, layer: at, view, color, mask: image, prompt: clicks });
+      };
+      repaint.current();
       const text = root.current?.querySelector<HTMLElement>("[data-hint]");
       if (text) text.textContent = !picking ? "" : image ? HELP : NONE;
       const clear = root.current?.querySelector<HTMLButtonElement>("[data-clear]");
@@ -110,6 +125,7 @@ export function usePickingFrame({
     ];
     return () => {
       run++;
+      repaint.current = null;
       for (const stop of stops) stop();
     };
   }, [

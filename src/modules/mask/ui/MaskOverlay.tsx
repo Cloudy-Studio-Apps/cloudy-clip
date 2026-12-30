@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { useStore } from "zustand";
 import { useKernel, useModule, isTyping } from "@/core";
 import { inspectorRef, useClipAtPlayhead } from "@/modules/inspector";
@@ -11,14 +11,19 @@ import {
   type Clip,
   type MaskId,
 } from "@/modules/project";
-import { transformRef, useVisibleLayers, type VisibleLayer } from "@/modules/transform";
+import {
+  transformRef,
+  useLayerMoves,
+  useVisibleLayers,
+  type VisibleLayer,
+} from "@/modules/transform";
 import { cn } from "@/ui";
 import { frameMapping, invertible } from "../logic/mapping";
 import { removeMasks } from "../mask.commands";
 import { maskRef } from "../mask.ref";
 import { useCanvasDelete } from "./mask.delete.hook";
 import { useMaskEdit } from "./mask.edit.hook";
-import { outlineData } from "./mask.paint";
+import { outlineData, paintMasks } from "./mask.paint";
 import { useMaskClip } from "./mask.subject.hook";
 import { MaskBox } from "./MaskBox";
 import { MaskPathPoints } from "./MaskPathPoints";
@@ -79,7 +84,7 @@ interface MaskLayerProps {
   selectedId: MaskId | null;
 }
 
-/** The clip's layer at the playhead; mounted only while the overlay shows, as it follows every frame. */
+/** The clip's layer at the playhead; mounted only while the overlay shows, as it follows the playhead. */
 function MaskLayer({ clip, selectedId }: MaskLayerProps) {
   const layer = useVisibleLayers().find((l) => l.clipId === clip.id);
   return layer ? <MaskCanvas clip={clip} layer={layer} selectedId={selectedId} /> : null;
@@ -102,9 +107,21 @@ function MaskCanvas({ clip, layer, selectedId }: MaskCanvasProps) {
     () => frameMapping(format, layer.source, layer.transform),
     [format, layer.source, layer.transform],
   );
+  const masks = orderedMasks(now);
+  const root = useRef<HTMLDivElement>(null);
+  useLayerMoves((layers) => {
+    const at = layers.find(({ clipId }) => clipId === clip.id);
+    if (!at || !root.current) return;
+    paintMasks(
+      root.current,
+      masks,
+      selectedId,
+      frameMapping(format, at.source, at.transform),
+      format,
+    );
+  });
   if (!invertible(mapping)) return null;
 
-  const masks = orderedMasks(now);
   const selected = masks.find((m) => m.id === selectedId);
   const select = (e: React.PointerEvent, maskId: MaskId | null) => {
     if (e.button !== 0) return;
@@ -116,6 +133,7 @@ function MaskCanvas({ clip, layer, selectedId }: MaskCanvasProps) {
   const { width, height } = format;
   return (
     <div
+      ref={root}
       data-mask-overlay
       className={cn("absolute inset-0", selected ? "pointer-events-auto" : "pointer-events-none")}
       // Everything in it is part of a mask, also of the one selected already.
@@ -132,6 +150,7 @@ function MaskCanvas({ clip, layer, selectedId }: MaskCanvasProps) {
           .map((m) => (
             <path
               key={m.id}
+              data-mask-outline={m.id}
               d={outlineData(m, mapping, format)}
               fill={maskOutline(m) ? "transparent" : "none"}
               stroke={MARKER_HEX[m.color]}

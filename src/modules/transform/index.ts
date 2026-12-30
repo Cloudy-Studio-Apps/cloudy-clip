@@ -10,8 +10,12 @@ export { flipTransform } from "./transform.commands";
 export { compositeGroup } from "./transform.composite.group";
 /** The `transform` shared group (x, y, scale, scaleX, scaleY, rotation, pivotX, pivotY), edited with `element.setProps`. */
 export { transformGroup } from "./transform.group";
-/** Pictures on screen at the playhead, top-most first; clips on a matte track carry `matte: true`. Re-renders only when the list changes. */
-export { useVisibleLayers } from "./ui/layers.hook";
+/**
+ * Pictures on screen at the playhead, top-most first; clips on a matte track carry `matte: true`. While it
+ * plays `useVisibleLayers` renders only when other pictures are shown: `useLayerMoves` moves by hand what
+ * is drawn on them, and `useLayerReader` reads them at any moment (a press needs neither).
+ */
+export { useLayerMoves, useLayerReader, useVisibleLayers } from "./ui/layers.hook";
 /**
  * A screen point as a point in a frame element's output pixels, and the top-most of some placed
  * pictures containing a frame point (an index, -1 if none): a page's own picking in the frame.

@@ -1,13 +1,22 @@
+import { paintPath } from "@/modules/path";
 import {
   maskLine,
   maskOutline,
   type ClipMask,
+  type MaskId,
   type MaskMapping,
   type ProjectFormat,
   type Vec2,
 } from "@/modules/project";
 import { presetHandles } from "../logic/handles";
-import { frameLength, placeLocal, toFrame, turn } from "../logic/mapping";
+import {
+  frameLength,
+  placeLocal,
+  pointsToFrame,
+  toFrame,
+  turn,
+  vecToFrame,
+} from "../logic/mapping";
 
 const pt = (p: Vec2) => `${p.x},${p.y}`;
 
@@ -52,6 +61,12 @@ export function boxData(mask: ClipMask, m: MaskMapping): string {
   return `M${corner(-1, -1)} L${corner(1, -1)} L${corner(1, 1)} L${corner(-1, 1)} Z`;
 }
 
+/** How far the feather's arrow turns: it points along the mask's own y axis, however the picture is turned. */
+export function arrowTurn(mask: ClipMask, m: MaskMapping): string {
+  const down = vecToFrame(m, turn({ x: 0, y: 1 }, mask.rotation));
+  return `${(Math.atan2(down.y, down.x) * 180) / Math.PI - 90}deg`;
+}
+
 /**
  * Redraws the selected preset mask straight on the DOM for `mask` while a drag runs (no React
  * renders): its outline, its box and each handle.
@@ -68,6 +83,29 @@ export function paintMask(
   for (const handle of presetHandles(mask, m)) {
     const el = root.querySelector<HTMLElement>(`[data-mask-handle="${handle.id}"]`);
     if (el) Object.assign(el.style, spot(toFrame(m, handle.at), format));
+  }
+  const arrow = root.querySelector<SVGElement>("[data-mask-arrow]");
+  if (arrow) arrow.style.rotate = arrowTurn(mask, m);
+}
+
+/** Redraws every mask of the overlay by hand on the picture where it is now, while it plays. */
+export function paintMasks(
+  root: HTMLElement,
+  masks: readonly ClipMask[],
+  selectedId: MaskId | null,
+  m: MaskMapping,
+  format: ProjectFormat,
+): void {
+  for (const mask of masks) {
+    const { id, shape } = mask;
+    if (id !== selectedId) {
+      root
+        .querySelector(`[data-mask-outline="${id}"]`)
+        ?.setAttribute("d", outlineData(mask, m, format));
+    } else if (shape.kind === "path") {
+      const points = shape.pointOrder.flatMap((point) => shape.points[point] ?? []);
+      paintPath(root, pointsToFrame(m, mask, shape.scale, points), true, format);
+    } else paintMask(root, mask, m, format);
   }
 }
 

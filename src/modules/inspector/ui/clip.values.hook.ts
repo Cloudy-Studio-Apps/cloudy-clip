@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { deepEqual, useModule } from "@/core";
-import { previewRef } from "@/modules/preview";
+import { onPressInPlay, previewRef } from "@/modules/preview";
 import { type Clip, clipShownAt } from "@/modules/project";
 
 /** Longest wait between redraws of the shown values while the clock runs. */
@@ -9,7 +9,7 @@ const PLAYING_INTERVAL_MS = 100;
 /**
  * The clip with its animated values at the playhead, for showing in the panel. A clip with nothing
  * keyed comes back as itself and subscribes to nothing. Otherwise it follows the clock, at most
- * every 100 ms while playing, and re-renders only when a shown value changes.
+ * every 100 ms while playing and when a press starts, and re-renders only when a shown value changes.
  */
 export function useClipAtPlayhead(clip: Clip): Clip {
   const { playback } = useModule(previewRef);
@@ -33,13 +33,16 @@ export function useClipAtPlayhead(clip: Clip): Clip {
       );
     };
     const offTime = playback.onTime(update);
-    const offPlaying = playback.onPlayingChange(() => {
+    const updateNow = () => {
       last = 0;
       update();
-    });
+    };
+    const offPlaying = playback.onPlayingChange(updateNow);
+    const offPress = onPressInPlay(playback, updateNow);
     return () => {
       offTime();
       offPlaying();
+      offPress();
     };
   }, [animated, clip, playback]);
 
