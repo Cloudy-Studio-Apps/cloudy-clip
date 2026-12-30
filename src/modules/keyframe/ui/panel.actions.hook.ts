@@ -55,7 +55,7 @@ export function usePanelActions(
   const project = useModule(projectRef).store;
   const scope = useTimelineScope();
   const keyActions = useKeyActions();
-  const nudge = useNudge(root);
+  const { nudge, nudgeValue } = useNudge(root);
   const ownerOf = useCurrentOwnerOf();
 
   return useMemo(() => {
@@ -65,6 +65,7 @@ export function usePanelActions(
     return {
       ...keyActions,
       nudge,
+      nudgeValue,
       add() {
         const { selection, primary } = view.getState();
         const row = targetRow(rows, selection, primary);
@@ -133,5 +134,18 @@ export function usePanelActions(
         timeline.setScrollLeft(Math.max(0, timeToPx(start, zoom) - keyframeConfig.panel.fitMargin));
       },
     };
-  }, [bus, view, playback, timeline, project, scope, rows, root, keyActions, nudge, ownerOf]);
+  }, [
+    bus,
+    view,
+    playback,
+    timeline,
+    project,
+    scope,
+    rows,
+    root,
+    keyActions,
+    nudge,
+    nudgeValue,
+    ownerOf,
+  ]);
 }

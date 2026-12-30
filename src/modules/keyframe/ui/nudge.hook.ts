@@ -2,48 +2,57 @@ import { useEffect, useMemo, type RefObject } from "react";
 import { useKernel, useModule } from "@/core";
 import type { KeyRef } from "@/modules/animation";
 import { timelineRef, timeToPx } from "@/modules/timeline";
+import type { PanelActions } from "../keyframe.actions.types";
 import { keyframeRef } from "../keyframe.ref";
 import type { KeyframeViewState } from "../keyframe.types";
 import { timeEdit } from "../logic/edits";
-import { nudgedBy } from "../logic/moves";
-import { findKeys } from "../logic/picking";
+import { heldSteps, nudgedBy, nudgedValues } from "../logic/moves";
+import { findKeys, refId } from "../logic/picking";
+import { GRAPH_VIEWS } from "../logic/views";
 import { findDiamonds, slideDiamonds } from "./key.gesture";
 import { saveEdit } from "./grip.drag";
 import { useCurrentOwnerOf } from "./owner.hook";
 
-const ARROWS = ["ArrowLeft", "ArrowRight"];
+const ARROWS = ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"];
 /** Keys that go with a nudge held down: pressing one is no other action. */
 const HELD = [...ARROWS, "Alt", "Shift", "Control", "Meta"];
 
 /**
- * Moves the selected keys by frames while an arrow is held, as one step: each call only shows them
- * further (the diamonds slide, the graph reads `view.nudged`), and one `keyframe.move` runs when a
- * key is let go, the window loses the focus, or a press or another key begins something else. Escape
- * puts them back. An arrow still held after any of these does nothing until it is let go: without Alt
- * its repeats would step the playhead.
+ * Moves the selected keys while an arrow is held, by frames in time or by steps in value, as one step:
+ * each call only shows them further (the diamonds slide, the graph reads `view.nudged`), and the edit is
+ * saved when a key is let go, the window loses the focus, a press or another key begins something else,
+ * or the other kind of nudge starts. Escape puts them back. An arrow still held after any of these does
+ * nothing until it is let go: without Alt its repeats would step the playhead.
  */
-export function useNudge(root: RefObject<HTMLElement | null>): (frames: number) => void {
+export function useNudge(
+  root: RefObject<HTMLElement | null>,
+): Pick<PanelActions, "nudge" | "nudgeValue"> {
   const { bus } = useKernel();
   const { view } = useModule(keyframeRef);
   const timeline = useModule(timelineRef);
   const ownerOf = useCurrentOwnerOf();
 
   const nudge = useMemo(() => {
-    const now: { held: KeyframeViewState["nudged"]; spent: boolean } = { held: null, spent: false };
+    // `steps` is what a held value nudge has counted; undefined while time is held, or nothing.
+    const now: { held: KeyframeViewState["nudged"]; steps?: number; spent: boolean } = {
+      held: null,
+      spent: false,
+    };
     const show = (next: KeyframeViewState["nudged"], keys: readonly KeyRef[]) => {
       now.held = next;
-      const px = timeToPx(next?.delta ?? 0, timeline.view.getState().pxPerSecond);
+      const px = timeToPx(next?.edit.delta ?? 0, timeline.view.getState().pxPerSecond);
       if (root.current) slideDiamonds(findDiamonds(root.current, keys), px);
       view.setState({ nudged: next });
     };
     const cancel = () => {
       const was = now.held;
       if (was) show(null, was.keys);
+      now.steps = undefined;
       return was;
     };
     const save = () => {
       const was = cancel();
-      if (was) void saveEdit(bus, ownerOf, timeEdit(was.keys, was.delta));
+      if (was) void saveEdit(bus, ownerOf, was.edit);
     };
     const interrupt = (end: () => void) => {
       if (!now.held) return;
@@ -51,10 +60,23 @@ export function useNudge(root: RefObject<HTMLElement | null>): (frames: number) 
       now.spent = true;
     };
     return {
-      step(frames: number) {
+      nudge(frames: number) {
+        if (now.steps !== undefined) save();
         const keys = now.held?.keys ?? view.getState().selection;
-        const delta = nudgedBy(findKeys(ownerOf, keys), now.held?.delta ?? 0, frames);
-        show({ keys, delta }, keys);
+        const delta = nudgedBy(findKeys(ownerOf, keys), now.held?.edit.delta ?? 0, frames);
+        show({ keys, edit: timeEdit(keys, delta) }, keys);
+      },
+      nudgeValue(by: number) {
+        if (!GRAPH_VIEWS[view.getState().graph].dragsValue) return;
+        if (now.steps === undefined) save();
+        const keys = now.held?.keys ?? view.getState().selection;
+        const found = findKeys(ownerOf, keys);
+        const steps = heldSteps(found, (now.steps ?? 0) + by);
+        if (steps === undefined) return;
+        now.steps = steps;
+        const values = nudgedValues(found, steps);
+        const changed = found.map(({ ref }) => ref).filter((ref) => values.has(refId(ref)));
+        show({ keys, edit: { ...timeEdit(changed, 0), values } }, keys);
       },
       listen() {
         const onKeyDown = (event: KeyboardEvent) => {
@@ -95,5 +117,5 @@ export function useNudge(root: RefObject<HTMLElement | null>): (frames: number) 
 
   // Before the panel's shortcuts, which only hear a key after this has saved.
   useEffect(() => nudge.listen(), [nudge]);
-  return nudge.step;
+  return nudge;
 }

@@ -33,6 +33,11 @@ export interface PanelActions extends KeyActions {
    * their owners. Nothing where one would meet an unselected key. Again while held; one step when let go (`useNudge`).
    */
   nudge(frames: number): void;
+  /**
+   * Changes the values of the selected keys by so many steps of each one's field (down when negative), held
+   * and saved as `nudge` is. Keys that aren't numbers stay; nothing in a view whose keys don't go up and down.
+   */
+  nudgeValue(steps: number): void;
   /** Opens the popover of the selected keys, at a point or where they show (`editorPlace`). */
   edit(at?: ScreenPoint): void;
   /** Copies the selected keys `delta` away, or with the earliest at the playhead (brought into its owner), and selects the copies. */

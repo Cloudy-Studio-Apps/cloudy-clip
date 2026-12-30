@@ -9,7 +9,7 @@ import { keyframeRef } from "../keyframe.ref";
 import type { KeyMenus } from "../keyframe.types";
 import type { CurveSource, GraphState, ShownCurve } from "../keyframe.graph.types";
 import type { GripScene, ReadoutHandle } from "../keyframe.grips.types";
-import { previewEdit, timeEdit } from "../logic/edits";
+import { previewEdit } from "../logic/edits";
 import { gripAt } from "../logic/grips";
 import { handleId } from "../logic/handles";
 import { refId } from "../logic/picking";
@@ -58,7 +58,7 @@ export function CurveGraph({ sources, menus }: CurveGraphProps) {
     if (!nudged) return curves;
     // On the scales the keys have where they are, as a drag shows them.
     const frozen = new Map(curves.map((curve) => [curve.id, curve.scale]));
-    const moved = previewEdit(list, timeEdit(nudged.keys, nudged.delta));
+    const moved = previewEdit(list, nudged.edit);
     return withScales(moved, height, shown, valueZoom, frozen);
   }, [view]);
 

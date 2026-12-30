@@ -2,6 +2,8 @@ import type { Micros } from "@/core";
 import { clampToOwner, reachAt, type KeyOwner } from "@/modules/animation";
 import { inReach, stepFrames, type Keyframe, type KeyTrack } from "@/modules/project";
 import type { FoundKey, MovedKey } from "../keyframe.types";
+import { refId } from "./picking";
+import { draggedNumber, limitSteps } from "./value";
 
 /** What limits a key that is moved. */
 export const movedKey = ({ owner, key }: Pick<FoundKey, "owner" | "key">): MovedKey => ({
@@ -71,6 +73,36 @@ export function nudgedBy(found: readonly FoundKey[], delta: Micros, frames: numb
   const wanted = delta + stepFrames(from, frames, first.owner.fps) - from;
   const next = clampDelta(found.map(movedKey), wanted);
   return hitsKeys(found, next) ? delta : next;
+}
+
+/** The keys whose value is a number, each with its field: those a value nudge changes. */
+function numberKeys(found: readonly FoundKey[]) {
+  return found.flatMap(({ ref, owner, key }) => {
+    const field = owner.fields.find(({ path }) => path === ref.path);
+    return field?.blend === "number" ? [{ ref, value: key.value as number, field }] : [];
+  });
+}
+
+/**
+ * How many steps a held value nudge has counted: no further than where the last key with room stops, so
+ * the way back begins there. Undefined with no number among the keys.
+ */
+export function heldSteps(found: readonly FoundKey[], steps: number): number | undefined {
+  const each = numberKeys(found).map(({ value, field }) => limitSteps(value, steps, field));
+  return each.length > 0 ? (steps < 0 ? Math.min : Math.max)(...each) : undefined;
+}
+
+/** The new values of the keys so many steps on, by `refId`; only of those that change. */
+export function nudgedValues(
+  found: readonly FoundKey[],
+  steps: number,
+): ReadonlyMap<string, number> {
+  return new Map(
+    numberKeys(found).flatMap(({ ref, value, field }) => {
+      const next = draggedNumber(value, steps, field);
+      return next === value ? [] : [[refId(ref), next] as const];
+    }),
+  );
 }
 
 /** Whether a copy of a key put `delta` away would land on the key itself, replacing it. */

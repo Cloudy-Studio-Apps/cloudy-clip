@@ -1,3 +1,4 @@
+import type { GraphEdit } from "./keyframe.grips.types";
 import type { StoreApi } from "zustand";
 import type { ActorId, Micros, TimelineScopeName } from "@/core";
 import type { AnimationApi, KeyField, KeyOwner, KeyRef } from "@/modules/animation";
@@ -89,8 +90,8 @@ export interface KeyframeViewState {
   /** Ids of the owners whose rows are folded. */
   folded: string[];
   selection: KeyRef[];
-  /** The keys a held nudge shows `delta` away from where they still are; null with none held. */
-  nudged: { keys: readonly KeyRef[]; delta: Micros } | null;
+  /** The keys a nudge is held on, and what it shows of them that isn't saved yet; null with none held. */
+  nudged: { keys: readonly KeyRef[]; edit: GraphEdit } | null;
   /** Where the popover that edits the selected keys is open, on screen; null while it is closed. */
   editing: ScreenPoint | null;
   /** The handle picked on the graph, which Delete takes off; null with none. */

@@ -14,8 +14,8 @@ import {
   Scissors,
   Trash2,
 } from "lucide-react";
-import { timelineConfig } from "@/modules/timeline";
 import { CURVE_ACTIONS } from "./keyframe.actions.curves";
+import { NUDGE_ACTIONS } from "./keyframe.actions.nudges";
 import type { KeyActionSpec, PanelActions } from "./keyframe.actions.types";
 import type { KeyJump, KeySides } from "./keyframe.types";
 
@@ -32,16 +32,6 @@ const jumping = (jumps: KeyJump) => ({
   jumps,
   run: (actions: PanelActions) => actions.jump(jumps),
 });
-
-/** What the nudges share: Alt and an arrow, held to go on. */
-const nudging = (key: "arrowleft" | "arrowright", frames: number, shift: boolean) => ({
-  keyboardOnly: true as const,
-  shortcuts: [{ key, alt: true, shift }],
-  repeats: true as const,
-  needs: "selection" as const,
-  run: (actions: PanelActions) => actions.nudge(frames),
-});
-const { frames, shiftFrames } = timelineConfig.step;
 
 /**
  * Every action on the panel's keys, once: the toolbar, the menu, the tooltips, the panel's keyboard
@@ -166,26 +156,7 @@ export const KEY_ACTIONS = {
     needs: "rows",
     run: (actions) => actions.selectAll(),
   },
-  nudgeBack: {
-    id: "keyframe.nudge-back",
-    label: "Move a frame back",
-    ...nudging("arrowleft", -frames, false),
-  },
-  nudgeForward: {
-    id: "keyframe.nudge-forward",
-    label: "Move a frame forward",
-    ...nudging("arrowright", frames, false),
-  },
-  nudgeBackFar: {
-    id: "keyframe.nudge-back-far",
-    label: "Move further back",
-    ...nudging("arrowleft", -shiftFrames, true),
-  },
-  nudgeForwardFar: {
-    id: "keyframe.nudge-forward-far",
-    label: "Move further forward",
-    ...nudging("arrowright", shiftFrames, true),
-  },
+  ...NUDGE_ACTIONS,
   fit: {
     id: "keyframe.fit",
     label: "Fit",

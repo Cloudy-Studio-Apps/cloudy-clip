@@ -2,7 +2,7 @@
 import { clamp, roundTo } from "@/core";
 import { keyframeConfig } from "../keyframe.config";
 import type { GraphView } from "../keyframe.graph.types";
-import { formatValue, momentText } from "./format";
+import { formatValue, momentText, readoutText } from "./format";
 import { handleTime } from "./handles";
 import { graphNumber, graphValue } from "./progress";
 import { runsOf } from "./runs";
@@ -61,7 +61,8 @@ const speed: GraphView = {
     handleAtSpeed(side, clamp(reach, keyframeConfig.graph.leastReach, 1), height),
   handleSays({ field }, { speed: now, reach }) {
     const reaches = roundTo(reach * 100, keyframeConfig.cell.rowDecimals);
-    return `${formatValue(now, speed.shows(field)!)}${speed.per}   reaches ${reaches} %`;
+    const said = `${formatValue(now, speed.shows(field)!)}${speed.per}`;
+    return readoutText(said, `reaches ${reaches} %`);
   },
 };
 

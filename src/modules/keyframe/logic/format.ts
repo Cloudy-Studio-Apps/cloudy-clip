@@ -28,9 +28,12 @@ export function formatValue(
   return field.labels && Object.hasOwn(field.labels, value) ? field.labels[value]! : value;
 }
 
+/** The readout's parts, set well apart. */
+export const readoutText = (...parts: string[]): string => parts.join("   ");
+
 /** A time on the timeline and what is there, for the readout: "00:02.20   520 px". */
 export const momentText = (time: Micros, value?: string): string =>
-  [formatTimecode(time), ...(value === undefined ? [] : [value])].join("   ");
+  readoutText(formatTimecode(time), ...(value === undefined ? [] : [value]));
 
 /** The shortcut an action shows, as it reads ("Ctrl+C"): the first of its own, if it has any. */
 export function actionShortcut({ shortcuts: [shown] = [] }: KeyActionSpec): string | undefined {
