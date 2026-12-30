@@ -1,4 +1,4 @@
-import { clamp01, deepEqual, MICROS_PER_SECOND, roundTo } from "@/core";
+import { clamp01, MICROS_PER_SECOND, roundTo } from "@/core";
 import type { KeyOwner } from "@/modules/animation";
 import {
   bends,
@@ -148,14 +148,19 @@ export function turned(at: SideHandle, speed: number): KeyEase {
   const { side, seconds, handles = OFF } = at;
   const { evenHandles, decimals } = projectConfig.ease;
   // Rounded as it is saved, so the speed is the one asked for.
-  const x = at.reach < leastReach ? roundTo(evenHandles[side].x, decimals) : handles[side].x;
+  const x = roundTo((at.reach < leastReach ? evenHandles : handles)[side].x, decimals);
   const reach = reachOf({ ...handles, [side]: { x, v: 0 } }, side);
   return withSide(at, { x, v: signOf(side) * speed * reach * seconds });
 }
 
-/** Whether a side already has this speed, but for the decimals its curve is saved with. */
-const hasSpeed = (at: SideHandle, speed: number): boolean =>
-  at.handles !== undefined && deepEqual(turned(at, speed), withSide(at, at.handles[at.side]));
+/** How far off a side's speed can be because its curve is saved with `decimals`: its reach and height by half of the last one. */
+function roundingOf({ ease, handles, change, reach, seconds, speed }: SideHandle): number {
+  if (!ease || !handles || reach < leastReach || seconds <= 0) return 0;
+  const half = 10 ** -projectConfig.ease.decimals / 2;
+  // What a height of 1 is worth: the change, or one of the value's own units.
+  const unit = EASE_KINDS[ease.kind].movesBetweenEqualKeys ? 1 : Math.abs(change);
+  return (half * (unit / seconds + Math.abs(speed))) / (reach - half);
+}
 
 /** Whether the value goes through the key at `i` at one speed: its two handles are one straight line. */
 export function inLine(owner: KeyOwner, track: KeyTrack, i: number): boolean {
@@ -163,6 +168,6 @@ export function inLine(owner: KeyOwner, track: KeyTrack, i: number): boolean {
   const after = sideHandle(owner, track, i, "out");
   if (!before || !after) return false;
   const [a, b] = [before.speed, after.speed];
-  const same = Math.abs(a - b) <= speedSlack * Math.max(Math.abs(a), Math.abs(b));
-  return same || hasSpeed(before, b) || hasSpeed(after, a);
+  const slack = speedSlack * Math.max(Math.abs(a), Math.abs(b));
+  return Math.abs(a - b) <= slack + roundingOf(before) + roundingOf(after);
 }

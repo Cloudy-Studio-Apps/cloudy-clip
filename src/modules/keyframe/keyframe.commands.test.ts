@@ -470,33 +470,54 @@ describe("keyframe.setEase", () => {
     expect(smooth()).toBeUndefined();
   });
 
+  /** Pulls a handle of a key as the graph does, saves it, and says whether `kept` is still smooth. */
+  const pulled = async (ref: KeyRef, side: number, dx: number, dy: number, kept = ref) => {
+    const owner = kernel.modules.require(animationRef).owner(doc(), "a")!;
+    const track = trackOf("a", "transform.x");
+    const source = { id: "a:x", owner, path: "transform.x", track, slot: 0, primary: true };
+    const scene: GripScene = {
+      curves: withScales([source], 300, 20),
+      pxPerSecond: 100,
+      scrollLeft: 0,
+      width: 900,
+      height: 300,
+      selection: new Set([refId(ref)]),
+    };
+    const move = { dx, dy, shift: false, snap: { targets: [], fps: 30 } };
+    const edit = pullHandle(handleSpots(scene)[side]!, scene, move);
+    const changes = [...edit.eases].map(([id, ease]) => ({ key: parseRef(id)!, ease }));
+    await run(bus().run(setEase, { changes }));
+    const after = trackOf("a", "transform.x");
+    const i = after.keys.findIndex(({ id }) => id === kept.keyId);
+    kernel.history.undo();
+    return { smooth: after.keys[i]!.smooth, inLine: inLine(owner, after, i) };
+  };
+
   it("keeps a key smooth when a pull brings out its other handle, which was off", async () => {
     const eases = [
       { key: refA, ease: "in" },
       { key: refB, ease: "out", smooth: true },
     ];
     await run(bus().run(setEase, { changes: eases }));
-    const pulled = async (side: number) => {
-      const owner = kernel.modules.require(animationRef).owner(doc(), "a")!;
-      const track = trackOf("a", "transform.x");
-      const source = { id: "a:x", owner, path: "transform.x", track, slot: 0, primary: true };
-      const scene: GripScene = {
-        curves: withScales([source], 300, 20),
-        pxPerSecond: 100,
-        scrollLeft: 0,
-        width: 900,
-        height: 300,
-        selection: new Set([refId(refB)]),
-      };
-      const move = { dx: 13, dy: 37, shift: false, snap: { targets: [], fps: 30 } };
-      const edit = pullHandle(handleSpots(scene)[side]!, scene, move);
-      const changes = [...edit.eases].map(([id, ease]) => ({ key: parseRef(id)!, ease }));
-      await run(bus().run(setEase, { changes }));
-      const after = trackOf("a", "transform.x");
-      return { smooth: after.keys[1]!.smooth, inLine: inLine(owner, after, 1) };
-    };
     for (const side of [0, 1]) {
-      expect(await pulled(side)).toEqual({ smooth: true, inLine: true });
+      expect(await pulled(refB, side, 13, 37)).toEqual({ smooth: true, inLine: true });
+    }
+  });
+
+  it("keeps a key added on a curve smooth when its handles are pulled", async () => {
+    await run(bus().run(setEase, { changes: [{ key: refA, ease: "ease" }] }));
+    const place = { ownerId: "a", path: "transform.x" };
+    const still = { smooth: true, inLine: true };
+    // Cut, a curve's handles have more decimals than they are saved with once pulled.
+    for (const at of [3.17, 3.29, 3.37, 3.61, 3.77]) {
+      const { key } = await run(bus().run(setKey, { ...place, at: at * S }));
+      const added = { ...place, keyId: key };
+      for (const dy of [-90, -37, 11, 53]) {
+        expect(await pulled(added, 0, dy / 10, dy), `left at ${at}, ${dy}`).toEqual(still);
+        expect(await pulled(added, 1, dy / 10, dy), `right at ${at}, ${dy}`).toEqual(still);
+        // The far handle of its segment, which writes the near one with fewer decimals too.
+        expect(await pulled(refA, 0, dy / 10, dy, added), `far at ${at}, ${dy}`).toEqual(still);
+      }
       kernel.history.undo();
     }
   });
