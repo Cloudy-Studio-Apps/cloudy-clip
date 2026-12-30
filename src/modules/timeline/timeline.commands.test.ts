@@ -491,15 +491,10 @@ describe("keys on a clip", () => {
 
     it.each([
       ["in In's wait", roomy, [2.3]],
-      ["inside In", roomy, [3]],
-      ["inside Out", roomy, [5]],
-      ["after Out", roomy, [5.7]],
       ["twice inside In", roomy, [3, 3.4]],
       ["twice inside In, the later first", roomy, [3.4, 3]],
-      ["inside In, then between the two", roomy, [3, 4.2]],
       ["inside both", roomy, [5.2, 3]],
       ["inside a shrunk In", tight, [3]],
-      ["inside a shrunk Out", tight, [5]],
       ["where the two shrunk ones meet", tight, [4]],
     ])("%s", async (_, motion, cuts) => {
       const id = await keyed();

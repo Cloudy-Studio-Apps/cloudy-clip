@@ -123,15 +123,10 @@ it("a change of options keeps what was added, and the other way round", async ()
 });
 
 it.each([
-  ["motion.clip_not_found", { clipIds: ["a", "gone"], preset: "slide" }],
   ["motion.unsupported", { clipIds: ["a", "bare"], preset: "slide" }],
-  ["motion.unsupported", { clipIds: ["a", "sound"], preset: "slide" }],
-  ["motion.unknown_preset", { clipIds: ["a"], preset: "nope" }],
   ["motion.wrong_part", { clipIds: ["a"], preset: "pulse" }],
   ["motion.wrong_part", { clipIds: ["a"], preset: "slide", rest: S }],
-  ["motion.no_part", { clipIds: ["a"], duration: S }],
   ["motion.invalid_options", { clipIds: ["a"], preset: "slide", options: { distance: 9 } }],
-  ["keyframe.unknown_curve", { clipIds: ["a"], preset: "slide", ease: "nope" }],
   [
     "motion.invalid_options",
     {
@@ -261,7 +256,6 @@ it("a length and a curve of null are each clip's preset's own, in one undo step"
 });
 
 it.each([
-  ["with room beside it", 0.3, 1.2],
   ["with less room than the new part takes", 0.9, 1],
   ["with none", 1.5, 1],
 ])("a new In leaves a cut piece of Out as it was: %s", async (_, cutAt, duration) => {

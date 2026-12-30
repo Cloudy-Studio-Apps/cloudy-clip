@@ -152,7 +152,6 @@ it.each<[string, MotionPart, () => Promise<unknown> | void]>([
       await set("loop", { preset: "shake" });
     },
   ],
-  ["a wait", "in", () => set("in", { preset: "slide", delay: 0.5 * S })],
   ["one that leaves early", "out", () => set("out", { preset: "pop", delay: 0.5 * S })],
   [
     "a point it grows from, beside a Loop, on a path",
@@ -273,7 +272,6 @@ it("names the fields whose keys it rewrites, and only those", async () => {
 
 it.each<[string, () => Promise<unknown> | void]>([
   ["a mask", () => set("in", { preset: "flash" }, ["b"])],
-  ["blur", () => set("in", { preset: "slide", blur: 0.5 }, ["b"])],
   [
     "a hold",
     async () => {

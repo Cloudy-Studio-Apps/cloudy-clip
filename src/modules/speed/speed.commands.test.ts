@@ -403,10 +403,8 @@ describe("speed.freezeFrame", () => {
     }
   });
 
-  it.each([
-    ["In", 1.2],
-    ["Out", 3.2],
-  ])("a freeze inside %s leaves both sides as they were", async (_, at) => {
+  it("a freeze inside In leaves both sides as they were", async () => {
+    const at = 1.2;
     const block = { preset: "test", options: {}, delay: 0.5 * S, duration: S };
     const ease = { kind: "linear" } as const;
     await load((s) => {

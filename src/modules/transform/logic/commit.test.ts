@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { expect, it } from "vitest";
 import {
   seedProject,
   type Clip,
@@ -54,55 +54,52 @@ function layerAt(t: number, edge: Partial<EdgeBlock>): VisibleLayer {
 const committed = ({ transform, shift, fields }: VisibleLayer, dragged: ClipTransform) =>
   transformPatch(unshift(transform, shift), unshift(dragged, shift), fields);
 
-describe.each([
+const EDGES = [
   ["about its pivot", {}],
   ["about a point", { origin: { x: -0.5, y: 0.5 } }],
-])("a canvas drag in the middle of an In %s", (_name, edge) => {
+] as const;
+
+/** The middle of an In, and a pointer 100 px right of the clip's pivot there. */
+function midway(edge: Partial<EdgeBlock>) {
   const layer = layerAt(S / 2, edge);
-  const { transform: start } = layer;
+  const { x, y } = layer.transform;
+  const pivot = { x: format.width / 2 + x, y: format.height / 2 + y };
+  return { layer, start: layer.transform, pivot, near: { x: pivot.x + 100, y: pivot.y } };
+}
+
+it.each(EDGES)("a drag during an In moves, scales and turns the resting clip (%s)", (_, edge) => {
+  const { layer, start, pivot, near } = midway(edge);
   // Drawn away from rest, or the drags below would show nothing.
-  it("starts where the picture is drawn", () => expect(start.x).toBeCloseTo(resting.x - 500));
+  expect(start.x).toBeCloseTo(resting.x - 500);
 
-  const pivot = { x: format.width / 2 + start.x, y: format.height / 2 + start.y };
-  const near = { x: pivot.x + 100, y: pivot.y };
+  const moved = committed(layer, moveTransform(start, { x: 30, y: -20 }, 0).transform)!;
+  expect(Object.keys(moved)).toEqual(["x", "y"]);
+  expect(moved.x).toBeCloseTo(resting.x + 30);
+  expect(moved.y).toBeCloseTo(resting.y - 20);
 
-  it("moves the resting clip by the drag", () => {
-    const patch = committed(layer, moveTransform(start, { x: 30, y: -20 }, 0).transform)!;
-    expect(Object.keys(patch)).toEqual(["x", "y"]);
-    expect(patch.x).toBeCloseTo(resting.x + 30);
-    expect(patch.y).toBeCloseTo(resting.y - 20);
-  });
+  const scaledTo = (x: number) =>
+    scaleTransform(start, pivot, near, { x: pivot.x + x, y: pivot.y }, layer.shift?.scale);
+  const scaled = committed(layer, scaledTo(150))!;
+  expect(Object.keys(scaled)).toEqual(["scale"]);
+  expect(scaled.scale).toBeCloseTo(resting.scale * 1.5);
+  expect(committed(layer, scaledTo(1e6))).toEqual({ scale: 20 });
 
-  it("snaps where the clip will rest", () => {
-    // 5 px short of the middle, while the picture itself is far from it.
-    const moved = moveTransform(start, { x: -resting.x - 5, y: 0 }, 8, layer.still);
-    expect(moved).toMatchObject({ snappedX: true, snappedY: false });
-    const patch = committed(layer, moved.transform)!;
-    expect(Object.keys(patch)).toEqual(["x"]);
-    expect(patch.x).toBeCloseTo(0);
-  });
+  const below = { x: pivot.x, y: pivot.y + 100 };
+  const turned = committed(layer, rotateTransform(start, pivot, near, below))!;
+  expect(Object.keys(turned)).toEqual(["rotation"]);
+  expect(turned.rotation).toBeCloseTo(resting.rotation + 90);
+});
 
-  it("scales the resting clip by the same factor, up to its own limit", () => {
-    const to = (x: number) =>
-      scaleTransform(start, pivot, near, { x: pivot.x + x, y: pivot.y }, layer.shift?.scale);
-    const patch = committed(layer, to(150))!;
-    expect(Object.keys(patch)).toEqual(["scale"]);
-    expect(patch.scale).toBeCloseTo(resting.scale * 1.5);
-    expect(committed(layer, to(1e6))).toEqual({ scale: 20 });
-  });
+it.each(EDGES)("a drag during an In snaps and steps where the clip rests (%s)", (_, edge) => {
+  const { layer, start, pivot, near } = midway(edge);
+  // 5 px short of the middle, while the picture itself is far from it.
+  const moved = moveTransform(start, { x: -resting.x - 5, y: 0 }, 8, layer.still);
+  expect(moved).toMatchObject({ snappedX: true, snappedY: false });
+  const patch = committed(layer, moved.transform)!;
+  expect(Object.keys(patch)).toEqual(["x"]);
+  expect(patch.x).toBeCloseTo(0);
 
-  it("turns the resting clip by the same angle", () => {
-    const patch = committed(
-      layer,
-      rotateTransform(start, pivot, near, { x: pivot.x, y: pivot.y + 100 }),
-    )!;
-    expect(Object.keys(patch)).toEqual(["rotation"]);
-    expect(patch.rotation).toBeCloseTo(resting.rotation + 90);
-  });
-
-  it("steps the angle the clip will rest at", () => {
-    const to = { x: pivot.x + 100, y: pivot.y + 40 };
-    const patch = committed(layer, rotateTransform(start, pivot, near, to, 20, layer.still))!;
-    expect(patch.rotation).toBeCloseTo(40);
-  });
+  const to = { x: pivot.x + 100, y: pivot.y + 40 };
+  const stepped = committed(layer, rotateTransform(start, pivot, near, to, 20, layer.still))!;
+  expect(stepped.rotation).toBeCloseTo(40);
 });
