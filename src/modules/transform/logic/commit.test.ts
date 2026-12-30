@@ -18,7 +18,7 @@ const channels: EdgeChannel[] = [
   { field: "x", away: -1 },
   { field: "y", away: 0.5 },
   { field: "scale", away: 0.2 },
-  { field: "rotation", away: -90 },
+  { field: "rotation", away: -70 },
 ];
 const elements = {
   get: () => ({
@@ -73,6 +73,15 @@ describe.each([
     expect(patch.y).toBeCloseTo(resting.y - 20);
   });
 
+  it("snaps where the clip will rest", () => {
+    // 5 px short of the middle, while the picture itself is far from it.
+    const moved = moveTransform(start, { x: -resting.x - 5, y: 0 }, 8, layer.still);
+    expect(moved).toMatchObject({ snappedX: true, snappedY: false });
+    const patch = committed(layer, moved.transform)!;
+    expect(Object.keys(patch)).toEqual(["x"]);
+    expect(patch.x).toBeCloseTo(0);
+  });
+
   it("scales the resting clip by the same factor, up to its own limit", () => {
     const to = (x: number) =>
       scaleTransform(start, pivot, near, { x: pivot.x + x, y: pivot.y }, layer.shift?.scale);
@@ -89,5 +98,11 @@ describe.each([
     )!;
     expect(Object.keys(patch)).toEqual(["rotation"]);
     expect(patch.rotation).toBeCloseTo(resting.rotation + 90);
+  });
+
+  it("steps the angle the clip will rest at", () => {
+    const to = { x: pivot.x + 100, y: pivot.y + 40 };
+    const patch = committed(layer, rotateTransform(start, pivot, near, to, 20, layer.still))!;
+    expect(patch.rotation).toBeCloseTo(40);
   });
 });

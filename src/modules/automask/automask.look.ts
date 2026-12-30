@@ -3,6 +3,7 @@ import { mediaRef } from "@/modules/media";
 import { previewRef } from "@/modules/preview";
 import { MARKER_HEX, clipTransform, formatOf, placedClip, projectRef } from "@/modules/project";
 import { frameSource } from "./automask.frame";
+import { requireShown } from "./automask.prompt";
 import { automaskRef } from "./automask.ref";
 import type { AutomaskUi } from "./automask.types";
 import { fromSourcePoint } from "./logic/picture";
@@ -23,7 +24,8 @@ const load = async (data: string) => {
  * (`preview.captureAt`) with the auto mask's frame painted over it by the same code the canvas
  * uses, on an offscreen canvas. Returns the PNG (base64), the share of the picture the mask covers
  * (0..1) and the box around it in output px (null when the frame has no mask yet).
- * Fails with `automask.clip_not_found`, `automask.not_found` and `automask.not_media`.
+ * Fails with `automask.clip_not_found`, `automask.not_found`, `automask.not_media`
+ * and `automask.off_picture` (its motion hides the clip then).
  */
 export async function lookAtMask(
   ctx: McpToolContext,
@@ -48,6 +50,7 @@ export async function lookAtMask(
 
   const preview = ctx.require(previewRef);
   const time = at ?? preview.clockFor(ctx.caller.key).getTime();
+  requireShown(state, clip, time);
   const base = await load(
     // The clip alone, its masks off: the picture the clicks land on, as the picking view shows it.
     await preview.captureAt(time, project.view.requireOpen(ctx.caller.key).id, { only: clipId }),

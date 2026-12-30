@@ -50,7 +50,7 @@ automask.look.ts  # The frame at `at` (the caller's playhead by default) as the 
 automask.mcp.ts  # Agents click on objects and track them with the same commands as the user.
 automask.module.ts  # Auto masks: shapes that follow an object you click on.
 automask.path.commands.ts  # Turns a tracked auto mask into a path mask whose points follow the object, keyed over time.
-automask.prompt.ts  # frameAt: The file's time (on its frame grid) of timeline time `at`; `automask.invalid` outside the clip. Also buildPrompt.
+automask.prompt.ts  # frameAt: The file's time (on its frame grid) of timeline time `at`; `automask.invalid` outside the clip. Also requireShown, buildPrompt.
 automask.ref.ts  # Handle of the automask module: pass it to `require` / `useModule`.
 automask.rows.ts  # trackAgain: Tracks a mask over its range (widened to the clicks, as `automask.track` does) and makes sure it runs: a failed or cancelled mask with the same input… Also createAutoRowAction.
 automask.schema.ts  # autoPoint: A click on the output frame, in output px from its top-left; `include: false` marks what to leave out. Also autoBox, autoRefine, autoQuality, micros.

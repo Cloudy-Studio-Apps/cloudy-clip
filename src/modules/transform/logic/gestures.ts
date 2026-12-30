@@ -2,18 +2,24 @@ import { normalizeRotation, type ClipPlacement, type ClipTransform } from "@/mod
 import type { FramePoint } from "../transform.types";
 import { transformConfig } from "../transform.config";
 
-/** Moves by a frame-pixel delta; an axis within `snap` px of the frame's center snaps to it. */
+/**
+ * Moves by a frame-pixel delta; an axis within `snap` px of the frame's center snaps to it. What snaps is
+ * where the clip will rest: `still` is `start` without what its motion adds.
+ */
 export function moveTransform(
   start: ClipTransform,
   delta: FramePoint,
   snap: number,
+  still = start,
 ): { transform: ClipTransform; snappedX: boolean; snappedY: boolean } {
-  const x = start.x + delta.x;
-  const y = start.y + delta.y;
-  const snappedX = Math.abs(x) <= snap;
-  const snappedY = Math.abs(y) <= snap;
+  const snappedX = Math.abs(still.x + delta.x) <= snap;
+  const snappedY = Math.abs(still.y + delta.y) <= snap;
   return {
-    transform: { ...start, x: snappedX ? 0 : x, y: snappedY ? 0 : y },
+    transform: {
+      ...start,
+      x: start.x + (snappedX ? -still.x : delta.x),
+      y: start.y + (snappedY ? -still.y : delta.y),
+    },
     snappedX,
     snappedY,
   };
@@ -42,18 +48,22 @@ export function scaleTransform(
   return { ...start, scale: clampScale((start.scale * after) / before / by) * by };
 }
 
-/** Rotates about the pivot (`center`) by the angle the pointer swept; `step` snaps (Shift). */
+/**
+ * Rotates about the pivot (`center`) by the angle the pointer swept; `step` snaps (Shift) the angle it
+ * will rest at (`still`, as for a move).
+ */
 export function rotateTransform(
   start: ClipTransform,
   center: FramePoint,
   from: FramePoint,
   to: FramePoint,
   step = 0,
+  still = start,
 ): ClipTransform {
   const angle = (p: FramePoint) => (Math.atan2(p.y - center.y, p.x - center.x) * 180) / Math.PI;
-  let rotation = normalizeRotation(start.rotation + angle(to) - angle(from));
+  let rotation = normalizeRotation(still.rotation + angle(to) - angle(from));
   if (step > 0) rotation = normalizeRotation(Math.round(rotation / step) * step);
-  return { ...start, rotation };
+  return { ...start, rotation: rotation + (start.rotation - still.rotation) };
 }
 
 /**

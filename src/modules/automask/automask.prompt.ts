@@ -7,6 +7,7 @@ import {
   sourceSpan,
   sourceTimeAt,
   type AutoPrompt,
+  type Clip,
   type ProjectState,
 } from "@/modules/project";
 import { snapWithin } from "./logic/frames";
@@ -21,6 +22,13 @@ export function frameAt({ clip, picture, still }: AutoTarget, at: number): numbe
   if (still) return 0;
   const hi = Math.min(clip.sourceIn + sourceSpan(clip), picture.duration);
   return snapWithin(sourceTimeAt(clip, at), picture.fps, clip.sourceIn, hi);
+}
+
+/** Fails with `automask.off_picture` while the clip's motion hides it. */
+export function requireShown(state: ProjectState, clip: Clip, at: number): void {
+  if (motionAt(state, clip, at)?.hidden) {
+    throw new CommandFailure("automask.off_picture", "The clip's animation hides it at that time.");
+  }
 }
 
 /**
@@ -40,9 +48,7 @@ export function buildPrompt(
   const { clip, picture } = target;
   const time = frameAt(target, at);
   if (points.length === 0 && !box) return null;
-  if (motionAt(state, clip, at)?.hidden) {
-    throw new CommandFailure("automask.off_picture", "The clip's animation hides it at that time.");
-  }
+  requireShown(state, clip, at);
   const format = formatOf(state, clip);
   const layer = { source: picture, transform: clipTransform(placedClip(state, clip, at)) };
   const map = (x: number, y: number) => {

@@ -5,23 +5,17 @@ import { mediaRef } from "@/modules/media";
 import { previewRef } from "@/modules/preview";
 import { canvasTextMeasure, elementRef } from "@/modules/element";
 import { projectRef, type MediaId, type PictureSize } from "@/modules/project";
-import { TRANSFORM_KEYS } from "../logic/commit";
 import { visibleLayers } from "../logic/layers";
 import type { VisibleLayer } from "../transform.types";
 
-const keyOf = (layers: readonly VisibleLayer[]) =>
-  layers
-    .map((l) => {
-      const t = TRANSFORM_KEYS.map((key) => l.transform[key]).join(",");
-      const about = Object.values(l.transform.about ?? {}).join(",");
-      return `${l.clipId}${l.matte ? "m" : ""}:${l.source.width}x${l.source.height}@${t}/${about}`;
-    })
-    .join("|");
+/** All a gesture reads, `shift` and `still` too: an edit can change those and leave the picture in place. */
+const keyOf = (layers: readonly VisibleLayer[]) => JSON.stringify(layers);
 
 /**
  * Pictures (video and text) on screen at the playhead, top-most first. Recomputed on every playhead move,
  * project change, probe change, live props change and font load, but React re-renders only when the
- * list itself changes (at cuts, or a panel's live transform), never per frame of playback.
+ * list itself changes: at cuts, on a panel's live transform, and while a keyed, path-following or moving
+ * clip plays, on each frame.
  */
 export function useVisibleLayers(): VisibleLayer[] {
   const { store: project, view } = useModule(projectRef);

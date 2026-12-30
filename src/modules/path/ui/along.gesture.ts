@@ -3,9 +3,9 @@ import { pause, previewRef } from "@/modules/preview";
 import {
   animatedClip,
   clipTransform,
-  followedClip,
   lapAt,
   pathPointAt,
+  placedClip,
   placeOf,
   progressAt,
   projectRef,
@@ -27,9 +27,9 @@ export function alongMove(ctx: ModuleContext): CanvasMove {
   return {
     id: "path.along",
     start({ clipId, down, frame, format, show }) {
-      const { clips, paths } = ctx.require(projectRef).store.getState();
-      const clip = clips[clipId];
-      const path = paths?.[clip?.follow?.pathId ?? ""];
+      const state = ctx.require(projectRef).store.getState();
+      const clip = state.clips[clipId];
+      const path = state.paths?.[clip?.follow?.pathId ?? ""];
       if (!clip || !path) return false;
       const { playback } = ctx.require(previewRef);
       const box = frame.getBoundingClientRect();
@@ -43,7 +43,7 @@ export function alongMove(ctx: ModuleContext): CanvasMove {
       };
       let held: ReturnType<typeof now> | null = null;
       const draw = (time: number, live?: FollowLive) =>
-        show(clipTransform(followedClip(clip, time, paths, live)));
+        show(clipTransform(placedClip(state, clip, time, live)));
       startDrag({
         event: down,
         perFrame: true,

@@ -70,7 +70,7 @@ export function startTransformGesture(options: TransformGestureOptions): void {
   const onMove = (e: PointerEvent) => {
     const to = at(e);
     if (mode === "move") {
-      const moved = moveTransform(start, { x: to.x - from.x, y: to.y - from.y }, snap);
+      const moved = moveTransform(start, { x: to.x - from.x, y: to.y - from.y }, snap, still);
       current = moved.transform;
       showGuides(moved.snappedX, moved.snappedY);
     } else if (mode === "scale") {
@@ -86,6 +86,7 @@ export function startTransformGesture(options: TransformGestureOptions): void {
         from,
         to,
         e.shiftKey ? transformConfig.rotation.shiftStep : 0,
+        still,
       );
     }
     current = supported(current);
