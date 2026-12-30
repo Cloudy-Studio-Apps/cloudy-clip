@@ -11,6 +11,16 @@ const MIN_PREVIEW_HEIGHT = 220;
  */
 const MIN_TIMELINE_HEIGHT = 208;
 
+/** What the timeline can't have: the top bar and the least of the preview, in px. */
+const BESIDE_TIMELINE = TOP_BAR_HEIGHT + MIN_PREVIEW_HEIGHT;
+
+/** The CSS variable on the layout grid with the timeline's height that was asked for (`useAskedHeight`). */
+export const ASKED_HEIGHT_VAR = "--timeline-asked";
+
+/** A height asked for, as the variable holds it: what fits the window, also as that changes. */
+export const askedHeight = (px: number): string =>
+  `min(${px}px, calc(100vh - ${BESIDE_TIMELINE}px))`;
+
 /** Limits of each resizable area. Defaults live in the grid template of `LayoutHost`. */
 export const RESIZE_RULES: Record<ResizableArea, ResizeRule> = {
   side: { cssVar: "--side-w", min: 274, max: 600, axis: "x", sign: 1 },
@@ -18,7 +28,7 @@ export const RESIZE_RULES: Record<ResizableArea, ResizeRule> = {
   timeline: {
     cssVar: "--timeline-h",
     min: MIN_TIMELINE_HEIGHT,
-    max: () => window.innerHeight - TOP_BAR_HEIGHT - MIN_PREVIEW_HEIGHT,
+    max: () => window.innerHeight - BESIDE_TIMELINE,
     axis: "y",
     sign: -1,
   },

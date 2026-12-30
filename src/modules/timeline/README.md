@@ -22,7 +22,7 @@ clips, playhead and the toolbar (split, delete, add track, zoom).
   modules that place their own clips: `findOverlap`, `freeTrack`, `overlapError`,
   `selectionSubject`. `CreateTiles({ panel })`: the create tiles of a side panel. `startCreateDrag`: the same press for a module's own tiles.
 - **Files:**
-  - `timeline.config.ts`: `timelineConfig` (exported), every number and name of the module (`header`, `rows`, `lane`, `snap`, `clip`, `junction`, `scroll`, `zoom`, `ruler`, `element`, `track`, `emptyHint`, `create`, `selectors`). `timeline.layout.ts`: `rowsAbove(scope)` and `trackHeight(kind)`, read from it.
+  - `timeline.config.ts`: `timelineConfig` (exported), every number and name of the module (`header`, `rows`, `lane`, `snap`, `clip`, `junction`, `scroll`, `zoom`, `ruler`, `element`, `track`, `emptyHint`, `create`, `selectors`). `timeline.layout.ts`: `rowsAbove(scope)`, `trackHeight(kind)` and, from them, `leastLanes`, `oneLane` and `heightAboveDock` (toolbar, tabs, ruler and one whole lane, for a dock that asks for its own room), read from it.
   - `timeline.track.commands.ts` (tracks), `timeline.clip.commands.ts` (add, unlink),
     `timeline.move.commands.ts` (move one clip or several, both through `shiftClips`), `timeline.trim.command.ts` (trim), `timeline.split.commands.ts` (split, delete), `timeline.sound.ts` (`editSoundOnly`, shared by move, trim and delete, and exported for a module's own sound edit: `sound.stripSilence`), shared
     checks in `timeline.guards.ts` (`checkLayout`: the whole layout through `project`'s
@@ -180,7 +180,7 @@ timeline.element.command.ts  # Adds a clip of an element without a source file (
 timeline.enable.command.ts  # Turns clips off and on: an off clip stays on the timeline but isn't seen or heard.
 timeline.guards.ts  # time: Input schema for a time on the timeline. Also requireClip, requireTrack, targetComposition, requireSameComposition, mediaDuration, namePair, overlapError, checkLayout.
 timeline.junctions.ts  # junctionKindOf: The kernel's junction kinds; a kind no loaded module registers is undefined (junction rule 7). Also placeClips, followMove, fitJunctions, rippleTrim, junctionsOverlapping, commitState.
-timeline.layout.ts  # rowsAbove: Height of the rows above the first lane, in px: the ruler, plus the marks row on a sound-scope timeline. Also trackHeight.
+timeline.layout.ts  # rowsAbove: Height of the rows above the first lane, in px: the ruler, plus the marks row on a sound-scope timeline. Also trackHeight, leastLanes, oneLane, heightAboveDock.
 timeline.link.command.ts  # Links a picture and its sound again: the opposite of `timeline.unlinkClips`.
 timeline.mcp.ts  # Every timeline edit is available to agents, with the same rules as the UI.
 timeline.menu.ts  # The entries of a clip's menu that the timeline's own commands run.

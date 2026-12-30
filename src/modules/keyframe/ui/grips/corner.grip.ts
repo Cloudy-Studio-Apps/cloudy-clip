@@ -1,10 +1,8 @@
-import { keyframeConfig } from "../../keyframe.config";
 import type { CornerSpot, Grip } from "../../keyframe.grips.types";
 import { cornerSpots, pullCorner } from "../../logic/corners";
 import { cornerSays } from "../../logic/readout";
+import { KNOB_REACH } from "../../logic/grips";
 import { keyGrip } from "./key.grip";
-
-const { handleRadius, slack } = keyframeConfig.graph;
 
 /**
  * The corner of a hold on a picked part: sideways it says when the value jumps, up or down it moves the
@@ -14,7 +12,7 @@ export const cornerGrip: Grip<CornerSpot> = {
   id: "corner",
   spots: cornerSpots,
   // It is drawn as a handle.
-  reach: handleRadius + slack.handle,
+  reach: KNOB_REACH,
   yieldsTo: keyGrip,
   press: () => true,
   pull: pullCorner,

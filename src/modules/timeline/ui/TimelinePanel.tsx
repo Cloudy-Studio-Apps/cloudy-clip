@@ -25,7 +25,7 @@ import {
 import { timelineRef } from "../timeline.ref";
 import { pxToTime, timeToPx } from "../logic/geometry";
 import { clipInScope, inScope, trackInScope } from "../logic/scope";
-import { rowsAbove, trackHeight } from "../timeline.layout";
+import { leastLanes, oneLane } from "../timeline.layout";
 import { timelineConfig } from "../timeline.config";
 import type { TimelineLane, TrackFocus } from "../timeline.types";
 import { useHeaderWidth } from "./header.width.hook";
@@ -111,8 +111,7 @@ export function TimelinePanel({
   );
 
   const last = lanes.at(-1);
-  /** What the rows above the lanes take, with the scrollbar under them. */
-  const rulerRoom = rowsAbove(scope) + timelineConfig.scroll.scrollbar;
+  const rulerRoom = leastLanes(scope);
 
   return (
     <TimelineScopeProvider value={scope}>
@@ -148,9 +147,7 @@ export function TimelinePanel({
                   : ({
                       // However short the timeline, the ruler shows.
                       minHeight: rulerRoom,
-                      "--lane-room": `${
-                        rulerRoom + trackHeight(scope === "sound" ? "audio" : "video")
-                      }px`,
+                      "--lane-room": `${oneLane(scope)}px`,
                     } as CSSProperties)
               }
             >

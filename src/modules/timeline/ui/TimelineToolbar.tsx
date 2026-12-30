@@ -7,6 +7,7 @@ import { partnersOf, projectRef } from "@/modules/project";
 import { ToolbarButton, ToolbarSeparator } from "@/ui";
 import { clipInScope, inScope, kindInScope } from "../logic/scope";
 import { playheadSplit } from "../logic/split";
+import { timelineConfig } from "../timeline.config";
 import { timelineTools } from "../timeline.points";
 import { timelineRef } from "../timeline.ref";
 import { addTrack, deleteClips, splitAt, unlinkClips } from "../timeline.commands";
@@ -40,7 +41,10 @@ export function TimelineToolbar() {
   );
 
   return (
-    <div className="relative flex h-[34px] shrink-0 items-center gap-1 overflow-x-auto border-b border-border-strong bg-muted px-2 [scrollbar-width:none]">
+    <div
+      className="relative flex shrink-0 items-center gap-1 overflow-x-auto border-b border-border-strong bg-muted px-2 [scrollbar-width:none]"
+      style={{ height: timelineConfig.rows.toolbar }}
+    >
       <div className="flex shrink-0 items-center gap-0.5">
         {start.length > 0 && (
           <>

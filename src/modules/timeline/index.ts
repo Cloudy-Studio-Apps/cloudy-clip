@@ -70,6 +70,8 @@ export { timelineTrackControls } from "./timeline.points";
 export { timelineConfig } from "./timeline.config";
 /** The height of a track's lane by kind, in px, for an overlay that draws a lane of its own. */
 export { trackHeight } from "./timeline.layout";
+/** What the panel takes over a dock while one whole lane is in view, in px: for a dock that asks for its own room. */
+export { heightAboveDock } from "./timeline.layout";
 /** An action of a toolbar in the panel: icon and word on the editor, the icon alone on the Sound page. */
 export { ToolbarAction } from "./ui/ToolbarAction";
 /**

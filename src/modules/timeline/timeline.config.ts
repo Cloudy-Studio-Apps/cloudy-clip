@@ -7,6 +7,10 @@ export const timelineConfig = {
     soundWidth: 164,
   },
   rows: {
+    /** Height of the toolbar at the top of the panel, in px. */
+    toolbar: 34,
+    /** Least height of the row of tabs under it, in px: a scrollbar in it makes it taller. */
+    tabs: 31,
     /** Height of the ruler, in px. */
     ruler: 28,
     /** Height of the marks row under the ruler on a sound-scope timeline (markers, the loop), in px. */

@@ -6,12 +6,14 @@ import {
   ErrorBoundary,
   layoutPanels,
   pagesRef,
+  RegionHeight,
   useModule,
   usePoint,
   type LayoutSlot,
 } from "@/core";
 import { cn } from "@/ui";
 import { TopBar } from "../top-bar/TopBar";
+import { useAskedHeight } from "./asked.height.hook";
 import type { ResizableArea } from "./layout.types";
 import { LayoutRegion } from "./LayoutRegion";
 import { clampSize, readPanelSizes, RESIZE_RULES } from "./layout.sizes";
@@ -22,11 +24,13 @@ import { SidePanels } from "./SidePanels";
 /**
  * The editor layout: top bar; side panels (as rail tabs), the preview and the inspector; the
  * timeline below. Places the panels modules contribute to `layoutPanels`; each panel fails on
- * its own. The side panel, inspector and timeline can be resized by dragging their edges.
+ * its own. The side panel, inspector and timeline can be resized by dragging their edges; until then
+ * what sits in the timeline's region can ask for a height (`useRegionHeight`).
  * The 1px gaps over the border color draw the dividers.
  */
 export function LayoutHost() {
   const gridRef = useRef<HTMLDivElement>(null);
+  const askHeight = useAskedHeight(gridRef);
   const panels = usePoint(layoutPanels);
   const overlays = usePoint(appOverlays);
   const pages = usePoint(appPages);
@@ -60,7 +64,7 @@ export function LayoutHost() {
     // Explicit track sizes (not content-based) so no panel's content can squeeze another.
     <div
       ref={gridRef}
-      className="relative grid h-screen grid-cols-[var(--side-w,350px)_minmax(0,1fr)_var(--inspector-w,360px)] grid-rows-[48px_minmax(0,1fr)_var(--timeline-h,300px)] gap-px bg-border text-foreground"
+      className="relative grid h-screen grid-cols-[var(--side-w,350px)_minmax(0,1fr)_var(--inspector-w,360px)] grid-rows-[48px_minmax(0,1fr)_var(--timeline-h,max(300px,var(--timeline-asked,0px)))] gap-px bg-border text-foreground"
     >
       <TopBar className="col-span-3" />
       <LayoutRegion
@@ -83,7 +87,10 @@ export function LayoutHost() {
         className={cn("col-span-3", behind)}
         handle={<ResizeHandle area="timeline" edge="top" gridRef={gridRef} />}
       >
-        <PanelSlot panels={bySlot.bottom} />
+        {/* A page over the editor takes back what was asked for. */}
+        <RegionHeight value={Page ? null : askHeight}>
+          <PanelSlot panels={bySlot.bottom} />
+        </RegionHeight>
       </LayoutRegion>
       {page && Page && (
         // Out of the grid's flow, over the editor, which stays mounted underneath.

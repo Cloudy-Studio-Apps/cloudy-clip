@@ -1,4 +1,8 @@
+import { keyframeConfig } from "../keyframe.config";
 import type { Grabbed, Grip, GripScene } from "../keyframe.grips.types";
+
+/** How far from the middle of its knob a handle, or a corner, takes a press, in px. */
+export const KNOB_REACH = keyframeConfig.graph.handleRadius + keyframeConfig.graph.slack.handle;
 
 /**
  * The spot of a grip a press at `x, y` takes, of those in reach: one drawn under it (`covers`), else the

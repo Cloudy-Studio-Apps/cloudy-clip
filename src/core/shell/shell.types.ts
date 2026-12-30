@@ -7,6 +7,12 @@ import type { StoreApi } from "zustand/vanilla";
  */
 export type LayoutSlot = "side" | "main" | "inspector" | "bottom";
 
+/**
+ * Asks for a region of the layout at least this many px high. Returns what takes the ask back
+ * (`useRegionHeight`).
+ */
+export type AskHeight = (px: number) => () => void;
+
 /** An icon component, sized and colored by the shell through `className`. */
 export type PanelIcon = ComponentType<{ className?: string }>;
 

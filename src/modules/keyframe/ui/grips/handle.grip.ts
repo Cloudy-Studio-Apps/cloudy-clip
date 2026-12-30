@@ -1,10 +1,8 @@
-import { keyframeConfig } from "../../keyframe.config";
 import type { Grip, HandleSpot } from "../../keyframe.grips.types";
 import { handleSpots, pullHandle } from "../../logic/handles";
 import { handleSays } from "../../logic/readout";
+import { KNOB_REACH } from "../../logic/grips";
 import { keyGrip } from "./key.grip";
-
-const { handleRadius, slack } = keyframeConfig.graph;
 
 /**
  * A handle of a selected key: a press picks it, so Delete takes it off, and a pull shapes the curve on its
@@ -13,7 +11,7 @@ const { handleRadius, slack } = keyframeConfig.graph;
 export const handleGrip: Grip<HandleSpot> = {
   id: "handle",
   spots: handleSpots,
-  reach: handleRadius + slack.handle,
+  reach: KNOB_REACH,
   yieldsTo: keyGrip,
   press({ ref, at }, { view }) {
     view.setState({ handle: { key: ref, side: at.side } });

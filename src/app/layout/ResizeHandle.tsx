@@ -47,7 +47,8 @@ export function ResizeHandle({ area, gridRef, edge }: ResizeHandleProps) {
 
         const start = rule.axis === "x" ? event.clientX : event.clientY;
         const startSize = rule.axis === "x" ? panel.offsetWidth : panel.offsetHeight;
-        let size = startSize;
+        // Unset until it moves: a click, or one that resets, is no height the user chose.
+        let size: number | undefined;
 
         const onMove = (e: PointerEvent) => {
           const delta = (rule.axis === "x" ? e.clientX : e.clientY) - start;
@@ -60,7 +61,7 @@ export function ResizeHandle({ area, gridRef, edge }: ResizeHandleProps) {
           handle.removeEventListener("pointermove", onMove);
           handle.removeEventListener("pointerup", onUp);
           handle.removeEventListener("pointercancel", onUp);
-          savePanelSizes({ ...readPanelSizes(), [area]: size });
+          if (size !== undefined) savePanelSizes({ ...readPanelSizes(), [area]: size });
         };
         handle.addEventListener("pointermove", onMove);
         handle.addEventListener("pointerup", onUp);

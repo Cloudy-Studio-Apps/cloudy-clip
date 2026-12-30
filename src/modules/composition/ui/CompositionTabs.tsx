@@ -2,6 +2,7 @@ import { X } from "lucide-react";
 import { useStore } from "zustand";
 import { LOCAL_ACTOR, useKernel, useModule } from "@/core";
 import { projectRef } from "@/modules/project";
+import { timelineConfig } from "@/modules/timeline";
 import { cn } from "@/ui";
 import { closeTab, openComposition } from "../composition.commands";
 
@@ -20,6 +21,7 @@ export function CompositionTabs() {
     <div
       role="tablist"
       className="flex shrink-0 items-end gap-[3px] overflow-x-auto border-b border-border-strong bg-muted px-2 pt-1"
+      style={{ minHeight: timelineConfig.rows.tabs }}
     >
       {tabs.map((id) => (
         <div

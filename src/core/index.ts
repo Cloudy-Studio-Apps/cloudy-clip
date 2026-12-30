@@ -68,6 +68,7 @@ export type {
   AppOverlay,
   AppPage,
   AppPageGroup,
+  AskHeight,
   AppMenuItem,
   TimelineScopeName,
   Keybinding,
@@ -152,3 +153,5 @@ export type { Notification, NotificationLevel } from "./notifications/notificati
 
 // React
 export { KernelProvider, useHistory, useKernel, useModule, usePoint } from "./react/react.context";
+/** Asking the shell for a taller region of the layout: the hook for what sits in it, and the context the shell gives it. */
+export { RegionHeight, useRegionHeight } from "./react/react.region";

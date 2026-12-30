@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useRef, type CSSProperties } from "react";
 import { useStore } from "zustand";
-import { clamp, useModule } from "@/core";
+import { clamp, useModule, useRegionHeight } from "@/core";
 import { timelineRef, useTimelineScope } from "@/modules/timeline";
 import { cn, startDrag } from "@/ui";
 import { keyframeConfig } from "../keyframe.config";
 import { keyframeRef } from "../keyframe.ref";
 import { curveSources, rowSlots } from "../logic/graph";
+import { HEIGHTS } from "../logic/heights";
 import { refId } from "../logic/picking";
 import { KeyEditor } from "./KeyEditor";
 import { OwnerGroup } from "./OwnerGroup";
@@ -21,23 +22,6 @@ import { usePanelRows } from "./panel.rows.hook";
 import { usePanelScroll, usePanelWindow } from "./panel.scroll.hook";
 import { usePanelShortcuts } from "./panel.shortcuts.hook";
 
-const {
-  borderHeight,
-  toolbarHeight,
-  groupHeight,
-  rowHeight,
-  leastRows,
-  stripHeight,
-  compactStripHeight,
-  compactBelow,
-} = keyframeConfig.panel;
-/** The least height that is of use: the toolbar, an owner's row and `leastRows` of its properties. */
-const LEAST = borderHeight + toolbarHeight + groupHeight + leastRows * rowHeight;
-/** The least with room for the strip too, the short one. A shorter panel has none. */
-const FLOOR = LEAST + compactStripHeight;
-/** In Curves, what the graph at its least height takes with the toolbar, without a strip. */
-const GRAPH_LEAST = borderHeight + toolbarHeight + keyframeConfig.graph.leastHeight;
-
 /** The dock under the tracks: every listed owner of keys, with its keys, on the timeline's own scale. Nothing in Normal. */
 export function KeyPanel() {
   const mode = useStore(useModule(keyframeRef).view, (s) => s.mode);
@@ -51,6 +35,8 @@ function OpenPanel() {
   const panelHeight = useStore(view, (s) => s.panelHeight);
   const scope = useStore(view, (s) => s.scope);
   const curves = useStore(view, (s) => s.mode) === "curves";
+  const heights = HEIGHTS[curves ? "curves" : "keys"];
+  useRegionHeight(heights.region);
   const selection = useStore(view, (s) => s.selection);
   const pinned = useStore(view, (s) => s.pinned);
   const primary = useStore(view, (s) => s.primary);
@@ -77,24 +63,23 @@ function OpenPanel() {
   useEffect(() => {
     const panel = root.current;
     if (!panel) return;
-    const compact = curves ? GRAPH_LEAST + stripHeight : compactBelow;
     const observer = new ResizeObserver(() => {
       const height = panel.offsetHeight;
-      panel.toggleAttribute("data-compact", height < compact);
-      panel.toggleAttribute("data-no-strip", height < FLOOR);
+      panel.toggleAttribute("data-compact", height < heights.compactBelow);
+      panel.toggleAttribute("data-no-strip", height < HEIGHTS.noStripBelow);
     });
     observer.observe(panel);
     return () => observer.disconnect();
-  }, [curves]);
+  }, [heights]);
 
   const yields = !maximized && panelHeight === null;
   // Read by the classes of a panel that yields, so losing `data-dock-yields` drops them all.
   const firstSizes = {
-    "--dock-floor": `${curves ? GRAPH_LEAST + compactStripHeight : FLOOR}px`,
-    "--dock-full": `${curves ? keyframeConfig.panel.curvesHeight : keyframeConfig.panel.height}px`,
+    "--dock-floor": `${heights.floor}px`,
+    "--dock-full": `${heights.full}px`,
   } as CSSProperties;
   const style = maximized
-    ? ({ "--dock-least": `${LEAST}px` } as CSSProperties)
+    ? ({ "--dock-least": `${HEIGHTS.least}px` } as CSSProperties)
     : panelHeight === null
       ? firstSizes
       : { height: panelHeight };

@@ -82,8 +82,8 @@ export const keyframeConfig = {
     /** Room under the curves for a key's lower half, in px. */
     bottom: 20,
     /**
-     * Least height the panel asks the lanes for in Curves, in px: under the buttons and a handle's reach it
-     * leaves 100 px, room for four values on the axis.
+     * Height of the graph the panel asks room for in Curves, in px: under the buttons and a handle's reach it
+     * leaves 100 px, room for four values on the axis. In a lower timeline the graph is what is left.
      */
     leastHeight: 160,
     /** Half the side of a key's diamond on the graph, in px. */

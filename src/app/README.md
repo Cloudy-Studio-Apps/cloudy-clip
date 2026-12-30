@@ -8,6 +8,10 @@ Shortcuts run in `app.keybindings.ts`. Space is a focused button's (`button` or 
 to take it), not playback's, when Tab was used since the last press. A button that was only clicked, or got
 the focus in a popover opened with the mouse, leaves Space to playback.
 
+The timeline's region is 300 px high until its edge is dragged. What sits in it can ask for more with `core`'s
+`useRegionHeight(px)` (`layout/asked.height.hook.ts`): the tallest ask counts, for as long as its component is
+mounted and no page covers the editor. The preview keeps its least, and a height the user dragged always wins.
+
 ## File tree
 
 <!-- file-tree:start (pnpm docs:tree) -->
@@ -25,6 +29,7 @@ layout/
   ResizeHandle.tsx  # A wide invisible hit area on a panel edge, with a thin line that lights up on hover and drag.
   SidePanels.tsx  # The side slot: a rail with one tab per panel, and the open panel next to it.
   SideRail.tsx  # The tool rail: one tab per side panel (Media, and later Audio, Text, …).
+  asked.height.hook.ts  # What the timeline's region gives to `RegionHeight`: writes the tallest height asked for on the grid, under the one the user dragged, and takes it awa…
   layout.sizes.ts  # TOP_BAR_HEIGHT: Height of the top bar, in px. Also ASKED_HEIGHT_VAR, askedHeight, RESIZE_RULES, clampSize, readPanelSizes, savePanelSizes.
   layout.types.ts  # Types: ResizableArea, ResizeRule, PanelSizes.
 top-bar/

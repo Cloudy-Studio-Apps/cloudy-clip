@@ -10,6 +10,7 @@ import type {
   ValueZoom,
 } from "../keyframe.graph.types";
 import type { KeySide } from "../keyframe.types";
+import { KNOB_REACH } from "./grips";
 import { graphNumber } from "./progress";
 import { spanEnd } from "./range";
 import { momentsIn } from "./runs";
@@ -104,8 +105,8 @@ function rangeOf(source: CurveSource, view: GraphView) {
  * room for the buttons in the corner and for how far a handle takes a press, so at Fit they cover none.
  */
 function planeOf(height: number): { floor: number; tall: number } {
-  const { barHeight, handleRadius, slack, bottom } = keyframeConfig.graph;
-  const top = barHeight + handleRadius + slack.handle;
+  const { barHeight, bottom } = keyframeConfig.graph;
+  const top = barHeight + KNOB_REACH;
   return { floor: height - bottom, tall: Math.max(1, height - top - bottom) };
 }
 
