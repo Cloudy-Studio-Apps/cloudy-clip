@@ -53,6 +53,8 @@ export interface LineSpot extends Spot {
   curve: ShownCurve;
   /** The left key's place in its track. */
   index: number;
+  /** The `keyMoments` of its curve in view, found once for all its lines. */
+  moments: readonly Micros[];
 }
 
 /** A handle of a selected key, and what pulling it needs. */

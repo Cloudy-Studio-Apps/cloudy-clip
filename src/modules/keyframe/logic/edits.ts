@@ -3,6 +3,7 @@ import { reachAt, type KeyRef } from "@/modules/animation";
 import { inRange, moveTrackKeys, type Keyframe } from "@/modules/project";
 import type { CurveSource } from "../keyframe.graph.types";
 import type { CurveDragKey, GraphEdit, GripMove, GripScene } from "../keyframe.grips.types";
+import { curveRef } from "./graph";
 import { clampDelta, movedKey, movedTime } from "./moves";
 import { refId } from "./picking";
 import { graphNumber } from "./progress";
@@ -62,7 +63,7 @@ export function previewEdit(
 function dragKeys({ curves, selection }: GripScene): CurveDragKey[] {
   return curves.flatMap((curve) =>
     curve.track.keys.flatMap((key, i) => {
-      const ref = { ownerId: curve.owner.id, path: curve.path, keyId: key.id };
+      const ref = curveRef(curve, i);
       return selection.has(refId(ref))
         ? [
             {

@@ -55,10 +55,10 @@ function drawHandles(
 }
 
 /**
- * Paints the graph: a grid at each second, the center line, every curve in its row's color (the
- * primary stronger, with its high and low at the left), the parts the strip would change thicker, then the keys as diamonds, red when selected (a
- * color's are filled with it and outlined red), and
- * the handles of the selected keys. Only the visible window is sampled.
+ * Paints the graph: a grid at each second, the center line, every curve in its row's color (the primary
+ * stronger, with its high and low at the left), the parts the strip would change thicker, then the keys as
+ * diamonds, red when selected (a color's are filled with it and outlined red), and the handles of the
+ * selected keys. Only the visible window is sampled.
  */
 export function drawCurves(ctx: CanvasRenderingContext2D, scene: GripScene): void {
   const { width, height, scrollLeft, pxPerSecond, curves, selection } = scene;

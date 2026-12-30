@@ -15,8 +15,8 @@ function nearest(scene: GripScene, grip: Grip, x: number, y: number) {
 }
 
 /**
- * What a press at `x, y` of the plane takes: the first of `grips` with a spot in reach, and of
- * its spots the one `nearest` says. One that yields to another grip (`yieldsTo`) leaves it a press nearer to it.
+ * What a press at `x, y` of the plane takes: the first of `grips` with a spot in reach, and of its spots
+ * the one `nearest` says. One that yields to another grip (`yieldsTo`) leaves it a press nearer to it.
  */
 export function gripAt(
   scene: GripScene,

@@ -7,8 +7,8 @@ import { clickKeys, pressKeys } from "./press";
 const { keyRadius, keyOutline, slack } = keyframeConfig.graph;
 
 /**
- * A key: a press selects it (Ctrl/Shift toggles, and drags nothing) and highlights its row, and a pull
- * moves every selected key in time and value. A click on one of several selected keys leaves only that one.
+ * A key: a press selects it (Ctrl/Shift toggles, and drags nothing), and a pull moves every selected key
+ * in time and value. A click on one of several selected keys leaves only that one.
  */
 export const keyGrip: Grip<KeySpot> = {
   id: "key",
@@ -18,7 +18,7 @@ export const keyGrip: Grip<KeySpot> = {
   reach: keyRadius + slack.key,
   covers: (spot, x, y) => Math.abs(spot.x - x) + Math.abs(spot.y - y) <= keyRadius + keyOutline,
   press: ({ ref, curve }, panel, additive) => pressKeys(panel, curve.id, [ref], additive),
-  click: ({ ref }, panel) => clickKeys(panel, [ref]),
+  click: ({ ref, curve }, panel) => clickKeys(panel, curve.id, [ref]),
   pull: (_spot, scene, move) => pullKeys(scene, move),
   menu: (_spot, menus, at) => menus.selection(at),
 };

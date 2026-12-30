@@ -7,9 +7,9 @@ import { added, refId } from "../../logic/picking";
 import { clickKeys, pressKeys } from "./press";
 
 /**
- * The line between two keys: a press selects both (Ctrl/Shift adds them, and drags nothing) and highlights
- * its row, so the strip changes that part, and a pull moves them with the rest of the selection. A line that
- * holds only goes up and down, with the key that starts it.
+ * The line between two keys: a press selects both (Ctrl/Shift adds them, and drags nothing), so the strip
+ * changes that part, and a pull moves them with the rest of the selection. A line that holds only goes up
+ * and down, with the key that starts it.
  */
 export const lineGrip: Grip<LineSpot> = {
   id: "line",
@@ -17,7 +17,7 @@ export const lineGrip: Grip<LineSpot> = {
   distance: lineDistance,
   reach: keyframeConfig.graph.slack.line,
   press: ({ refs, curve }, panel, additive) => pressKeys(panel, curve.id, refs, additive, added),
-  click: ({ refs }, panel) => clickKeys(panel, refs),
+  click: ({ refs, curve }, panel) => clickKeys(panel, curve.id, refs),
   pull({ refs, curve, index }, scene, move) {
     if (presetOf(curve.track.keys[index]!.ease) !== "hold") return pullKeys(scene, move);
     return pullKeys({ ...scene, selection: new Set([refId(refs[0])]) }, { ...move, dx: 0 });

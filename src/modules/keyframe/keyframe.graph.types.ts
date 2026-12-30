@@ -1,8 +1,9 @@
 // Types of what plots keys: the Curves view (scales, curves, handles) and the motion path.
+import type { Micros } from "@/core";
 import type { KeyOwner, KeyRef } from "@/modules/animation";
 import type { EasePresetId, KeyEase, KeyTrack, SegmentHandles } from "@/modules/project";
 import type { MenuPoint } from "@/ui";
-import type { KeySide } from "./keyframe.types";
+import type { KeySide, KeySpan } from "./keyframe.types";
 
 /** A curve with two handles. */
 export type Handled = Extract<KeyEase, { kind: "bezier" | "value" }>;
@@ -31,6 +32,17 @@ export interface CurveSource {
 /** A curve ready to draw. */
 export interface ShownCurve extends CurveSource {
   scale: ValueScale;
+}
+
+/** Which part of a curve to draw or measure: all that is in view when nothing is said. */
+export interface CurvePart {
+  /** Only inside this stretch of the timeline. */
+  span?: KeySpan;
+  /** Only from here to there on the plane, in px. */
+  left?: number;
+  right?: number;
+  /** The curve's `keyMoments` there or in more of it, when they are known. */
+  moments?: readonly Micros[];
 }
 
 /** What the graph's drawing and pointer read, kept current without re-attaching listeners. */

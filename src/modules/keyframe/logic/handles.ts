@@ -7,7 +7,7 @@ import type { EaseChange, ShownCurve } from "../keyframe.graph.types";
 import type { GraphEdit, GripMove, GripScene, HandleSpot } from "../keyframe.grips.types";
 import type { KeySide, OwnerOf, PickedHandle } from "../keyframe.types";
 import { easeEdit } from "./edits";
-import { keyPoint } from "./graph";
+import { curveRef, keyPoint } from "./graph";
 import { findKey, refId } from "./picking";
 import { graphNumber } from "./progress";
 import { isOff, otherSide, sideHandle, signOf, turned, withoutSide, withSide } from "./slopes";
@@ -23,8 +23,8 @@ export const handleId = ({ key, side }: PickedHandle) => `${refId(key)}|${side}`
 export function handleSpots(scene: GripScene): HandleSpot[] {
   const { curves, selection } = scene;
   return curves.flatMap((curve) =>
-    curve.track.keys.flatMap(({ id: keyId }, index) => {
-      const ref = { ownerId: curve.owner.id, path: curve.path, keyId };
+    curve.track.keys.flatMap((_key, index) => {
+      const ref = curveRef(curve, index);
       if (!selection.has(refId(ref))) return [];
       return (["in", "out"] as const).flatMap((side) => {
         const spot = handleSpot(scene, curve, ref, index, side);
