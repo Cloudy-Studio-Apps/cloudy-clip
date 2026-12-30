@@ -1,10 +1,9 @@
 import { Repeat } from "lucide-react";
-import { useCallback, useEffect, useMemo, useRef } from "react";
+import { useMemo, useRef } from "react";
 import { useStore } from "zustand";
 import { useModule } from "@/core";
-import { clampToOwner, type KeyField, type KeyOwner } from "@/modules/animation";
-import { previewRef } from "@/modules/preview";
-import { trackValue, type KeyTrack } from "@/modules/project";
+import type { KeyField, KeyOwner } from "@/modules/animation";
+import type { KeyTrack } from "@/modules/project";
 import { cn, ContextMenu, type MenuPoint } from "@/ui";
 import { keyframeConfig } from "../keyframe.config";
 import { keyframeRef } from "../keyframe.ref";
@@ -17,6 +16,7 @@ import { KeyControls } from "./KeyControls";
 import { PinButton } from "./PinButton";
 import { ValueCell } from "./ValueCell";
 import { useValueEdit } from "./value.edit.hook";
+import { useRowValue } from "./row.value.hook";
 
 interface PropertyRowProps {
   owner: KeyOwner;
@@ -48,7 +48,6 @@ export function PropertyRow({
   drawn,
   headersOnly,
 }: PropertyRowProps) {
-  const { playback } = useModule(previewRef);
   const { view } = useModule(keyframeRef);
   const id = rowId(owner.id, field.path);
   const loop = keyframeConfig.loops.find((l) => l.id === (track.after ?? track.before));
@@ -70,12 +69,7 @@ export function PropertyRow({
     return menus.selection(point);
   };
 
-  // Off the row's own track: `owner.read` builds the whole animated clip, too slow per row.
-  const valueNow = useCallback(
-    () => trackValue(track, owner.toKeyTime(clampToOwner(owner, playback.getTime()))),
-    [owner, track, playback],
-  );
-  useEffect(() => playback.onTime(() => cell.current?.show(valueNow())), [playback, valueNow]);
+  const value = useRowValue(owner, field.path, track, cell);
 
   return (
     <ContextMenu items={items}>
@@ -120,7 +114,7 @@ export function PropertyRow({
             <ValueCell
               ref={cell}
               field={field}
-              value={valueNow()}
+              value={value}
               onStart={edit.start}
               onLive={edit.live}
               onCommit={edit.commit}

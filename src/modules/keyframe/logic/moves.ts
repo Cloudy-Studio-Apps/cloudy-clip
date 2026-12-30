@@ -88,7 +88,12 @@ function numberKeys(found: readonly FoundKey[]) {
  * the way back begins there. Undefined with no number among the keys.
  */
 export function heldSteps(found: readonly FoundKey[], steps: number): number | undefined {
-  const each = numberKeys(found).map(({ value, field }) => limitSteps(value, steps, field));
+  const way = Math.sign(steps);
+  const each = numberKeys(found).map(
+    // `limitSteps` counts none for a value off the step grid with less than a step left: that one is a step.
+    ({ value, field }) =>
+      limitSteps(value, steps, field) || (draggedNumber(value, way, field) === value ? 0 : way),
+  );
   return each.length > 0 ? (steps < 0 ? Math.min : Math.max)(...each) : undefined;
 }
 

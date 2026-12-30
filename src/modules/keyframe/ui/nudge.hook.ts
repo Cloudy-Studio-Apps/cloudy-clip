@@ -51,8 +51,20 @@ export function useNudge(
       return was;
     };
     const save = () => {
-      const was = cancel();
-      if (was) void saveEdit(bus, ownerOf, was.edit);
+      const was = now.held;
+      if (!was) return;
+      if (now.steps === undefined) {
+        cancel();
+        void saveEdit(bus, ownerOf, was.edit);
+        return;
+      }
+      // Values stay on show until they are saved, so no old number comes back in between. They are
+      // absolute, so showing them over the saved ones changes nothing; a time's `delta` would add up.
+      now.held = null;
+      now.steps = undefined;
+      void saveEdit(bus, ownerOf, was.edit).then(() => {
+        if (!now.held) show(null, was.keys);
+      });
     };
     const interrupt = (end: () => void) => {
       if (!now.held) return;

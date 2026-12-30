@@ -41,10 +41,10 @@ export const easeEdit = (eases: GraphEdit["eases"]): GraphEdit => ({
  * The sources as the edit leaves them, which is what saving it writes: each moved key at its new time
  * and value, a key it lands on gone, then the new curves.
  */
-export function previewEdit(
-  sources: readonly CurveSource[],
+export function previewEdit<S extends Pick<CurveSource, "owner" | "path" | "track">>(
+  sources: readonly S[],
   { keys, delta, values, eases }: GraphEdit,
-): CurveSource[] {
+): S[] {
   const moving = new Set(keys.map(refId));
   return sources.map((source) => {
     const { owner, path } = source;
