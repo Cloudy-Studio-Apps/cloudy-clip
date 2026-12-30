@@ -27,7 +27,7 @@ declaration, and one command changes any element's values.
     its type's control; a spec's own `control` wins).
   - `logic/schema.ts`: `patchSchema`: every field optional, groups partial, unknown keys refused,
     colors `#rrggbb` lowercased, `trim` strings trimmed before `min`; shared groups under their key.
-  - `logic/gradient.ts`: the `gradient` kind of value (`prop.gradient()`): `gradientSchema` (2 to 8 stops, always written whole), `DEFAULT_GRADIENT`, `gradientLine` (clockwise from left to right, ends reaching the corners), `gradientPaint` (a canvas paint for a box centered on the origin), `gradientCss`. It can't be keyed.
+  - `logic/gradient.ts`: the `gradient` kind of value (`prop.gradient()`): `DEFAULT_GRADIENT`, `gradientLine` (clockwise from left to right, ends reaching the corners), `gradientPaint` (a canvas paint for a box centered on the origin), `gradientCss`. Its schema is `project`'s `gradientSchema` (always written whole). It can't be keyed.
   - `logic/names.ts` (`fieldNames`): every field's full name and section, following the panel's
     layout ("Position X", "Outline color"; `Font` + `Size` only if two fields were both "Size"; a
     property's `name`, for one whose panel label means little on its own, is used as it is), kept in
@@ -135,7 +135,7 @@ logic/
   define.ts  # defineElement: Declares an element. Also defineSharedGroup, definePropType.
   display.ts  # toDisplay: The value a control shows: the stored one times the display scale (opacity 0.6 → 60). Also fromDisplay.
   fields.ts  # Every field of a tree by path, groups first then their fields.
-  gradient.ts  # gradientSchema: A whole gradient: 2 to 8 stops. Also DEFAULT_GRADIENT, gradientLine, gradientPaint, gradientCss.
+  gradient.ts  # DEFAULT_GRADIENT: What a new gradient starts as. Also gradientLine, gradientPaint, gradientCss.
   groups.ts  # A shared group as an element uses it: without the `except` fields, with the element's `"<key>.<field>"` overrides applied.
   keyable.ts  # isKeyable: Whether a field can hold keys: a number, color, enum or boolean that is shown and editable. Also keyableFields.
   labels.ts  # labelOf: A field name as a label: the last path segment, camelCase split, first letter upper case. Also enumLabel.

@@ -1,7 +1,6 @@
 import { z } from "zod";
-import { hexColor } from "@/modules/project";
+import { gradientSchema, hexColor } from "@/modules/project";
 import type { PropertyTree, PropSpec, SchemaEnv } from "../element.types";
-import { gradientSchema } from "./gradient";
 
 /** The Zod schema of one value. */
 function valueSchema(spec: PropSpec, env: SchemaEnv): z.ZodType {

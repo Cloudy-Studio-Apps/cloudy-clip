@@ -12,6 +12,12 @@ export const projectConfig = {
     /** A time this close to a frame is on it (µs): frame times are rounded to whole ones. */
     slack: 1 as Micros,
   },
+  gradient: {
+    /** The fewest and the most stops a gradient has. */
+    stops: { least: 2, most: 8 },
+    /** The most degrees an angle goes, either way: ten turns. */
+    maxAngle: 3600,
+  },
   ease: {
     /** The preset the first key of a new animation gets, unless its field says another (`firstEase`). */
     first: "ease" satisfies EasePresetId,

@@ -15,14 +15,8 @@ export { elements, propTypes, sharedGroups } from "./element.points";
 export { defineElement, definePropType, defineSharedGroup } from "./logic/define";
 /** Builders of declared properties, and the control a property uses by default. */
 export { defaultControl, prop } from "./logic/props";
-/** Gradient values: their schema, a default, and how to draw and show them. */
-export {
-  DEFAULT_GRADIENT,
-  gradientCss,
-  gradientLine,
-  gradientPaint,
-  gradientSchema,
-} from "./logic/gradient";
+/** Gradient values: a default, and how to draw and show them. */
+export { DEFAULT_GRADIENT, gradientCss, gradientLine, gradientPaint } from "./logic/gradient";
 /** An element's panel with every path checked and every control and label picked. */
 export { resolveLayout } from "./logic/layout";
 /** A stored number as a control shows it (opacity 0.6 → 60), and back. */

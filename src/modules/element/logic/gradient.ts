@@ -1,23 +1,4 @@
-import { z } from "zod";
-import { hexColor, type Gradient, type GradientStop } from "@/modules/project";
-
-const unit = z.number().min(0).max(1);
-
-/** A whole gradient: 2 to 8 stops. Colors are stored lowercase, as `color` values are. */
-export const gradientSchema = z.strictObject({
-  type: z.enum(["linear", "radial"]),
-  angle: z.number().min(-3600).max(3600),
-  stops: z
-    .array(
-      z.strictObject({
-        at: unit,
-        color: hexColor,
-        opacity: unit,
-      }),
-    )
-    .min(2)
-    .max(8),
-});
+import type { Gradient, GradientStop } from "@/modules/project";
 
 /** What a new gradient starts as. */
 export const DEFAULT_GRADIENT: Readonly<Gradient> = Object.freeze({

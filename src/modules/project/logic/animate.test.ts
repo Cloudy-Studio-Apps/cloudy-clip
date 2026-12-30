@@ -1,8 +1,9 @@
 import { freeze, produce } from "immer";
 import { describe, expect, it } from "vitest";
 import { IDENTITY_TRANSFORM, clipTransform } from "../project.geometry";
-import type { Clip, KeyTrack, KeyValue, Keyframe } from "../project.types";
+import type { Clip, Gradient, KeyTrack, KeyValue, Keyframe, Paint } from "../project.types";
 import { animatedClip, isStill, keyMoments, trackValue } from "./animate";
+import { keyTrackSchema } from "./keys.schema";
 
 const S = 1_000_000;
 
@@ -260,5 +261,97 @@ describe("animatedClip", () => {
       expect(animatedClip(draft, 0).props.size).toBe(1);
     });
     expect(animatedClip(next, 0).props).toEqual({ size: 1, other: 3 });
+  });
+});
+
+describe("a paint", () => {
+  const gradient = (colors: string[], type: Gradient["type"] = "linear"): Gradient => ({
+    type,
+    angle: 90,
+    stops: colors.map((color, i) => ({ at: i / (colors.length - 1), color, opacity: 1 })),
+  });
+  const paints = (a: Paint, b: Paint, ease?: Keyframe["ease"]) =>
+    track(
+      [
+        { t: 0, value: a as KeyValue, ease },
+        { t: S, value: b as KeyValue },
+      ],
+      { blend: "paint" },
+    );
+  /** The channels of a gradient's color at a place along it. */
+  const colorAt = ({ stops }: Gradient, x: number) => {
+    const i = Math.max(
+      1,
+      stops.findIndex((stop) => stop.at >= x),
+    );
+    const [from, to] = [stops[i - 1]!, stops[i]!];
+    const p = (x - from.at) / (to.at - from.at);
+    return [1, 3, 5].map((c) => {
+      const channel = (hex: string) => parseInt(hex.slice(c, c + 2), 16);
+      return channel(from.color) + (channel(to.color) - channel(from.color)) * p;
+    });
+  };
+
+  it("blends two colors as a color track does", () => {
+    expect(trackValue(paints("#000000", "#ffffff"), S / 2)).toBe("#808080");
+  });
+
+  it("gives a color the shape of the gradient beside it, only while read", () => {
+    const to = gradient(["#0000ff", "#00ff00"]);
+    const t = paints("#ff0000", to);
+    expect(trackValue(t, S / 4)).toEqual(gradient(["#bf0040", "#bf4000"]));
+    expect(trackValue(t, 0)).toBe("#ff0000");
+    expect(trackValue(t, S)).toEqual(to);
+  });
+
+  it("matches unlike stop counts without changing either end", () => {
+    const two = gradient(["#000000", "#ffffff"]);
+    const three = gradient(["#ff0000", "#00ff00", "#0000ff"]);
+    const t = paints(two, three);
+    for (const [at, own] of [
+      [1, two],
+      [S - 1, three],
+    ] as const) {
+      const read = trackValue(t, at) as unknown as Gradient;
+      for (const x of [0, 0.25, 0.5, 0.75, 1]) {
+        colorAt(own, x).forEach((channel, c) => {
+          expect(Math.abs(colorAt(read, x)[c]! - channel)).toBeLessThanOrEqual(1);
+        });
+      }
+    }
+  });
+
+  it("keeps an elastic ease inside the bar", () => {
+    const t = paints(
+      gradient(["#000000", "#ffffff"]),
+      gradient(["#ff0000", "#00ff00", "#0000ff"]),
+      {
+        kind: "named",
+        name: "elastic",
+      },
+    );
+    for (let i = 0; i < 50; i++) {
+      for (const { at, opacity } of (trackValue(t, (i * S) / 50) as unknown as Gradient).stops) {
+        for (const n of [at, opacity]) {
+          expect(n).toBeGreaterThanOrEqual(0);
+          expect(n).toBeLessThanOrEqual(1);
+        }
+      }
+    }
+  });
+
+  it("changes type at the next key", () => {
+    const t = paints(gradient(["#000000", "#ffffff"]), gradient(["#000000", "#ffffff"], "radial"));
+    expect(trackValue(t, S - 1)).toMatchObject({ type: "linear" });
+    expect(trackValue(t, S)).toMatchObject({ type: "radial" });
+  });
+
+  it("is only played with paints and curves of progress", () => {
+    const playable = (t: KeyTrack) => keyTrackSchema.safeParse(t).success;
+    expect(playable(paints("#000000", gradient(["#000000", "#ffffff"])))).toBe(true);
+    expect(playable(paints("#000000", "red"))).toBe(false);
+    expect(playable(paints("#000000", { type: "linear" } as Gradient))).toBe(false);
+    const value = { kind: "value", x1: 0.3, v1: 1, x2: 0.7, v2: 1 } as const;
+    expect(playable(paints("#000000", "#ffffff", value))).toBe(false);
   });
 });

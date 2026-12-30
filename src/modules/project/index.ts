@@ -108,6 +108,7 @@ export type {
   BlendMode,
   Gradient,
   GradientStop,
+  Paint,
   ClipComposite,
   ClipTransform,
   Composition,
@@ -268,6 +269,10 @@ export {
 } from "./logic/effect.schema";
 /** The schema of a `#rrggbb` colour: case-insensitive, stored lowercase. */
 export { hexColor } from "./logic/color.schema";
+/** The schemas of a gradient and of a paint (a color or a gradient). */
+export { gradientSchema, paintSchema } from "./logic/paint.schema";
+/** Two unlike paints as gradients of one shape, ready to blend. */
+export { matchPaints } from "./logic/paint";
 /**
  * The schemas of a key's ease, shared by every command that sets one, and of a whole track, which
  * says whether it can play (`keyTrackSchema`, what opening a file checks).

@@ -1,7 +1,6 @@
 import { z } from "zod";
 import { CommandFailure, createId, defineCommand } from "@/core";
-import { gradientSchema } from "@/modules/element";
-import { hexColor, projectRef, type ProjectState } from "@/modules/project";
+import { gradientSchema, hexColor, projectRef, type ProjectState } from "@/modules/project";
 
 const name = z.string().trim().min(1).max(200);
 const color = hexColor;

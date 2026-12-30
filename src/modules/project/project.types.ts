@@ -294,6 +294,9 @@ export interface Gradient {
   stops: GradientStop[];
 }
 
+/** What a shape is filled with: a "#rrggbb" color or a gradient. */
+export type Paint = string | Gradient;
+
 /** What the content-time functions read of a clip. */
 export type Timed = Pick<Clip, "start" | "duration" | "speed" | "animation" | "animationOrigin">;
 
@@ -374,10 +377,10 @@ export type KeyLoop = "loop" | "pingpong" | "offset";
 /** The keys of one animated value. */
 export interface KeyTrack {
   /**
-   * How values blend: numbers and colors smoothly, `mix` lists and objects member by member, and
-   * `step` jumps.
+   * How values blend: numbers and colors smoothly, `mix` lists and objects member by member, a
+   * `paint` matching a color to a gradient, and `step` jumps.
    */
-  blend: "number" | "color" | "step" | "mix";
+  blend: "number" | "color" | "step" | "mix" | "paint";
   /** The value sits under its own key on the clip (`transform.x`), not in `props`. */
   shared?: true;
   /** Copied from the property, so a curve that overshoots stays in range. */
