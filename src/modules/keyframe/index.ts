@@ -30,6 +30,11 @@ export { KeyAction } from "./ui";
 export { KeyDiamond } from "./ui";
 /** The dashed line of a movement over the frame (`d` in output px from its center); it takes no presses. */
 export { MovementLine } from "./ui";
+/**
+ * The curves as pictures to pick one from: `current` (a curve, or none) is marked, `onPick` gets the
+ * one pressed, `first` show before the rest.
+ */
+export { CurvePicker } from "./ui";
 export { keyShapes } from "./logic/sides";
 /**
  * For commands that take a curve as these do: its input, a curve's id or a curve (`presetOrEase`), the
@@ -42,6 +47,7 @@ export type {
   KeyframeApi,
   KeyframeClipboard,
   CurveList,
+  CurvePickerProps,
   CurvePreset,
   ListedCurve,
   KeyframeViewState,

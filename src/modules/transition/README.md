@@ -47,22 +47,21 @@ name, overrides)` makes a variant of a preset.
     dissolve), `color.ts`, `direction.ts` (`isVertical`, `directionOffset`: where push, slide and
     woosh draw a picture for a `left`/`right`/`up`/`down` move), `gpu.ts` (GPU passes for presets:
     zoom, spin and directional blur, luma key, ripple and mix; `drawGpu` draws a run over the canvas), `categories.ts` (the tab's sections),
-    `options.ts` (`optionFields`, `optionsPatch`), `preview.ts` (`previewOnCut`).
+    `preview.ts` (`previewOnCut`).
   - `ui/`: `TransitionsPanel` (one section per category, ordered by `logic/categories.ts`),
     `PresetTile` (click: `transition.apply` on the selected junction, else the cut after the
     selected video clip, else a "Select a clip or a cut first" notice; press-and-drag through
     `preset.gesture.ts`: a DOM ghost that gives way, near a cut of a video track, to
     `timeline.previewCut` with what `logic/preview.ts` works out (`previewOnCut`: the duration,
     whether it fits, and how far each clip would move), `transition.apply { leftClipId, rightClipId }` on release over a cut,
-    nothing elsewhere), `PresetThumbnail`, `thumbnail.hook.ts` and `thumbnail.draw.ts` (a canvas drawing the preset's
-    `thumbnail ?? mix` over two token-colored sample pictures: a static frame at 0.5, and a
-    `requestAnimationFrame` loop only while hovered; the hook's own picture canvases are redrawn
-    every frame because mask presets draw into `b`). Sizes in `transition.layout.ts`.
+    nothing elsewhere), `thumbnail.hook.ts` and `thumbnail.draw.ts` (the preset's
+    `thumbnail ?? mix` over two token-colored sample pictures on a `PreviewTile` of `@/ui`: a still
+    frame, and a loop only while the tile is hovered or focused; the hook's own picture canvases are
+    redrawn every frame because mask presets draw into `b`). Sizes and times in `transition.config.ts`.
   - `ui/controls.ts`, `TransitionPresetControl` (a select of the registered presets for the
     kind's `preset`, committed as `{ preset }`; the kind drops the old options) and
-    `TransitionOptionsControl` (the chosen preset's options, drawn by the inspector control each
-    spec names, found in `propertyControls`; every change is committed as the whole `{ options }`
-    through the `live` it was given).
+    `TransitionOptionsControl` (the chosen preset's options, drawn by `inspector`'s `OptionFields`;
+    every change is committed as the whole `{ options }` through the `live` it was given).
 - **Applying:** drag a preset onto a cut, or click it to use the selected cut or junction, or the
   cut at the end of the selected clip. On a cut that already has a transition this replaces its
   preset and keeps the duration.
@@ -180,14 +179,14 @@ Changing a transition's duration or options uses `junction.set` (`junction_set`)
 index.ts  # Transition module: the `transition` junction kind and its presets (looks), applied to the cut between two clips from the Transitions tab or by agents.
 transition.apply.command.ts  # Applies a transition preset to a cut between two adjacent clips of a video track: adds a transition (0.5 s overlap by default), or, when the cut alre…
 transition.commands.ts  # Every command the transition module registers.
+transition.config.ts  # The numbers the transition module works with.
 transition.kind.ts  # The `transition` junction kind: two clips of a video track overlap while a preset mixes their pictures.
-transition.layout.ts  # THUMB_WIDTH: Thumbnail canvas size in pixels (16:9). Also THUMB_HEIGHT, THUMB_LOOP_SECONDS, THUMB_HOLD, THUMB_STATIC_PROGRESS.
 transition.mcp.ts  # Agents apply transitions with the same command as the Transitions tab.
 transition.module.ts  # Transitions: the `transition` junction kind, the `transitionPresets` point, the `transition-options` value type, the `transition-preset` and `transit…
 transition.options.ts  # transitionOptionsType: The `transition-options` prop type: the options of the chosen preset (checked by the kind, which knows the preset). Also createTransitionApi.
 transition.points.ts  # transitionPresets: Every transition preset (built-in and a plugin's). Also defineTransitionPreset, variantOf.
 transition.ref.ts  # Handle of the transition module: pass it to `require` / `useModule`.
-transition.types.ts  # Types: TransitionPresetDefinition, TransitionProps, TransitionApi, OptionField, PresetGestureHandlers, SampleColors, Scratch.
+transition.types.ts  # Types: TransitionPresetDefinition, TransitionProps, TransitionApi, PresetGestureHandlers, SampleColors, Scratch.
 logic/
   categories.ts  # orderCategories: Groups presets into sections: Basic, Motion, Camera, Light, Blur, Distort, Glitch, Overlay, then other categories by name. Also PresetSection.
   color.ts  # `#rrggbb` (or `#rgb`) as `rgba(...)` with `alpha`; unparsable input becomes white.
@@ -196,7 +195,6 @@ logic/
   gpu.ts  # drawGpu: Runs `passes` over `sources` at `ctx.canvas`'s size and draws the result over the whole canvas (identity transform). Also zoomBlurPass, spinBlurPass, directionalBlurPass, lumaKeyPass, ripplePass, mixPass.
   grid.ts  # BlockGrid: A grid of square blocks covering a frame. Also blockGrid.
   noise.ts  # seededRandom: A deterministic random generator in [0, 1) (mulberry32 over a string hash). Also blockMask.
-  options.ts  # optionsPatch: The `options` patch for a change to some of the preset's options: the stored options, then the changes input so far, then this patch. Also optionFields.
   preview.ts  # What applying a transition to a cut would do, without doing it: the overlap it would have and whether the cut can take it, and how far each clip woul…
 presets/
   blink.ts  # WebKitGTK spike not run; two lid rects with a gradient edge over a or b (ruling R1).
@@ -226,16 +224,15 @@ presets/
   woosh.ts  # WebKitGTK spike not run; blurs by shrinking and stretching through scratch canvases, without ctx.filter (ruling R1).
   zoom.ts  # WebKitGTK spike not run; the cut picture scaled about the center in a scratch canvas, radially blurred by a GPU pass (ruling R1).
 ui/
-  PresetThumbnail.tsx  # The canvas a preset's thumbnail is drawn on (see `usePresetThumbnail`).
   PresetTile.tsx  # One preset: its thumbnail (animated while hovered) and name.
-  TransitionOptionsControl.tsx  # The `transition-options` control: the chosen preset's own options, each drawn by the inspector control its spec names.
+  TransitionOptionsControl.tsx  # The `transition-options` control: the chosen preset's own options.
   TransitionPresetControl.tsx  # The `transition-preset` control: a select of the registered presets, committed at once.
   TransitionsPanel.tsx  # The Transitions tab: every preset by category.
   controls.ts  # The inspector controls a transition's panel needs: the preset picker and the preset's options.
   index.ts  # What this folder exports.
   preset.gesture.ts  # Tracks a press on a preset tile: a click calls `onClick`; a drag shows a ghost labelled `label` under the pointer (plain DOM, no React renders), hand…
   thumbnail.draw.ts  # sampleColors: Colors of the sample pictures. Also drawSample.
-  thumbnail.hook.ts  # Draws a preset's thumbnail into `canvasRef`: one static frame, and a looping animation while `start()` is active (until `stop()`).
+  thumbnail.hook.ts  # A preset's thumbnail on a preview tile.
 ```
 
 <!-- file-tree:end -->

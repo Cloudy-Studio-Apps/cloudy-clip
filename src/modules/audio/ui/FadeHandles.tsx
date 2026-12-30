@@ -2,9 +2,7 @@ import { useRef } from "react";
 import { useStore } from "zustand";
 import { useKernel, useModule } from "@/core";
 import { projectRef, soundOf, type Clip } from "@/modules/project";
-import { timelineRef, timeToPx } from "@/modules/timeline";
-import type { FadeEdge } from "../audio.types";
-import { handleBoxes } from "../logic/fade";
+import { handleBoxes, timelineRef, timeToPx, type DragEdge } from "@/modules/timeline";
 import { Fade } from "./Fade";
 
 /**
@@ -15,7 +13,7 @@ export function FadeHandles({ clip, selected }: { clip: Clip; selected: boolean 
   const { bus } = useKernel();
   const kind = useStore(useModule(projectRef).store.api, (s) => s.tracks[clip.trackId]?.kind);
   const pxPerSecond = useStore(useModule(timelineRef).view, (s) => s.pxPerSecond);
-  const handles = useRef<Record<FadeEdge, HTMLDivElement | null>>({ in: null, out: null });
+  const handles = useRef<Record<DragEdge, HTMLDivElement | null>>({ in: null, out: null });
   const sound = soundOf(clip);
   if (kind !== "audio") return null;
   const width = timeToPx(clip.duration, pxPerSecond);

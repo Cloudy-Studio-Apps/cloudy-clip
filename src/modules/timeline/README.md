@@ -73,6 +73,12 @@ clips, playhead and the toolbar (split, delete, add track, zoom).
     click-or-drag on a tile (DOM ghost, no renders), a click adds at the playhead, a drop goes
     through `dropTarget` (the lane under the pointer when the element may sit there, else only the
     time).
+  - `ui/edge.gesture.ts` (`startEdgeDrag`, exported): a length dragged from one edge of a clip
+    (`edge`: `in` the start, `out` the end), within the clip; `onPreview` per move (direct DOM),
+    `onDrop` once on release if it changed, Escape or a cancelled pointer put it back. `logic/edge.ts`
+    has the length (`draggedLength`) and `handleBoxes(width, inPx, outPx, inset?)` (exported): where
+    the two handles go so they never cover each other, `inset` px kept free at each edge.
+    `audio`'s fades and `sound`'s Fade tool use it.
   - `junction.display.ts`: `useTrackChips(trackId)`, the chips of a track (label, icon, cut time),
     one selector per project change; `ui/JunctionChip.tsx`: the glass chip (tokens only), width
     `max(duration, 28 px)`, centered on the cut; its edges drag the duration (`ui/junction.gesture.ts`:
@@ -195,10 +201,11 @@ timeline.step.ts  # The arrow keys: the playhead steps by frames of the open com
 timeline.store.ts  # Creates the timeline view state (zoom and selection) of one kernel.
 timeline.track.commands.ts  # addTrack: Adds an empty track at `index`; without one, video goes on top and audio at the bottom. Also removeTrack, setTrackMuted, setTrackHidden.
 timeline.trim.command.ts  # Moves one edge of a clip.
-timeline.types.ts  # Types: Scoped, TimelineViewState, TrackFocus, TimelineLane, CutPreview, TrimEdge, DropTarget, LaneBox, +28.
+timeline.types.ts  # Types: Scoped, TimelineViewState, TrackFocus, TimelineLane, CutPreview, TrimEdge, DragEdge, EdgeDragOptions, +32.
 logic/
   cut.ts  # The cut (two clips touching, or overlapping by their junction) on a track within `tolerancePx` of a lane x coordinate (0 is time 0), or undefined.
   drop.ts  # The lane under a screen point and the time there (never before 0), or null.
+  edge.ts  # A length dragged from one edge of a clip, and where the two handles that drag such lengths sit.
   geometry.ts  # timeToPx: Converts a timeline time to a horizontal pixel offset at the given zoom. Also pxToTime, rulerStep.
   joined.ts  # Whether `left` and `right` (same track, `left` first) may overlap by `overlap` after a move, the way `timeline.moveClip` decides: the current junctio…
   links.ts  # selectionSubject: The one clip a selection is about: the only selected clip, or the first one when the selection is exactly one linked group (a video's picture and sou… Also selectionAfter, linkPair, sameTiming.
@@ -239,6 +246,7 @@ ui/
   ZoomSlider.tsx  # Timeline zoom, around the playhead (Ctrl + wheel zooms too, around the pointer): a slider between two buttons that zoom by a step.
   clip.gesture.ts  # startClipGesture: Runs a move or trim gesture on a clip element. Also gestureMode.
   create.gesture.ts  # Tracks a press on a create tile: a click calls `onClick`, a drag shows a ghost labelled `label` under the pointer (plain DOM, no React renders) and c…
+  edge.gesture.ts  # Drags a length from an edge of a clip.
   flag.row.hook.ts  # Where flags go in the panel this component sits in, in px from the top of the timeline's content: the ruler on the editor's timeline, the marks row u…
   header.width.hook.ts  # Width of the track header column in px: where time 0 starts in the timeline's content.
   index.ts  # What this folder exports.

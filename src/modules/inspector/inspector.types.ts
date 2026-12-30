@@ -1,7 +1,13 @@
 import type { LucideIcon } from "lucide-react";
 import type { ComponentType, ReactNode } from "react";
 import type { z } from "zod";
-import type { PropSpec, ResolvedElement, ResolvedItem, ResolvedSection } from "@/modules/element";
+import type {
+  PropSpec,
+  ResolvedElement,
+  ResolvedItem,
+  ResolvedSection,
+  PropertyTree,
+} from "@/modules/element";
 import type { Clip, ProjectState, Track } from "@/modules/project";
 import type { StoreApi } from "zustand/vanilla";
 
@@ -141,6 +147,29 @@ export interface FieldControlProps {
   disabled: boolean;
   /** Patches are whole-clip patches: build them with the path (`{ outline: { width } }`). */
   live: PropsLive;
+}
+
+/** What `OptionFields` draws: the options of a preset, wherever they are stored. */
+export interface OptionFieldsProps {
+  /** What the panel is about, as each control gets it. */
+  subject: PanelSubject;
+  properties: PropertyTree;
+  /** The values as they are stored. */
+  stored: Record<string, unknown>;
+  /** What a value not stored reads as. */
+  defaults: Record<string, unknown>;
+  /** Gets the whole options object, not a patch of it. */
+  live: PropsLive;
+  disabled: boolean;
+}
+
+/** One option as `OptionFields` shows it. */
+export interface OptionField {
+  name: string;
+  spec: PropSpec;
+  label: string;
+  /** Control id from `propertyControls`. */
+  control: string;
 }
 
 /** What a command control gets: the command to run on the clip and the one field it may draw. */

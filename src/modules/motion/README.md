@@ -34,7 +34,8 @@ null takes `add`, one thing in it, `blur`, `origin`, `rest` or `times` away. `ea
 `origin` are for In and Out, `rest` and `times` for a Loop (`motion.wrong_part`). Options are stored whole,
 defaults included, so they always match the stored `channels`. The right half of a cut Loop has a `delay` under
 0 and counts the turns that are past: a new preset starts it at 0, a new `times` counts from the turn the clip
-starts in, and another length or rest keeps it in the same turn (`carriedDelay`). A clip whose motion comes out the same isn't
+starts in (from the next one when the cut
+fell in its rest), and another length or rest keeps it in the same turn (`carriedDelay`). A clip whose motion comes out the same isn't
 written.
 
 **Channels** (`logic/block.ts`, `channelsOf`) are written from the preset, its options and `add` together,

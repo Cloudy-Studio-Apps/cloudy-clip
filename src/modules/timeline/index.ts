@@ -108,6 +108,13 @@ export { useOwnShortcut } from "./ui/scope.hook";
  * time or keys.
  */
 export { wheelZoom } from "./logic/zoom";
+/**
+ * A length dragged from an edge of a clip (a fade): `onPreview` shows it (direct DOM), `onDrop`
+ * gets the changed length once on release, Escape puts it back.
+ */
+export { startEdgeDrag } from "./ui/edge.gesture";
+/** Where the two handles of such lengths sit: never over each other, `inset` px free at each edge. */
+export { handleBoxes } from "./logic/edge";
 /** Pixels from time 0 to a time at a zoom level, and back. */
 export { pxToTime, timeToPx } from "./logic/geometry";
 /**
@@ -156,6 +163,10 @@ export type {
   TimelineTool,
   TimelineTrackControl,
   CutPreview,
+  DragEdge,
+  EdgeDragOptions,
+  HandleBox,
+  HandleBoxes,
   DropTarget,
   JunctionKindOf,
   TimelineApi,

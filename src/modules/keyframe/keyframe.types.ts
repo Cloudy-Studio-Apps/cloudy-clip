@@ -52,6 +52,15 @@ export interface ListedCurve extends CurvePreset {
   source: "builtin" | "addon" | "saved";
 }
 
+/** What `CurvePicker` takes. */
+export interface CurvePickerProps {
+  /** The curve that is marked; none without it. */
+  current?: KeyEase;
+  onPick(curve: ListedCurve): void;
+  /** How many curves show before all are asked for. */
+  first: number;
+}
+
 /** A curve the user saved, as it is kept. */
 export type SavedCurve = Pick<CurvePreset, "id" | "label" | "ease">;
 

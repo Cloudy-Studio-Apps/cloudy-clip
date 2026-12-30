@@ -1,19 +1,17 @@
 import { useRef } from "react";
 import type { CommandBus } from "@/core";
 import type { Clip } from "@/modules/project";
-import { timeToPx } from "@/modules/timeline";
+import { startEdgeDrag, timeToPx, type DragEdge, type HandleBox } from "@/modules/timeline";
 import { cn } from "@/ui";
 import { setSound } from "../audio.commands";
-import type { FadeBox, FadeEdge } from "../audio.types";
 import { FADE_AREA, FADE_LINE } from "../logic/fade";
-import { startFadeGesture } from "./fade.gesture";
 
 /** One fade of a clip: its slope and the handle that drags it. */
 export function Fade(props: {
-  edge: FadeEdge;
+  edge: DragEdge;
   fade: number;
   /** Where the handle sits (see `handleBoxes`). */
-  box: FadeBox;
+  box: HandleBox;
   /** Gets the handle element, so the owner can place both handles during a drag. */
   handleRef(element: HTMLDivElement | null): void;
   /** A fade shown during a drag, so the owner can place both handles. */
@@ -63,7 +61,7 @@ export function Fade(props: {
         onPointerDown={(e) => {
           if (e.button !== 0) return;
           e.stopPropagation();
-          startFadeGesture({
+          startEdgeDrag({
             down: e.nativeEvent,
             edge,
             current: fade,

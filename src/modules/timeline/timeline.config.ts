@@ -35,6 +35,8 @@ export const timelineConfig = {
     trimHandle: 6,
     /** A trim handle takes at most one part in this many of a narrow clip, so the middle still moves it. */
     trimShare: 4,
+    /** Side of a handle that drags a length from an edge (a fade), in px (`size-2.5`). */
+    lengthHandle: 10,
     /** Width of one tile of a sound clip's waveform, in px. */
     waveTile: 120,
   },

@@ -47,6 +47,13 @@ export { Tooltip } from "./kit/Tooltip";
 export { SegmentedControl } from "./kit/SegmentedControl";
 /** Compact toolbar actions and the separator between their groups. */
 export { ToolbarButton, ToolbarSeparator } from "./kit/Toolbar";
+/**
+ * A still picture that plays under the pointer or with the focus, never with reduced motion: the
+ * canvas, and the hook that draws it with a `PreviewDraw` and `PreviewTimes`.
+ */
+export { PreviewTile } from "./kit/PreviewTile";
+export { usePreviewTile } from "./kit/preview.tile.hook";
+export type { PreviewDraw, PreviewTimes } from "./kit/kit.types";
 /** A thin progress bar from 0 to 1. */
 export { ProgressBar } from "./kit/ProgressBar";
 /** The seal's "nothing here yet" panel, with an optional action. */

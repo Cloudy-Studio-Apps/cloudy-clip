@@ -45,7 +45,7 @@ bare?, component }`, for what isn't a property of an element, so any module can 
   in history (`inspector.view.store.ts`). `InspectorApi.recents`: the recent colors of every color field (`store` of `{ colors }`,
   `push(color)`), per kernel, saved in `localStorage` key `cloudy-clip.colors.recent` (`inspectorConfig.recents`, max 12;
   `inspector.recents.store.ts`, `logic/recents.ts`). Of a gradient only a color picked for a stop enters (`pickedColor`). Exported for custom controls:
-  `PanelSubject` (a clip or a junction, what a panel is about), `ClipTabSections({ tab, noClip?, noSections? })` (the selected clip's sections of one tab, drawn as here, for a page without the inspector: the Sound page's Clip tab), `usePropsLive(clip)`, `useClipAtPlayhead(clip)` (the clip with its keyed values at the playhead), `FieldRow`, `InspectorSection`, `pathPatch`.
+  `PanelSubject` (a clip or a junction, what a panel is about), `ClipTabSections({ tab, noClip?, noSections? })` (the selected clip's sections of one tab, drawn as here, for a page without the inspector: the Sound page's Clip tab), `usePropsLive(clip)`, `useClipAtPlayhead(clip)` (the clip with its keyed values at the playhead), `FieldRow`, `InspectorSection`, `pathPatch`, `OptionFields({ subject, properties, stored, defaults, live, disabled })` (the values of a `PropertyTree` that aren't a clip's props, such as a preset's options: the fields `logic/options.ts` picks, each by its control; `live.input`/`commit` get the whole options object).
 - **Files:** `ui/InspectorPanel.tsx` picks the view (`ProjectView`, `ClipView`, `MultiView`);
   `InspectorHeader` (project, junction and multi-select views; a clip shows no title) and `InspectorSection` (the band: `foldKey`, `leading` slot for a switch,
   `actions`, its fold state in `InspectorApi.view`) are shared by them; `InfoList` comes from `@/ui`.
@@ -123,13 +123,14 @@ inspector.module.ts  # The right column: the project, or the selected clip's pan
 inspector.points.ts  # propertyControls: Controls that edit a value or run a command in an element's panel, by id (`slider`, `color`, `font-picker`, …). Also sectionLayouts, inspectorTabs, inspectorSections, fieldActions.
 inspector.recents.store.ts  # Creates the recent colors of one kernel, read from `localStorage` (failures are ignored).
 inspector.ref.ts  # Handle of the inspector module: pass it to `require` / `useModule`.
-inspector.types.ts  # Types: RecentColors, InspectorViewState, InspectorView, InspectorApi, InspectorTab, TabState, PanelEntry, ClipPanel, +15.
+inspector.types.ts  # Types: RecentColors, InspectorViewState, InspectorView, InspectorApi, InspectorTab, TabState, PanelEntry, ClipPanel, +17.
 inspector.view.store.ts  # Creates the panel's view state of one kernel.
 logic/
   conditions.ts  # isVisible: Whether a field shows, from its `visibleWhen`. Also isEnabled.
   junction.ts  # The `junction.set` input for one junction: the patch as is, the duration in integer µs.
   layout.ts  # A subject's panel, each field with the control it uses by default.
   live.ts  # livePatchChanged: Whether applying `patch` would change any of the `resolved` values (groups field by field). Also createPropsLive.
+  options.ts  # The options that are shown, in declaration order, each with the control that edits it.
   paths.ts  # pathPatch: A patch that sets `value` at a dotted path: `("outline.width", 4)` → `{ outline: { width: 4 } }`. Also withOpacity.
   recents.ts  # pushRecent: `list` with `color` first: a repeat moves to the front (case ignored), and the list is capped at `max`. Also pickedColor.
   reset.ts  # itemPaths: The paths an item edits (every field of a row or sub-section). Also rowSpecs, sectionPaths, differs.
@@ -155,6 +156,7 @@ ui/
   JunctionView.tsx  # Details of one junction selected on the timeline.
   JunctionsSection.tsx  # JunctionsSection: What sits on a clip's cuts: "In" on its start, "Out" on its end. Also clipJunctions.
   MultiView.tsx  # Several clips selected: which ones.
+  OptionFields.tsx  # The values of a `PropertyTree` that aren't a clip's props (a preset's options), each drawn by the inspector control its spec names.
   PanelSection.tsx  # The built-in `section` layout: a band with its group's toggle on the left and a reset on the right.
   ProjectView.tsx  # Shown when nothing is selected: the project's canvas and how agents can join.
   PropertyPanel.tsx  # Every section of a property tree, without tabs.

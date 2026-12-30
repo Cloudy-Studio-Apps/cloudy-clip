@@ -82,6 +82,34 @@ export interface CutPreview {
 /** Which edge of a clip a trim moves. */
 export type TrimEdge = "start" | "end";
 
+/** Which edge of a clip a dragged length is measured from: `in` its start, `out` its end. */
+export type DragEdge = "in" | "out";
+
+/** What `startEdgeDrag` needs. */
+export interface EdgeDragOptions {
+  /** The `pointerdown` on the handle. */
+  down: PointerEvent;
+  edge: DragEdge;
+  /** The length now. */
+  current: Micros;
+  /** The clip's length: the dragged one stays within it. */
+  duration: Micros;
+  pxPerSecond: number;
+  /** Shows a length without writing it (direct DOM). Called again with `current` to put it back. */
+  onPreview(length: Micros): void;
+  /** The release, with a changed length. */
+  onDrop(length: Micros): void;
+}
+
+/** Where a length handle sits on a clip, in pixels from its left edge. */
+export interface HandleBox {
+  left: number;
+  size: number;
+}
+
+/** The boxes of both length handles of a clip. */
+export type HandleBoxes = Record<DragEdge, HandleBox>;
+
 /** Where something dropped on the timeline lands: a track and a time. */
 export interface DropTarget {
   trackId: TrackId;

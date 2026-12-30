@@ -113,3 +113,20 @@ export interface TipContent {
   /** Its keyboard shortcut, as it reads ("Ctrl+C", "Up"). */
   keys?: string;
 }
+
+/** Draws one frame of a preview tile: `progress` 0..1 of a turn, `elapsed` seconds since it began to play. */
+export type PreviewDraw = (
+  ctx: CanvasRenderingContext2D,
+  progress: number,
+  elapsed: number,
+) => void;
+
+/** The times of a preview tile's loop. */
+export interface PreviewTimes {
+  /** Seconds one turn lasts. */
+  loopSeconds: number;
+  /** Share of the turn held at the start and at the end, so each picture is seen before it changes. */
+  hold: number;
+  /** Progress of the still frame. */
+  still: number;
+}

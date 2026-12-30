@@ -15,6 +15,7 @@ export type {
   InspectorTab,
   InspectorView,
   InspectorViewState,
+  OptionFieldsProps,
   PanelSubject,
   PropertyControl,
   PropsLive,
@@ -41,6 +42,11 @@ export { usePropsLive } from "./ui/props.live.hook";
 export { useClipAtPlayhead } from "./ui/clip.values.hook";
 /** A label on the left and a control filling the row, for custom controls. */
 export { FieldRow } from "./ui/controls/FieldRow";
+/**
+ * The values of a `PropertyTree` drawn with the inspector's controls, for values that aren't a
+ * clip's props (a preset's options); `live` gets the whole object.
+ */
+export { OptionFields } from "./ui/OptionFields";
 /** A collapsible group of fields, for custom section layouts. */
 export { InspectorSection } from "./ui/InspectorSection";
 /**

@@ -1,15 +1,14 @@
-import { useRef } from "react";
 import { useStore } from "zustand";
 import { useKernel, useModule, notify } from "@/core";
-import { cn } from "@/ui";
+import { cn, PreviewTile } from "@/ui";
 import { junctionRef } from "@/modules/junction";
 import { projectRef } from "@/modules/project";
 import { timelineRef } from "@/modules/timeline";
 import { previewOnCut } from "../logic/preview";
 import { applyTransition } from "../transition.apply.command";
+import { transitionConfig } from "../transition.config";
 import type { TransitionPresetDefinition } from "../transition.types";
 import { startPresetDrag } from "./preset.gesture";
-import { PresetThumbnail } from "./PresetThumbnail";
 import { usePresetThumbnail } from "./thumbnail.hook";
 
 /**
@@ -21,8 +20,7 @@ export function PresetTile({ preset }: { preset: TransitionPresetDefinition }) {
   const timeline = useModule(timelineRef);
   const project = useModule(projectRef).store;
   const junctions = useModule(junctionRef);
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-  const thumbnail = usePresetThumbnail(preset, canvasRef);
+  const thumbnail = usePresetThumbnail(preset);
   const used = useStore(project.api, (s) =>
     Object.values(s.junctions).some((junction) => junction.props.preset === preset.id),
   );
@@ -52,8 +50,7 @@ export function PresetTile({ preset }: { preset: TransitionPresetDefinition }) {
           ? "[&>:first-child]:shadow-[0_0_0_2px_var(--mark)]"
           : "[&>:first-child]:shadow-[0_0_0_1px_var(--border-strong)] hover:[&>:first-child]:shadow-[0_0_0_1.5px_var(--primary)]",
       )}
-      onPointerEnter={thumbnail.start}
-      onPointerLeave={thumbnail.stop}
+      {...thumbnail.handlers}
       onPointerDown={(e) => {
         if (e.button !== 0) return;
         startPresetDrag(e.nativeEvent, preset.name, {
@@ -79,7 +76,12 @@ export function PresetTile({ preset }: { preset: TransitionPresetDefinition }) {
         });
       }}
     >
-      <PresetThumbnail canvasRef={canvasRef} />
+      <PreviewTile
+        canvasRef={thumbnail.canvasRef}
+        width={transitionConfig.thumbnail.width}
+        height={transitionConfig.thumbnail.height}
+        className="aspect-video"
+      />
       <span
         className={cn("truncate text-sm", used ? "font-bold text-mark" : "text-muted-foreground")}
       >

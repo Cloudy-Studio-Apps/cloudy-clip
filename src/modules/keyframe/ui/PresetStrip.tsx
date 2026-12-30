@@ -1,7 +1,7 @@
 import { useRef, type CSSProperties } from "react";
 import { cn } from "@/ui";
 import { keyframeConfig } from "../keyframe.config";
-import { CurveButtons } from "./CurveTiles";
+import { PickedCurveButtons } from "./CurveTiles";
 import { usePickedCurve } from "./picked.curve.hook";
 import { SaveCurve } from "./SaveCurve";
 
@@ -32,7 +32,7 @@ export function PresetStrip() {
         Between keys:
       </span>
       <div ref={row} className="flex h-full min-w-0 flex-1 items-center gap-1 overflow-x-auto">
-        <CurveButtons look="strip">
+        <PickedCurveButtons look="strip">
           <div
             title="Custom: a curve you shaped with the handles"
             className={cn(
@@ -56,7 +56,7 @@ export function PresetStrip() {
             </svg>
             <span className="text-2xs leading-3 [[data-compact]_&]:sr-only">Custom</span>
           </div>
-        </CurveButtons>
+        </PickedCurveButtons>
       </div>
       <SaveCurve onSaved={showLast} />
     </div>
