@@ -87,12 +87,19 @@ export function shortcutOf({ key, mod, shift, alt }: KeyShortcut): string {
   return parts.filter(Boolean).join("+");
 }
 
+/** The key pressed. Alt can make another sign of a letter (macOS, some layouts): then the physical key says it. */
+function pressedKey({ key, altKey, code = "" }: KeyPress): string {
+  const pressed = key.toLowerCase();
+  const letter = /^Key([A-Z])$/.exec(code)?.[1];
+  return altKey && letter && !/^[a-z]$/.test(pressed) ? letter.toLowerCase() : pressed;
+}
+
 /** The binding (or anything else with a shortcut) a key press triggers, if any. Modifiers must match exactly. */
 export function matchKeybinding<T extends KeyShortcut>(
   bindings: readonly T[],
   press: KeyPress,
 ): T | undefined {
-  const key = press.key.toLowerCase();
+  const key = pressedKey(press);
   const mod = press.ctrlKey || press.metaKey;
   return bindings.find(
     (binding) =>

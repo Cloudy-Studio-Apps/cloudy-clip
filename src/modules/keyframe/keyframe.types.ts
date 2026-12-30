@@ -228,7 +228,8 @@ export interface BoxSelectOptions {
 
 /** What a right click offers: on selected keys, and on a row. */
 export interface KeyMenus {
-  /** The actions on the selected keys (`KEY_ACTIONS`) and the curves. `at` is the click. */
+  /** In Curves the pictures of the keys' sides (`SideTiles`), then the actions on the selected keys
+   * (`KEY_ACTIONS`) and the curves. `at` is the click. */
   selection(at: MenuPoint): readonly MenuItem[];
   /** The curves as pictures, for the segments the selection means (`CurveTiles`). */
   curves(): readonly MenuItem[];

@@ -3,7 +3,8 @@ import type { KeyOwner, KeyRef } from "@/modules/animation";
 import { bends, easeOfHandles, projectConfig, type KeyTrack } from "@/modules/project";
 import type { EaseChange } from "../keyframe.graph.types";
 import type { KeySide, OwnerOf } from "../keyframe.types";
-import { findKeys, refId } from "./picking";
+import { gatherChanges } from "./edits";
+import { findKeys } from "./picking";
 import { inLine, sideHandle } from "./slopes";
 
 /** Whether Smooth is on: every selected key (that exists) is smooth. */
@@ -23,25 +24,17 @@ export function smoothChanges(
   on: boolean,
 ): EaseChange[] {
   const even = easeOfHandles(projectConfig.ease.evenHandles, 1);
-  const changes = new Map<string, EaseChange>();
-  const edit = (ref: KeyRef): EaseChange => {
-    const id = refId(ref);
-    const found = changes.get(id) ?? { key: ref };
-    changes.set(id, found);
-    return found;
-  };
-  for (const { ref, track, key } of findKeys(ownerOf, selection)) {
-    if (track.blend === "step") continue;
-    edit(ref).smooth = on;
-    if (!on) continue;
-    const i = track.keys.indexOf(key);
-    const before = track.keys[i - 1];
-    if (track.keys[i + 1] && !bends(key)) edit(ref).ease = even;
-    if (before && !bends(before)) {
-      edit({ ownerId: ref.ownerId, path: ref.path, keyId: before.id }).ease = even;
+  return gatherChanges((edit) => {
+    for (const { ref, track, key } of findKeys(ownerOf, selection)) {
+      if (track.blend === "step") continue;
+      edit(ref).smooth = on;
+      if (!on) continue;
+      const i = track.keys.indexOf(key);
+      const before = track.keys[i - 1];
+      if (track.keys[i + 1] && !bends(key)) edit(ref).ease = even;
+      if (before && !bends(before)) edit({ ...ref, keyId: before.id }).ease = even;
     }
-  }
-  return [...changes.values()];
+  });
 }
 
 /**

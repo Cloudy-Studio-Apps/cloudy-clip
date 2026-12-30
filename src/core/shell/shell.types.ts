@@ -117,6 +117,8 @@ export interface KeyPress {
   metaKey: boolean;
   shiftKey: boolean;
   altKey?: boolean;
+  /** The physical key, `KeyH`: with Alt held it says the letter where `key` no longer does. */
+  code?: string;
 }
 
 /** The command a keybinding runs. */

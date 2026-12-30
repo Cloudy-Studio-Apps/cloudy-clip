@@ -1,4 +1,5 @@
 import type { EasePresetId } from "@/modules/project";
+import type { SideDrawings } from "./keyframe.graph.types";
 
 /** The numbers and names the keyframe module's screen and tools work with: the panel, the graph, the thumbnails. */
 export const keyframeConfig = {
@@ -138,6 +139,35 @@ export const keyframeConfig = {
   tiles: {
     /** How many curves go in a row of a menu. */
     curveColumns: 6,
+    /** The box of a side's picture, in px. */
+    sideWidth: 100,
+    sideHeight: 54,
+    /** Half the diagonal of the key in it, and the radii of a handle's knob and of the dot of one that is off, in px. */
+    keyRadius: 8,
+    knobRadius: 5.5,
+    dotRadius: 3,
+    /** Widths of its lines, in px: the curve, a handle's arm and the outline of its knob. */
+    curveWidth: 2,
+    armWidth: 1.5,
+    knobWidth: 2,
+    /** The picture of each switch on the left of a key. One without its own for the right is the left one turned around. */
+    drawings: {
+      handles: {
+        in: {
+          on: {
+            curve: "M4 48C30 48 46 17 80 17",
+            key: { x: 80, y: 17 },
+            arm: "M80 17H30",
+            knob: { x: 26, y: 17 },
+          },
+          off: { curve: "M4 48L80 17", key: { x: 80, y: 17 }, dot: { x: 63, y: 24 } },
+        },
+      },
+      hold: {
+        in: { on: { curve: "M4 46H80V17", key: { x: 80, y: 17 } } },
+        out: { on: { curve: "M20 46H92V17", key: { x: 20, y: 46 } } },
+      },
+    } satisfies SideDrawings as SideDrawings,
   },
   /** Room between a press on the graph and its menu, in px, so a key's handles stay in view. */
   menuGap: 14,

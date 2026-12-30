@@ -15,6 +15,7 @@ import { actionShortcut } from "../logic/format";
 import { selectedSegments } from "../logic/segments";
 import { CurveTiles } from "./CurveTiles";
 import { useCurrentOwnerOf } from "./owner.hook";
+import { SideTiles } from "./SideTiles";
 
 const OUTSIDE = [
   { side: "before", label: "Before the first key" },
@@ -37,9 +38,15 @@ export function useKeyMenus(actions: PanelActions): KeyMenus {
       onSelect: () => action.run(actions),
     });
     const curves: MenuItem = { label: "Curve between keys", content: createElement(CurveTiles) };
+    const sides: MenuItem = {
+      group: "sides",
+      label: "Handles and Hold",
+      content: createElement(SideTiles),
+    };
     return {
       curves: () => [curves],
       selection: ({ clientX, clientY }) => [
+        ...(view.getState().mode === "curves" ? [sides] : []),
         {
           ...entry("edit", KEY_ACTIONS.edit),
           onSelect: () => actions.edit({ x: clientX, y: clientY }),

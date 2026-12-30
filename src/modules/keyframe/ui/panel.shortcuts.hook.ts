@@ -31,7 +31,7 @@ const pressesButton = (target: EventTarget | null) =>
  * The panel's keyboard: while it has it (`focused`), every shortcut of `KEY_ACTIONS` is taken before the
  * app and the canvas see it, also when what it needs isn't there: with no key selected Delete, Ctrl+X
  * and Ctrl+D do nothing, and never reach the clips. Ctrl+V goes by what was copied last instead. Escape
- * lets go of the picked handle.
+ * lets go of the picked handle. An action of one `view` takes its shortcuts only there.
  */
 export function usePanelShortcuts(rows: readonly PanelOwner[], actions: PanelActions): void {
   const { view, clipboard } = useModule(keyframeRef);
@@ -51,7 +51,8 @@ export function usePanelShortcuts(rows: readonly PanelOwner[], actions: PanelAct
       const action = actionOf(e);
       // The editor's panel stays mounted under a page with its own: only the one in view answers.
       if (!action || !isOwn(e, true)) return;
-      const { focused, selection } = view.getState();
+      const { focused, selection, mode } = view.getState();
+      if (action.view && action.view !== mode) return;
       if (action === KEY_ACTIONS.paste ? !pastesKeys() : !focused) return;
       if (action === KEY_ACTIONS.edit && pressesButton(e.target)) return;
       e.preventDefault();

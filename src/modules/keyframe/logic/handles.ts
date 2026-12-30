@@ -10,7 +10,8 @@ import { easeEdit } from "./edits";
 import { curveRef, keyPoint } from "./graph";
 import { findKey, refId } from "./picking";
 import { graphNumber } from "./progress";
-import { isOff, otherSide, sideHandle, signOf, turned, withoutSide, withSide } from "./slopes";
+import { isOff, otherSide, sideHandle, signOf, turned, withSide } from "./slopes";
+import { SIDE_SWITCHES, switched } from "./switches";
 
 /** The name of a handle's spot: its key and its side. */
 export const handleId = ({ key, side }: PickedHandle) => `${refId(key)}|${side}`;
@@ -118,9 +119,5 @@ export function handleRemoval(
   const { owner, track, key } = found;
   const at = sideHandle(owner, track, track.keys.indexOf(key), side);
   if (!at?.handles) return undefined;
-  if (isOff(at)) return [];
-  const left = { ...ref, keyId: track.keys[at.left]!.id };
-  const change: EaseChange = { key: left, ease: withoutSide(at) };
-  if (!key.smooth) return [change];
-  return side === "out" ? [{ ...change, smooth: false }] : [change, { key: ref, smooth: false }];
+  return isOff(at) ? [] : switched([found], [side], SIDE_SWITCHES.handles);
 }

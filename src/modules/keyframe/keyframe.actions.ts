@@ -12,10 +12,10 @@ import {
   Pencil,
   ScanSearch,
   Scissors,
-  Spline,
   Trash2,
 } from "lucide-react";
 import { timelineConfig } from "@/modules/timeline";
+import { CURVE_ACTIONS } from "./keyframe.actions.curves";
 import type { KeyActionSpec, PanelActions } from "./keyframe.actions.types";
 import type { KeyJump, KeySides } from "./keyframe.types";
 
@@ -72,15 +72,7 @@ export const KEY_ACTIONS = {
     shortcuts: [{ key: "k", shift: true }],
     ...jumping("next"),
   },
-  smooth: {
-    id: "keyframe.smooth",
-    label: "Smooth",
-    hint: "Turn the selected keys' linear segments into curves with handles, and keep the handles on both sides of each key in line",
-    icon: Spline,
-    needs: "selection",
-    view: "curves",
-    run: (actions) => actions.smooth(),
-  },
+  ...CURVE_ACTIONS,
   ease: {
     id: "keyframe.ease",
     label: "Ease",

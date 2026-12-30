@@ -53,6 +53,13 @@ describe("matchKeybinding", () => {
     expect(matchKeybinding(bindings, press("S"))?.id).toBe("split");
   });
 
+  it("knows a letter by its physical key when Alt makes another sign of it", () => {
+    const hold = [{ key: "h", alt: true }];
+    expect(matchKeybinding(hold, press("˙", { altKey: true, code: "KeyH" }))).toBe(hold[0]);
+    expect(matchKeybinding(hold, press("h", { altKey: true, code: "KeyD" }))).toBe(hold[0]);
+    expect(matchKeybinding(hold, press("d", { altKey: true, code: "KeyH" }))).toBeUndefined();
+  });
+
   it("returns undefined when nothing matches", () => {
     expect(matchKeybinding(bindings, press("q"))).toBeUndefined();
   });

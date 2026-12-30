@@ -23,6 +23,7 @@ import { keysInScope, pasteTargets } from "../logic/scope";
 import { selectedCurves } from "../logic/segments";
 import { allSmooth, smoothChanges } from "../logic/smooth";
 import { selectionSpan } from "../logic/stretch";
+import { sideState, switched } from "../logic/switches";
 import { editorPlace } from "./editor.place";
 import { useNudge } from "./nudge.hook";
 import { useCurrentOwnerOf } from "./owner.hook";
@@ -90,6 +91,17 @@ export function useKeyActions(): KeyActions {
         const keys = selectedCurves(ownerOf, selected());
         if (keys.length > 0) {
           void bus.run(setEase, { changes: keys.map((key) => ({ key, ease: id })) });
+        }
+      },
+      async switchSides(what, sides) {
+        const found = findKeys(ownerOf, selected());
+        const { why } = sideState(found, sides, what);
+        if (why !== undefined) return notify("info", why);
+        const made = await bus.run(setEase, { changes: switched(found, sides, what) });
+        const { selection, handle } = view.getState();
+        // A picked handle with nothing left to take off went with the switch.
+        if (made.ok && handle && !handleRemoval(ownerOf, selection, handle)?.length) {
+          view.setState({ handle: null });
         }
       },
     };

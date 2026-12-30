@@ -3,7 +3,7 @@ import type { Micros } from "@/core";
 import type { KeyOwner, KeyRef } from "@/modules/animation";
 import type { EasePresetId, KeyEase, KeyTrack, SegmentHandles } from "@/modules/project";
 import type { MenuPoint } from "@/ui";
-import type { KeySide, KeySpan } from "./keyframe.types";
+import type { KeySide, KeySpan, ScreenPoint } from "./keyframe.types";
 
 /** A curve with two handles. */
 export type Handled = Extract<KeyEase, { kind: "bezier" | "value" }>;
@@ -87,6 +87,41 @@ export interface SideHandle {
   /** Units per second at the key; always finite. */
   speed: number;
 }
+
+/** The things a side of a key can switch (`SIDE_SWITCHES`). */
+export type SideSwitchId = "handles" | "hold";
+
+/** Something a side of a key can have, or not. */
+export interface SideSwitch {
+  /** Its two names, for the pictures and the menus: "Left handle", "Right handle". */
+  labels: Record<KeySide, string>;
+  /** The tooltips of its two pictures. */
+  hints: Record<KeySide, string>;
+  /** Why a side can't have it, to say; undefined when it can. */
+  blocked(side: SideHandle | undefined, at: KeySide): string | undefined;
+  isOn(side: SideHandle): boolean;
+  /** The segment's curve with it on, and with it off. */
+  on(side: SideHandle): KeyEase;
+  off(side: SideHandle): KeyEase;
+}
+
+/** What a picture of a side shows, in the box of `tiles`: `curve` and `arm` are SVG paths. */
+export interface SidePicture {
+  curve: string;
+  key: ScreenPoint;
+  arm?: string;
+  knob?: ScreenPoint;
+  dot?: ScreenPoint;
+}
+
+/** The pictures of a side with something on and off. Without `off` both look the same, one lit. */
+export interface SidePictures {
+  on: SidePicture;
+  off?: SidePicture;
+}
+
+/** The pictures of every switch on the left of a key. One without its own for the right is the left one turned around. */
+export type SideDrawings = Record<SideSwitchId, { in: SidePictures; out?: SidePictures }>;
 
 /** A place in the frame, in output pixels. */
 export interface FramePoint {

@@ -1,7 +1,8 @@
 import type { LucideIcon } from "lucide-react";
 import type { KeyShortcut, Micros } from "@/core";
 import type { EasePresetId } from "@/modules/project";
-import type { KeyJump, KeySides, ScreenPoint } from "./keyframe.types";
+import type { SideSwitch, SideSwitchId } from "./keyframe.graph.types";
+import type { KeyJump, KeySide, KeySides, ScreenPoint } from "./keyframe.types";
 
 /** What the panel's buttons, keys and menus do to the selected keys. The shell shows why one failed. */
 export interface KeyActions {
@@ -14,6 +15,11 @@ export interface KeyActions {
   reverse(): void;
   /** Gives the segments the selection means a preset curve, and a picked last key too (`selectedCurves`). */
   ease(id: EasePresetId): void;
+  /**
+   * Turns something on these sides of the selected keys on, or off when they all have it (`switched`). Says
+   * why when none can have it. A picked handle that goes with it is let go.
+   */
+  switchSides(what: SideSwitch, sides: readonly KeySide[]): void;
 }
 
 /** What the panel's buttons and keys do to the keys it lists. The shell shows why one failed. */
@@ -60,7 +66,9 @@ interface KeyActionBase {
   eases?: KeySides;
   /** The way it takes the playhead, for its keybindings (`preview.seek`). Its button shows only the icon. */
   jumps?: KeyJump;
-  /** The view whose toolbar has its button; missing means both. */
+  /** What it switches on which sides of the keys: the pictures of `SideTiles` show its shortcut. */
+  switches?: { what: SideSwitchId; sides: readonly KeySide[] };
+  /** The only view that has its button and its shortcuts; missing means both. */
   view?: "keys" | "curves";
   run(actions: PanelActions): void;
 }
@@ -73,7 +81,7 @@ export interface ShownKeyAction extends KeyActionBase {
   keyboardOnly?: never;
 }
 
-/** An action with neither: only its shortcut runs it. */
+/** An action with neither, though a picture may do the same (`SideTiles`): only its shortcut runs it. */
 interface KeyboardAction extends KeyActionBase {
   keyboardOnly: true;
 }
