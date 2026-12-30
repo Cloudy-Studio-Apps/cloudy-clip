@@ -17,6 +17,8 @@ export function startGripDrag({
   event,
   grip,
   spot,
+  x,
+  y,
   scene,
   panel,
   state,
@@ -43,7 +45,7 @@ export function startGripDrag({
     event,
     perFrame: true,
     onMove(dx, dy, e) {
-      const move = { dx, dy, shift: e.shiftKey, snap: snap(e.ctrlKey || e.metaKey) };
+      const move = { x, y, dx, dy, shift: e.shiftKey, snap: snap(e.ctrlKey || e.metaKey) };
       show(grip.pull(spot, scene, move));
       const text = edit && grip.says(spot, edit);
       if (text === undefined) readout.current?.hide();
@@ -75,15 +77,9 @@ export async function saveEdit(bus: CommandBus, ownerOf: OwnerOf, edit: GraphEdi
     const key = parseRef(id);
     return key && findKey(ownerOf, key) ? [{ key, ease }] : [];
   });
-  const [change] = changes;
-  if (keys.length > 0 && change) {
-    await bus.run(changeKeys, {
-      keys,
-      delta,
-      value: [...values.values()][0],
-      ease: change.ease,
-      easeKeys: changes.map(({ key }) => key),
-    });
+  if (keys.length > 0 && changes.length > 0) {
+    const easeKeys = changes.map(({ key, ease }) => ({ ...key, ease }));
+    await bus.run(changeKeys, { keys, delta, easeKeys });
   } else if (keys.length > 0) await bus.run(moveKeys, { keys, delta });
-  else if (change) await bus.run(setEase, { changes });
+  else if (changes.length > 0) await bus.run(setEase, { changes });
 }

@@ -6,7 +6,6 @@ import {
   compositionMixOf,
   dbToLinear,
   heardDenoise,
-  isStill,
   keyMoments,
   pitchShift,
   rampOf,
@@ -14,6 +13,7 @@ import {
   sourceTimeAt,
   soundInPlacement,
   speedOf,
+  stretchesOf,
   timeOfContent,
   trackBus,
   trackMixOf,
@@ -145,18 +145,17 @@ function speedFields({ rate, pitchCorrection, reversed }: ClipSpeed): Partial<So
 }
 
 /**
- * Timeline stretches of `start..stop` cut at the ramp's keys, each with whether its rate is
- * steady: before the first key, after the last, or where the ramp is still between two keys
- * (`isStill`).
+ * Timeline stretches of `start..stop` cut at the ramp's keys and at a hold's jump, each with whether
+ * its rate is steady: before the first key, after the last, or where the ramp is still
+ * (`stretchesOf`).
  */
 function rampStretches(clip: Clip, ramp: KeyTrack, start: Micros, stop: Micros) {
-  const times = ramp.keys.map((key) => timeOfContent(clip, key.t));
-  const cuts = [start, ...times.filter((t) => t > start && t < stop), stop];
+  const parts = stretchesOf(ramp).map(({ t, still }) => ({ at: timeOfContent(clip, t), still }));
+  const cuts = [start, ...parts.map(({ at }) => at).filter((t) => t > start && t < stop), stop];
   return cuts.slice(1).map((end, i) => {
     const from = cuts[i]!;
     const middle = (from + end) / 2;
-    const after = times.filter((t) => t <= middle).length;
-    const still = after === 0 || after === times.length || isStill(ramp, after - 1);
+    const { still = true } = parts.filter(({ at }) => at <= middle).at(-1) ?? {};
     return { from, end, still };
   });
 }

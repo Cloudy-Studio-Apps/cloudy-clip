@@ -1,13 +1,13 @@
-import type { KeyEase, KeyTrack, ProjectState } from "@/modules/project";
+import { cornerOf, type KeyEase, type KeyTrack, type ProjectState } from "@/modules/project";
 import { keyTracks } from "./format.tracks";
 import { workspaceConfig } from "../workspace.config";
 
-/** Curves only version 8 knows; so is a `bezier` with a handle past its segment. */
+/** Curves only version 8 knows; so are a `bezier` with a handle past its segment and a hold that jumps early. */
 const NEW_EASES: readonly KeyEase["kind"][] = ["value", "spring", "steps", "curve"];
 
 function isNewEase(ease: KeyEase | undefined): boolean {
   if (ease?.kind === "bezier") return ease.x1 > 1 || ease.x2 < 0;
-  return ease !== undefined && NEW_EASES.includes(ease.kind);
+  return ease !== undefined && (NEW_EASES.includes(ease.kind) || (cornerOf(ease) ?? 1) < 1);
 }
 
 /** Whether any track uses a kind of value, loop or curve that only version 8 knows. */

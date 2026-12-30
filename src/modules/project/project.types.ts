@@ -303,7 +303,8 @@ export type KeyValue = number | string | boolean | KeyValue[] | { [key: string]:
 /** What a key does on the way to the next one. */
 export type KeyEase =
   | { kind: "linear" }
-  | { kind: "hold" }
+  /** Waits, then jumps `at` this part of the way in time (0 to 1). Missing means 1, at the next key. */
+  | { kind: "hold"; at?: number }
   | { kind: "bezier"; x1: number; y1: number; x2: number; y2: number }
   | { kind: "named"; name: "bounce" | "elastic" }
   /** A bezier whose handles are in the value's own units, from their keys (numbers only). */
@@ -336,7 +337,8 @@ export type EasePresetId =
   | "overshoot"
   | "bounce"
   | "elastic"
-  | "hold";
+  | "hold"
+  | "jump";
 
 /** One key of a track: a value at a time on the clip's content. */
 export interface Keyframe {

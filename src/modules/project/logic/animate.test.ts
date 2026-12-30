@@ -2,7 +2,7 @@ import { freeze, produce } from "immer";
 import { describe, expect, it } from "vitest";
 import { IDENTITY_TRANSFORM, clipTransform } from "../project.geometry";
 import type { Clip, KeyTrack, KeyValue, Keyframe } from "../project.types";
-import { animatedClip, keyMoments, simplify, trackValue } from "./animate";
+import { animatedClip, isStill, keyMoments, simplify, trackValue } from "./animate";
 
 const S = 1_000_000;
 
@@ -162,6 +162,21 @@ describe("keyMoments", () => {
     expect(back).toEqual([S, 1_250_001, 1_500_001, 1_750_001, 2 * S]);
     expect(back.slice(1).map((t) => trackValue(both, t))).toEqual([50, 25, 0, 0]);
     expect(back.slice(1, 4).map((t) => trackValue(both, t - 1))).toEqual([75, 50, 25]);
+  });
+
+  it("lists the jump of a hold", () => {
+    const held = (at: number, value: number) =>
+      track([{ ease: { kind: "hold", at } }, { t: S, value }], { after: "pingpong" });
+    const jumping = held(0.25, 100);
+    const moments = keyMoments(jumping, 0, 2 * S);
+    expect(moments).toEqual([0, 250_000, S, 1_750_001, 2 * S]);
+    expect(moments.map((t) => trackValue(jumping, t))).toEqual([0, 100, 100, 0, 0]);
+    expect([249_999, 1_750_000].map((t) => trackValue(jumping, t))).toEqual([0, 100]);
+    expect(isStill(jumping, 0)).toBe(false);
+    expect(isStill(held(0.25, 0), 0)).toBe(true);
+    // At once: the first key's own value is only there before it.
+    const atOnce = held(0, 100);
+    expect([-1, 0, S, 2 * S].map((t) => trackValue(atOnce, t))).toEqual([0, 100, 100, 100]);
   });
 });
 

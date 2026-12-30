@@ -26,12 +26,12 @@ export function EaseFields({ ease, unread, onChange, onUnread }: EaseFieldsProps
   const numbers = curve as unknown as Readonly<Record<string, number>>;
   return (
     <div className="grid auto-cols-fr grid-flow-col gap-1.5">
-      {params.map(([name, { label, min, max, step }]) => (
+      {params.map(([name, { label, min, max, step, missing }]) => (
         <div key={name} className="flex min-w-0 flex-col text-2xs text-subtle-foreground">
           <span aria-hidden>{label}</span>
           <EditorBox
             label={label}
-            shown={String(roundTo(numbers[name]!, decimals))}
+            shown={String(roundTo((numbers[name] ?? missing)!, decimals))}
             unread={unread[name]}
             onUnread={(text) => onUnread(name, text)}
             onType={(text) => {
@@ -39,7 +39,9 @@ export function EaseFields({ ease, unread, onChange, onUnread }: EaseFieldsProps
               if (typed === undefined) return false;
               // A count takes only whole numbers.
               const kept = Number.isInteger(step) ? 0 : projectConfig.ease.decimals;
-              const next = { ...curve, [name]: roundTo(typed, kept) } as KeyEase;
+              const changed = { ...numbers, [name]: roundTo(typed, kept) };
+              if (changed[name] === missing) delete changed[name];
+              const next = changed as unknown as KeyEase;
               onChange(deepEqual(next, straight) ? { kind: "linear" } : next);
               return true;
             }}

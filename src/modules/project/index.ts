@@ -304,10 +304,13 @@ export { denoiseNeeds, heardDenoise } from "./logic/denoise";
 
 /**
  * Key curves: the ease presets, the one a track's first key starts with (`firstEase`), how far
- * along an ease a segment is and its number there (`easeValue`), when it jumps in a segment (`jumpTimes`), the same ease played backwards (`mirrorEase`), the preset an ease is
- * (`presetOf`) and the curve of a preset's id (`presetEase`).
+ * along an ease a segment is and its number there (`easeValue`), when it jumps in a segment (`jumpTimes`),
+ * where one that waits jumps (`cornerOf`) and the same one with its jump elsewhere (`withCorner`), the
+ * same ease played backwards (`mirrorEase`), the preset an ease is (`presetOf`) and the curve of a
+ * preset's id (`presetEase`).
  */
 export {
+  cornerOf,
   EASE_PRESETS,
   easeProgress,
   easeValue,
@@ -316,6 +319,7 @@ export {
   mirrorEase,
   presetEase,
   presetOf,
+  withCorner,
 } from "./logic/ease";
 /** Every kind of curve: its schema, its numbers with their ranges (`params`) and how it plays. */
 export { EASE_KINDS } from "./logic/ease/kinds";
@@ -442,8 +446,11 @@ export {
 export { sharedMotion } from "./logic/motion";
 /** The key paths code names itself, and whether a path is inside another. */
 export { KEY_PATHS, isUnder } from "./logic/key.paths";
-/** A speed ramp: its track, and the time a clip's content takes through it. */
-export { rampContentAt, rampOf, rampTimeAt } from "./logic/ramp";
+/**
+ * A speed ramp: its track, the time a clip's content takes through it, and the stretches of a track from
+ * each key and each jump of a hold on (`stretchesOf`).
+ */
+export { rampContentAt, rampOf, rampTimeAt, stretchesOf } from "./logic/ramp";
 
 /** A whole document from a few parts, for tests. */
 export { seedProject } from "./project.testing";

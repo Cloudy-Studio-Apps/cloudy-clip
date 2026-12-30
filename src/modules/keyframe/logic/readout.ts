@@ -1,8 +1,11 @@
 // What the readout says of a grip while it is pulled: read from the curve as the edit leaves it.
+import { formatTimecode } from "@/core";
+import { cornerOf, type KeyTrack } from "@/modules/project";
 import type { ShownCurve } from "../keyframe.graph.types";
-import type { GraphEdit, HandleSpot } from "../keyframe.grips.types";
+import type { CornerSpot, GraphEdit, HandleSpot } from "../keyframe.grips.types";
 import { previewEdit } from "./edits";
-import { formatValue, momentText } from "./format";
+import { formatValue, momentText, readoutText } from "./format";
+import { handleTime } from "./handles";
 import { graphNumber } from "./progress";
 import { sideHandle } from "./slopes";
 
@@ -12,16 +15,30 @@ function edited(curve: ShownCurve, keyId: string, edit: GraphEdit) {
   return { track, index: track.keys.findIndex(({ id }) => id === keyId) };
 }
 
+/** The value of the key at `i`, where a drag up or down changes it. */
+const valueSays = ({ field, view }: ShownCurve, track: KeyTrack, i: number): string | undefined =>
+  view.dragsValue && field.blend === "number"
+    ? formatValue(graphNumber(track, i), field)
+    : undefined;
+
 /** Where a key is, and its value when that is what a drag changes: any other only moves in time. */
 export function keySays(curve: ShownCurve, keyId: string, edit: GraphEdit): string | undefined {
-  const { owner, field, view } = curve;
   const { track, index } = edited(curve, keyId, edit);
   if (index < 0) return undefined;
-  const value =
-    view.dragsValue && field.blend === "number"
-      ? formatValue(graphNumber(track, index), field)
-      : undefined;
-  return momentText(owner.toTimeline(track.keys[index]!.t), value);
+  return momentText(curve.owner.toTimeline(track.keys[index]!.t), valueSays(curve, track, index));
+}
+
+/** When a corner's curve jumps, and the value of the level it is on. */
+export function cornerSays(
+  { curve, ref, index: was, level }: CornerSpot,
+  edit: GraphEdit,
+): string | undefined {
+  const { track, index } = edited(curve, ref.keyId, edit);
+  const corner = cornerOf(track.keys[index]?.ease);
+  if (corner === undefined) return undefined;
+  const time = formatTimecode(handleTime(curve.owner, track, index, corner));
+  const value = valueSays(curve, track, index + level - was);
+  return readoutText(`jumps at ${time}`, ...(value === undefined ? [] : [value]));
 }
 
 /** Where a handle is, as its view says it. */

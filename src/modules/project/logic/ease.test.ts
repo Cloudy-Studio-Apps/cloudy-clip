@@ -1,6 +1,14 @@
 import { describe, expect, it } from "vitest";
 import type { KeyEase } from "../project.types";
-import { EASE_PRESETS, easeProgress, easeValue, mirrorEase, presetOf, splitEase } from "./ease";
+import {
+  EASE_PRESETS,
+  easeProgress,
+  easeValue,
+  mirrorEase,
+  presetEase,
+  presetOf,
+  splitEase,
+} from "./ease";
 import { easeOfHandles, segmentHandles } from "./handles";
 import { keyEase } from "./keys.schema";
 
@@ -42,13 +50,46 @@ function expectSameMotion(ease: KeyEase, cut: number) {
 
 describe("ease", () => {
   it("runs every preset from 0 to 1", () => {
-    for (const { ease } of EASE_PRESETS.filter((p) => p.id !== "hold")) {
+    for (const { ease } of EASE_PRESETS.filter(({ ease }) => ease.kind !== "hold")) {
       expect(easeProgress(ease, 0)).toBeCloseTo(0);
       expect(easeProgress(ease, 1)).toBeCloseTo(1);
     }
   });
 
   it("holds until the end", () => expect(easeProgress({ kind: "hold" }, 0.99)).toBe(0));
+
+  it("a hold jumps where it says", () => {
+    const at = (u: number, jump?: number) =>
+      easeProgress({ kind: "hold", ...(jump !== undefined && { at: jump }) }, u);
+    expect([at(0.2499, 0.25), at(0.25, 0.25), at(1, 0.25)]).toEqual([0, 1, 1]);
+    expect([at(0), at(0.999999), at(1)]).toEqual([0, 0, 1]);
+    expect([at(0, 0), at(0.5, 0), at(1, 0)]).toEqual([1, 1, 1]);
+    // Every end has one way to be written, or the strip wouldn't know the preset.
+    expect(keyEase.parse({ kind: "hold", at: 1 })).toEqual({ kind: "hold" });
+    for (const jump of [-0.1, 1.1, NaN, Infinity]) {
+      expect(keyEase.safeParse({ kind: "hold", at: jump }).success).toBe(false);
+    }
+  });
+
+  it("a cut hold plays the same", () => {
+    for (const cut of [0.3, 0.6, 0.8]) expectSameMotion({ kind: "hold", at: 0.6 }, cut);
+    const [hold, jump] = [presetEase("hold")!, presetEase("jump")!];
+    for (const ease of [hold, jump]) expectSameMotion(ease, 0.5);
+    expect(splitEase(hold, 0.5)).toEqual([hold, hold]);
+    expect(splitEase(jump, 0.5)).toEqual([jump, hold]);
+  });
+
+  it("a mirrored hold is the hold played backwards", () => {
+    const ease: KeyEase = { kind: "hold", at: 0.25 };
+    expect(mirrorEase(ease)).toEqual({ kind: "hold", at: 0.75 });
+    // Between the moments of the jump, which belong to what comes after it both ways.
+    for (let i = 0; i < 50; i++) {
+      const u = (i + 0.4) / 50;
+      expect(easeValue(mirrorEase(ease), u, 100, 0)).toBe(easeValue(ease, 1 - u, 0, 100));
+    }
+    expect(mirrorEase(presetEase("hold"))).toEqual(presetEase("jump"));
+    expect(mirrorEase(presetEase("jump"))).toEqual(presetEase("hold"));
+  });
 
   it("overshoots with Overshoot", () => {
     const over = EASE_PRESETS.find((p) => p.id === "overshoot")!.ease;

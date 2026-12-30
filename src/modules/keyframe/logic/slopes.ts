@@ -2,6 +2,7 @@ import { clamp01, MICROS_PER_SECOND, roundTo, type Micros } from "@/core";
 import type { KeyOwner } from "@/modules/animation";
 import {
   bends,
+  cornerOf,
   EASE_KINDS,
   easeOfHandles,
   easeValue,
@@ -80,8 +81,12 @@ function handleSlope(handles: SegmentHandles, side: KeySide, change: number): nu
     : change;
 }
 
-/** The same for a curve without handles, measured one step inside: right at a key a hold jumps. */
+/**
+ * The same for a curve without handles, measured one step inside. One that waits and then jumps stands
+ * still at both ends, wherever its jump is.
+ */
 function measuredSlope(ease: KeyEase | undefined, side: KeySide, from: number, change: number) {
+  if (cornerOf(ease) !== undefined) return 0;
   const start = side === "out" ? slopeStep : 1 - 2 * slopeStep;
   const at = (u: number) => easeValue(ease, u, from, from + change);
   return (at(start + slopeStep) - at(start)) / slopeStep;

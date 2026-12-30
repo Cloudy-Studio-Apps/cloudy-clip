@@ -12,8 +12,8 @@ function thumbPath(ease: KeyEase | undefined): string {
   const runs = sampled(0, end, end / samples, [...jumpTimes(ease, end), end], (t) =>
     easeProgress(ease, t / end),
   );
-  return runs
-    .flat()
+  // From the start's own value, which a curve that jumps at once (Jump) leaves there.
+  return [{ t: 0, v: 0 }, ...runs.flat()]
     .map(({ t, v }, i) => {
       const x = ((t / end) * width).toFixed(1);
       return `${i ? "L" : "M"}${x} ${(baseline - v * rise).toFixed(1)}`;

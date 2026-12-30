@@ -4,6 +4,7 @@ import type { GripScene } from "../keyframe.grips.types";
 import type { SideShape } from "../keyframe.types";
 import { axisMarks } from "../logic/axis";
 import { DIAMOND_PATHS } from "../logic/diamond";
+import { cornerSpots } from "../logic/corners";
 import { curveColor, keySpots } from "../logic/graph";
 import { handleSpots } from "../logic/handles";
 import { curvePoints, pickedLines } from "../logic/lines";
@@ -17,6 +18,38 @@ function stroke(ctx: CanvasRenderingContext2D, points: readonly Vec2[]): void {
   ctx.stroke();
 }
 
+/** A round knob to drag. */
+function drawKnob(
+  ctx: CanvasRenderingContext2D,
+  { x, y }: Vec2,
+  radius: number,
+  fill: string,
+  line: string,
+): void {
+  ctx.beginPath();
+  ctx.arc(x, y, radius, 0, Math.PI * 2);
+  ctx.fillStyle = fill;
+  ctx.fill();
+  ctx.strokeStyle = line;
+  ctx.lineWidth = keyframeConfig.graph.knobWidth;
+  ctx.stroke();
+}
+
+/** Paints the corners of the picked holds in their curve's color; the one under the pointer as a handle's. */
+function drawCorners(
+  ctx: CanvasRenderingContext2D,
+  scene: GripScene,
+  curveColors: ReadonlyMap<number, string>,
+  colors: { fill: string; knob: string },
+): void {
+  const { handleRadius, hoverGrow } = keyframeConfig.graph;
+  for (const spot of cornerSpots(scene)) {
+    const hovered = spot.id === scene.hovered;
+    const line = hovered ? colors.knob : curveColors.get(spot.curve.slot)!;
+    drawKnob(ctx, spot, handleRadius + (hovered ? hoverGrow : 0), colors.fill, line);
+  }
+}
+
 /**
  * Paints the handles of the selected keys: a line from the key and a round knob, or only a dot for one
  * that is off. The picked one is red; the one under the pointer is larger, with a light outline.
@@ -26,7 +59,7 @@ function drawHandles(
   scene: GripScene,
   colors: { line: string; knob: string; fill: string; mark: string },
 ): void {
-  const { handleWidth, handleRadius, offRadius, hoverGrow, knobWidth } = keyframeConfig.graph;
+  const { handleWidth, handleRadius, offRadius, hoverGrow } = keyframeConfig.graph;
   for (const { id, x, y, anchor, off } of handleSpots(scene)) {
     const picked = id === scene.picked;
     const hovered = id === scene.hovered;
@@ -38,19 +71,10 @@ function drawHandles(
       ctx.lineTo(x, y);
       ctx.stroke();
     }
-    ctx.beginPath();
-    ctx.arc(x, y, (off ? offRadius : handleRadius) + (hovered ? hoverGrow : 0), 0, Math.PI * 2);
-    ctx.fillStyle = picked ? colors.mark : off ? colors.knob : colors.fill;
-    ctx.fill();
-    ctx.strokeStyle = hovered
-      ? colors.knob
-      : picked
-        ? colors.mark
-        : off
-          ? colors.fill
-          : colors.knob;
-    ctx.lineWidth = knobWidth;
-    ctx.stroke();
+    const radius = (off ? offRadius : handleRadius) + (hovered ? hoverGrow : 0);
+    const fill = picked ? colors.mark : off ? colors.knob : colors.fill;
+    const line = hovered ? colors.knob : picked ? colors.mark : off ? colors.fill : colors.knob;
+    drawKnob(ctx, { x, y }, radius, fill, line);
   }
 }
 
@@ -71,8 +95,8 @@ function keyOutline(track: KeyTrack, i: number): Path2D {
  * Paints the graph: a grid at round times and at the primary curve's values, every curve in its row's color
  * (the primary stronger), the parts the strip would change thicker, the values at the left, then the keys as
  * diamonds, square on a side that holds and red when selected (a color's are filled with it and outlined
- * red; a dashed line joins the two of one key), and the handles of the selected keys. Only the visible
- * window is sampled.
+ * red; a dashed line joins the two of one key), the corners of the picked holds and the handles of the
+ * selected keys. Only the visible window is sampled.
  */
 export function drawCurves(ctx: CanvasRenderingContext2D, scene: GripScene): void {
   const { width, height, curves, selection } = scene;
@@ -129,5 +153,7 @@ export function drawCurves(ctx: CanvasRenderingContext2D, scene: GripScene): voi
     ctx.stroke(outline);
     ctx.restore();
   }
-  drawHandles(ctx, scene, { line: text, knob: token("--foreground"), fill: surface, mark });
+  const knob = token("--foreground");
+  drawCorners(ctx, scene, colors, { fill: surface, knob });
+  drawHandles(ctx, scene, { line: text, knob, fill: surface, mark });
 }

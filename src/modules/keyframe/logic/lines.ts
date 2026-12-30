@@ -1,6 +1,6 @@
 // The line of a curve on the plane: its points, its parts between two keys, and how far a press is from one.
 import { clamp, clamp01, MICROS_PER_SECOND } from "@/core";
-import type { Vec2 } from "@/modules/project";
+import { cornerOf, type Vec2 } from "@/modules/project";
 import { keyframeConfig } from "../keyframe.config";
 import type { CurvePart, ShownCurve } from "../keyframe.graph.types";
 import type { GripScene, LineSpot } from "../keyframe.grips.types";
@@ -25,16 +25,23 @@ function partTimes(
   };
 }
 
-/** The points of a part of a curve on the plane, in px, one per few of them. */
+/**
+ * The points of a part of a curve on the plane, in px, one per few of them. Where it starts on a key that
+ * is left at once, the upright from the key is in it.
+ */
 export function curvePoints(curve: ShownCurve, scene: GripScene, part: CurvePart = {}): Vec2[] {
-  const { scale, view } = curve;
+  const { owner, track, scale, view } = curve;
   const { pxPerSecond, scrollLeft, height } = scene;
   const { start, end } = partTimes(curve, scene, part);
   if (end <= start) return [];
   const { samplePx, farthest } = keyframeConfig.graph;
   const perPx = MICROS_PER_SECOND / pxPerSecond;
   const runs = view.runs(curve, start, end, samplePx * perPx, part.moments);
-  return runs.flat().map(({ t, v }) => ({
+  const left = track.keys.findIndex(
+    ({ t, ease }) => cornerOf(ease) === 0 && owner.toTimeline(t) === start,
+  );
+  const from = left < 0 ? [] : [{ t: start, v: view.heights(curve, left).at(-1)! }];
+  return [...from, ...runs.flat()].map(({ t, v }) => ({
     x: t / perPx - scrollLeft,
     y: clamp(scale.toY(v), -farthest, height + farthest),
   }));

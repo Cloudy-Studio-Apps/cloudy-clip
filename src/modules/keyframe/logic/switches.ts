@@ -1,5 +1,5 @@
 // What a side of a key can have or not (a handle, a hold), and turning it on and off.
-import { presetEase, presetOf, projectConfig, type Keyframe } from "@/modules/project";
+import { cornerOf, presetEase, projectConfig, type Keyframe } from "@/modules/project";
 import type { EaseChange, SideSwitch, SideSwitchId } from "../keyframe.graph.types";
 import type { FoundKey, KeySide, KeySides } from "../keyframe.types";
 import { gatherChanges } from "./edits";
@@ -38,7 +38,8 @@ export const SIDE_SWITCHES: Record<SideSwitchId, SideSwitch> = {
       out: "Wait at this value, then jump at the next key",
     },
     blocked: (side, at) => (side ? undefined : NO_CURVE[at]),
-    isOn: ({ ease }) => presetOf(ease) === "hold",
+    // Wherever it jumps, so Hold takes a Jump away too.
+    isOn: ({ ease }) => cornerOf(ease) !== undefined,
     on: () => presetEase("hold")!,
     off: () => presetEase(projectConfig.ease.first)!,
   },

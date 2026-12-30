@@ -5,7 +5,7 @@ import type { Grabbed, Grip, GripScene } from "../keyframe.grips.types";
  * nearest, and of two alike the last, which is drawn on top.
  */
 function nearest(scene: GripScene, grip: Grip, x: number, y: number) {
-  let found: (Grabbed & { away: number; rank: number }) | undefined;
+  let found: (Pick<Grabbed, "grip" | "spot"> & { away: number; rank: number }) | undefined;
   for (const spot of grip.spots(scene)) {
     const away = grip.distance?.(spot, x, y, scene) ?? Math.hypot(spot.x - x, spot.y - y);
     const rank = grip.covers?.(spot, x, y) ? 0 : away;
@@ -29,7 +29,7 @@ export function gripAt(
     if (!found) continue;
     const rival = grip.yieldsTo && nearest(scene, grip.yieldsTo, x, y);
     const { grip: taken, spot } = rival && rival.away < found.away ? rival : found;
-    return { grip: taken, spot };
+    return { grip: taken, spot, x, y };
   }
   return undefined;
 }

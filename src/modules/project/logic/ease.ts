@@ -1,4 +1,4 @@
-import { clamp01, lerp, roundTo, type Micros } from "@/core";
+import { clamp01, deepEqual, lerp, roundTo, type Micros } from "@/core";
 import type { EasePresetId, KeyEase, KeyTrack } from "../project.types";
 import { bezierEase } from "./ease/bezier";
 import type { EaseKind } from "./ease/ease.types";
@@ -21,6 +21,7 @@ export const EASE_PRESETS: readonly { id: EasePresetId; label: string; ease: Key
   { id: "bounce", label: "Bounce", ease: { kind: "named", name: "bounce" } },
   { id: "elastic", label: "Elastic", ease: { kind: "named", name: "elastic" } },
   { id: "hold", label: "Hold", ease: { kind: "hold" } },
+  { id: "jump", label: "Jump", ease: { kind: "hold", at: 0 } },
 ];
 
 /** The curve of the preset with this id, or undefined for an id that is none of them. */
@@ -52,6 +53,19 @@ export function kindOf(ease: KeyEase): EaseKind<KeyEase> {
 export function jumpTimes(ease: KeyEase | undefined, length: Micros): Micros[] {
   const jumps = (ease && kindOf(ease).jumps?.(ease)) ?? [];
   return jumps.map((jump) => Math.ceil(jump * length - projectConfig.keys.jumpSlack));
+}
+
+/**
+ * The part of the time at which a curve that waits jumps to the next value: 1 at the next key, 0 at
+ * once. Undefined for any other curve.
+ */
+export function cornerOf(ease: KeyEase | undefined): number | undefined {
+  return ease && kindOf(ease).corner?.at(ease);
+}
+
+/** The same kind of curve with its jump at another part of the time; one without a jump stays. */
+export function withCorner(ease: KeyEase, at: number): KeyEase {
+  return kindOf(ease).corner?.to(at) ?? ease;
 }
 
 /**
@@ -109,18 +123,5 @@ export function mirrorEase(ease: KeyEase | undefined): KeyEase | undefined {
 /** The preset an ease is, comparing numbers exactly; anything else is `"custom"`. */
 export function presetOf(ease: KeyEase | undefined): EasePresetId | "custom" {
   if (ease === undefined) return "linear";
-  for (const preset of EASE_PRESETS) {
-    const p = preset.ease;
-    if (p.kind !== ease.kind) continue;
-    if (p.kind === "bezier" && ease.kind === "bezier") {
-      if (p.x1 === ease.x1 && p.y1 === ease.y1 && p.x2 === ease.x2 && p.y2 === ease.y2) {
-        return preset.id;
-      }
-    } else if (p.kind === "named" && ease.kind === "named") {
-      if (p.name === ease.name) return preset.id;
-    } else {
-      return preset.id;
-    }
-  }
-  return "custom";
+  return EASE_PRESETS.find((preset) => deepEqual(preset.ease, ease))?.id ?? "custom";
 }

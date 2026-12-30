@@ -2,7 +2,7 @@ import { clamp, deepEqual, type Micros } from "@/core";
 import type { Clip, KeyLoop, KeyTrack, KeyValue, Keyframe } from "../project.types";
 import { blendProgress, BLENDS, inRange } from "./blend";
 import { contentTime, clampToClip } from "./content";
-import { jumpTimes, kindOf } from "./ease";
+import { cornerOf, easeProgress, jumpTimes, kindOf } from "./ease";
 import { LOOPS, repeatTimes } from "./loops";
 import { applyPlan, planOf } from "./plan";
 
@@ -39,21 +39,31 @@ function leftKeyAt(keys: readonly Keyframe[], at: Micros): number {
   return low;
 }
 
+/**
+ * The key whose own value shows at `at`: the first one until its time, the last one from its time on;
+ * undefined between them. Right on the first key its curve may have jumped already.
+ */
+function endAt(keys: readonly Keyframe[], at: Micros): number | undefined {
+  const first = keys[0]!;
+  const last = keys.length - 1;
+  if (at < first.t || (at === first.t && easeProgress(first.ease, 0) === 0)) return 0;
+  return at >= keys[last]!.t ? last : undefined;
+}
+
 /** How much of the time from key `a` to key `b` has passed at `at`, 0 to 1. */
 const shareBetween = (a: Keyframe, b: Keyframe, at: Micros) => (at - a.t) / (b.t - a.t);
 
 /**
  * Where a time falls on a track, repeats folded: the key at or before it and how far along the way
- * to the next one its curve is (`blendProgress`). Before the first key it is that key, and from the
- * last one on the last, both at 0.
+ * to the next one its curve is (`blendProgress`). Outside the keys it is the nearest one, at 0.
  */
 export function keyProgress(track: KeyTrack, t: Micros): { index: number; progress: number } {
   const keys = track.keys;
   const first = keys[0]!;
   const last = keys[keys.length - 1]!;
   const { at } = folded(track, first, last, t);
-  if (at <= first.t) return { index: 0, progress: 0 };
-  if (at >= last.t) return { index: keys.length - 1, progress: 0 };
+  const end = endAt(keys, at);
+  if (end !== undefined) return { index: end, progress: 0 };
   const index = leftKeyAt(keys, at);
   const a = keys[index]!;
   return {
@@ -74,7 +84,8 @@ export function trackValue(track: KeyTrack, t: Micros): KeyValue {
   const last = keys[keys.length - 1];
   if (!first || !last) throw new Error("A key track needs at least one key");
   const { at, laps } = folded(track, first, last, t);
-  const end = at <= first.t ? first : at >= last.t ? last : undefined;
+  const endIndex = endAt(keys, at);
+  const end = endIndex === undefined ? undefined : keys[endIndex];
   if (end && laps === 0) return end.value;
   let value: KeyValue;
   if (end) value = end.value;
@@ -94,7 +105,7 @@ export function trackValue(track: KeyTrack, t: Micros): KeyValue {
 /** Whether the value stays the same from key `i`, which must have a next key, to that one. */
 export function isStill(track: KeyTrack, i: number): boolean {
   const { ease, value } = track.keys[i]!;
-  if (ease?.kind === "hold") return true;
+  if (cornerOf(ease) === 1) return true;
   return (
     deepEqual(value, track.keys[i + 1]!.value) && !(ease && kindOf(ease).movesBetweenEqualKeys)
   );
@@ -127,8 +138,8 @@ function jumpOffsets(keys: readonly Keyframe[]): Micros[] {
 
 /**
  * The times in `from..to`, in order, where a track has a key or its curve jumps or turns a corner
- * (`steps`, `curve`), the repeats before the first key and after the last included: where its value
- * starts or stops changing, or jumps. Times are the keys' own: content time for a clip's keys,
+ * (`hold`, `steps`, `curve`), the repeats before the first key and after the last included: where its
+ * value starts or stops changing, or jumps. Times are the keys' own: content time for a clip's keys,
  * timeline time for a track's volume line.
  */
 export function keyMoments(track: KeyTrack, from: Micros, to: Micros): Micros[] {

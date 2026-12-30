@@ -1,6 +1,7 @@
 import type { Micros } from "@/core";
 import type { Clip, KeyTrack, RampTable } from "../project.types";
-import { trackValue } from "./animate";
+import { isStill, trackValue } from "./animate";
+import { cornerOf, jumpTimes } from "./ease";
 import { KEY_PATHS } from "./key.paths";
 import { projectConfig } from "../project.config";
 
@@ -18,19 +19,33 @@ export function rampRate(track: KeyTrack, t: Micros): number {
 }
 
 /**
- * `∫ dc / rate(c)` between the first and last key. Cells end on the keys and read the rate at
- * their middle, so a held key changes the rate exactly where it sits.
+ * The stretches of a track, by where each starts: at every key, and where a hold jumps between two
+ * (`cornerOf`). `still` says whether the value stays the same until the next one.
+ */
+export function stretchesOf(track: KeyTrack): { t: Micros; still: boolean }[] {
+  return track.keys.flatMap(({ t, ease }, i) => {
+    const next = track.keys[i + 1];
+    if (!next) return [{ t, still: true }];
+    if (cornerOf(ease) === undefined) return [{ t, still: isStill(track, i) }];
+    return [0, ...jumpTimes(ease, next.t - t)].map((jump) => ({ t: t + jump, still: true }));
+  });
+}
+
+/**
+ * `∫ dc / rate(c)` between the first and last key. Cells end on the keys and on a hold's jump
+ * (`stretchesOf`) and read the rate at their middle, so a held rate changes exactly where it should.
  */
 function tableOf(track: KeyTrack): RampTable {
   const cached = tables.get(track);
   if (cached) return cached;
   const { keys } = track;
+  const stops = stretchesOf(track);
   const contents = [keys[0]!.t];
   const times = [0];
   let elapsed = 0;
-  for (let i = 1; i < keys.length; i++) {
-    const from = keys[i - 1]!.t;
-    const length = keys[i]!.t - from;
+  for (let i = 1; i < stops.length; i++) {
+    const from = stops[i - 1]!.t;
+    const length = stops[i]!.t - from;
     const cells = Math.ceil(length / projectConfig.speed.rampCell);
     for (let cell = 0; cell < cells; cell++) {
       elapsed += length / cells / rampRate(track, from + ((cell + 0.5) * length) / cells);
@@ -41,7 +56,8 @@ function tableOf(track: KeyTrack): RampTable {
   const table = {
     contents,
     times,
-    firstRate: rampRate(track, keys[0]!.t),
+    // The key's own: at its time the curve may have jumped already.
+    firstRate: Number(keys[0]!.value),
     lastRate: rampRate(track, keys[keys.length - 1]!.t),
   };
   tables.set(track, table);

@@ -50,13 +50,14 @@ import { keyframeRef } from "./keyframe.ref";
 import { toPoints } from "./keyframe.points.command";
 import { scaleKeys } from "./keyframe.scale.command";
 import { writeKeySpan } from "./keyframe.span.command";
-import type { GripScene } from "./keyframe.grips.types";
+import type { GraphEdit, GripScene } from "./keyframe.grips.types";
 import { FIT, withScales } from "./logic/scale";
 import { GRAPH_VIEWS } from "./logic/views";
 import { handleSpots, pullHandle } from "./logic/handles";
 import { parseRef, refId } from "./logic/picking";
 import { pasteTargets } from "./logic/scope";
 import { inLine } from "./logic/slopes";
+import { saveEdit } from "./ui/grip.drag";
 
 const S = 1_000_000;
 
@@ -502,7 +503,7 @@ describe("keyframe.setEase", () => {
       height: 300,
       selection: new Set([refId(ref)]),
     };
-    const move = { dx, dy, shift: false, snap: { targets: [], fps: 30 } };
+    const move = { x: 0, y: 0, dx, dy, shift: false, snap: { targets: [], fps: 30 } };
     const edit = pullHandle(handleSpots(scene)[side]!, scene, move);
     const changes = [...edit.eases].map(([id, ease]) => ({ key: parseRef(id)!, ease }));
     await run(bus().run(setEase, { changes }));
@@ -895,6 +896,31 @@ describe("keyframe.change", () => {
       ["k2", 3 * S, 70],
     ]);
     expect(after[0]!.ease).toEqual(ease);
+    kernel.history.undo();
+    expect(trackOf("a", "transform.x")).toEqual(before);
+    expect(kernel.history.getSnapshot().past).toHaveLength(0);
+  });
+
+  it("a drag of several values and curves saves them all in one undo step", async () => {
+    const before = trackOf("a", "transform.x");
+    const [first, second] = [k("k1"), k("k2")];
+    const edit: GraphEdit = {
+      keys: [first, second],
+      delta: 0,
+      values: new Map([
+        [refId(first), 25],
+        [refId(second), 45],
+      ]),
+      eases: new Map<string, KeyEase>([
+        [refId(first), { kind: "hold", at: 0.5 }],
+        [refId(second), { kind: "hold", at: 0.25 }],
+      ]),
+    };
+    const ownerOf = (id: string) => kernel.modules.require(animationRef).owner(doc(), id);
+    await saveEdit(bus(), ownerOf, edit);
+    const [one, two] = trackOf("a", "transform.x").keys;
+    expect(one).toMatchObject({ value: 25, ease: { kind: "hold", at: 0.5 } });
+    expect(two).toMatchObject({ value: 45, ease: { kind: "hold", at: 0.25 } });
     kernel.history.undo();
     expect(trackOf("a", "transform.x")).toEqual(before);
     expect(kernel.history.getSnapshot().past).toHaveLength(0);

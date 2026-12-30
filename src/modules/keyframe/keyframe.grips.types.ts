@@ -12,7 +12,7 @@ export interface GraphEdit {
   /** The keys that move by `delta`; those with a new value are among them. */
   keys: readonly KeyRef[];
   delta: Micros;
-  /** New values and new curves, by `refId`. An edit of keys and curves at once has one value and one curve. */
+  /** New values and new curves, by `refId`. */
   values: ReadonlyMap<string, number>;
   eases: ReadonlyMap<string, KeyEase>;
 }
@@ -70,8 +70,17 @@ export interface HandleSpot extends Omit<KeySpot, "other"> {
   off: boolean;
 }
 
+/** The corner of a curve that waits and then jumps, on one of its two levels. */
+export interface CornerSpot extends Omit<KeySpot, "other"> {
+  /** The place in the track of the key whose value the level has: `index` or the next one. */
+  level: number;
+}
+
 /** How far a grip is pulled from its press, in px, and what holds or draws it. */
 export interface GripMove {
+  /** Where the press was, in px of the plane. */
+  x: number;
+  y: number;
   dx: number;
   dy: number;
   shift: boolean;
@@ -113,10 +122,13 @@ export interface Grip<S extends Spot = Spot> {
   open?(spot: S, actions: PanelActions, at: OpenPoint): void;
 }
 
-/** A grip and the spot of it that was pressed. A spot only goes back to the grip it came from. */
+/** A grip, the spot of it that was pressed and where. A spot only goes back to the grip it came from. */
 export interface Grabbed {
   grip: Grip;
   spot: Spot;
+  /** The press, in px of the plane. */
+  x: number;
+  y: number;
 }
 
 /** A selected key that a pull moves: where it starts, the limits of its time, and its curve. */

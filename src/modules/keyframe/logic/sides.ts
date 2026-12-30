@@ -2,6 +2,7 @@ import { deepEqual } from "@/core";
 import type { KeyOwner } from "@/modules/animation";
 import {
   bends,
+  cornerOf,
   easeOfHandles,
   projectConfig,
   segmentHandles,
@@ -21,7 +22,10 @@ function sideShape({ keys }: KeyTrack, left: number, end: KeySide): SideShape {
   // Before the first key and after the last there is no way to arrive or leave.
   if (!key || !keys[left + 1]) return "straight";
   const kind = key.ease?.kind;
-  if (kind === "hold" || kind === "steps") return "hold";
+  const corner = cornerOf(key.ease);
+  // One that jumps at once leaves the key without waiting there.
+  if (corner !== undefined) return end === "in" || corner > 0 ? "hold" : "straight";
+  if (kind === "steps") return "hold";
   if (!bends(key)) return "straight";
   const handle = segmentHandles(key.ease, 1)?.[end];
   if (!handle) return "eased";

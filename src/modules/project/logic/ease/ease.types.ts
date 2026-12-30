@@ -34,7 +34,19 @@ export interface EaseKind<E extends KeyEase> {
    * Its numbers with the ranges to edit them in; none for a kind without numbers, or with ones in the
    * value's units or in parts. The schema decides what is allowed: a `bezier` that was cut may hold an `x` past its range.
    */
-  params: Readonly<Record<string, { label: string; min: number; max: number; step: number }>>;
+  params: Readonly<
+    Record<
+      string,
+      {
+        label: string;
+        min: number;
+        max: number;
+        step: number;
+        /** What a curve without this number has. It is never stored with it, so a curve is written one way. */
+        missing?: number;
+      }
+    >
+  >;
   /** How far along the way it is at `u` (0 to 1). */
   progress(ease: E, u: number): number;
   /**
@@ -62,6 +74,11 @@ export interface EaseKind<E extends KeyEase> {
   refit?(ease: E, from: number, to: number): KeyEase;
   /** Where it jumps or turns a corner between its ends (0 to 1, in order). */
   jumps?(ease: E): readonly number[];
+  /**
+   * For a curve that waits at one value and then at the other: the part of the time (0 to 1) at which
+   * it jumps, and the curve that jumps at another.
+   */
+  corner?: { at(ease: E): number; to(at: number): KeyEase };
   /** The value can leave and come back between two equal keys. */
   movesBetweenEqualKeys?: true;
 }

@@ -38,9 +38,9 @@ export function smoothChanges(
 }
 
 /**
- * `next`, the keys of `track` with other curves, and maybe new keys among them, without `smooth` on those whose handles the change
- * took out of line. A key whose two sides move as before keeps it, and so do the first and last key,
- * which have one side, and the keys with an id in `named`.
+ * `next`, the keys of `track` with other curves, and maybe new keys among them, without `smooth` on those
+ * whose handles the change took out of line. A key whose two sides move as before keeps it, and so do the
+ * first and last key, which have one side, and the keys with an id in `named`.
  */
 export function settleSmooth(
   owner: KeyOwner,

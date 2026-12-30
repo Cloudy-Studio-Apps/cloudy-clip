@@ -8,7 +8,8 @@ import { zoomedAt, zoomMoved } from "../logic/scale";
 /**
  * Zooms and moves the graph's values: Alt and the wheel zoom around the pointer, and a drag with the
  * middle button moves them (Escape puts them back). Both write `view.valueZoom`, which the graph draws
- * without a render. `root` holds the graph and the buttons over it, so both work there too. The wheel waits while a button is down, since a drag keeps the scales it began with.
+ * without a render. `root` holds the graph and the buttons over it, so both work there too. The wheel waits
+ * while a button is down, since a drag keeps the scales it began with.
  */
 export function useCurveZoom(root: RefObject<HTMLElement | null>): void {
   const { view } = useModule(keyframeRef);

@@ -1,5 +1,7 @@
 import { z } from "zod";
 import type { KeyEase } from "../../project.types";
+import { projectConfig } from "../../project.config";
+import { flip } from "./bezier";
 import type { EaseKind } from "./ease.types";
 
 /** For a curve that stays the same cut or reversed, or can't be: both halves take it whole, and so does its mirror. */
@@ -15,9 +17,31 @@ export const linear: EaseKind<Extract<KeyEase, { kind: "linear" }>> = {
   progress: (_, u) => u,
 };
 
-export const hold: EaseKind<Extract<KeyEase, { kind: "hold" }>> = {
-  ...WHOLE,
-  schema: z.object({ kind: z.literal("hold") }),
-  params: {},
-  progress: (_, u) => (u < 1 ? 0 : 1),
+type Hold = Extract<KeyEase, { kind: "hold" }>;
+
+const params = { at: { label: "Jumps at", min: 0, max: 1, step: 0.01, missing: 1 } };
+
+/** The hold that jumps at this part of the way. */
+const jumpingAt = (at: number): Hold =>
+  at === params.at.missing ? { kind: "hold" } : { kind: "hold", at };
+
+export const hold: EaseKind<Hold> = {
+  schema: z
+    .object({
+      kind: z.literal("hold"),
+      at: z.number().min(params.at.min).max(params.at.max).optional(),
+    })
+    .overwrite(({ at = params.at.missing }) => jumpingAt(at)),
+  params,
+  progress: ({ at }, u) =>
+    u === 1 || (at !== undefined && u >= at - projectConfig.ease.stepSlack) ? 1 : 0,
+  // The half without the jump lies on one level, and waits.
+  split: ({ at = 1 }, u) =>
+    u < at
+      ? [{ kind: "hold" }, jumpingAt((at - u) / (1 - u))]
+      : [jumpingAt(at / u), { kind: "hold" }],
+  mirror: ({ at = 1 }) => jumpingAt(flip(at)),
+  // At an end it jumps on a key, whose time says it already.
+  jumps: ({ at = 1 }) => (at > 0 && at < 1 ? [at] : []),
+  corner: { at: ({ at = 1 }) => at, to: jumpingAt },
 };

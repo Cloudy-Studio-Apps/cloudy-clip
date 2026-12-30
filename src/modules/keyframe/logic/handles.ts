@@ -41,6 +41,12 @@ export function handleTime(owner: KeyOwner, track: KeyTrack, left: number, x: nu
   return owner.toTimeline(from + x * (track.keys[left + 1]!.t - from));
 }
 
+/** How far into the segment after the key at `left` a timeline time is, 0 to 1: `handleTime` the other way. */
+export function shareAt(owner: KeyOwner, track: KeyTrack, left: number, time: Micros): number {
+  const from = track.keys[left]!.t;
+  return clamp01((owner.toKeyTime(time) - from) / (track.keys[left + 1]!.t - from));
+}
+
 function handleSpot(
   { pxPerSecond, scrollLeft }: GripScene,
   curve: ShownCurve,
@@ -96,8 +102,8 @@ export function pullHandle(
   const key = track.keys[index]!;
   const from = track.keys[at.left]!;
   const time = ((x + dx + scrollLeft) / pxPerSecond) * MICROS_PER_SECOND;
-  const share = (owner.toKeyTime(time) - from.t) / (track.keys[at.left + 1]!.t - from.t);
-  const reach = clamp01(at.side === "out" ? share : 1 - share);
+  const share = shareAt(owner, track, at.left, time);
+  const reach = at.side === "out" ? share : 1 - share;
   const height = scale.toValue(y + dy);
   const ease = withSide(at, view.pulled(at, reach, height, graphNumber(track, index)));
   const eases = new Map<string, KeyEase>([[keyAt(at.left), ease]]);

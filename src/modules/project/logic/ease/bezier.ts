@@ -41,10 +41,11 @@ const segmentOf = ({ x1, y1, x2, y2 }: Extract<KeyEase, { kind: "bezier" }>): Be
 ];
 
 /**
- * A number of a handle seen from the other end. One written with `decimals` stays so, or a preset
- * played backwards wouldn't be one; the longer ones a cut leaves keep what they have.
+ * A part of the way (a number of a handle, where a hold jumps) seen from the other end. One written with
+ * `decimals` stays so, or a preset played backwards wouldn't be one; the longer ones a cut leaves keep
+ * what they have.
  */
-function flip(n: number): number {
+export function flip(n: number): number {
   const { decimals } = projectConfig.ease;
   return roundTo(n, decimals) === n ? roundTo(1 - n, decimals) : 1 - n;
 }
