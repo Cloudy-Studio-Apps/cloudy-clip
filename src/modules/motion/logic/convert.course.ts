@@ -9,15 +9,17 @@ import {
   kindOf,
   nearestFrame,
   projectConfig,
+  trackValue,
   type Clip,
   type ClipMotion,
   type KeyTrack,
   type MotionField,
   type MotionPart,
+  type SpanPoint,
 } from "@/modules/project";
 import { motionConfig } from "../motion.config";
 import { notConvertible } from "../motion.guards";
-import type { Course, Curve, FieldPlan, Goal, Move, Stop } from "../motion.convert.types";
+import type { Course, FieldPlan, Goal, Move, Stop } from "../motion.convert.types";
 import { movesOf, ownCurve } from "./convert.curves";
 
 const { level, tolerance } = motionConfig.convert;
@@ -26,6 +28,10 @@ const { jumpSlack } = projectConfig.keys;
 /** When a move's corners show: the first whole µs past each. */
 const cornersOf = ({ from, to, corners }: Move): Micros[] =>
   corners.map((u) => Math.ceil(from + u * (to - from) - jumpSlack));
+
+/** The same for a field's own curve: one that jumps at once shows its key's value first when it is played backwards. */
+const ownCorners = (own: Move): Micros[] =>
+  cornerOf(own.ease) === 0 ? [own.from + 1, ...cornersOf(own)] : cornersOf(own);
 
 const endOf = (clip: Clip) => clip.start + clip.duration;
 
@@ -68,8 +74,12 @@ export function planOf(
       const value = goal(time).moved[name];
       // Rounding aside, a value past what a key can hold would stop there.
       if (time >= seen.from && time < seen.to && Math.abs(held(value) - value) > level)
-        throw notConvertible(clip.id, "range");
+        course.refuse("range");
       return value;
+    },
+    rests(time) {
+      const { own, moved } = goal(time);
+      return Math.abs(own[name] - moved[name]) <= level;
     },
     same(a, b) {
       const apart = Math.abs(a - b);
@@ -87,17 +97,20 @@ export function planOf(
     curves(from, to) {
       const own = old && ownCurve(old, from.key, to.key);
       const move = moves.find((one) => one.from <= from.time && one.to >= to.time);
-      const found: Curve[] = [];
-      if (own) found.push({ ...own, corners: cornersOf(own).map(course.stopAt) });
-      if (move) {
-        found.push({
-          from: move.from === from.time ? from.key : owner.toKeyTime(move.from),
-          to: move.to === to.time ? to.key : owner.toKeyTime(move.to),
-          ease: move.ease,
-          corners: cornersOf(move).map(cornerAt),
-        });
-      }
-      return found;
+      return {
+        ...(own && { own: { ...own, corners: ownCorners(own).map(course.stopAt) } }),
+        ...(move && {
+          part: {
+            from: move.from === from.time ? from.key : owner.toKeyTime(move.from),
+            to: move.to === to.time ? to.key : owner.toKeyTime(move.to),
+            ease: move.ease,
+            corners: cornersOf(move).map(cornerAt),
+          },
+        }),
+      };
+    },
+    refuse(reason) {
+      throw notConvertible(clip.id, reason, field.label);
     },
   };
   return { clip, part, owner, field, old, beside, moves, course };
@@ -125,6 +138,20 @@ function stretchOf({ clip, part, field, old, moves }: FieldPlan): { from: Micros
   return { from: across(start)?.from ?? from, to: across(end)?.to ?? to };
 }
 
+/**
+ * A track's own keys between two of its times, laps written out. A lap that starts over shows its last key's value
+ * right on that key and begins 1 µs later; the ones after it begin on the key.
+ */
+function ownStops(track: KeyTrack, low: Micros, high: Micros): SpanPoint[] {
+  if (!repeats(track)) return track.keys.filter(({ t }) => t > low && t < high);
+  const { t: seam } = track.keys.at(-1)!;
+  const startsOver = track.after !== undefined && track.after !== "pingpong";
+  const times = keyMoments(track, low, high).flatMap((t) =>
+    startsOver && t === seam ? [t, t + 1] : [t],
+  );
+  return times.map((t) => ({ t, value: trackValue(track, t) }));
+}
+
 /** Where keys go before any curve is cut, in order: the ends of the part's moves and the field's own keys. */
 export function stopsOf(plan: FieldPlan): Stop[] {
   const { clip, part, owner, old, beside, moves, course } = plan;
@@ -135,6 +162,10 @@ export function stopsOf(plan: FieldPlan): Stop[] {
     // The last moment a key of the clip can have.
     key: owner.toKeyTime(time === endOf(clip) ? owner.end : time),
   });
+  const stopOn = ({ t, value }: SpanPoint): Stop => ({
+    ...course.stopAt(t),
+    value: Number(value),
+  });
   const [first, last] = [stop(from), stop(to)];
   const stops = [first, last];
   for (const move of moves) {
@@ -144,25 +175,22 @@ export function stopsOf(plan: FieldPlan): Stop[] {
     stops.push(...keyMoments(track, first.key, last.key).map(course.stopAt));
   }
   if (old) {
-    const own = repeats(old)
-      ? keyMoments(old, first.key, last.key)
-      : old.keys.map(({ t }) => t).filter((t) => t > first.key && t < last.key);
-    stops.push(...own.map(course.stopAt));
+    stops.push(...ownStops(old, first.key, last.key).map(stopOn));
   }
   // On the side where the clip rests, what is there now goes on: up to the field's next key, whose curve is cut, or
   // to the clip's end.
   const whole = part === "loop" || repeats(old);
   if (!whole && part === "in" && to < endOf(clip)) {
     const next = old?.keys.find(({ t }) => t > last.key);
-    stops.push(next ? course.stopAt(next.t) : stop(endOf(clip)));
+    stops.push(next ? stopOn(next) : stop(endOf(clip)));
   }
   if (!whole && part === "out" && from > clip.start) {
     const previous = old?.keys.filter(({ t }) => t < first.key).at(-1);
-    // One that jumps at once shows its own value only before it, so it stays as it is.
-    const jumps = previous?.ease && cornerOf(previous.ease) === 0;
-    stops.push(previous ? course.stopAt(previous.t + (jumps ? 1 : 0)) : stop(clip.start));
+    stops.push(previous ? stopOn(previous) : stop(clip.start));
   }
-  const byKey = new Map(stops.reverse().map((one) => [one.key, one]));
+  // On one key the part's moment counts, and the value of the field's.
+  const byKey = new Map<Micros, Stop>();
+  for (const one of stops) byKey.set(one.key, { ...one, ...byKey.get(one.key) });
   const sorted = [...byKey.values()].sort((a, b) => a.key - b.key);
   // Over 1x two key times can share a moment: the later one's value shows.
   return sorted.filter((one, i) => !(sorted[i + 1] && sorted[i + 1]!.time <= one.time));

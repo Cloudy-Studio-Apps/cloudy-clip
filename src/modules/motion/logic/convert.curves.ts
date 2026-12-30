@@ -114,7 +114,9 @@ export function cutOf(
   low: Micros,
   high: Micros,
 ): { ease: KeyEase | undefined }[] {
-  if ((low <= from && high >= to) || !ease) return [{ ease }];
+  // A lap begins 1 µs late, and a clip's last key is 1 µs early.
+  const { spanEdge } = projectConfig.keys;
+  if ((low <= from + spanEdge && high >= to - spanEdge) || !ease) return [{ ease }];
   if (kindOf(ease).uncuttable) return [];
   const [start, end] = [(low - from) / (to - from), (high - from) / (to - from)];
   const tail = start > 0 ? splitEase(ease, start)[1] : ease;

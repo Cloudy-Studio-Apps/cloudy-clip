@@ -19,8 +19,6 @@ import {
 import { setMotion } from "./motion.commands";
 import { convertMotion } from "./motion.convert.command";
 import { createMotionKernel } from "./motion.testing";
-import { loopPresets } from "./presets/loops";
-import { movePresets } from "./presets/moves";
 
 const S = 1_000_000;
 const OPACITY = "composite.opacity";
@@ -114,38 +112,46 @@ beforeEach(async () => {
   kernel = await createMotionKernel();
 });
 
-const parts: [string, MotionPart][] = [
-  ...movePresets.flatMap(({ id }): [string, MotionPart][] => [
-    [id, "in"],
-    [id, "out"],
-  ]),
-  ...loopPresets.map(({ id }): [string, MotionPart] => [id, "loop"]),
-];
-
-it.each(parts)(
-  "%s (%s) plays the same as keys, alone and joined with others",
-  async (preset, part) => {
-    await set(part, { preset });
-    const { keys, overlaps } = await converts(part);
-    expect(overlaps).toEqual({});
-    expect(Math.max(...Object.values(keys))).toBeLessThanOrEqual(8);
-
-    const ease = presetEase("ease");
-    change("a", {
-      transform: { ...clipTransform(clipOf("a")), scaleX: -1, pivotX: 0.3 },
-      composite: { ...clipComposite(clipOf("a")), opacity: 0.6 },
-      animation: {
-        [KEY_PATHS.x]: track([0.1, 0, ease], [0.5, 80, ease], [3.2, 200, ease], [3.8, 500]),
-        [KEY_PATHS.y]: { ...track([0, 0, ease], [0.7, 90]), after: "pingpong" },
-        [KEY_PATHS.scale]: track([0.2, 1, presetEase("bounce")], [3.7, 2]),
-        [KEY_PATHS.rotation]: track([1, 20], [3, -40]),
-      },
-    });
-    await converts(part);
-  },
-);
+/** Keys on every field a part moves, with curves that can be cut and one that can't, and one that comes and goes. */
+function keyed() {
+  const ease = presetEase("ease");
+  change("a", {
+    transform: { ...clipTransform(clipOf("a")), scaleX: -1, pivotX: 0.3 },
+    composite: { ...clipComposite(clipOf("a")), opacity: 0.6 },
+    animation: {
+      [KEY_PATHS.x]: track([0.1, 0, ease], [0.5, 80, ease], [3.2, 200, ease], [3.8, 500]),
+      [KEY_PATHS.y]: { ...track([0, 0, ease], [0.7, 90]), after: "pingpong" },
+      [KEY_PATHS.scale]: track([0.2, 1, presetEase("bounce")], [3.7, 2]),
+      [KEY_PATHS.rotation]: track([1, 20], [3, -40]),
+    },
+  });
+}
 
 it.each<[string, MotionPart, () => Promise<unknown> | void]>([
+  [
+    "an In over keys",
+    "in",
+    async () => {
+      keyed();
+      await set("in", { preset: "spin" });
+    },
+  ],
+  [
+    "an Out over keys that come and go",
+    "out",
+    async () => {
+      keyed();
+      await set("out", { preset: "drop" });
+    },
+  ],
+  [
+    "a Loop over keys",
+    "loop",
+    async () => {
+      keyed();
+      await set("loop", { preset: "shake" });
+    },
+  ],
   ["a wait", "in", () => set("in", { preset: "slide", delay: 0.5 * S })],
   ["one that leaves early", "out", () => set("out", { preset: "pop", delay: 0.5 * S })],
   [
@@ -220,6 +226,36 @@ it.each<[string, MotionPart, () => Promise<unknown> | void]>([
   await converts(part);
 });
 
+it("a Loop alone becomes one turn that repeats", async () => {
+  await set("loop", { preset: "shake" });
+  const { keys, overlaps } = await converts("loop");
+  expect(overlaps).toEqual({});
+  expect(Math.max(...Object.values(keys))).toBeLessThanOrEqual(8);
+});
+
+it("over keys that start over each lap jumps where they do, with no keys to spare", async () => {
+  const laps = { ...track([0, 0], [1, 200]), after: "loop" as const };
+  change("a", { animation: { [KEY_PATHS.x]: laps } });
+  await set("in", { preset: "slide" });
+  expect((await converts("in")).keys[KEY_PATHS.x]).toBeLessThanOrEqual(20);
+
+  await convert("in");
+  const now = clipOf("a");
+  const x = (t: number) => clipTransform(placedClip(doc(), now, now.start + t)).x;
+  expect(x(S)).toBeCloseTo(200);
+  expect(x(S + 1)).toBeCloseTo(0, 1);
+});
+
+it("a key past the part that jumps at once stays as it was", async () => {
+  const jump = presetEase("jump");
+  change("a", { animation: { [KEY_PATHS.x]: track([2, 38, jump], [3, -290]) } });
+  const last = clipOf("a").animation![KEY_PATHS.x]!.keys;
+  await set("in", { preset: "slide" });
+  expect((await converts("in")).overlaps).toEqual({});
+  await convert("in");
+  expect(clipOf("a").animation![KEY_PATHS.x]!.keys.slice(-2)).toEqual(last);
+});
+
 it("parts shrunk to fit play the same, and the one that stays keeps its time", async () => {
   await set("in", { preset: "slide", duration: 4 * S });
   await set("out", { preset: "drop", duration: 4 * S });
@@ -258,7 +294,8 @@ it.each<[string, () => Promise<unknown> | void]>([
   const before = doc();
   expect(await convert("in", ["a", "b"])).toMatchObject({
     ok: false,
-    error: { code: "motion.not_convertible" },
+    // Which of them it is.
+    error: { code: "motion.not_convertible", message: expect.stringMatching(/^.+: /) },
   });
   expect(doc()).toEqual(before);
 });

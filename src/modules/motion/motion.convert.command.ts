@@ -22,7 +22,9 @@ export const convertMotion = defineCommand({
     // A hold has the part too, and says why it can't.
     const having = picked.filter(({ motion }) => motion?.[part]);
     const clips = having.length > 0 ? having : requirePart(picked, part);
-    const made = clips.map((clip) => ({ id: clip.id, ...api.conversion(state, clip, part) }));
+    const made = api
+      .conversions(state, clips, part)
+      .map((conversion, i) => ({ id: clips[i]!.id, ...conversion }));
     // Stored as made: settling would turn their handles.
     await ctx.require(animationRef).write(
       ctx,

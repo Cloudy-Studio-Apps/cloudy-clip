@@ -21,7 +21,7 @@ import type {
   MotionConverter,
   PictureNow,
 } from "../motion.convert.types";
-import { notConvertible, requireBlock } from "../motion.guards";
+import { aboutClip, notConvertible, requireBlock } from "../motion.guards";
 import type { MotionPresets } from "../motion.types";
 import { planOf, repeats, stopsOf } from "./convert.course";
 import { fitted, isLevel } from "./convert.fit";
@@ -66,7 +66,7 @@ function moves(
 
 /** The field's track with the part in it; undefined when it moves it only while the clip is hidden. */
 function trackOf(plan: FieldPlan): KeyTrack | undefined {
-  const { clip, part, field, old, course } = plan;
+  const { part, field, old, course } = plan;
   if (part === "loop" && !old) {
     const repeating = repeatingTrack(plan);
     if (repeating) return repeating;
@@ -74,12 +74,12 @@ function trackOf(plan: FieldPlan): KeyTrack | undefined {
   const stops = stopsOf(plan);
   const [first, last] = [stops[0], stops.at(-1)];
   if (!first || !last) return undefined;
-  if (stops.length > most) throw notConvertible(clip.id, "many");
+  if (stops.length > most) course.refuse("many");
   const pieces = stops.slice(1).flatMap((stop, i) => fitted(course, stops[i]!, stop));
   // A curve that goes on outside the clip ends where nothing is seen, but its shape comes from there.
   const isPast = (value: number) => Math.abs(course.held(value) - value) > course.tolerance;
   if (pieces.some(({ start, end }) => isPast(start) || isPast(end))) {
-    throw notConvertible(clip.id, "range");
+    course.refuse("range");
   }
   const outside = (side: "before" | "after") =>
     !old || repeats(old)
@@ -91,10 +91,10 @@ function trackOf(plan: FieldPlan): KeyTrack | undefined {
     before: before.length > 0 || own.has(first.key),
     after: after.length > 0 || own.has(last.key),
   });
-  // A key it had there goes on from its own value.
-  const then = own.has(last.key) ? course.value(last.time) : undefined;
+  // A key it had there stays as it was.
+  const then = last.value !== undefined && course.rests(last.time) ? last.value : undefined;
   const keys = [...before, ...keysOf(course, kept, old, field.wrap, then), ...after];
-  if (keys.length > most) throw notConvertible(clip.id, "many");
+  if (keys.length > most) course.refuse("many");
   return { ...emptyTrack(field), keys };
 }
 
@@ -103,6 +103,7 @@ export function createConverter(
   animation: AnimationApi,
   find: MotionPresets["find"],
   pictureOf: (state: ProjectState, at: Clip) => PictureNow | undefined,
+  nameOf: (state: ProjectState, clip: Clip) => string,
 ): MotionConverter {
   const blocked = (
     state: ProjectState,
@@ -118,33 +119,45 @@ export function createConverter(
     if (preset.mix || block.blur) return "drawn";
     return part !== "loop" && isJoined(state, clip, part) ? "joined" : undefined;
   };
+  const conversion = (state: ProjectState, clip: Clip, part: MotionPart): Conversion => {
+    requireBlock(clip, part);
+    const moving = clip as Clip & { motion: ClipMotion };
+    const reason = blocked(state, clip, part);
+    if (reason) throw notConvertible(clip.id, reason);
+    // A text is laid out to be measured: once for all the moments it is written the same.
+    const sizes = new Map<string, PictureNow>();
+    const goal = goalOf(state, moving, part, (at) => {
+      const look = JSON.stringify(at.props);
+      const picture = sizes.get(look) ?? pictureOf(state, at);
+      if (!picture) throw notConvertible(clip.id, "size");
+      sizes.set(look, picture);
+      return picture;
+    });
+    const owner = animation.owner(state, clip.id)!;
+    const tracks: Conversion["tracks"] = {};
+    const overlaps: string[] = [];
+    for (const name of FIELDS) {
+      if (!moves(moving, part, goal, name)) continue;
+      const path = paths[name];
+      const field = animation.field(owner, path);
+      if (!field) throw notConvertible(clip.id, "field");
+      const track = trackOf(planOf(moving, part, name, owner, field, goal));
+      if (!track) continue;
+      const old = trackAt(owner, path);
+      tracks[path] = track;
+      if (old && (repeats(old) || changedKeys(old, track).length > 0)) overlaps.push(path);
+    }
+    return { tracks, motion: without(state, clip, part), overlaps };
+  };
   return {
     blocked,
-    conversion(state, clip, part): Conversion {
-      requireBlock(clip, part);
-      const moving = clip as Clip & { motion: ClipMotion };
-      const reason = blocked(state, clip, part);
-      if (reason) throw notConvertible(clip.id, reason);
-      const goal = goalOf(state, moving, part, (at) => {
-        const picture = pictureOf(state, at);
-        if (!picture) throw notConvertible(clip.id, "size");
-        return picture;
-      });
-      const owner = animation.owner(state, clip.id)!;
-      const tracks: Conversion["tracks"] = {};
-      const overlaps: string[] = [];
-      for (const name of FIELDS) {
-        if (!moves(moving, part, goal, name)) continue;
-        const path = paths[name];
-        const field = animation.field(owner, path);
-        if (!field) throw notConvertible(clip.id, "field");
-        const track = trackOf(planOf(moving, part, name, owner, field, goal));
-        if (!track) continue;
-        const old = trackAt(owner, path);
-        tracks[path] = track;
-        if (old && (repeats(old) || changedKeys(old, track).length > 0)) overlaps.push(path);
-      }
-      return { tracks, motion: without(state, clip, part), overlaps };
-    },
+    conversions: (state, clips, part) =>
+      clips.map((clip) => {
+        try {
+          return conversion(state, clip, part);
+        } catch (error) {
+          throw clips.length > 1 ? aboutClip(error, nameOf(state, clip)) : error;
+        }
+      }),
   };
 }

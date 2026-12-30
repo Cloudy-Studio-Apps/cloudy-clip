@@ -8,6 +8,7 @@ import { clipMixes, previewOverlays, previewRef } from "@/modules/preview";
 import { followCompositionSwitch, projectRef } from "@/modules/project";
 import { clipActions } from "@/modules/timeline";
 import { createConverter } from "./logic/convert";
+import { clipName } from "./logic/names";
 import { partRun } from "./logic/run";
 import { setMotion, staggerMotion } from "./motion.commands";
 import { motionConfig } from "./motion.config";
@@ -47,8 +48,11 @@ export const motionModule = defineModule({
     const presets = createMotionApi(points, require(elementRef));
     const project = require(projectRef);
     const elements = require(elementRef);
-    const converter = createConverter(require(animationRef), presets.find, (state, clip) =>
-      pictureNow({ elements, media: require(mediaRef) }, state, clip),
+    const converter = createConverter(
+      require(animationRef),
+      presets.find,
+      (state, clip) => pictureNow({ elements, media: require(mediaRef) }, state, clip),
+      (state, clip) => clipName(elements, state, clip),
     );
     const player = createPartPlayer(require(previewRef).playback);
     onDispose(player.stop);

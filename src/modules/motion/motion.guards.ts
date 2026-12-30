@@ -105,9 +105,16 @@ export const invalidOptions = (preset: string, issue: { path: PropertyKey[]; mes
     { preset },
   );
 
-/** What a part that can't become keyframes fails with. */
-export const notConvertible = (clipId: ClipId, reason: ConvertReason) =>
-  new CommandFailure("motion.not_convertible", motionConfig.convert.reasons[reason], {
-    clipId,
-    reason,
-  });
+/** What a part that can't become keyframes fails with; `value` names the field it is about. */
+export const notConvertible = (clipId: ClipId, reason: ConvertReason, value = "") =>
+  new CommandFailure(
+    "motion.not_convertible",
+    motionConfig.convert.reasons[reason].replace("{value}", value),
+    { clipId, reason },
+  );
+
+/** The same failure, saying which of several clips it is about. */
+export const aboutClip = (error: unknown, name: string): unknown =>
+  error instanceof CommandFailure
+    ? new CommandFailure(error.code, `${name}: ${error.message}`, error.details)
+    : error;

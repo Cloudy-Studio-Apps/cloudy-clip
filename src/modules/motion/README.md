@@ -28,7 +28,7 @@ person does it.
   a slider passes to the preview as live `motion` while it moves, `{}` for none), `view` (what the tab shows:
   the part picked, whether the presets are open, their filter, the order, the last picture it took, the keys Convert made), `playPart(clipIds, part, asked?)`,
   `blocked(state, clip, part)` (why a part can't become keyframes, a reason of `motionConfig.convert.reasons`) and
-  `conversion(state, clip, part)` (the tracks, the motion left and the fields rewritten, as `motion.convert` stores them; saves nothing)
+  `conversions(state, clips, part)` (for each clip the tracks, the motion left and the fields rewritten, as `motion.convert` stores them; saves nothing)
 - **Left out on purpose:** options for Turn and Blink, which would no longer close their turn or would only
   repeat what the Opacity field does
 
@@ -83,19 +83,24 @@ nothing follows the clip's ends then. The picture is the same at any moment, not
   curve that shows the goal at every sample: none where the value stands still, the field's own, the part's own, each
   cut where it has to be (`splitEase`). Where both move, it makes a bezier that leaves and arrives at the goal's speed, and halves the way
   until one fits. So a field without keys gets the part's own curve between two keys, and one with keys as few new ones as
-  play both. `writeSpan` with `simplify` isn't used: straight lines take many times the keys, and are no good to edit.
+  play both. When no curve fits down to `least`, it is refused (`fast`): nothing off by more than the tolerance passes, but for
+  what the value does in 1 µs. `writeSpan` with `simplify` isn't used: straight lines take many times the keys, and are no good to edit.
 - **Values that stop at a limit** (opaque at `by`, an overshoot of an opacity) are cut where they reach it.
 - **While the part hides the clip** (a wait, Leaves early) opacity is 0, on a key that holds. The other values don't matter there.
 - **A Loop** on a field without keys is one turn, its rest included, that repeats (`logic/convert.loop.ts`), when the
   clip shows more than one, its count doesn't end in the clip and the speed has no ramp. Else its turns are written one by one.
-- **A point it grows from** becomes keys on the position, which need the size of the picture (`pictureNow`). They are for that size:
+- **A point it grows from** becomes keys on the position, which need the size of the picture (`pictureNow`, measured once per conversion, and again only where keys change what it draws). They are for that size:
   another text or file later grows from somewhere else.
 - **A cut part** gets keys from the clip's edge on. A curve that can't be cut (Bounce, Elastic, Spring, Steps) keeps them outside the clip, as a split of keys does.
-- **Keys that repeat** on a field it moves are written out over the clip, and don't repeat any more.
+- **Keys that repeat** on a field it moves are written out over the clip, and don't repeat any more. A lap that starts over shows its last key's value on that
+  key and starts 1 µs later, so the jump gets a key at each.
+- **A key past the part** stays just as it was, one that jumps at once too.
 - **The other of In and Out** keeps the time it plays at, written down where both had shrunk to fit.
 - **Refused** (`motion.not_convertible`, with its `reason`): `drawn` (a `mix` or blur), `joined`, `held`, `missing` (its preset isn't here, so
-  neither is what it may draw), `size`, `field`, `range` (Scale over 2000 %) and `many` (over 2000 keys on a value).
+  neither is what it may draw), `size`, `field`, `range` (Scale over 2000 %), `many` (over 2000 keys on a value)
+  and `fast` (keys closer than whole µs can follow). The last three name the field, and all name the clip when there are several.
 - **Known limit:** a key's time is whole µs of the clip's own time, so on a clip at 0.1x a very fast move is off by what it does in 5 µs.
+  Differences within the tolerance of scale and rotation add up in px far from the pivot (up to about 1 px).
 
 **Presets** (`presets/`, numbers in `motion.config.ts`). x and y are shares of the frame. Slide goes one
 whole frame at a distance of 100 %, so a clip that rests inside the frame, turned or not, is all out of it, in
@@ -209,7 +214,7 @@ motion.commands.ts  # motionPart: Which part of a clip's motion, as the commands
 motion.config.ts  # The numbers and words of the motion module: the presets, the ranges of their options, the keys a part can meet, the Animation tab.
 motion.convert.command.ts  # Turns a part of clips into keyframes that play the same.
 motion.convert.types.ts  # Types: ConvertReason, Conversion, MotionConverter, PictureNow, MotionValues, Goal, Stop, Move, +4.
-motion.guards.ts  # requireClips: The clips with these ids, each once, or `motion.clip_not_found` or `motion.unsupported`. Also requirePart, requireBlock, requirePreset, checkFields, invalidOptions, notConvertible.
+motion.guards.ts  # requireClips: The clips with these ids, each once, or `motion.clip_not_found` or `motion.unsupported`. Also requirePart, requireBlock, requirePreset, checkFields, invalidOptions, notConvertible, aboutClip.
 motion.marks.types.ts  # Types: EdgeDepth, EdgeSide, LoopWave, Way, Trail.
 motion.mcp.ts  # Agents animate clips with the same commands as the Animation tab.
 motion.mix.ts  # What redraws a clip for its motion: the mixes of its presets and the blur added to them, for `clipMixes`.

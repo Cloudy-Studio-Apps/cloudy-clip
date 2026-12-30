@@ -30,8 +30,11 @@ export interface Conversion {
 export interface MotionConverter {
   /** Why a part the clip has can't be keyframes, told before trying; undefined when it can. */
   blocked(state: ProjectState, clip: Clip, part: MotionPart): ConvertReason | undefined;
-  /** The keys that play as a part the clip has, or `motion.not_convertible`. */
-  conversion(state: ProjectState, clip: Clip, part: MotionPart): Conversion;
+  /**
+   * The keys that play as a part these clips have, or `motion.not_convertible`, which names the clip when there are
+   * several.
+   */
+  conversions(state: ProjectState, clips: readonly Clip[], part: MotionPart): Conversion[];
 }
 
 /** The size a clip's picture has at a moment of it, before its transform, and how it is fitted. */
@@ -50,6 +53,8 @@ export type Goal = (time: Micros) => { own: MotionValues; moved: MotionValues };
 export interface Stop {
   time: Micros;
   key: Micros;
+  /** What the field's own key has there, exactly: reading it back at a rounded time gives a little less. */
+  value?: number;
 }
 
 /** A stretch that moves by one curve, in timeline or in key times. */
@@ -84,6 +89,8 @@ export interface FieldPlan {
 export interface Course {
   /** What the value has to be. */
   value(time: Micros): number;
+  /** Whether the part leaves it as its own keys have it then. */
+  rests(time: Micros): boolean;
   /** When it is seen: from here up to `to`, not included. */
   seen: { from: Micros; to: Micros };
   /** How far apart two values may be and look the same. */
@@ -98,7 +105,9 @@ export interface Course {
   /** The first moment of the timeline at a key time. */
   stopAt(key: Micros): Stop;
   /** What moves it between two stops: its own keys, the part. */
-  curves(from: Stop, to: Stop): readonly Curve[];
+  curves(from: Stop, to: Stop): { own?: Curve; part?: Curve };
+  /** Says that no keys play it, and stops. */
+  refuse(reason: ConvertReason): never;
 }
 
 /** From one key to the next. */

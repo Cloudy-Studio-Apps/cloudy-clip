@@ -57,19 +57,18 @@ export function visibleLayers(
       const live = liveProps(clipId) as PlacedLive | undefined;
       const pose = motionAt(state, saved, time, live?.motion);
       if (pose?.hidden) continue;
-      if (pose && pose.scale * (pose.about?.scale ?? 1) < transformConfig.box.leastScale) continue;
       // The box sits where the picture is drawn; `shift` is what its path and motion add, so a drag
       // commits what the clip stores.
       const clip = placedClip(state, saved, time, live);
+      const transform = clipTransform(clip);
+      if (transform.scale * (transform.about?.scale ?? 1) < transformConfig.box.leastScale)
+        continue;
       const element = elements.get(clip.kind);
       const picture = element?.definition.picture;
       const group = element?.groups.find((g) => g.id === "transform");
       if (!picture || !group) continue;
       const source = pictureSource(state, clip, elements, sizeOf, measure, live);
       if (!source) continue;
-      const transform = clipTransform(clip);
-      // Keys can take it down to nothing too.
-      if (transform.scale === 0) continue;
       const layer: VisibleLayer = {
         clipId,
         source,

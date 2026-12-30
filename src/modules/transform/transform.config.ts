@@ -13,7 +13,7 @@ export const transformConfig = {
     step: 0.01,
   },
   box: {
-    /** Motion that makes a picture smaller than this share of its size leaves it without a box. */
+    /** A picture at a smaller scale than this, by its own, its keys or its motion, has no box. */
     leastScale: 0.01,
   },
   stretch: {

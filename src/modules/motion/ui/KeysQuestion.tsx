@@ -4,6 +4,7 @@ import { motionConfig } from "../motion.config";
 import type { KeysAnswers, KeysAsked } from "../motion.tab.types";
 
 interface Question<A> {
+  title(who: string, where: string): string;
   /** What happens, by answer where there are several. */
   notes(adding: string): readonly { of?: string; says: ReactNode }[];
   /** The buttons after Cancel. `first` has the focus; Cancel has it where none is. */
@@ -13,6 +14,7 @@ interface Question<A> {
 /** The words of each question about keyframes that are there. */
 const QUESTIONS: { [K in keyof KeysAnswers]: Question<KeysAnswers[K]> } = {
   add: {
+    title: (who, where) => `${who} keyframes ${where}`,
     notes: (adding) => [
       {
         of: "Keep both:",
@@ -27,9 +29,11 @@ const QUESTIONS: { [K in keyof KeysAnswers]: Question<KeysAnswers[K]> } = {
     ],
   },
   convert: {
+    // Wherever they are: a curve that goes on into the part starts before it.
+    title: (who) => `${who} keyframes that will be rewritten`,
     notes: (adding) => [
       {
-        says: `${adding} and those keyframes become one new set, which looks the same. Yours there are rewritten.`,
+        says: `${adding} and those keyframes become one new set, which looks the same.`,
       },
     ],
     answers: [{ id: "convert", label: "Convert", variant: "primary" }],
@@ -45,11 +49,11 @@ export function KeysQuestion<K extends keyof KeysAnswers>({
   onCancel(): void;
 }) {
   const { kind, part, adding, clips, fields, answer } = asked;
-  const { notes, answers }: Question<KeysAnswers[K]> = QUESTIONS[kind];
+  const { title, notes, answers }: Question<KeysAnswers[K]> = QUESTIONS[kind];
   const who = clips.length === 1 ? `${clips[0]} has` : `${clips.length} clips have`;
   return (
     <Dialog
-      title={`${who} keyframes ${motionConfig.parts[part].where}`}
+      title={title(who, motionConfig.parts[part].where)}
       onClose={onCancel}
       footer={
         <>

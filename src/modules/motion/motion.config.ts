@@ -170,7 +170,7 @@ export const motionConfig = {
     /** The most keys one value gets. */
     most: 2000,
     hint: "Turns this animation into keyframes you can edit. It can't be turned back, only undone with Ctrl+Z.",
-    /** Why it can't. */
+    /** Why it can't. "{value}" is the name of the field it is about. */
     reasons: {
       drawn: "A mask or an effect can't become keyframes.",
       joined: "A transition plays here instead, so there is nothing to turn into keyframes.",
@@ -178,8 +178,9 @@ export const motionConfig = {
       missing: "The addon this animation comes from isn't here.",
       size: "The size of its picture isn't known yet. Try again when the file has loaded.",
       field: "This clip can't have keyframes on all the values it moves.",
-      range: "It goes past the largest value a keyframe can have.",
-      many: "It would take too many keyframes.",
+      range: "It takes {value} past the largest value a keyframe can have.",
+      many: "It would take too many keyframes on {value}. Remove the ones it already has there, or make the clip shorter.",
+      fast: "The keyframes on {value} change too fast to join them with it. Remove those, or play the clip less slowly.",
     },
   },
   /** The filters of the presets, by category. An addon's own category shows its id. */

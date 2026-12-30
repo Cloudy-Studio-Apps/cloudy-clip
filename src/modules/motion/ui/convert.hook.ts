@@ -44,8 +44,10 @@ export function useConvert({ part, having, name }: MotionSubject) {
     const state = project.getState();
     const labels = new Map<string, string>();
     try {
-      const met = having.filter((clip) => {
-        const { overlaps } = motion.conversion(state, state.clips[clip.id] ?? clip, part);
+      const clips = having.map((clip) => state.clips[clip.id] ?? clip);
+      const made = motion.conversions(state, clips, part);
+      const met = clips.filter((clip, i) => {
+        const { overlaps } = made[i]!;
         const owner = animation.owner(state, clip.id);
         for (const path of overlaps) {
           labels.set(path, (owner && animation.field(owner, path)?.label) ?? path);
