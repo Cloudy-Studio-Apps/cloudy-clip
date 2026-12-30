@@ -67,16 +67,25 @@ export interface KeyedField {
   last: string;
 }
 
-/** What the question before adding a part says, and what its answers do. */
-export interface KeysAsked {
+/** The answers to each question about keyframes that are there, but Cancel. */
+export interface KeysAnswers {
+  /** Adding a part where they are. */
+  add: "keep" | "replace";
+  /** Making one of them and a part. */
+  convert: "convert";
+}
+
+/** What a question about keyframes that are there says, and what its answers do. */
+export interface KeysAsked<K extends keyof KeysAnswers = keyof KeysAnswers> {
+  kind: K;
   part: MotionPart;
-  /** The name of what is added. */
+  /** The name of the movement they meet. */
   adding: string;
   /** The names of the clips with keys there. */
   clips: readonly string[];
   /** The names of the fields that have them. */
   fields: readonly string[];
-  answer(keys: "keep" | "replace"): void;
+  answer(keys: KeysAnswers[K]): void;
 }
 
 /** What the Animation tab gives the pictures and controls inside it. */

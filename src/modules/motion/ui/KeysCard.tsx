@@ -1,20 +1,19 @@
 import { useKernel, useModule } from "@/core";
 import { FieldRow } from "@/modules/inspector";
 import { keyframeRef, toggleMode } from "@/modules/keyframe";
-import type { Clip, MotionPart } from "@/modules/project";
+import type { MotionPart } from "@/modules/project";
 import { Button } from "@/ui";
 import { motionConfig } from "../motion.config";
 import { motionRef } from "../motion.ref";
 import type { KeyedField } from "../motion.tab.types";
 
 interface KeysCardProps {
-  clip: Clip;
   part: MotionPart;
   fields: readonly KeyedField[];
 }
 
-/** A part the clip doesn't have but does with keyframes: its fields, and the way to their panel. */
-export function KeysCard({ clip, part, fields }: KeysCardProps) {
+/** A part the clips don't have but do with keyframes: its fields, and the way to their panel. */
+export function KeysCard({ part, fields }: KeysCardProps) {
   const { bus } = useKernel();
   const keyframes = useModule(keyframeRef);
   const { view } = useModule(motionRef);
@@ -23,9 +22,11 @@ export function KeysCard({ clip, part, fields }: KeysCardProps) {
   const open = async () => {
     const shown = await bus.run(toggleMode, { mode: "keys" });
     if (!shown.ok) return;
+    const selection = fields.flatMap(({ keys }) => keys);
+    const owners = new Set(selection.map(({ ownerId }) => ownerId));
     keyframes.view.setState((s) => ({
-      selection: fields.flatMap(({ keys }) => keys),
-      folded: s.folded.filter((id) => id !== clip.id),
+      selection,
+      folded: s.folded.filter((id) => !owners.has(id)),
     }));
   };
 
@@ -47,7 +48,11 @@ export function KeysCard({ clip, part, fields }: KeysCardProps) {
             ))}
           </span>
           <span className="ml-2 shrink-0 font-mono text-xs font-bold">
-            {at.length > 1 ? `${first} → ${last}` : first}
+            {part === "loop" && at.length > 1
+              ? `${at.length} keys`
+              : at.length > 1
+                ? `${first} → ${last}`
+                : first}
           </span>
         </FieldRow>
       ))}

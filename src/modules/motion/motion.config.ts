@@ -1,5 +1,5 @@
 import type { Micros } from "@/core";
-import { KEY_PATHS, type EasePresetId } from "@/modules/project";
+import { KEY_PATHS, type EasePresetId, type MotionField } from "@/modules/project";
 
 const S = 1_000_000;
 
@@ -135,6 +135,52 @@ export const motionConfig = {
   kept: {
     repeats: "they repeat at other times too",
     curve: "a Bounce, Elastic, Spring or Steps curve goes on past that time",
+  },
+  /** Turning a part into keyframes. */
+  convert: {
+    /** Where the keys of each value go. */
+    paths: {
+      x: KEY_PATHS.x,
+      y: KEY_PATHS.y,
+      scale: KEY_PATHS.scale,
+      rotation: KEY_PATHS.rotation,
+      opacity: "composite.opacity",
+    } satisfies Record<MotionField, string>,
+    /** The most the keys may be off, in output px, factors and degrees: less than is seen. */
+    tolerance: {
+      x: 0.15,
+      y: 0.15,
+      scale: 0.0005,
+      rotation: 0.02,
+      opacity: 0.002,
+    } satisfies Record<MotionField, number>,
+    /** Two values this close are one. */
+    level: 1e-9,
+    /** How often a curve is compared with the movement: every `step`, at least and at most so many times. */
+    samples: { step: 4_000 as Micros, least: 16, most: 256 },
+    /** A piece this short isn't cut again. */
+    least: 50 as Micros,
+    /** How near its ends the speed of a piece is measured, as a share of it. */
+    slope: 0.04,
+    /** The groups whose keys grow and turn a clip. */
+    turning: ["transform", "follow"],
+    /** How finely a curve is looked through for where it reaches a limit, and how often each place is halved. */
+    scan: 256,
+    halvings: 40,
+    /** The most keys one value gets. */
+    most: 2000,
+    hint: "Turns this animation into keyframes you can edit. It can't be turned back, only undone with Ctrl+Z.",
+    /** Why it can't. */
+    reasons: {
+      drawn: "A mask or an effect can't become keyframes.",
+      joined: "A transition plays here instead, so there is nothing to turn into keyframes.",
+      held: "A Freeze frame stands still, so there is nothing to turn into keyframes.",
+      missing: "The addon this animation comes from isn't here.",
+      size: "The size of its picture isn't known yet. Try again when the file has loaded.",
+      field: "This clip can't have keyframes on all the values it moves.",
+      range: "It goes past the largest value a keyframe can have.",
+      many: "It would take too many keyframes.",
+    },
   },
   /** The filters of the presets, by category. An addon's own category shows its id. */
   categories: { move: "Moves", mask: "Masks", effect: "Effects" },

@@ -5,7 +5,7 @@ export const transformConfig = {
     max: 100_000,
   },
   scale: {
-    /** Smallest and largest scale: a corner drag and the property accept the same. */
+    /** Smallest scale of a corner drag and of the slider (the property goes down to 0), and the largest of all. */
     min: 0.01,
     max: 20,
     /** Where the slider ends, and its step. */

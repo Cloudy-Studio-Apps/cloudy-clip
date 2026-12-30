@@ -22,6 +22,8 @@ export { useLayerMoves, useLayerReader, useVisibleLayers } from "./ui/layers.hoo
  */
 export { toFramePoint } from "./logic/frame";
 export { topmostAt } from "./logic/picking";
+/** The size of a clip's picture before its transform, as the canvas tools and `motion` need it. */
+export { pictureSource } from "./logic/source";
 /** Who takes over a plain drag of a picture on the canvas. */
 export { canvasMoves } from "./transform.points";
 /**

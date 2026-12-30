@@ -160,6 +160,3 @@ export const staggerMotion = defineCommand({
     return { clips: next.map(({ clip, motion }) => ({ id: clip.id, delay: motion[part]!.delay })) };
   },
 });
-
-/** Every command the motion module registers. */
-export const motionCommands = [setMotion, staggerMotion];

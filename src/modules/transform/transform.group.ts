@@ -30,7 +30,8 @@ export const transformGroup = defineSharedGroup({
     x: prop.number({ ...pixels, label: "X" }),
     y: prop.number({ ...pixels, label: "Y" }),
     scale: prop.number({
-      min: scale.min,
+      // A drag stops before; keys go down to nothing, as motion does.
+      min: 0,
       max: scale.max,
       control: "slider",
       ui: { min: scale.min, max: scale.slider, step: scale.step },

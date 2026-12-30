@@ -8,6 +8,8 @@ import type {
   ProjectState,
 } from "@/modules/project";
 import { withoutHeld } from "./logic/held";
+import { motionConfig } from "./motion.config";
+import type { ConvertReason } from "./motion.convert.types";
 import type { MotionChange, MotionPresetDefinition, MotionPresets } from "./motion.types";
 
 /** The clips with these ids, each once, or `motion.clip_not_found` or `motion.unsupported`. */
@@ -102,3 +104,10 @@ export const invalidOptions = (preset: string, issue: { path: PropertyKey[]; mes
     `${preset}: ${issue.path.length > 0 ? `${issue.path.join(".")}: ` : ""}${issue.message}`,
     { preset },
   );
+
+/** What a part that can't become keyframes fails with. */
+export const notConvertible = (clipId: ClipId, reason: ConvertReason) =>
+  new CommandFailure("motion.not_convertible", motionConfig.convert.reasons[reason], {
+    clipId,
+    reason,
+  });

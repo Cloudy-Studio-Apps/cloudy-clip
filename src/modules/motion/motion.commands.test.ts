@@ -1,104 +1,21 @@
-import { Film } from "lucide-react";
 import { beforeEach, describe, expect, it } from "vitest";
-import { createKernel, defineModule, defineModuleRef, type Kernel } from "@/core";
-import { animationModule } from "@/modules/animation";
-import {
-  defineElement,
-  defineSharedGroup,
-  elementModule,
-  elements,
-  prop,
-  sharedGroups,
-} from "@/modules/element";
+import type { Kernel } from "@/core";
 import { clipMixes } from "@/modules/preview";
 import {
-  createProjectModule,
-  IDENTITY_COMPOSITE,
   IDENTITY_TRANSFORM,
   KEY_PATHS,
   placedClip,
   presetEase,
   projectRef,
-  seedProject,
   splitMotion,
   type Clip,
   type KeyEase,
   type KeyTrack,
 } from "@/modules/project";
 import { setMotion, staggerMotion } from "./motion.commands";
-import { motionModule } from "./motion.module";
+import { createMotionKernel } from "./motion.testing";
 
 const S = 1_000_000;
-
-const element = (kind: string, supports: Record<string, true>) =>
-  defineElement({
-    kind,
-    name: kind,
-    source: "none",
-    tracks: ["video"],
-    supports,
-    properties: { glow: prop.number() },
-    defaults: () => ({ glow: 0 }),
-    display: () => ({ icon: Film, color: "clip-video", label: kind, body: "none" }),
-  });
-
-const fixtures = defineModule({
-  ref: defineModuleRef<Record<string, never>>("motion-test-fixtures"),
-  name: "fixtures",
-  tier: "feature",
-  requires: ["element"],
-  commands: [],
-  mcpTools: [],
-  setup({ contribute }) {
-    contribute(
-      elements,
-      element("test.picture", { transform: true, composite: true }),
-      element("test.bare", {}),
-    );
-    contribute(
-      sharedGroups,
-      defineSharedGroup({
-        id: "transform",
-        key: "transform",
-        label: "Transform",
-        order: 1,
-        properties: { x: prop.number(), y: prop.number(), scale: prop.number() },
-        defaults: () => ({ ...IDENTITY_TRANSFORM }),
-      }),
-      defineSharedGroup({
-        id: "composite",
-        key: "composite",
-        label: "Composite",
-        order: 2,
-        properties: { opacity: prop.number({ min: 0, max: 1 }) },
-        defaults: () => ({ ...IDENTITY_COMPOSITE }),
-      }),
-    );
-    return { api: {} };
-  },
-});
-
-/** What the commands don't use of a module: the real ones need the whole editor. */
-const stub = (id: string, api: object = {}) =>
-  defineModule({
-    ref: defineModuleRef<object>(id),
-    name: id,
-    tier: "feature",
-    commands: [],
-    mcpTools: [],
-    setup: () => ({ api }),
-  });
-
-const clip = (id: string, trackId: string, start: number, more: Partial<Clip> = {}): Clip => ({
-  id,
-  trackId,
-  kind: "test.picture",
-  start,
-  sourceIn: 0,
-  duration: 4 * S,
-  props: {},
-  ...more,
-});
 
 let kernel: Kernel;
 const store = () => kernel.modules.require(projectRef).store;
@@ -116,34 +33,7 @@ async function set(
 }
 
 beforeEach(async () => {
-  kernel = await createKernel();
-  const track = { name: "", muted: false, hidden: false };
-  await kernel.modules.loadAll([
-    createProjectModule(
-      seedProject({
-        tracks: {
-          v2: { ...track, id: "v2", kind: "video", clipIds: ["b"] },
-          v1: { ...track, id: "v1", kind: "video", clipIds: ["a", "c", "bare"] },
-          a1: { ...track, id: "a1", kind: "audio", clipIds: ["sound"] },
-        },
-        clips: {
-          a: clip("a", "v1", 0),
-          b: clip("b", "v2", 0),
-          c: clip("c", "v1", 4 * S),
-          bare: clip("bare", "v1", 8 * S, { kind: "test.bare" }),
-          sound: clip("sound", "a1", 0),
-        },
-      }),
-    ),
-    animationModule,
-    elementModule,
-    fixtures,
-    stub("keyframe", { curves: { ease: presetEase } }),
-    ...["fonts", "media", "preview", "timeline", "inspector", "transform", "transition"].map((id) =>
-      stub(id),
-    ),
-    motionModule,
-  ]);
+  kernel = await createMotionKernel();
 });
 
 it("a preset on three clips and staggering them are two undo steps, and undoing both gives back the document", async () => {

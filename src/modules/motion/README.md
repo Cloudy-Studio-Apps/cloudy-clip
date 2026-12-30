@@ -6,10 +6,10 @@ and the commands that put them on clips; the movement itself is plain data on th
 person does it.
 
 - **Tier:** feature
-- **Requires:** `project`, `animation` (finding and writing keys), `element` (a preset's options, whether
+- **Requires:** `project`, `animation` (finding and writing keys, what can be keyed), `element` (a preset's options, whether
   a clip has `transform` and `composite`), `keyframe` (curves by id, the curve picker, opening its panel),
   `inspector` (the tab and its rows), `preview` (live motion, playing a part, a clip's picture), `timeline`
-  (the selection, dragging a length), `transform` (a press as a point of the frame, `pressHandle`, who works on the canvas), `media` and `fonts` (a clip's picture),
+  (the selection, dragging a length), `transform` (a press as a point of the frame, `pressHandle`, who works on the canvas, the size of a picture), `media` and `fonts` (a clip's picture),
   `transition` (its presets that work on one clip alone, the Glitch look)
 - **Contributes:** the seventeen presets of its own, to its own point; three `clipMixes` of `preview` (`motion.edge`,
   `motion.loop`, `motion.blur`); the inspector tab `motion` (Animation)
@@ -26,8 +26,9 @@ person does it.
   `supported(state, clip)` (on a video track, with an element that takes `transform` and `composite`),
   `changed(state, clip, change)` (the clip's motion as `motion.set` would store it, saving nothing: what
   a slider passes to the preview as live `motion` while it moves, `{}` for none), `view` (what the tab shows:
-  the part picked, whether the presets are open, their filter, the order, the last picture it took), `playPart(clipIds, part, asked?)`
-- **Not yet:** turning a part into keyframes
+  the part picked, whether the presets are open, their filter, the order, the last picture it took, the keys Convert made), `playPart(clipIds, part, asked?)`,
+  `blocked(state, clip, part)` (why a part can't become keyframes, a reason of `motionConfig.convert.reasons`) and
+  `conversion(state, clip, part)` (the tracks, the motion left and the fields rewritten, as `motion.convert` stores them; saves nothing)
 - **Left out on purpose:** options for Turn and Blink, which would no longer close their turn or would only
   repeat what the Opacity field does
 
@@ -35,6 +36,7 @@ person does it.
 | ---------------- | --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `motion.set`     | `motion_set`          | Adds, changes or removes one part on several clips. Returns `{ clips, overlaps, kept }`, `clips` being those that changed                             |
 | `motion.stagger` | `motion_stagger`      | Writes only `delay`: `gap` × place in the `order` (`forward`, `backward`, `middle`, `random`), held to what fits. Clips without the part are left out |
+| `motion.convert` | `motion_convert`      | Turns a part into keyframes that play the same. All the clips or none. Returns `{ clips, overlaps }`                                                  |
 |                  | `motion_list_presets` | Presets with the JSON schema of their options, defaults, length and curves                                                                            |
 
 **Setting a part** (`motion.change.ts`). With `preset`, also the one it has, the part starts over with the
@@ -71,6 +73,29 @@ before outside it, with a key at that end where the curve is cut. With no keys l
 static one. Two kinds of field keep their keys, since the rest would change, and `kept` names them with why: one whose keys
 repeat outside the stretch (`repeats`), and one with a curve that can't be cut (Bounce, Elastic, Spring, Steps)
 over its edge (`curve`).
+
+**Convert to keyframes** (`logic/convert.ts`, numbers in `motionConfig.convert`). The part becomes keys on the clip and is gone:
+nothing follows the clip's ends then. The picture is the same at any moment, not only on frames, within
+`tolerance` of what can be seen.
+
+- **How:** `goalOf` says what each value has to be at a time (the keys with the part, played by `project`), `stopsOf` where a
+  curve changes (the part's ends, points and turns, the field's own keys), and `fitted` goes from stop to stop. It takes the first
+  curve that shows the goal at every sample: none where the value stands still, the field's own, the part's own, each
+  cut where it has to be (`splitEase`). Where both move, it makes a bezier that leaves and arrives at the goal's speed, and halves the way
+  until one fits. So a field without keys gets the part's own curve between two keys, and one with keys as few new ones as
+  play both. `writeSpan` with `simplify` isn't used: straight lines take many times the keys, and are no good to edit.
+- **Values that stop at a limit** (opaque at `by`, an overshoot of an opacity) are cut where they reach it.
+- **While the part hides the clip** (a wait, Leaves early) opacity is 0, on a key that holds. The other values don't matter there.
+- **A Loop** on a field without keys is one turn, its rest included, that repeats (`logic/convert.loop.ts`), when the
+  clip shows more than one, its count doesn't end in the clip and the speed has no ramp. Else its turns are written one by one.
+- **A point it grows from** becomes keys on the position, which need the size of the picture (`pictureNow`). They are for that size:
+  another text or file later grows from somewhere else.
+- **A cut part** gets keys from the clip's edge on. A curve that can't be cut (Bounce, Elastic, Spring, Steps) keeps them outside the clip, as a split of keys does.
+- **Keys that repeat** on a field it moves are written out over the clip, and don't repeat any more.
+- **The other of In and Out** keeps the time it plays at, written down where both had shrunk to fit.
+- **Refused** (`motion.not_convertible`, with its `reason`): `drawn` (a `mix` or blur), `joined`, `held`, `missing` (its preset isn't here, so
+  neither is what it may draw), `size`, `field`, `range` (Scale over 2000 %) and `many` (over 2000 keys on a value).
+- **Known limit:** a key's time is whole µs of the clip's own time, so on a clip at 0.1x a very fast move is off by what it does in 5 µs.
 
 **Presets** (`presets/`, numbers in `motion.config.ts`). x and y are shares of the frame. Slide goes one
 whole frame at a distance of 100 %, so a clip that rests inside the frame, turned or not, is all out of it, in
@@ -119,9 +144,13 @@ them, is `motionConfig.parts`.
 - **The question** (`ui/part.add.hook.ts`): a change that makes a clip's keys meet movement they
   didn't (a preset, "Leave the same way", Size switched on over a mask) asks first; swapping one movement for another
   doesn't, nor does a part that moves nothing, like a mask alone. After Replace, a notice names the fields that kept their keys.
+- **Convert to keyframes** (`ui/ConvertButton.tsx`, `ui/convert.hook.ts`) is at the end of the tab, off with the reason
+  for a part that can't. It asks only when keys that are there will be rewritten, in the same dialog with other words
+  (`KeysQuestion`'s table).
 - **The keys card** (`logic/keyed.ts`): a part the clip doesn't have counts as made of keyframes when there are keys
   in its first or last half second (`keys.ends`), and for Stays between those two, not in the whole clip: an
-  entrance made by hand isn't something it keeps doing. Only with one clip.
+  entrance made by hand isn't something it keeps doing. Only with one clip. The keys Convert made (`view.made`, in this session) count for the part they were,
+  wherever they are, and also with several clips when all were converted.
 - **Playing a part** (`motion.play.ts`, `logic/run.ts`): from just before it to where the clip rests; an Out goes
   back to just before it starts, a Loop plays whole turns. A press, a pause, a seek (`PlaybackClock.onSeek`),
   another page or composition ends it, and so does the end of the user's loop region, at the clip's rest. It never starts over the user's own playback, where a
@@ -175,29 +204,40 @@ don't bend them. A far place outside the frame shortens the way, dot and steps, 
 ```text
 index.ts  # Motion module: how clips enter, leave and keep moving (In, Out and Loop), from presets.
 motion.change.ts  # Works out a clip's motion after a change, for `motion.set` and for a view that shows it live.
-motion.commands.ts  # motionCommands: Every command the motion module registers. Also motionPart, setMotion, staggerMotion.
+motion.commands.ts  # motionPart: Which part of a clip's motion, as the commands and tools name it. Also setMotion, staggerMotion.
 motion.config.ts  # The numbers and words of the motion module: the presets, the ranges of their options, the keys a part can meet, the Animation tab.
-motion.guards.ts  # requireClips: The clips with these ids, each once, or `motion.clip_not_found` or `motion.unsupported`. Also requirePart, requireBlock, requirePreset, checkFields, invalidOptions.
+motion.convert.command.ts  # Turns a part of clips into keyframes that play the same.
+motion.convert.types.ts  # Types: ConvertReason, Conversion, MotionConverter, PictureNow, MotionValues, Goal, Stop, Move, +4.
+motion.guards.ts  # requireClips: The clips with these ids, each once, or `motion.clip_not_found` or `motion.unsupported`. Also requirePart, requireBlock, requirePreset, checkFields, invalidOptions, notConvertible.
 motion.marks.types.ts  # Types: EdgeDepth, EdgeSide, LoopWave, Way, Trail.
 motion.mcp.ts  # Agents animate clips with the same commands as the Animation tab.
 motion.mix.ts  # What redraws a clip for its motion: the mixes of its presets and the blur added to them, for `clipMixes`.
-motion.module.ts  # In, Out and Loop: the `motionPresets` point, the built-in presets, what redraws clips for them, `motion.set`, `motion.stagger`, the Animation tab, an…
-motion.picture.ts  # pictureTime: The moment a clip's picture is taken at: its middle, away from how it enters and leaves. Also looksSame, pictureOf, takePictures.
+motion.module.ts  # In, Out and Loop: the `motionPresets` point, the built-in presets, what redraws clips for them, the commands, the Animation tab, and what shows on th…
+motion.picture.ts  # pictureTime: The moment a clip's picture is taken at: its middle, away from how it enters and leaves. Also looksSame, pictureOf, pictureNow, takePictures.
 motion.play.ts  # Plays a stretch of the user's preview once and leaves the playhead at its `rest`.
 motion.points.ts  # motionPresets: Every In, Out and Loop preset (built-in and a plugin's). Also defineMotionPreset.
 motion.presets.ts  # Every preset: the module's own and an addon's, and the transitions that work on one clip alone.
 motion.ref.ts  # Handle of the motion module: pass it to `require` / `useModule`.
 motion.registry.ts  # The presets of one kernel, from the `motionPresets` point and the transitions, and what they make of a clip.
-motion.tab.types.ts  # Types: MotionSubject, MotionRowProps, MotionSectionProps, MotionEdit, MotionSection, KeyedField, KeysAsked, MotionTabValue.
+motion.tab.types.ts  # Types: MotionSubject, MotionRowProps, MotionSectionProps, MotionEdit, MotionSection, KeyedField, KeysAnswers, KeysAsked, +1.
+motion.testing.ts  # A kernel with the motion module and clips to move, for its tests.
 motion.types.ts  # Types: MotionPresetDefinition, Changes, MotionChange, StaggerOrder, KeptReason, MotionPresets, MotionApi, PlayingEdge, +11.
 motion.view.store.ts  # What the Animation tab shows, per kernel and never in history.
 logic/
   block.ts  # The values a part moves, from its preset, its options and what is added to it.
   blur.ts  # Drawing a clip blurred, for the Blur preset and for the blur added to any other.
+  convert.course.ts  # The course of one field while a part plays, and the stops where its curves change.
+  convert.curves.ts  # The curves that move a field while a part plays: the part's own, and those of the field's keys.
+  convert.fit.ts  # Finds the curves from key to key that play a field's course: those it has where they fit, else new ones.
+  convert.goal.ts  # What a clip's values have to be for its keys to play what a part of its motion does.
+  convert.loop.ts  # A Loop as a few keys that repeat, where every turn it shows is the same.
+  convert.track.ts  # A field's course as a key track: the keys it had outside the part, and new ones where the part plays.
+  convert.ts  # A part of a clip's motion as keys on the clip that play the same.
   draw.ts  # drawPlaced: Draws a clip's picture where `clipPlacement` puts it, this opaque. Also drawMixed.
   held.ts  # A clip without a motion that only stands still (a Freeze frame's): there is no part of it to show or change, and a new one starts fresh.
   keyed.ts  # A part a clip doesn't have, whose place in the clip has keyframes: what the keys card shows.
   marks.ts  # Where the marks of a clip's motion sit on the timeline, and what they draw.
+  names.ts  # What the questions about keyframes call clips and fields.
   order.ts  # Clips one after another: the orders they start in, and the waits that makes.
   overlap.ts  # The keys of a clip that sit where a part of its motion plays, and the clip without them.
   run.ts  # What to play to see a part of some clips once.
@@ -213,12 +253,13 @@ presets/
 ui/
   AddSection.tsx  # What is mixed into the movement: a switch each, with a slider while it is on.
   ClipStill.tsx  # What stands for the clip's picture while there is none: its element's icon on its color.
+  ConvertButton.tsx  # Turns the part into keyframes, or says why it can't.
   DirectionControl.tsx  # Where the clip comes from or goes to: eight arrows around it (the `motion-direction` control).
   DirectionDot.tsx  # The red dot at the far end of a part whose preset has a direction: a drag turns it to the nearest of the preset's, live, and the release is one `moti…
   EdgeGrip.tsx  # The white line where a part ends, to drag how long it takes; none when that end was cut off with the rest.
   EdgeMark.tsx  # How a clip enters or leaves, over it on the timeline: the wait hatched, and the part as still pictures of the clip when it is selected and there is a…
-  KeysCard.tsx  # A part the clip doesn't have but does with keyframes: its fields, and the way to their panel.
-  KeysQuestion.tsx  # Asked before a part is added where there are keyframes: keep them, delete them, or don't add it.
+  KeysCard.tsx  # A part the clips don't have but do with keyframes: its fields, and the way to their panel.
+  KeysQuestion.tsx  # Asked before a change meets keyframes that are there: what to do with them, or nothing at all.
   LoopMark.tsx  # How a clip keeps moving, as a thin wave along its bottom: one swing for each turn, flat while it rests, before the first and after the last.
   MarkStills.tsx  # A part as a few still pictures of the clip on its way, side by side.
   MotionMarks.tsx  # Over a clip on the timeline: how it enters, stays and leaves.
@@ -239,7 +280,8 @@ ui/
   TimeRow.tsx  # A time of the part, in seconds.
   TimingSection.tsx  # How fast it is and when it starts; the curve of an In or Out, the turns of a Loop.
   clips.hook.ts  # The clips the tab is about: the selected ones that can have motion, the panel's own when none is.
-  focus.hook.ts  # Keeps the keyboard's place when the presets open or close: what was pressed is gone then, so the focus goes to the element marked `data-motion-next`…
+  convert.hook.ts  # Turns the part of the clips that have it into keyframes; `asked` holds the question first when it rewrites some that are there.
+  focus.hook.ts  # Keeps the keyboard's place when the presets open or close or a part becomes keyframes (`made`): what was pressed is gone then, so the focus goes to t…
   index.ts  # The Animation tab: one entry that draws its own bands, for clips with a picture that can move.
   mark.drag.hook.ts  # Drags how long a clip's In or Out takes.
   motion.edit.hook.ts  # Changes a part of the clips that have it: sliders draw it live on every one of them and send one `motion.set` on release, and then the part plays onc…

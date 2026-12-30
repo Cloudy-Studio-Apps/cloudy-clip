@@ -1,15 +1,20 @@
 import { Sparkles } from "lucide-react";
 import { defineModule, pagesRef } from "@/core";
+import { animationRef } from "@/modules/animation";
 import { elementRef } from "@/modules/element";
 import { inspectorSections, inspectorTabs, propertyControls } from "@/modules/inspector";
+import { mediaRef } from "@/modules/media";
 import { clipMixes, previewOverlays, previewRef } from "@/modules/preview";
 import { followCompositionSwitch, projectRef } from "@/modules/project";
 import { clipActions } from "@/modules/timeline";
+import { createConverter } from "./logic/convert";
 import { partRun } from "./logic/run";
-import { motionCommands } from "./motion.commands";
+import { setMotion, staggerMotion } from "./motion.commands";
 import { motionConfig } from "./motion.config";
+import { convertMotion } from "./motion.convert.command";
 import { motionMcpTools } from "./motion.mcp";
 import { createClipMixes } from "./motion.mix";
+import { pictureNow } from "./motion.picture";
 import { createPartPlayer } from "./motion.play";
 import { motionPresets } from "./motion.points";
 import { builtInPresets } from "./motion.presets";
@@ -18,7 +23,7 @@ import { createMotionApi } from "./motion.registry";
 import { createMotionView } from "./motion.view.store";
 import { DirectionControl, MotionMarks, motionSection, MotionTrail } from "./ui";
 
-/** In, Out and Loop: the `motionPresets` point, the built-in presets, what redraws clips for them, `motion.set`, `motion.stagger`, the Animation tab, and what shows on the timeline and on the canvas. */
+/** In, Out and Loop: the `motionPresets` point, the built-in presets, what redraws clips for them, the commands, the Animation tab, and what shows on the timeline and on the canvas. */
 export const motionModule = defineModule({
   ref: motionRef,
   name: "Motion",
@@ -36,11 +41,15 @@ export const motionModule = defineModule({
     "transform",
     "transition",
   ],
-  commands: motionCommands,
+  commands: [setMotion, staggerMotion, convertMotion],
   mcpTools: motionMcpTools,
   setup({ contribute, onDispose, points, require }) {
     const presets = createMotionApi(points, require(elementRef));
     const project = require(projectRef);
+    const elements = require(elementRef);
+    const converter = createConverter(require(animationRef), presets.find, (state, clip) =>
+      pictureNow({ elements, media: require(mediaRef) }, state, clip),
+    );
     const player = createPartPlayer(require(previewRef).playback);
     onDispose(player.stop);
     onDispose(require(pagesRef).store.subscribe(player.stop));
@@ -64,6 +73,7 @@ export const motionModule = defineModule({
     return {
       api: {
         ...presets,
+        ...converter,
         view: createMotionView(),
         playPart(clipIds, part, asked = false) {
           const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;

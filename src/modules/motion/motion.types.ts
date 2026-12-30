@@ -1,6 +1,7 @@
 import type { z } from "zod";
 import type { StoreApi } from "zustand/vanilla";
 import type { Micros } from "@/core";
+import type { KeyRef } from "@/modules/animation";
 import type { ElementApi, PropertyTree } from "@/modules/element";
 import type { FontsApi } from "@/modules/fonts";
 import type { MixClip, MixFn } from "@/modules/junction";
@@ -25,6 +26,7 @@ import type {
   ProjectState,
   Vec2,
 } from "@/modules/project";
+import type { MotionConverter } from "./motion.convert.types";
 
 /**
  * A way for a clip to enter, leave or keep moving: declared once with `defineMotionPreset`. It moves
@@ -115,7 +117,7 @@ export interface MotionPresets {
 }
 
 /** The motion module's API. */
-export interface MotionApi extends MotionPresets {
+export interface MotionApi extends MotionPresets, MotionConverter {
   /** What the Animation tab shows. Read with `useStore(view, selector)`. */
   readonly view: StoreApi<MotionViewState>;
   /**
@@ -143,6 +145,8 @@ export interface MotionViewState {
   category: string | null;
   /** The order "One after another" writes. */
   order: StaggerOrder;
+  /** The keys made of a part with Convert in this session, by clip: some may be gone. */
+  made: Record<ClipId, Partial<Record<MotionPart, readonly KeyRef[]>>>;
   /** The last picture the tab took, for all that draws the clip small. */
   picture: TakenPicture | null;
 }

@@ -332,7 +332,7 @@ export { denoiseNeeds, heardDenoise } from "./logic/denoise";
  * Key curves: the ease presets, the one a track's first key starts with (`firstEase`), how far
  * along an ease a segment is and its number there (`easeValue`), when it jumps in a segment (`jumpTimes`),
  * where one that waits jumps (`cornerOf`) and the same one with its jump elsewhere (`withCorner`), the
- * same ease played backwards (`mirrorEase`), the curve of a
+ * same ease played backwards (`mirrorEase`), its two halves when it is cut (`splitEase`), the curve of a
  * preset's id (`presetEase`) and what a curve's kind can do (`kindOf`, its entry in `EASE_KINDS`).
  */
 export {
@@ -345,6 +345,7 @@ export {
   kindOf,
   mirrorEase,
   presetEase,
+  splitEase,
   withCorner,
 } from "./logic/ease";
 /** Every kind of curve: its schema, its numbers with their ranges (`params`) and how it plays. */

@@ -18,6 +18,7 @@ import { motionRef } from "../motion.ref";
 import type { MotionTabValue } from "../motion.tab.types";
 import type { MotionPresetDefinition } from "../motion.types";
 import { useMotionClips } from "./clips.hook";
+import { ConvertButton } from "./ConvertButton";
 import { useFocusAfter } from "./focus.hook";
 import { KeysCard } from "./KeysCard";
 import { KeysQuestion } from "./KeysQuestion";
@@ -45,8 +46,9 @@ function ClipsMotion({ clips, first }: { clips: readonly Clip[]; first: Clip }) 
   const animation = useModule(animationRef);
   const motion = useModule(motionRef);
   const part = useStore(motion.view, (s) => s.part);
+  const made = useStore(motion.view, (s) => s.made);
   const choosing = useStore(motion.view, (s) => s.choosing);
-  const box = useFocusAfter(choosing);
+  const box = useFocusAfter(choosing, made);
   const picture = useClipPicture(first);
   const tab = useMemo<MotionTabValue>(
     () => ({ part, clip: first, picture }),
@@ -58,8 +60,8 @@ function ClipsMotion({ clips, first }: { clips: readonly Clip[]; first: Clip }) 
   const { add, asked, dismiss } = useAddPart();
 
   const keyedIn = useCallback(
-    (one: MotionPart) => (clips.length === 1 ? keyedFields(animation, state, first, one) : []),
-    [animation, clips.length, first, state],
+    (one: MotionPart) => keyedFields(animation, state, clips, one, made),
+    [animation, clips, made, state],
   );
   const keyed = subject ? [] : keyedIn(part);
   const having = subject?.having ?? [];
@@ -105,7 +107,7 @@ function ClipsMotion({ clips, first }: { clips: readonly Clip[]; first: Clip }) 
         {choosing ? (
           <PresetGrid part={part} clips={clips} onPick={pick} />
         ) : keyed.length > 0 ? (
-          <KeysCard clip={first} part={part} fields={keyed} />
+          <KeysCard part={part} fields={keyed} />
         ) : (
           <>
             <PartHead part={part} subject={subject} edit={edit} onMirror={mirror} />
@@ -131,6 +133,7 @@ function ClipsMotion({ clips, first }: { clips: readonly Clip[]; first: Clip }) 
             />
           </InspectorSection>
         ))}
+      {!choosing && subject && <ConvertButton subject={subject} />}
       {asked && <KeysQuestion asked={asked} onCancel={dismiss} />}
     </MotionTabContext>
   );

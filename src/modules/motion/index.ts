@@ -6,6 +6,9 @@
 export { defineMotionPreset, motionPresets } from "./motion.points";
 /** Gives clips an In, Out or Loop, changes or removes it; starts a part of several one after another. */
 export { setMotion, staggerMotion } from "./motion.commands";
+/** Turns a part into keyframes that play the same. */
+export { convertMotion } from "./motion.convert.command";
+export type { Conversion, ConvertReason, MotionConverter } from "./motion.convert.types";
 export type {
   Changes,
   KeptReason,

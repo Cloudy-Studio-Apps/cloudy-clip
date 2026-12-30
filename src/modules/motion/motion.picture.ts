@@ -1,5 +1,5 @@
 import type { Micros } from "@/core";
-import { canvasTextMeasure } from "@/modules/element";
+import { canvasTextMeasure, type TextMeasure } from "@/modules/element";
 import type { FontRequest } from "@/modules/fonts";
 import {
   clipPlacement,
@@ -8,10 +8,13 @@ import {
   formatOf,
   IDENTITY_TRANSFORM,
   type Clip,
+  type MediaId,
   type PictureSize,
   type ProjectState,
 } from "@/modules/project";
+import { pictureSource } from "@/modules/transform";
 import { motionConfig } from "./motion.config";
+import type { PictureNow } from "./motion.convert.types";
 import type { ClipPicture, MadePicture, PictureDeps, TakenPicture } from "./motion.types";
 
 const { size: longest, poll, slowPoll, limit } = motionConfig.picture;
@@ -31,6 +34,25 @@ export const pictureOf = (clip: Clip, { image }: TakenPicture): ClipPicture => (
   image,
   transform: clipTransform(clipShownAt(clip, pictureTime(clip))),
 });
+
+/** The size and fit of a clip's picture, the clip being as it is at the moment; undefined while its size isn't known. */
+export function pictureNow(
+  { elements, media }: Pick<PictureDeps, "elements" | "media">,
+  state: ProjectState,
+  clip: Clip,
+): PictureNow | undefined {
+  const fit = elements.get(clip.kind)?.definition.picture?.fit;
+  const sizeOf = (id: MediaId) => {
+    const { width, height } = media.getProbe(id) ?? {};
+    return width && height ? { width, height } : undefined;
+  };
+  let measure: TextMeasure | undefined;
+  const source = pictureSource(state, clip, elements, sizeOf, (...text) => {
+    measure ??= canvasTextMeasure(document.createElement("canvas").getContext("2d"));
+    return measure(...text);
+  });
+  return fit && source ? { source, fit } : undefined;
+}
 
 /** A canvas for a picture of this size, its longest side `picture.size`, and its px per px of the picture. */
 function canvasFor({ width, height }: PictureSize) {

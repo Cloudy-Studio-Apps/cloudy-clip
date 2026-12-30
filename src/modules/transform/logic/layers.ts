@@ -1,5 +1,5 @@
 import type { Micros } from "@/core";
-import { mergeProps, type ElementApi, type TextMeasure } from "@/modules/element";
+import type { ElementApi, TextMeasure } from "@/modules/element";
 import {
   animatedClip,
   clipTransform,
@@ -16,6 +16,7 @@ import {
 import { transformConfig } from "../transform.config";
 import type { CanvasShift, TransformField, VisibleLayer } from "../transform.types";
 import { unshift } from "./commit";
+import { pictureSource } from "./source";
 
 /** What the path and the motion (`scale`) add to a clip (`placed` over its `own`), or undefined when nothing. */
 function shiftOf(placed: ClipTransform, own: ClipTransform, scale = 1): CanvasShift | undefined {
@@ -64,20 +65,11 @@ export function visibleLayers(
       const picture = element?.definition.picture;
       const group = element?.groups.find((g) => g.id === "transform");
       if (!picture || !group) continue;
-      let source: PictureSize | undefined;
-      if (picture.source === "media") {
-        const { mediaId } = clip;
-        if (mediaId && state.media[mediaId]?.kind !== "audio") source = sizeOf(mediaId);
-      } else if (picture.source === "composition") {
-        const placed = clip.compositionRef && state.compositions[clip.compositionRef];
-        if (placed) source = { width: placed.format.width, height: placed.format.height };
-      } else if (picture.size) {
-        const resolved = elements.resolve(clip, composition.format);
-        const props = live ? mergeProps(resolved, { ...live }) : resolved;
-        source = picture.size(props, { format: composition.format, measure });
-      }
+      const source = pictureSource(state, clip, elements, sizeOf, measure, live);
       if (!source) continue;
       const transform = clipTransform(clip);
+      // Keys can take it down to nothing too.
+      if (transform.scale === 0) continue;
       const layer: VisibleLayer = {
         clipId,
         source,

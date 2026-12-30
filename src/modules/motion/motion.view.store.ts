@@ -8,5 +8,6 @@ export const createMotionView = (): StoreApi<MotionViewState> =>
     choosing: false,
     category: null,
     order: "forward",
+    made: {},
     picture: null,
   }));

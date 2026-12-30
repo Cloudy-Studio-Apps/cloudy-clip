@@ -3,6 +3,7 @@ import { commandTool, defineMcpTool, textResult } from "@/core";
 import { keyframeRef } from "@/modules/keyframe";
 import { projectRef, type KeyEase } from "@/modules/project";
 import { motionPart, setMotion, staggerMotion } from "./motion.commands";
+import { convertMotion } from "./motion.convert.command";
 import { motionRef } from "./motion.ref";
 
 /** Lists the presets, so an agent knows what `motion_set` accepts. */
@@ -38,5 +39,6 @@ const listPresets = defineMcpTool({
 export const motionMcpTools = [
   commandTool(setMotion, { name: "motion_set" }),
   commandTool(staggerMotion, { name: "motion_stagger" }),
+  commandTool(convertMotion, { name: "motion_convert" }),
   listPresets,
 ];

@@ -3,6 +3,7 @@ import { notify, toAppError, useKernel, useModule } from "@/core";
 import { animationRef } from "@/modules/animation";
 import { elementRef } from "@/modules/element";
 import { projectRef, type Clip, type MotionPart } from "@/modules/project";
+import { clipName, inOrder } from "../logic/names";
 import { meeting } from "../logic/overlap";
 import { setMotion } from "../motion.commands";
 import { motionConfig } from "../motion.config";
@@ -21,7 +22,7 @@ export function useAddPart() {
   const animation = useModule(animationRef);
   const elements = useModule(elementRef);
   const motion = useModule(motionRef);
-  const [asked, setAsked] = useState<KeysAsked | null>(null);
+  const [asked, setAsked] = useState<KeysAsked<"add"> | null>(null);
 
   const add = useCallback(
     (
@@ -46,11 +47,6 @@ export function useAddPart() {
       } catch (error) {
         return notify("error", toAppError(error).message);
       }
-      const nameOf = (clip: Clip) =>
-        elements
-          .get(clip.kind)
-          ?.definition.display(clip, { project: state, track: state.tracks[clip.trackId] }).label ??
-        clip.kind;
       const run = async (keys: "keep" | "replace") => {
         const clipIds = clips.map(({ id }) => id);
         const result = await bus.run(setMotion, { clipIds, part, keys, ...change });
@@ -69,11 +65,11 @@ export function useAddPart() {
       };
       if (met.every(meets)) return void run("keep");
       setAsked({
+        kind: "add",
         part,
         adding,
-        clips: met.map(nameOf),
-        // In the order the fields are listed everywhere.
-        fields: motionConfig.keyPaths.flatMap((path) => labels.get(path) ?? []),
+        clips: met.map((clip) => clipName(elements, state, clip)),
+        fields: inOrder(labels),
         answer(keys) {
           setAsked(null);
           void run(keys);
