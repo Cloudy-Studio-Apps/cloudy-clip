@@ -641,8 +641,19 @@ export interface MotionBlock<C> {
   blur?: number;
 }
 
+/** What is mixed into an In or Out besides its preset: how the clip is at the far end. */
+export interface MotionAdd {
+  fade?: true;
+  /** A factor. */
+  size?: number;
+  /** Degrees. */
+  turn?: number;
+}
+
 /** An In or an Out. */
 export interface EdgeBlock extends MotionBlock<EdgeChannel> {
+  /** Mixed into its `channels`, and kept so they can be written again. Missing means nothing. */
+  add?: MotionAdd;
   /** Its curve, never a `value` one. */
   ease: KeyEase;
   /**

@@ -22,7 +22,7 @@ const ADDED = { rest: 0, join: (a: number, b: number) => a + b };
 const MULTIPLIED = { rest: 1, join: (a: number, b: number) => a * b };
 
 /** What each value is when nothing moves it, and how two movements of it join. */
-const FIELDS: Record<MotionField, typeof ADDED> = {
+export const MOTION_FIELDS: Record<MotionField, typeof ADDED> = {
   x: ADDED,
   y: ADDED,
   scale: MULTIPLIED,
@@ -56,7 +56,7 @@ function edgeAt(state: ProjectState, clip: Clip, t: Micros) {
 /** What an In or Out makes of its value with the clip `away` from rest. */
 function edgeValue({ field, away: far, by }: EdgeChannel, away: number): number {
   const left = by === undefined ? away : 1 - clamp01((1 - away) / by);
-  return lerp(FIELDS[field].rest, far, left);
+  return lerp(MOTION_FIELDS[field].rest, far, left);
 }
 
 /**
@@ -102,7 +102,7 @@ export function motionAt(
   const pose: MotionPose = { x: 0, y: 0, scale: 1, rotation: 0, opacity: 1 };
   const add = (field: MotionField, value: number) => {
     const { min, max } = projectConfig.motion.ranges[field];
-    pose[field] = FIELDS[field].join(pose[field], clamp(value, min, max));
+    pose[field] = MOTION_FIELDS[field].join(pose[field], clamp(value, min, max));
   };
   if (edge) {
     const { channels, origin } = edge.block;

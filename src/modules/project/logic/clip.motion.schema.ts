@@ -47,8 +47,15 @@ const block = {
   blur: share.optional(),
 };
 
+const add = z.strictObject({
+  fade: z.literal(true).optional(),
+  size: z.number().min(ranges.scale.min).max(ranges.scale.max).optional(),
+  turn: z.number().min(ranges.rotation.min).max(ranges.rotation.max).optional(),
+});
+
 const edge = z.strictObject({
   ...block,
+  add: add.optional(),
   delay: wait,
   channels: z.array(edgeChannel),
   ease: shape,

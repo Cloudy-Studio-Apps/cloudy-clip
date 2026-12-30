@@ -1,0 +1,92 @@
+/** Works out a clip's motion after a change, for `motion.set` and for a view that shows it live. */
+import {
+  clipMotionSchema,
+  formatOf,
+  presetEase,
+  projectConfig,
+  type Clip,
+  type ClipMotion,
+  type EdgeBlock,
+  type LoopBlock,
+  type MotionPart,
+  type ProjectState,
+} from "@/modules/project";
+import { channelsOf } from "./logic/block";
+import { withPart } from "./logic/sides";
+import { checkFields, invalidOptions, requireBlock, requirePreset } from "./motion.guards";
+import type { Changes, MotionApi, MotionChange, MotionPresetDefinition } from "./motion.types";
+
+type Block = EdgeBlock | LoopBlock;
+
+/** `base` with the values given; null takes one away. */
+function patched<T extends object>(base: T, changes: Changes<T>): T {
+  const given = Object.entries({ ...base, ...definedOnly(changes) });
+  return Object.fromEntries(given.filter(([, value]) => value !== null)) as T;
+}
+
+const definedOnly = (values: object) =>
+  Object.fromEntries(Object.entries(values).filter(([, value]) => value !== undefined));
+
+/** A part as a preset starts it. */
+function fresh(
+  preset: MotionPresetDefinition,
+  part: MotionPart,
+  state: ProjectState,
+  clip: Clip,
+): Block {
+  const block = {
+    preset: preset.id,
+    duration: preset.duration,
+    delay: clip.motion?.[part]?.delay ?? 0,
+    options: preset.defaults(formatOf(state, clip)),
+    channels: [],
+  };
+  if (part === "loop") return block;
+  return { ...block, ease: preset.ease?.[part] ?? presetEase(projectConfig.ease.first)! };
+}
+
+/** The block with other options and other things added, its channels written again. */
+function rewritten(api: MotionApi, block: Block, change: MotionChange): Block {
+  const { part } = change;
+  const preset = requirePreset(api, block.preset, part);
+  const given = api.optionsSchema(preset).safeParse(change.options ?? {});
+  if (!given.success) throw invalidOptions(preset.name, given.error.issues[0]!);
+  const options = { ...block.options, ...definedOnly(given.data) };
+  const had = ("add" in block && block.add) || {};
+  const add = change.add === null ? {} : patched(had, change.add ?? {});
+  return patched(block as EdgeBlock, {
+    options,
+    add: Object.keys(add).length > 0 ? add : null,
+    channels: channelsOf(preset, part, options, add) as EdgeBlock["channels"],
+  });
+}
+
+/** The clip's motion after a change, or undefined for none; see `MotionApi.changed`. */
+export function changedMotion(
+  api: MotionApi,
+  state: ProjectState,
+  clip: Clip,
+  change: MotionChange,
+): ClipMotion | undefined {
+  checkFields(change);
+  const { part, preset, options, add, duration, delay, ease, blur, origin, rest, times } = change;
+  if (preset === null) return withPart(clip, part, undefined);
+  const base =
+    preset === undefined
+      ? requireBlock(clip, part)
+      : fresh(requirePreset(api, preset, part), part, state, clip);
+  let block = patched(base as EdgeBlock & LoopBlock, {
+    duration,
+    delay,
+    ease,
+    blur,
+    origin,
+    rest,
+    times,
+  }) as Block;
+  if (preset !== undefined || options || add !== undefined) block = rewritten(api, block, change);
+  // What an addon's preset makes, or a curve that needs two keys, is refused like a wrong option.
+  const checked = clipMotionSchema.safeParse({ [part]: block });
+  if (!checked.success) throw invalidOptions(block.preset, checked.error.issues[0]!);
+  return preset === undefined ? { ...clip.motion, [part]: block } : withPart(clip, part, block);
+}

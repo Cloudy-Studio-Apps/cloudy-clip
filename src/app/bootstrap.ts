@@ -24,6 +24,7 @@ import { projectModule } from "@/modules/project";
 import { settingsModule } from "@/modules/settings";
 import { markerModule } from "@/modules/marker";
 import { maskModule } from "@/modules/mask";
+import { motionModule } from "@/modules/motion";
 import { pathModule } from "@/modules/path";
 import { solidModule } from "@/modules/solid";
 import { soundModule } from "@/modules/sound";
@@ -64,6 +65,7 @@ const MODULES: AnyModuleDefinition[] = [
   audioModule,
   speedModule,
   keyframeModule,
+  motionModule,
   pathModule,
   maskModule,
   automaskModule,
