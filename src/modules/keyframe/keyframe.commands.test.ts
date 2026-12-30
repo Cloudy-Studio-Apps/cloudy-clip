@@ -1062,6 +1062,57 @@ describe("saving an edit of the graph", () => {
     expect(sideHandle(owner(), track(), 0, "out")!.speed).toBeCloseTo(90, 1);
     expect(sideHandle(owner(), track(), 2, "in")!.speed).toBeCloseTo(10, 1);
   });
+
+  /** The furthest the line's value goes, over 15 s and at each µs around `near`. */
+  const reached = (near: number) => {
+    const line = (doc() as Lined).line!["line.level"]!;
+    const times = Array.from({ length: 1501 }, (_, i) => (i * S) / 100);
+    const values = [...times, near - 1, near, near + 1].map((t) => Number(trackValue(line, t)));
+    return [Math.min(...values), Math.max(...values)];
+  };
+  const onLine = async (points: readonly [at: number, value: number][]) => {
+    const line = { ownerId: "line", path: "line.level" };
+    const made: KeyRef[] = [];
+    for (const [at, value] of points) {
+      const { key } = await run(bus().run(setKey, { ...line, at, value, ease: "linear" }));
+      made.push({ ...line, keyId: key });
+    }
+    return made;
+  };
+  const smooth = (keys: readonly KeyRef[]) =>
+    run(bus().run(setEase, { changes: keys.map((key) => ({ key, smooth: true })) }));
+
+  it("a smooth key's neighbor dragged far away leaves the value between its keys", async () => {
+    const [, middle, last] = await onLine([
+      [0, 0],
+      [S, 50],
+      [2 * S, 100],
+    ]);
+    await smooth([middle!]);
+    await run(bus().run(moveKeys, { keys: [last!], delta: 13 * S }));
+    const [low, high] = reached(15 * S);
+    expect(low).toBeGreaterThanOrEqual(0);
+    expect(high).toBeLessThan(100.01);
+  });
+
+  it("two smooth keys 1 µs apart, duplicated, leave the value between their keys", async () => {
+    const line = { ownerId: "line", path: "line.level" };
+    const points = [
+      { at: S, value: 0 },
+      { at: S + 1, value: 100 },
+    ];
+    const spans = [{ from: S, to: S + 1, points }];
+    const { keyIds, edgeKeyIds } = await run(bus().run(writeKeySpan, { ...line, spans }));
+    const [pair, edges] = [keyIds, edgeKeyIds].map((ids) =>
+      ids.map((keyId) => ({ ...line, keyId })),
+    ) as [KeyRef[], KeyRef[]];
+    await run(bus().run(removeKeys, { keys: edges }));
+    await smooth(pair);
+    await run(bus().run(duplicateKeys, { keys: pair, delta: 7 * S }));
+    const [low, high] = reached(8 * S);
+    expect(low).toBeGreaterThan(-0.01);
+    expect(high).toBeLessThan(100.01);
+  });
 });
 
 describe("a plain object as a value", () => {

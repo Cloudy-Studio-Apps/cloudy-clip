@@ -88,10 +88,13 @@ export function handleAtSpeed(
 
 /**
  * The segment's curve with this side's handle at another speed and as long in time as it is. One without a
- * reach comes out (`comingReach`). For a curve that has `handles`.
+ * reach comes out (`comingReach`), and one that would end higher than `highest` from its key is shorter, down to
+ * `leastReach`. For a curve that has `handles`.
  */
-export function turned(at: SideHandle, speed: number): KeyEase {
-  const long = at.reach < leastReach ? comingReach(at.handles ?? OFF, at.side) : at.reach;
+export function turned(at: SideHandle, speed: number, highest = Infinity): KeyEase {
+  const own = at.reach < leastReach ? comingReach(at.handles ?? OFF, at.side) : at.reach;
+  const rise = Math.abs(speed) * at.seconds;
+  const long = rise * own > highest ? Math.max(leastReach, highest / rise) : own;
   // A level handle is the same on any change, so the other one needn't lose its shape between equal keys.
   return withSide(speed === 0 ? readBy(at) : at, handleAtSpeed(at, long, speed));
 }

@@ -12,7 +12,7 @@ import { curveRef, keyPoint, timeAt } from "./graph";
 import { findKey, refId } from "./picking";
 import { graphNumber } from "./progress";
 import { turned, withSide } from "./shaping";
-import { fromSide, isOff, otherSide, sideHandle, signOf } from "./slopes";
+import { fromSide, isOff, otherSide, sideHandle, SIDES, signOf } from "./slopes";
 import { SIDE_SWITCHES, switched } from "./switches";
 
 /** The name of a handle's spot: its key and its side. */
@@ -29,7 +29,7 @@ export function handleSpots(scene: GripScene): HandleSpot[] {
     curve.track.keys.flatMap((_key, index) => {
       const ref = curveRef(curve, index);
       if (!selection.has(refId(ref))) return [];
-      return (["in", "out"] as const).flatMap((side) => {
+      return SIDES.flatMap((side) => {
         const spot = handleSpot(scene, curve, ref, index, side);
         return spot ? [spot] : [];
       });

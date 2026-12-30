@@ -22,6 +22,12 @@ const { leastReach, slopeStep, speedSlack, paceStep } = keyframeConfig.graph;
 /** Both handles off: each sits on its key, without a length. */
 export const OFF: SegmentHandles = { out: { x: 0, v: 0 }, in: { x: 1, v: 0 } };
 
+/** The two sides of a key, in the order of time. */
+export const SIDES: readonly KeySide[] = ["in", "out"];
+
+/** Where in the track the segment on this side of the key at `i` starts. */
+export const leftOf = (i: number, side: KeySide) => (side === "out" ? i : i - 1);
+
 /** Which way in time a side's handle points: on from its key, or back. */
 export const signOf = (side: KeySide) => (side === "out" ? 1 : -1);
 
@@ -91,7 +97,7 @@ export function sideHandle(
   i: number,
   side: KeySide,
 ): SideHandle | undefined {
-  const left = side === "out" ? i : i - 1;
+  const left = leftOf(i, side);
   const from = track.keys[left];
   const to = track.keys[left + 1];
   if (!from || !to || track.blend === "step") return undefined;

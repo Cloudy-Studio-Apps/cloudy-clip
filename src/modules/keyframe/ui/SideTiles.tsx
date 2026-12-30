@@ -10,6 +10,7 @@ import type { KeySide } from "../keyframe.types";
 import { DIAMOND_PATHS } from "../logic/diamond";
 import { actionShortcut } from "../logic/format";
 import { findKeys } from "../logic/picking";
+import { SIDES } from "../logic/slopes";
 import { SIDE_SWITCHES, sideState } from "../logic/switches";
 import { useKeyActions } from "./key.actions.hook";
 import { useOwnerOf } from "./owner.hook";
@@ -17,7 +18,7 @@ import { PictureButton } from "./PictureButton";
 
 const ACTIONS: readonly KeyActionSpec[] = Object.values(CURVE_ACTIONS);
 const TILES = (Object.keys(SIDE_SWITCHES) as SideSwitchId[]).flatMap((id) =>
-  (["in", "out"] as const).map((side) => {
+  SIDES.map((side) => {
     const action = ACTIONS.find(
       ({ switches: s }) => s?.what === id && s.sides.length === 1 && s.sides[0] === side,
     );

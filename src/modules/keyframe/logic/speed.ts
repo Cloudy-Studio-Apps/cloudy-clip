@@ -6,7 +6,7 @@ import { keyframeConfig } from "../keyframe.config";
 import type { CurveSource, SideHandle } from "../keyframe.graph.types";
 import type { KeySide } from "../keyframe.types";
 import { graphValue } from "./progress";
-import { paceAt, sideHandle, signOf } from "./slopes";
+import { paceAt, sideHandle, signOf, SIDES } from "./slopes";
 
 /** The track without its range when its values go round: each turn would be a jump back, with no speed. */
 const unwrapped = (track: KeyTrack): KeyTrack =>
@@ -119,8 +119,8 @@ export function speedsAt(curve: CurveSource, i: number): readonly number[] {
     const [at, low, high] = side === "in" ? [t - 1, -Infinity, t - 1] : [t + 1, t + 1, Infinity];
     return measured(owner, track, at, probeAt(track, at), low, high);
   };
-  const speeds = (["in", "out"] as const)
-    .filter((side) => !jumpsBeside(curve, i, side))
-    .map((side) => sideHandle(owner, own, i, side)?.speed ?? outside(side));
+  const speeds = SIDES.filter((side) => !jumpsBeside(curve, i, side)).map(
+    (side) => sideHandle(owner, own, i, side)?.speed ?? outside(side),
+  );
   return speeds.length > 0 ? speeds : [0];
 }

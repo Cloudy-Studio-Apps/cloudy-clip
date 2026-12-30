@@ -3,6 +3,7 @@ import { Spline } from "lucide-react";
 import type { KeyActionSpec, PanelActions } from "./keyframe.actions.types";
 import type { SideSwitchId } from "./keyframe.graph.types";
 import type { KeySide } from "./keyframe.types";
+import { SIDES } from "./logic/slopes";
 import { SIDE_SWITCHES } from "./logic/switches";
 
 /** What the switches share: what they switch and the sides. Their pictures are `SideTiles`. */
@@ -29,7 +30,7 @@ export const CURVE_ACTIONS = {
   handles: {
     id: "keyframe.handles",
     shortcuts: [{ key: "h" }],
-    ...switching("handles", ["in", "out"]),
+    ...switching("handles", SIDES),
   },
   handlesLeft: {
     id: "keyframe.handles-left",

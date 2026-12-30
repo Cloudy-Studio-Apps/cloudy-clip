@@ -8,6 +8,7 @@ import {
   EASE_HELP,
   LAST_EASE_HELP,
   OWNER_HELP,
+  SMOOTH_HELP,
   askedEase,
   keyRef,
   keyValue,
@@ -19,7 +20,7 @@ import { findKey, refId } from "./logic/picking";
 export const changeKeys = defineCommand({
   id: "keyframe.change",
   label: "Change keyframes",
-  description: `Changes keys, each { ownerId, path, keyId } (owner: ${OWNER_HELP}), in one step; give at least one of "delta", "value" and "ease", for all or on a key. "delta" moves them all by that many microseconds of timeline time, as keyframe_move does: a key inside its owner stops at the edge, one already outside moves as it is, and each replaces a key not among "keys" that it lands on. "value" is the new value of them all, what keyframe_set takes, so they must be of one field ("path"), on one owner or several; a key with a "value" of its own takes that one instead, whatever its field. "ease" is the curve from a key to the next: ${EASE_HELP}. It goes to "easeKeys" when given, else to "keys"; one of "easeKeys" with an "ease" of its own takes that one instead. ${LAST_EASE_HELP} The curve is set last and stored exactly as given; one for a key that a moved key replaced is left out. Fails with animation.invalid_value (nothing to change, a value the field can't take, or a "value" curve on a field that isn't a number), keyframe.many_fields (one value for keys of several fields), keyframe.unknown_curve (no preset has that id), animation.owner_not_found, animation.key_not_found or animation.not_keyable (a value for a field that can't be keyed any more), changing nothing. Returns { changed }, how many keys were asked to change, each counted once.`,
+  description: `Changes keys, each { ownerId, path, keyId } (owner: ${OWNER_HELP}), in one step; give at least one of "delta", "value" and "ease", for all or on a key. "delta" moves them all by that many microseconds of timeline time, as keyframe_move does: a key inside its owner stops at the edge, one already outside moves as it is, and each replaces a key not among "keys" that it lands on. "value" is the new value of them all, what keyframe_set takes, so they must be of one field ("path"), on one owner or several; a key with a "value" of its own takes that one instead, whatever its field. "ease" is the curve from a key to the next: ${EASE_HELP}. It goes to "easeKeys" when given, else to "keys"; one of "easeKeys" with an "ease" of its own takes that one instead. ${LAST_EASE_HELP} The curves given here are set last and never turned; one for a key that a moved key replaced is left out. ${SMOOTH_HELP} Fails with animation.invalid_value (nothing to change, a value the field can't take, or a "value" curve on a field that isn't a number), keyframe.many_fields (one value for keys of several fields), keyframe.unknown_curve (no preset has that id), animation.owner_not_found, animation.key_not_found or animation.not_keyable (a value for a field that can't be keyed any more), changing nothing. Returns { changed }, how many keys were asked to change, each counted once.`,
   undoable: true,
   input: z.object({
     keys: z.array(keyRef.extend({ value: keyValue.optional() })).min(1),

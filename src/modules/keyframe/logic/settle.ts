@@ -10,21 +10,30 @@ import {
   type KeyTrack,
 } from "@/modules/project";
 import { keyframeConfig } from "../keyframe.config";
+import type { SideHandle } from "../keyframe.graph.types";
 import type { KeySide, SettleOptions } from "../keyframe.types";
 import { turned, withOwnSide } from "./shaping";
-import { changeOf, inLine, meetingSpeed, otherSide, reachOf, sideHandle } from "./slopes";
+import {
+  changeOf,
+  inLine,
+  leftOf,
+  meetingSpeed,
+  otherSide,
+  reachOf,
+  sideHandle,
+  SIDES,
+} from "./slopes";
 
 const { leastReach, sameLength } = keyframeConfig.graph;
-const SIDES: readonly KeySide[] = ["in", "out"];
 const NONE: ReadonlySet<string> = new Set();
-
-/** The key a side's segment starts from. */
-const leftOf = (i: number, side: KeySide) => (side === "out" ? i : i - 1);
 
 /** The bezier that moves as a straight line does, with both handles out. */
 const evenEase = (): KeyEase => easeOfHandles(projectConfig.ease.evenHandles, 1);
 
-/** Turns this side of the key at `i` to a speed, writing on `keys`. A smooth key at the other end keeps its own. */
+/**
+ * Turns this side of the key at `i` to a speed, writing on `keys`, with its handle no higher than `highest`. A
+ * smooth key at the other end keeps its own speed.
+ */
 function turnSide(
   owner: KeyOwner,
   track: KeyTrack,
@@ -32,6 +41,7 @@ function turnSide(
   i: number,
   side: KeySide,
   speed: number,
+  highest: number,
 ): void {
   const now = { ...track, keys };
   const left = leftOf(i, side);
@@ -43,25 +53,56 @@ function turnSide(
     const end = sideHandle(owner, now, far, otherSide(side))!;
     if (end.handles && reachOf(end.handles, end.side) < leastReach) write(withOwnSide(end));
   }
-  write(turned(sideHandle(owner, now, i, side)!, speed));
+  write(turned(sideHandle(owner, now, i, side)!, speed, highest));
+}
+
+/** How high a side's handle ends over its key, up or down. */
+const heightOf = (at: SideHandle | undefined) => Math.abs(at?.handles?.[at.side].v ?? 0);
+
+/**
+ * How many times too high even the shortest handle on the other side ends at the speed of the side that is
+ * kept, 1 when it doesn't: it has room for what either segment moves (a jump in a µs, then seconds, has not).
+ */
+function excess(own: SideHandle, other: SideHandle, highest: number): number {
+  if (own.speed === 0) return 1;
+  const room = Math.max(Math.abs(own.change), heightOf(own), highest);
+  return Math.max(1, (leastReach * Math.abs(own.speed) * other.seconds) / room);
 }
 
 /**
  * Brings the two sides of the key at `i` to one speed, writing on `keys`: that of the side `kept`, which stays
- * as it is, or else the one where both meet (`meetingSpeed`). False when a side can't have handles.
+ * as it is, or else the one where both meet (`meetingSpeed`). A turned handle ends no higher than its segment
+ * moves its way, or than it was before the edit (`was`): on a longer or flatter segment, one as long as it was would throw
+ * the value past the keys. Where it can't be short enough (`excess`) no side is kept, and both slow down, the
+ * more the higher it would end. False when a side can't have handles.
  */
 function align(
   owner: KeyOwner,
   track: KeyTrack,
   keys: Keyframe[],
   i: number,
+  was: (side: KeySide) => SideHandle | undefined,
   kept?: KeySide,
 ): boolean {
   const [before, after] = SIDES.map((side) => sideHandle(owner, track, i, side));
   if (!before?.handles || !after?.handles) return false;
-  const speeds = { in: before.speed, out: after.speed };
-  const speed = kept ? speeds[kept] : meetingSpeed(speeds.in, speeds.out);
-  for (const side of SIDES) if (side !== kept) turnSide(owner, track, keys, i, side, speed);
+  const sides = { in: before, out: after };
+  const wanted = kept ? sides[kept].speed : meetingSpeed(before.speed, after.speed);
+  // Its segment's move counts only the way the handle goes. Lower than what is saved, it would come out level.
+  const highest = (side: KeySide) =>
+    Math.max(
+      Math.sign(wanted) * sides[side].change,
+      heightOf(was(side)),
+      10 ** -projectConfig.ease.decimals,
+    );
+  const other = kept && otherSide(kept);
+  const over = other ? excess(sides[kept], sides[other], highest(other)) : 1;
+  // Squared: with the shortest handle its height is then as many times lower as it was too high.
+  const speed = wanted / over ** 2;
+  for (const side of SIDES) {
+    if (side === kept && over === 1) continue;
+    turnSide(owner, track, keys, i, side, speed, highest(side) / over);
+  }
   return true;
 }
 
@@ -88,7 +129,10 @@ export function alignKeys(
   );
   const from = { ...track, keys: even };
   const keys = [...even];
-  for (const i of places) if (!inLine(owner, from, i)) align(owner, from, keys, i);
+  for (const i of places) {
+    if (!inLine(owner, from, i))
+      align(owner, from, keys, i, (side) => sideHandle(owner, from, i, side));
+  }
   return { ...track, keys };
 }
 
@@ -108,7 +152,7 @@ function sameSide(track: KeyTrack, was: number, next: KeyTrack, i: number, side:
 
 /**
  * `next`, what an edit makes of `track` (other times, values, curves or keys), with its smooth keys still in
- * line. One the edit takes out of line has its handles turned, each as long as it is: the side whose segment
+ * line. One the edit takes out of line has its handles turned (`align`): the side whose segment
  * changed to the speed of the one that didn't, or both to the one where they meet. A curve `given` by the
  * edit is never turned: a key beside one that is now out of line, or beside a curve without
  * handles, loses its `smooth`. The first and last key have one side and keep it, as the keys `named` do.
@@ -121,27 +165,22 @@ export function settleSmooth(
 ): KeyTrack {
   if (next.blend === "step" || !next.keys.some(({ smooth }) => smooth)) return next;
   const places = new Map(track.keys.map(({ id }, i) => [id, i]));
-  const isNew = (i: number) => !places.has(next.keys[i]!.id);
-  const speedAt = (of: KeyTrack, i: number, side: KeySide) => sideHandle(owner, of, i, side)?.speed;
   const keys = [...next.keys];
   next.keys.forEach((key, i) => {
     const inside = i > 0 && i < next.keys.length - 1;
     if (!key.smooth || !inside || named.has(key.id) || inLine(owner, next, i)) return;
-    const was = places.get(key.id);
-    // A segment between two new keys came with them.
-    const same = SIDES.filter((side) =>
-      was === undefined
-        ? isNew(side === "in" ? i - 1 : i + 1)
-        : sameSide(track, was, next, i, side),
-    );
-    const ends = was === 0 || was === track.keys.length - 1;
-    const wasInLine = was === undefined || ends || inLine(owner, track, was);
+    // A new key was nowhere: it has no side there, so both count as changed.
+    const was = places.get(key.id) ?? -1;
+    const before = (side: KeySide) => sideHandle(owner, track, was, side);
+    const same = SIDES.filter((side) => sameSide(track, was, next, i, side));
+    const wasInLine = was <= 0 || was === track.keys.length - 1 || inLine(owner, track, was);
     const free = SIDES.every((side) => !given.has(next.keys[leftOf(i, side)]!.id));
-    if (was !== undefined && same.length === 2) return;
+    if (same.length === 2) return;
     const kept = same.length === 1 ? same[0] : undefined;
-    if (free && wasInLine && align(owner, next, keys, i, kept)) return;
+    if (free && wasInLine && align(owner, next, keys, i, before, kept)) return;
     // Out of line before too, and moving as it did.
-    const moves = (side: KeySide) => speedAt(track, was ?? -1, side) === speedAt(next, i, side);
+    const moves = (side: KeySide) =>
+      before(side)?.speed === sideHandle(owner, next, i, side)?.speed;
     if (SIDES.every(moves)) return;
     const corner = { ...keys[i]! };
     delete corner.smooth;

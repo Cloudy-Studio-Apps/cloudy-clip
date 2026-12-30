@@ -17,6 +17,7 @@ import { withLastCurve, withLastEased } from "./logic/last";
 import { refId } from "./logic/picking";
 import { easeTrack } from "./logic/sides";
 import { alignKeys, settleSmooth } from "./logic/settle";
+import { SIDES } from "./logic/slopes";
 
 /** Sets how keys ease to the next key, or whether their handles stay in line. */
 export const setEase = defineCommand({
@@ -90,7 +91,7 @@ export const easeKeys = defineCommand({
     amount: z.number().min(0).max(1).default(projectConfig.ease.amount).describe("0 to 1"),
   }),
   async run(ctx, { keys, side, amount }) {
-    const sides: readonly KeySide[] = side === "both" ? ["in", "out"] : [side];
+    const sides: readonly KeySide[] = side === "both" ? SIDES : [side];
     let eased = 0;
     await editSettled(
       ctx,

@@ -52,7 +52,7 @@ export const FIRST_EASE_HELP = `A field's first key eases (the preset "${project
 
 /** What an edit of keys does to the smooth ones, for the tools' texts. */
 export const SMOOTH_HELP =
-  'A "smooth" key the edit takes out of line stays smooth: its handles turn so the value goes through it at one speed. Beside a curve without handles (hold, bounce…) it loses "smooth" instead.';
+  'A "smooth" key the edit takes out of line stays smooth: its handles turn so the value goes through it at one speed, which changes its own curve or that of the key before it, or both, also where neither is named here. Beside a curve without handles (hold, bounce…) it loses "smooth" instead.';
 
 /** What happens to the last key's curve, for the descriptions of the commands that change curves. */
 export const LAST_EASE_HELP =
