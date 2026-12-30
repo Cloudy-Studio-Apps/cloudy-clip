@@ -3,6 +3,7 @@ import type {
   MixKeyField,
   NumberFieldOptions,
   NumberKeyField,
+  PaintKeyField,
   StepKeyField,
 } from "../animation.types";
 
@@ -19,6 +20,7 @@ export const keyField = {
     max: range?.max,
   }),
   color: (field: Omit<ColorKeyField, "blend">): ColorKeyField => ({ ...field, blend: "color" }),
+  paint: (field: Omit<PaintKeyField, "blend">): PaintKeyField => ({ ...field, blend: "paint" }),
   step: (field: Omit<StepKeyField, "blend">): StepKeyField => ({ ...field, blend: "step" }),
   mix: (field: Omit<MixKeyField, "blend">): MixKeyField => ({ ...field, blend: "mix" }),
 };

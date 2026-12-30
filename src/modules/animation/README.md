@@ -82,7 +82,7 @@ An owner deleted by step 3 or 4 is skipped from there on.
 
 ## Adding values and owners
 
-`keyField` makes a complete field by kind of value: `number` (`range`, `wrap`, `display`), `color`, `step`
+`keyField` makes a complete field by kind of value: `number` (`range`, `wrap`, `display`), `color`, `paint` (a color or a gradient), `step`
 (`values` and `labels`, or true and false without them) and `mix`, plain data that needs its `schema`.
 
 A field's first key eases (`projectConfig.ease.first`), and the keys added after it carry its curve on. A
@@ -153,7 +153,7 @@ animation.module.ts  # Who holds keys, what can be keyed, and how keys are writt
 animation.points.ts  # keyTargets: What of a clip can be keyed (the element's fields, a module's own). Also keyOwners.
 animation.ref.ts  # Handle of the animation module: pass it to `require` / `useModule`.
 animation.registry.ts  # The owners of one kernel, found once per project state (a state never changes in place) and kept until a point changes, with a map of each one's fiel…
-animation.types.ts  # Types: KeyRef, KeyPlace, NumberKeyField, ColorKeyField, StepKeyField, MixKeyField, KeyField, NumberFieldOptions, +7.
+animation.types.ts  # Types: KeyRef, KeyPlace, NumberKeyField, ColorKeyField, PaintKeyField, StepKeyField, MixKeyField, KeyField, +8.
 animation.write.ts  # Writes the edits in one `ctx.mutate`, then makes the static values and runs each owner's `afterWrite`, all inside the calling command (one undo step).
 index.ts  # Animation module: who holds keys (clips, and what other modules contribute), what can be keyed, and how keys are written.
 logic/

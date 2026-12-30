@@ -1,4 +1,5 @@
-import type { KeyTrack, Vec2 } from "@/modules/project";
+import { paintStyle } from "@/modules/element";
+import type { KeyTrack, Paint, Vec2 } from "@/modules/project";
 import { keyframeConfig } from "../keyframe.config";
 import type { GripScene } from "../keyframe.grips.types";
 import type { SideShape } from "../keyframe.types";
@@ -78,6 +79,9 @@ function drawHandles(
   }
 }
 
+/** The blends whose diamonds are filled with the key's own color or gradient. */
+const FILLED: ReadonlySet<KeyTrack["blend"]> = new Set(["color", "paint"]);
+
 /** The outlines drawn so far, by their path: each is made once, when there is a canvas to draw on. */
 const outlines = new Map<string, Path2D>();
 
@@ -94,8 +98,8 @@ function keyOutline(track: KeyTrack, i: number): Path2D {
 /**
  * Paints the graph: a grid at round times and at the primary curve's values, every curve in its row's color
  * (the primary stronger), the parts the strip would change thicker, the values at the left, then the keys as
- * diamonds, square on a side that holds and red when selected (a color's are filled with it and outlined
- * red; a dashed line joins the two of one key), the corners of the picked holds and the handles of the
+ * diamonds, square on a side that holds and red when selected (a color's or gradient's are filled with it and
+ * outlined red; a dashed line joins the two of one key), the corners of the picked holds and the handles of the
  * selected keys. Only the visible window is sampled.
  */
 export function drawCurves(ctx: CanvasRenderingContext2D, scene: GripScene): void {
@@ -143,12 +147,17 @@ export function drawCurves(ctx: CanvasRenderingContext2D, scene: GripScene): voi
       ctx.setLineDash([]);
     }
     const outline = keyOutline(curve.track, index);
-    const own = curve.track.blend === "color" ? String(curve.track.keys[index]!.value) : undefined;
-    ctx.fillStyle = own ?? (picked ? mark : surface);
+    const own = FILLED.has(curve.track.blend)
+      ? (curve.track.keys[index]!.value as unknown as Paint)
+      : undefined;
     ctx.lineWidth = picked && own ? pickedColorWidth : keyWidth;
     ctx.save();
     ctx.translate(x, y);
     ctx.miterLimit = keyframeConfig.diamond.miterLimit;
+    // After the move: a gradient is drawn for a box centered on the origin.
+    const { size } = keyframeConfig.diamond;
+    ctx.fillStyle =
+      own === undefined ? (picked ? mark : surface) : paintStyle(ctx, own, size, size);
     ctx.fill(outline);
     ctx.stroke(outline);
     ctx.restore();

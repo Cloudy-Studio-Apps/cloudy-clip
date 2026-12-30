@@ -7,7 +7,7 @@
 export { keyOwners, keyTargets } from "./animation.points";
 /** Declare a target and a kind of owner. */
 export { defineKeyOwner, defineKeyTarget } from "./logic/define";
-/** Makes a complete field by kind of value: `number`, `color`, `step` and `mix`. */
+/** Makes a complete field by kind of value: `number`, `color`, `paint`, `step` and `mix`. */
 export { keyField } from "./logic/field";
 /**
  * For commands, each failing with its `animation.*` code: an owner, a field and a key that must
@@ -42,6 +42,7 @@ export type {
   MixKeyField,
   NumberFieldOptions,
   NumberKeyField,
+  PaintKeyField,
   PickedKeys,
   StepKeyField,
 } from "./animation.types";

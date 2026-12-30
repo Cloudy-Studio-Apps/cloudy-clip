@@ -9,7 +9,7 @@ declaration, and one command changes any element's values.
 - **Tier:** core
 - **Requires:** `project`, `animation` (keys are written through it)
 - **Contributes:** key target `element` (`keyTargets` of `animation`, `element.keys.ts`): every field of
-  `keyableFields`, so all numbers, colors, enums and booleans of a clip's element but the `hidden`,
+  `keyableFields`, so all numbers, colors, paints, enums and booleans of a clip's element but the `hidden`,
   `readOnly` and `keyframes: false` ones (one hidden only by `visibleWhen` stays keyable; the inspector
   just doesn't draw its row). They are `live`: the preview draws one while it is dragged. `wrap` on a number makes its new tracks go on by whole turns past the range.
 - **Points it owns** (`element.points.ts`): `elements` (keyed by `kind`), `sharedGroups` (by `id`,
@@ -27,7 +27,7 @@ declaration, and one command changes any element's values.
     its type's control; a spec's own `control` wins).
   - `logic/schema.ts`: `patchSchema`: every field optional, groups partial, unknown keys refused,
     colors `#rrggbb` lowercased, `trim` strings trimmed before `min`; shared groups under their key.
-  - `logic/paint.ts`: the `gradient` and `paint` kinds of value (`prop.gradient()`; `prop.paint({ opacity })`, a `#rrggbb` color or a gradient): `paintStyle` (a canvas fill style), `paintCss` (a CSS background), `DEFAULT_GRADIENT`, `gradientLine` (clockwise from left to right, ends reaching the corners), `gradientPaint` (a canvas paint for a box centered on the origin), `gradientCss`. Their schemas are `project`'s `gradientSchema` and `paintSchema` (a gradient is always written whole). Neither can be keyed.
+  - `logic/paint.ts`: the `gradient` and `paint` kinds of value (`prop.gradient()`; `prop.paint({ opacity })`, a `#rrggbb` color or a gradient): `paintStyle` (a canvas fill style), `paintCss` (a CSS background), `DEFAULT_GRADIENT`, `gradientLine` (clockwise from left to right, ends reaching the corners), `gradientPaint` (a canvas paint for a box centered on the origin), `gradientCss`. Their schemas are `project`'s `gradientSchema` and `paintSchema` (a gradient is always written whole). A `paint` can be keyed; a `gradient` cannot.
   - `logic/names.ts` (`fieldNames`): every field's full name and section, following the panel's
     layout ("Position X", "Outline color"; `Font` + `Size` only if two fields were both "Size"; a
     property's `name`, for one whose panel label means little on its own, is used as it is), kept in
@@ -60,7 +60,7 @@ declaration, and one command changes any element's values.
     through `animation.write` too, the tracks at or under a reset path, and with no paths every track
     that isn't `shared`.
   - `logic/keyable.ts`: `keyableFields(element, clip?, track?)` (exported) → `KeyableField[]`
-    (`path`, `spec`, `blend`, `shared`): numbers (blend `number`), colors (`color`), enums and
+    (`path`, `spec`, `blend`, `shared`): numbers (blend `number`), colors (`color`), paints (`paint`), enums and
     booleans (`step`); not strings, groups, custom values, `readOnly` fields or `keyframes: false`
     ones. A shared group's fields are left out where its `appliesTo` says no; without a clip and
     track that check is skipped (`element_describe` lists `keyable` per element this way).
@@ -119,7 +119,7 @@ declaration, and one command changes any element's values.
 ```text
 element.commands.ts  # elementCommands: The generic commands on any element's values. Also setProps, resetProps.
 element.guards.ts  # parsePatch: A patch of an element's values parsed by its schema (`element.invalid_props` with the Zod message when it doesn't fit), refusing read-only fields (`e… Also checkGroupsApply, checkResetPaths.
-element.keys.ts  # The element's own fields as keyable ones: every number, color, enum and boolean its kind declares.
+element.keys.ts  # The element's own fields as keyable ones: its numbers, colors, paints, enums and booleans.
 element.mcp.ts  # Agents change any element with the same commands as the inspector.
 element.module.ts  # Kinds of clip: the `elements`, `sharedGroups` and `propTypes` points, the registry that reads them, the generic commands that change any element's va…
 element.points.ts  # elements: Every kind of clip (text, media, a plugin's). Also sharedGroups, propTypes.
@@ -136,7 +136,7 @@ logic/
   display.ts  # toDisplay: The value a control shows: the stored one times the display scale (opacity 0.6 → 60). Also fromDisplay.
   fields.ts  # Every field of a tree by path, groups first then their fields.
   groups.ts  # A shared group as an element uses it: without the `except` fields, with the element's `"<key>.<field>"` overrides applied.
-  keyable.ts  # isKeyable: Whether a field can hold keys: a number, color, enum or boolean that is shown and editable. Also keyableFields.
+  keyable.ts  # isKeyable: Whether a field can hold keys: a number, color, paint, enum or boolean that is shown and editable. Also keyableFields.
   labels.ts  # labelOf: A field name as a label: the last path segment, camelCase split, first letter upper case. Also enumLabel.
   layout.ts  # An element's panel: its layout (or a generated one) with every path checked and every control and label picked, then each supported shared group's se…
   measure.ts  # A `TextMeasure` over a 2D canvas context, so the engine and the canvas tools measure alike.

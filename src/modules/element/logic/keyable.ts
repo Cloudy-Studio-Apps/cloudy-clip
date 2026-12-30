@@ -4,18 +4,18 @@ import type { KeyableField, PropSpec, ResolvedElement } from "../element.types";
 /** How a kind of value blends between keys; undefined when it can't be keyed. */
 function blendOf(spec: PropSpec): KeyTrack["blend"] | undefined {
   if (spec.kind === "number") return "number";
-  if (spec.kind === "color") return "color";
+  if (spec.kind === "color" || spec.kind === "paint") return spec.kind;
   if (spec.kind === "enum" || spec.kind === "boolean") return "step";
   return undefined;
 }
 
-/** Whether a field can hold keys: a number, color, enum or boolean that is shown and editable. */
+/** Whether a field can hold keys: a number, color, paint, enum or boolean that is shown and editable. */
 export function isKeyable(spec: PropSpec): boolean {
   return blendOf(spec) !== undefined && !spec.readOnly && !spec.hidden && spec.keyframes !== false;
 }
 
 /**
- * The fields of an element that can hold keys: numbers, colors, enums and booleans, not text,
+ * The fields of an element that can hold keys: numbers, colors, paints, enums and booleans, not text,
  * custom values, read-only fields or those that opt out with `keyframes: false`. A shared group's
  * fields count only where the group applies to the clip on its track; without a clip and track
  * that check is skipped.

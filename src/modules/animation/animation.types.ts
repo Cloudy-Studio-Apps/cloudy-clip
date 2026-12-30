@@ -87,6 +87,8 @@ type KeyFieldOf<B extends KeyTrack["blend"], K extends keyof KeyFieldParts = nev
 export type NumberKeyField = KeyFieldOf<"number", "min" | "max" | "wrap" | "display">;
 /** A `#rrggbb` color that can be keyed. */
 export type ColorKeyField = KeyFieldOf<"color">;
+/** A color or a gradient that can be keyed. */
+export type PaintKeyField = KeyFieldOf<"paint">;
 /** An enum or a boolean that can be keyed: it jumps from key to key. */
 export type StepKeyField = KeyFieldOf<"step", "values" | "labels">;
 /** Plain data (lists, objects) that can be keyed, blended member by member. */
@@ -94,7 +96,7 @@ export type MixKeyField = KeyFieldOf<"mix", "bounded" | "schema"> &
   Required<Pick<KeyFieldParts, "schema">>;
 
 /** A value that can hold keys. Make one with `keyField`. */
-export type KeyField = NumberKeyField | ColorKeyField | StepKeyField | MixKeyField;
+export type KeyField = NumberKeyField | ColorKeyField | PaintKeyField | StepKeyField | MixKeyField;
 
 /** What `keyField.number` takes. */
 export type NumberFieldOptions = Omit<NumberKeyField, "blend" | "min" | "max"> & {

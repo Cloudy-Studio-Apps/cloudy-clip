@@ -34,6 +34,7 @@ const S = 1_000_000;
 const AMOUNT = "glow.amount";
 const SHAPE = "glow.shape";
 const TURN = "glow.turn";
+const FILL = "glow.fill";
 const LINE = "mix.volumeDb";
 /** Keyed on a clip, but no target declares it any more. */
 const GONE = "old.amount";
@@ -75,6 +76,14 @@ const glow = defineKeyTarget({
       wrap: 360,
       read: (at) => glowOf(at)?.turn ?? 0,
       commitStatic: commitStatic("turn"),
+    }),
+    keyField.paint({
+      path: FILL,
+      label: "Glow fill",
+      section: "Glow",
+      shared: true,
+      read: () => "#000000",
+      commitStatic: commitStatic("fill"),
     }),
     keyField.mix({
       path: SHAPE,
@@ -165,6 +174,11 @@ const numbers = (...values: number[]): KeyTrack => ({
   max: 1,
   keys: values.map((value, i) => ({ id: `k${i}`, t: i * S, value })),
 });
+const paints = (...values: KeyValue[]): KeyTrack => ({
+  blend: "paint",
+  keys: values.map((value, i) => ({ id: `p${i}`, t: i * S, value })),
+});
+
 const shapes = (...points: unknown[]): KeyTrack => ({
   blend: "mix",
   shared: true,
@@ -310,6 +324,8 @@ describe("animation.write", () => {
       [AMOUNT, { ...numbers(1), blend: "color" }, "color"],
       [AMOUNT, keyed({ ...first, t: NaN }), "time"],
       [AMOUNT, keyed(first, { ...second, id: first.id }), "id"],
+      [FILL, paints("red"), "gradient"],
+      [FILL, paints({ type: "linear", angle: 0, stops: [] }), "gradient"],
     ] as const) {
       const error = await refused({ ownerId: "plain", tracks: { [path]: track } });
       expect(error.code).toBe("animation.invalid_value");
@@ -317,6 +333,11 @@ describe("animation.write", () => {
     }
     await write({ ownerId: "plain", tracks: { [AMOUNT]: keyed(second, first) } });
     expect(doc().clips.plain!.animation![AMOUNT]).toEqual(numbers(0, 1));
+    const stop = { at: 0, color: "#FF0000", opacity: 1 };
+    const gradient = { type: "linear", angle: 0, stops: [stop, { ...stop, at: 1 }] };
+    await write({ ownerId: "plain", tracks: { [FILL]: paints("#00FF00", gradient) } });
+    const stored = doc().clips.plain!.animation![FILL]!.keys.map((key) => key.value);
+    expect(stored).toMatchObject(["#00ff00", { stops: [{ color: "#ff0000" }, {}] }]);
   });
 
   it("lets an old key past its range be moved", async () => {

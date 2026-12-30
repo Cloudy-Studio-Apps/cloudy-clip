@@ -4,6 +4,7 @@ import type { ValueCellProps } from "../keyframe.cell.types";
 import { ChoiceCell } from "./ChoiceCell";
 import { ColorCell } from "./ColorCell";
 import { NumberCell } from "./NumberCell";
+import { PaintCell } from "./PaintCell";
 import { useCellText } from "./cell.shown.hook";
 
 /** Plain data only says what it is: there is nothing to type. */
@@ -15,7 +16,13 @@ function WordsCell(props: ValueCellProps<MixKeyField>) {
 /** How the value of each kind of field is shown and edited. */
 const VALUE_CELLS: {
   [B in KeyField["blend"]]: ComponentType<ValueCellProps<Extract<KeyField, { blend: B }>>>;
-} = { number: NumberCell, color: ColorCell, step: ChoiceCell, mix: WordsCell };
+} = {
+  number: NumberCell,
+  color: ColorCell,
+  paint: PaintCell,
+  step: ChoiceCell,
+  mix: WordsCell,
+};
 
 /** A field's value, edited in place as its kind asks; empty, but still editable, with none given. */
 export function ValueCell(props: ValueCellProps) {

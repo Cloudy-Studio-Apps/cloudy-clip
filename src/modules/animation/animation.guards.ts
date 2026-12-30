@@ -3,6 +3,7 @@ import {
   hexColor,
   type Keyframe,
   type KeyTrack,
+  paintSchema,
   type KeyValue,
   type ProjectState,
 } from "@/modules/project";
@@ -74,6 +75,12 @@ const VALUE_CHECKS: {
     const color = hexColor.safeParse(value);
     if (!color.success) throw refuse("takes a color like #ff8800");
     return color.data;
+  },
+  paint(_, value, refuse) {
+    const paint = paintSchema.safeParse(value);
+    if (!paint.success) throw refuse("takes a color like #ff8800 or a gradient");
+    // `Gradient` is an interface, so TypeScript won't see it as plain data.
+    return paint.data as unknown as KeyValue;
   },
   step({ values }, value, refuse) {
     if (values) {

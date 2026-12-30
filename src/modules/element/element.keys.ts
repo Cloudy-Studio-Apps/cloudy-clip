@@ -15,7 +15,7 @@ function patchAt(path: string, value: KeyValue): Record<string, unknown> {
   >;
 }
 
-/** The element's own fields as keyable ones: every number, color, enum and boolean its kind declares. */
+/** The element's own fields as keyable ones: its numbers, colors, paints, enums and booleans. */
 export function elementKeys(ctx: Pick<ModuleContext, "require">): KeyTarget {
   return defineKeyTarget({
     id: "element",
@@ -36,7 +36,7 @@ export function elementKeys(ctx: Pick<ModuleContext, "require">): KeyTarget {
           commitStatic: (run, ownerId, value) =>
             run.execute(setProps, { clipIds: [ownerId], patch: patchAt(path, value) }),
         } satisfies Partial<KeyField>;
-        if (blend === "color") return keyField.color(field);
+        if (blend === "color" || blend === "paint") return keyField[blend](field);
         if (blend === "step") {
           const labels =
             spec.values &&

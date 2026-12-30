@@ -65,7 +65,7 @@ export const keyframeConfig = {
     /** The most a number shows in a row, which is narrower, from `rowLarge` as shown (either sign) on. */
     rowDecimals: 1,
     rowLarge: 10,
-    /** The color the picker opens on when the values it is for differ. */
+    /** The color a color or paint picker opens on when the values it is for differ. */
     mixedColor: "#ffffff",
   },
   editor: {

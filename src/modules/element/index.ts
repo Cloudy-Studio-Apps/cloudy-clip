@@ -32,7 +32,7 @@ export { fromDisplay, toDisplay } from "./logic/display";
 export { indexFields } from "./logic/fields";
 /** Whether a command can sit in a panel (takes clipIds, at most one more field). */
 export { checkPanelCommand } from "./logic/commands";
-/** The fields of an element that can hold keys (numbers, colors, enums, booleans), and the test for one field. */
+/** The fields of an element that can hold keys (numbers, colors, paints, enums, booleans), and the test for one field. */
 export { isKeyable, keyableFields } from "./logic/keyable";
 /** The label of a field path ("letterSpacing" → "Letter spacing"), and of an enum's value. */
 export { enumLabel, labelOf } from "./logic/labels";
