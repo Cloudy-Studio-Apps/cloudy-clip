@@ -338,7 +338,9 @@ export type EasePresetId =
   | "bounce"
   | "elastic"
   | "hold"
-  | "jump";
+  | "jump"
+  | "spring"
+  | "steps";
 
 /** One key of a track: a value at a time on the clip's content. */
 export interface Keyframe {

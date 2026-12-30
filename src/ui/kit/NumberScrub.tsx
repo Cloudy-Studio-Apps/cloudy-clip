@@ -1,10 +1,13 @@
 import { useRef } from "react";
+import { toStep } from "./kit.number";
 
 interface NumberScrubProps {
   prefix: string;
   /** The number when a drag starts. */
   read(): number;
   bounds: { min: number; max: number; step: number };
+  /** How far it is dragged for one step, in px. */
+  pxPerStep?: number;
   /** Fires on every pixel moved; no re-render happens while dragging. */
   onStep(value: number): void;
   /** Fires once, on release. */
@@ -13,8 +16,16 @@ interface NumberScrubProps {
   resetTo?: number;
 }
 
-/** A short label that changes a number when dragged sideways (one step per pixel); a double click resets it when `resetTo` is given. */
-export function NumberScrub({ prefix, read, bounds, onStep, onEnd, resetTo }: NumberScrubProps) {
+/** A short label that changes a number when dragged sideways (one step per pixel, or per `pxPerStep`); a double click resets it when `resetTo` is given. */
+export function NumberScrub({
+  prefix,
+  read,
+  bounds,
+  pxPerStep = 1,
+  onStep,
+  onEnd,
+  resetTo,
+}: NumberScrubProps) {
   const drag = useRef<{ x: number; start: number; last: number } | null>(null);
   return (
     <span
@@ -34,9 +45,8 @@ export function NumberScrub({ prefix, read, bounds, onStep, onEnd, resetTo }: Nu
       onPointerMove={(event) => {
         const at = drag.current;
         if (!at) return;
-        const raw = at.start + (event.clientX - at.x) * bounds.step;
-        const snapped = Math.round(raw / bounds.step) * bounds.step;
-        at.last = Math.min(bounds.max, Math.max(bounds.min, Number(snapped.toFixed(6))));
+        const steps = (event.clientX - at.x) / pxPerStep;
+        at.last = toStep(at.start + steps * bounds.step, bounds);
         onStep(at.last);
       }}
       onPointerUp={() => {

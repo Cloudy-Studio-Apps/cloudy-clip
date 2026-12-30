@@ -70,8 +70,11 @@ export interface HandleSpot extends Omit<KeySpot, "other"> {
   off: boolean;
 }
 
+/** A knob on the part after a key: the one point that shapes its curve (`EaseKind.knob`). */
+export type KnobSpot = Omit<KeySpot, "other">;
+
 /** The corner of a curve that waits and then jumps, on one of its two levels. */
-export interface CornerSpot extends Omit<KeySpot, "other"> {
+export interface CornerSpot extends KnobSpot {
   /** The place in the track of the key whose value the level has: `index` or the next one. */
   level: number;
 }
@@ -101,7 +104,7 @@ export interface OpenPoint extends ScreenPoint {
  * a press.
  */
 export interface Grip<S extends Spot = Spot> {
-  id: "handle" | "corner" | "key" | "line";
+  id: "handle" | "corner" | "knob" | "key" | "line";
   spots(scene: GripScene): readonly S[];
   /** How far from the press it is, in px; the distance to the spot when missing. */
   distance?(spot: S, x: number, y: number, scene: GripScene): number;
@@ -155,10 +158,22 @@ export interface ReadoutHandle {
   hide(): void;
 }
 
+/** Shows an edit on the graph before it is saved; without one it shows the project again. */
+export type ShowEdit = (edit: GraphEdit | undefined) => void;
+
 /** The name on the picked part of a curve (`CurveTag`). */
 export interface TagHandle {
-  /** Puts it on its line in this scene; hidden without one, or where it has no place. */
-  place(scene: GripScene | undefined): void;
+  /**
+   * Puts it on its line in this scene; hidden where it has no place. While an `edit` shows it stays where
+   * it is if the edit shapes its curve by the numbers beside the name, and hides for any other.
+   */
+  place(scene: GripScene, edit: GraphEdit | undefined): void;
+}
+
+/** The numbers beside the name (`CurveNumbers`). */
+export interface NumbersHandle {
+  /** Writes the numbers of a curve that isn't saved yet; without one, the saved ones again. */
+  show(ease: KeyEase | undefined): void;
 }
 
 /** What a drag of a grip needs. */

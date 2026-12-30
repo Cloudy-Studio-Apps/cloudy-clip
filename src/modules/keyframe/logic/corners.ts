@@ -1,56 +1,36 @@
 // The corners of a curve that waits and then jumps (Hold): where they show, which level a press is
 // on, and what pulling one gives.
 import { cornerOf, nearestFrame, withCorner, type KeyEase } from "@/modules/project";
-import { timeToPx } from "@/modules/timeline";
 import { keyframeConfig } from "../keyframe.config";
 import type { ShownCurve } from "../keyframe.graph.types";
 import type { CornerSpot, GraphEdit, GripMove, GripScene, LineSpot } from "../keyframe.grips.types";
 import { pullKeys } from "./edits";
-import { curveRef, keySpots, timeAt } from "./graph";
-import { handleTime, shareAt } from "./handles";
+import { curveRef, timeAt } from "./graph";
+import { shareAt } from "./handles";
+import { partSpots, shareX } from "./knobs";
 import { refId } from "./picking";
-import { rowSegments } from "./segments";
-
-/** How far right the curve after the key at `index` jumps on the plane, in px. */
-const jumpX = (
-  { owner, track }: ShownCurve,
-  index: number,
-  corner: number,
-  { pxPerSecond, scrollLeft }: GripScene,
-) => timeToPx(handleTime(owner, track, index, corner), pxPerSecond) - scrollLeft;
 
 /**
  * The corners of the parts the strip would change: where the jump leaves the first key's level and where
- * it meets the next one's, for each level the line stands on. None where its knob would touch a key of its
- * curve, which stays the one to grab.
+ * it meets the next one's, for each level the line stands on (`partSpots`).
  */
 export function cornerSpots(scene: GripScene): CornerSpot[] {
-  const { handleRadius, keyRadius, keyOutline } = keyframeConfig.graph;
-  const touching = handleRadius + keyRadius + keyOutline;
-  return scene.curves.flatMap((curve) => {
-    const { owner, path, track, view, scale } = curve;
-    const picked = rowSegments({ ownerId: owner.id, path }, track, scene.selection);
-    const spots = track.keys.flatMap((key, index): CornerSpot[] => {
-      const corner = picked.has(key.id) ? cornerOf(key.ease) : undefined;
-      if (corner === undefined) return [];
-      const ref = curveRef(curve, index);
-      const spotOn = (level: number, height: number): CornerSpot => ({
-        id: `${refId(ref)}|corner|${level - index}`,
-        x: jumpX(curve, index, corner, scene),
-        y: scale.toY(height),
-        ref,
-        curve,
-        index,
-        level,
-      });
-      return [
-        ...(corner > 0 ? [spotOn(index, view.heights(curve, index).at(-1)!)] : []),
-        ...(corner < 1 ? [spotOn(index + 1, view.heights(curve, index + 1)[0]!)] : []),
-      ];
+  return partSpots(scene, (part, ease): CornerSpot[] => {
+    const { ref, curve, index } = part;
+    const corner = cornerOf(ease);
+    if (corner === undefined) return [];
+    const { view, scale } = curve;
+    const spotOn = (level: number, height: number): CornerSpot => ({
+      ...part,
+      id: `${refId(ref)}|corner|${level - index}`,
+      x: shareX(curve, index, corner, scene),
+      y: scale.toY(height),
+      level,
     });
-    if (spots.length === 0) return [];
-    const keys = keySpots({ ...scene, curves: [curve] });
-    return spots.filter(({ x, y }) => !keys.some((k) => Math.hypot(k.x - x, k.y - y) < touching));
+    return [
+      ...(corner > 0 ? [spotOn(index, view.heights(curve, index).at(-1)!)] : []),
+      ...(corner < 1 ? [spotOn(index + 1, view.heights(curve, index + 1)[0]!)] : []),
+    ];
   });
 }
 
@@ -66,7 +46,7 @@ export function levelAt(
   const corner = cornerOf(curve.track.keys[index]!.ease);
   if (corner === undefined) return undefined;
   // With one level, a press just past the jump is on it too.
-  const isPast = corner === 0 || (corner < 1 && x >= jumpX(curve, index, corner, scene));
+  const isPast = corner === 0 || (corner < 1 && x >= shareX(curve, index, corner, scene));
   return isPast ? index + 1 : index;
 }
 

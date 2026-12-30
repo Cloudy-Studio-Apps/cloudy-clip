@@ -1,12 +1,27 @@
-import { matchKeybinding, undoShortcut, type CommandBus } from "@/core";
+import { deepEqual, matchKeybinding, undoShortcut, type CommandBus } from "@/core";
 import { startDrag } from "@/ui";
 import { changeKeys } from "../keyframe.change.command";
 import { setEase } from "../keyframe.ease.commands";
 import { moveKeys, setKeyValues } from "../keyframe.edit.commands";
-import type { GraphEdit, GripDragOptions } from "../keyframe.grips.types";
+import type { GraphEdit, GripDragOptions, ShowEdit } from "../keyframe.grips.types";
 import type { OwnerOf } from "../keyframe.types";
 import { previewEdit } from "../logic/edits";
 import { findKey, findKeys, parseRef, refId } from "../logic/picking";
+
+/** Begins to show edits on the graph, on the scales and over the curves it has now. */
+export function startPreview({
+  scene,
+  state,
+  redraw,
+}: Pick<GripDragOptions, "scene" | "state" | "redraw">): ShowEdit {
+  const frozen = new Map(scene.curves.map((curve) => [curve.id, curve.scale]));
+  const base = state.current.sources;
+  return (edit) => {
+    const preview = edit && { edit, sources: previewEdit(base, edit), frozen };
+    state.current = { ...state.current, preview };
+    redraw();
+  };
+}
 
 /**
  * Drags a grip: what its `pull` gives shows once per animation frame, on the scales the press found,
@@ -27,14 +42,11 @@ export function startGripDrag({
   snap,
   save,
 }: GripDragOptions): void {
-  const frozen = new Map(scene.curves.map((curve) => [curve.id, curve.scale]));
-  const base = state.current.sources;
+  const preview = startPreview({ scene, state, redraw });
   let edit: GraphEdit | undefined;
-  const show = (next: GraphEdit | undefined) => {
+  const show: ShowEdit = (next) => {
     edit = next;
-    const preview = next && { sources: previewEdit(base, next), frozen };
-    state.current = { ...state.current, preview };
-    redraw();
+    preview(next);
   };
   const clear = () => {
     show(undefined);
@@ -74,7 +86,8 @@ export async function saveEdit(bus: CommandBus, ownerOf: OwnerOf, edit: GraphEdi
   });
   const changes = [...edit.eases].flatMap(([id, ease]) => {
     const key = parseRef(id);
-    return key && findKey(ownerOf, key) ? [{ key, ease }] : [];
+    const found = key && findKey(ownerOf, key);
+    return found && !deepEqual(found.key.ease, ease) ? [{ key, ease }] : [];
   });
   if (keys.length > 0 && changes.length > 0) {
     const easeKeys = changes.map(({ key, ease }) => ({ ...key, ease }));

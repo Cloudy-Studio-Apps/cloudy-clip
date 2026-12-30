@@ -152,9 +152,16 @@ export const keyframeConfig = {
     /**
      * The name on the picked part, in px: its height, how far its top is over the line (under it, its
      * bottom), the nearest first, and the least of the part that must be in view. `places` are how far
-     * along what is in view its middle can be, as shares of it, the best first.
+     * along what is in view its middle can be, as shares of it, the best first. `pxPerStep` is how far a
+     * number beside it is dragged for one step.
      */
-    tag: { height: 21, gaps: [32, 54, 76], minRoom: 96, places: [0.5, 0.35, 0.65, 0.2, 0.8, 0, 1] },
+    tag: {
+      height: 21,
+      gaps: [32, 54, 76],
+      minRoom: 96,
+      places: [0.5, 0.35, 0.65, 0.2, 0.8, 0, 1],
+      pxPerStep: 4,
+    },
     /** Between the pointer and the readout, in px. */
     readoutGap: 16,
     /** Least room between the readout and the window's edge, in px. */
@@ -177,8 +184,8 @@ export const keyframeConfig = {
     curveAlpha: 0.6,
   },
   tiles: {
-    /** How many curves go in a row of a menu. */
-    curveColumns: 6,
+    /** How many curves go in a row of a menu: the 13 presets make two rows. */
+    curveColumns: 7,
     /** The box of a side's picture, in px. */
     sideWidth: 100,
     sideHeight: 54,
@@ -222,10 +229,12 @@ export const keyframeConfig = {
     { id: "pingpong", label: "Ping-pong", says: "Plays back and forth" },
     { id: "offset", label: "Loop and add up", says: "Loops and adds up" },
   ],
-  /** Tooltips of the presets on the strip whose name doesn't say which end is slow. */
+  /** Tooltips of the presets whose name doesn't say enough. */
   presetHints: {
     in: "Ease in: starts slowly, ends at full speed",
     out: "Ease out: starts at full speed, ends slowly",
+    spring: "Spring: swings past the value and settles on it",
+    steps: "Steps: goes there in equal jumps",
   } as Partial<Record<EasePresetId, string>>,
   diamond: {
     /** How far a handle may sit off the straight line and its side still count as straight. */

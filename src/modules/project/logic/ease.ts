@@ -5,7 +5,7 @@ import type { EaseKind } from "./ease/ease.types";
 import { projectConfig } from "../project.config";
 import { EASE_KINDS } from "./ease/kinds";
 
-const { amount, decimals } = projectConfig.ease;
+const { amount, decimals, spring, steps } = projectConfig.ease;
 /** Where the handle into an eased key sits; rounded, since `presetOf` compares exactly. */
 const arrive = roundTo(1 - amount, decimals);
 
@@ -22,6 +22,8 @@ export const EASE_PRESETS: readonly { id: EasePresetId; label: string; ease: Key
   { id: "elastic", label: "Elastic", ease: { kind: "named", name: "elastic" } },
   { id: "hold", label: "Hold", ease: { kind: "hold" } },
   { id: "jump", label: "Jump", ease: { kind: "hold", at: 0 } },
+  { id: "spring", label: "Spring", ease: { kind: "spring", ...spring } },
+  { id: "steps", label: "Steps", ease: { kind: "steps", ...steps } },
 ];
 
 /** The curve of the preset with this id, or undefined for an id that is none of them. */
@@ -121,11 +123,13 @@ export function mirrorEase(ease: KeyEase | undefined): KeyEase | undefined {
 }
 
 /**
- * The preset an ease is, comparing numbers exactly; anything else is `"custom"`. A curve that waits is Hold
- * wherever its jump was moved to, but for Jump itself.
+ * The preset an ease is, comparing numbers exactly; of a kind that is a `family`, the first preset
+ * of that kind whatever its numbers (a hold is Hold wherever it jumps, but for Jump itself). Anything else
+ * is `"custom"`.
  */
 export function presetOf(ease: KeyEase | undefined): EasePresetId | "custom" {
   if (ease === undefined) return "linear";
-  const like = (curve: KeyEase) => EASE_PRESETS.find((p) => deepEqual(p.ease, curve))?.id;
-  return like(ease) ?? like(withCorner(ease, 1)) ?? "custom";
+  const exact = EASE_PRESETS.find((p) => deepEqual(p.ease, ease));
+  const family = kindOf(ease).family && EASE_PRESETS.find((p) => p.ease.kind === ease.kind);
+  return (exact ?? family)?.id ?? "custom";
 }

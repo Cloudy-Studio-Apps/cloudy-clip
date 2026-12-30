@@ -74,6 +74,10 @@ export const projectConfig = {
       /** A quarter of a swing, so it starts from its lowest point. */
       shift: 0.75,
     },
+    /** The preset Spring: how many times it swings, and how fast it settles. */
+    spring: { bounces: 3, decay: 5 },
+    /** The preset Steps: how many jumps. */
+    steps: { count: 6 },
     points: {
       /** Swings of Elastic smaller than this share of the move get no key: too small to see or grab. */
       least: 0.01,

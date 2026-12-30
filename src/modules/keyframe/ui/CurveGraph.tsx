@@ -23,6 +23,7 @@ import { useCurveZoom } from "./curve.zoom.hook";
 import { CurveReadout } from "./CurveReadout";
 import { CurveTag } from "./CurveTag";
 import { GraphBar } from "./GraphBar";
+import { startPreview } from "./grip.drag";
 import { GRIPS } from "./grips";
 import { PanelPlayhead } from "./PanelPlayhead";
 
@@ -81,6 +82,11 @@ export function CurveGraph({ sources, menus, actions }: CurveGraphProps) {
     };
   }, [current, timeline, view]);
 
+  const previewNumbers = useCallback(
+    () => startPreview({ scene: scene(), state, redraw: schedule }),
+    [scene, schedule],
+  );
+
   const gripUnder = useCallback(({ clientX, clientY }: MenuPoint, now: GripScene) => {
     const element = canvas.current;
     if (!element) return undefined;
@@ -106,7 +112,7 @@ export function CurveGraph({ sources, menus, actions }: CurveGraphProps) {
       // A scroll, a zoom or an edit moves the graph under a pointer that stays.
       look(now);
       drawCurves(ctx, { ...now, hovered: state.current.hovered });
-      tag.current?.place(state.current.preview ? undefined : now);
+      tag.current?.place(now, state.current.preview?.edit);
     },
     [scene, look],
   );
@@ -142,7 +148,7 @@ export function CurveGraph({ sources, menus, actions }: CurveGraphProps) {
       </ContextMenu>
       {/* Beside the graph's menu, not in it: a right click on a button or a picture isn't on a curve. */}
       <div ref={layer} className="pointer-events-none absolute inset-0 overflow-hidden">
-        <CurveTag ref={tag} actions={actions} />
+        <CurveTag ref={tag} actions={actions} startPreview={previewNumbers} />
       </div>
       <GraphBar />
       <CurveReadout ref={readout} />

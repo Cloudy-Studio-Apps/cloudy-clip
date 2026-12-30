@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
 import { cn } from "../lib/cn";
+import { toStep } from "./kit.number";
 import { NumberScrub } from "./NumberScrub";
 
 interface NumberFieldProps {
@@ -12,8 +13,12 @@ interface NumberFieldProps {
   unit?: string;
   /** Fires once, on Enter, blur or the end of a scrub, with a clamped number. */
   onChange(value: number): void;
+  /** A typed number goes to the nearest step too, as a dragged one does. */
+  stepped?: boolean;
   /** Drawn first: a short name ("X") that can be dragged to change the number. */
   prefix?: string;
+  /** How far the prefix is dragged for one step, in px (1 when missing). */
+  pxPerStep?: number;
   /** A double click on the prefix puts the number back to this (the default value). */
   resetTo?: number;
   /** Fires on every step of a scrub (live preview). */
@@ -32,7 +37,9 @@ export function NumberField({
   step = 1,
   unit,
   onChange,
+  stepped,
   prefix,
+  pxPerStep,
   resetTo,
   onInput,
   className,
@@ -45,15 +52,19 @@ export function NumberField({
     setSeen(value);
     setText(String(value));
   }
+  const scrubBounds = { min, max, step };
   const commit = (raw: string) => {
     const parsed = Number(raw);
     if (raw.trim() === "" || !Number.isFinite(parsed)) return setText(String(value));
-    const next = Math.min(max, Math.max(min, parsed));
+    // Left as it was, a number between two steps stays.
+    const next =
+      stepped && parsed !== value
+        ? toStep(parsed, scrubBounds)
+        : Math.min(max, Math.max(min, parsed));
     setText(String(next));
     if (next !== value) onChange(next);
   };
   const scrubbed = useRef(false);
-  const scrubBounds = { min, max, step };
   return (
     <label
       className={cn(
@@ -67,6 +78,7 @@ export function NumberField({
           prefix={prefix}
           read={() => Number(input.current?.value ?? value)}
           bounds={scrubBounds}
+          pxPerStep={pxPerStep}
           resetTo={resetTo}
           onStep={(next) => {
             scrubbed.current = true;

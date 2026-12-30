@@ -267,4 +267,6 @@ export interface PickedCurve {
   segments: readonly KeyRef[];
   /** `"custom"` when it is none of the presets, null when they differ or there are none. */
   preset: EasePresetId | "custom" | null;
+  /** The curve of the only segment; undefined with none or several, and for a key without one. */
+  ease?: KeyEase;
 }

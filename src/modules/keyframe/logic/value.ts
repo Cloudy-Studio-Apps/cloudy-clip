@@ -1,10 +1,21 @@
 import { clamp, roundTo } from "@/core";
 import type { NumberKeyField } from "@/modules/animation";
 import { fromDisplay, toDisplay } from "@/modules/element";
-import { inRange } from "@/modules/project";
+import { inRange, kindOf, type KeyEase } from "@/modules/project";
 import { keyframeConfig } from "../keyframe.config";
 
 const { stepsAcross, decimals, shownDecimals, rowDecimals, rowLarge } = keyframeConfig.cell;
+
+/**
+ * The numbers of a curve as they show, in the order its kind lists them, each with its name and how it is
+ * edited (`EaseKind.params`).
+ */
+export const easeNumbers = (ease: KeyEase) =>
+  Object.entries(kindOf(ease).params).map(([name, param]) => {
+    const stored = (ease as unknown as Readonly<Record<string, number | undefined>>)[name];
+    const value = roundTo((stored ?? param.missing)!, keyframeConfig.editor.decimals);
+    return { ...param, name, value };
+  });
 
 /** A stored number as it reads, without its unit: "240", "-50" for a pan to the left. `inRow`, a large one has fewer decimals. */
 export function numberText(

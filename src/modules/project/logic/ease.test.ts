@@ -4,6 +4,7 @@ import {
   EASE_PRESETS,
   easeProgress,
   easeValue,
+  kindOf,
   mirrorEase,
   presetEase,
   presetOf,
@@ -200,6 +201,21 @@ describe("ease", () => {
         const u = i / 50;
         const back = easeValue(mirrorEase(ease), u, 100, 0);
         expect(back).toBeCloseTo(easeValue(ease, 1 - u, 0, 100), 2);
+      }
+    }
+  });
+
+  it("a knob left where it is changes nothing, and pulled anywhere gives a curve that can be saved", () => {
+    for (const id of ["spring", "steps"]) {
+      const ease = presetEase(id)!;
+      const knob = kindOf(ease).knob!;
+      expect(knob.pull(ease, knob.at(ease)!)).toEqual(ease);
+      for (const u of [-1, 0, 0.001, 0.3, 1, 2]) {
+        for (const p of [-3, 0, 1, 1.4, 50, undefined]) {
+          const pulled = knob.pull(ease, { u, p });
+          expect(keyEase.safeParse(pulled).success).toBe(true);
+          expect(presetOf(pulled)).toBe(id);
+        }
       }
     }
   });

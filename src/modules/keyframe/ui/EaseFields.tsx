@@ -1,11 +1,11 @@
 import { deepEqual, roundTo } from "@/core";
-import { EASE_KINDS, projectConfig, type KeyEase } from "@/modules/project";
+import { projectConfig, type KeyEase } from "@/modules/project";
 import { keyframeConfig } from "../keyframe.config";
 import type { EditorForm } from "../keyframe.editor.types";
-import { typedNumber } from "../logic/value";
+import { easeNumbers, typedNumber } from "../logic/value";
 import { EditorBox } from "./EditorBox";
 
-const { decimals, straight } = keyframeConfig.editor;
+const { straight } = keyframeConfig.editor;
 
 interface EaseFieldsProps {
   ease: KeyEase;
@@ -21,17 +21,16 @@ interface EaseFieldsProps {
  */
 export function EaseFields({ ease, unread, onChange, onUnread }: EaseFieldsProps) {
   const curve: KeyEase = ease.kind === "linear" ? straight : ease;
-  const params = Object.entries(EASE_KINDS[curve.kind].params);
-  if (params.length === 0) return null;
-  const numbers = curve as unknown as Readonly<Record<string, number>>;
+  const numbers = easeNumbers(curve);
+  if (numbers.length === 0) return null;
   return (
     <div className="grid auto-cols-fr grid-flow-col gap-1.5">
-      {params.map(([name, { label, min, max, step, missing }]) => (
+      {numbers.map(({ name, label, min, max, step, missing, value }) => (
         <div key={name} className="flex min-w-0 flex-col text-2xs text-subtle-foreground">
           <span aria-hidden>{label}</span>
           <EditorBox
             label={label}
-            shown={String(roundTo((numbers[name] ?? missing)!, decimals))}
+            shown={String(value)}
             unread={unread[name]}
             onUnread={(text) => onUnread(name, text)}
             onType={(text) => {
@@ -39,7 +38,7 @@ export function EaseFields({ ease, unread, onChange, onUnread }: EaseFieldsProps
               if (typed === undefined) return false;
               // A count takes only whole numbers.
               const kept = Number.isInteger(step) ? 0 : projectConfig.ease.decimals;
-              const changed = { ...numbers, [name]: roundTo(typed, kept) };
+              const changed: Record<string, unknown> = { ...curve, [name]: roundTo(typed, kept) };
               if (changed[name] === missing) delete changed[name];
               const next = changed as unknown as KeyEase;
               onChange(deepEqual(next, straight) ? { kind: "linear" } : next);

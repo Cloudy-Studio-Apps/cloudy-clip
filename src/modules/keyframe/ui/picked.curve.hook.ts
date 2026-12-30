@@ -14,10 +14,13 @@ function curveReader(animation: AnimationApi, selection: readonly KeyRef[]) {
   return (state: ProjectState): PickedCurve => {
     const ownerOf: OwnerOf = (id) => animation.owner(state, id);
     const segments = selectedSegments(ownerOf, selection);
-    const [first, ...rest] = new Set(
-      findKeys(ownerOf, segments).map(({ key }) => presetOf(key.ease)),
-    );
-    const next = { segments, preset: first !== undefined && rest.length === 0 ? first : null };
+    const eases = findKeys(ownerOf, segments).map(({ key }) => key.ease);
+    const [first, ...rest] = new Set(eases.map(presetOf));
+    const next: PickedCurve = {
+      segments,
+      preset: first !== undefined && rest.length === 0 ? first : null,
+      ease: eases.length === 1 ? eases[0] : undefined,
+    };
     if (!last || !deepEqual(last, next)) last = next;
     return last;
   };

@@ -3,6 +3,7 @@ import type { Micros } from "@/core";
 import type { KeyField, KeyOwner, KeyRef, KeySide, SideHandle } from "@/modules/animation";
 import type { EasePresetId, KeyEase, KeyTrack, SegmentHandles } from "@/modules/project";
 import type { MenuPoint } from "@/ui";
+import type { GraphEdit } from "./keyframe.grips.types";
 import type { KeySpan, ScreenPoint } from "./keyframe.types";
 
 /**
@@ -116,8 +117,12 @@ export interface GraphState {
   pressed?: MenuPoint;
   /** Id of the spot under the pointer, as of the last look. With a button down it stays the pressed one. */
   hovered?: string;
-  /** A drag in progress: the sources as it shows them, and the scales it began with. */
-  preview?: { sources: readonly CurveSource[]; frozen: ReadonlyMap<string, ValueScale> };
+  /** A drag in progress: its edit, the sources as it shows them, and the scales it began with. */
+  preview?: {
+    edit: GraphEdit;
+    sources: readonly CurveSource[];
+    frozen: ReadonlyMap<string, ValueScale>;
+  };
 }
 
 /** A sample of a curve: a time, in the unit it was sampled in, and what the graph draws there. */

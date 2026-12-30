@@ -1,14 +1,19 @@
 import { z } from "zod";
+import { clamp, roundTo } from "@/core";
 import type { KeyEase } from "../../project.types";
 import { projectConfig } from "../../project.config";
 import { flip } from "./bezier";
-import type { EaseKind } from "./ease.types";
+import type { EaseKind, EaseParam } from "./ease.types";
 
 /** For a curve that stays the same cut or reversed, or can't be: both halves take it whole, and so does its mirror. */
 export const WHOLE = {
   split: <E extends KeyEase>(ease: E): readonly [E, E] => [ease, ease],
   mirror: <E extends KeyEase>(ease: E): E => ease,
 };
+
+/** A number of a curve brought into its range and to its nearest step. */
+export const onStep = ({ min, max, step }: EaseParam, n: number): number =>
+  roundTo(Math.round(clamp(n, min, max) / step) * step, projectConfig.ease.decimals);
 
 export const linear: EaseKind<Extract<KeyEase, { kind: "linear" }>> = {
   ...WHOLE,
@@ -49,4 +54,5 @@ export const hold: EaseKind<Hold> = {
   // At an end it jumps on a key, whose time says it already.
   jumps: (ease) => [atOf(ease)].filter((at) => at > 0 && at < 1),
   corner: { at: atOf, to: jumpingAt },
+  family: true,
 };

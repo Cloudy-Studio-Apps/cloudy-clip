@@ -8,6 +8,7 @@ import { DIAMOND_PATHS } from "../logic/diamond";
 import { cornerSpots } from "../logic/corners";
 import { curveColor, keySpots } from "../logic/graph";
 import { handleSpots } from "../logic/handles";
+import { knobSpots } from "../logic/knobs";
 import { curvePoints, pickedLines } from "../logic/lines";
 import { keyShapes } from "../logic/sides";
 import { drawGrid, drawLabels } from "./curve.axis";
@@ -36,15 +37,15 @@ function drawKnob(
   ctx.stroke();
 }
 
-/** Paints the corners of the picked holds in their curve's color; the one under the pointer as a handle's. */
-function drawCorners(
+/** Paints the corners and the knobs of the picked parts in their curve's color; the one under the pointer as a handle's. */
+function drawKnobs(
   ctx: CanvasRenderingContext2D,
   scene: GripScene,
   curveColors: ReadonlyMap<number, string>,
   colors: { fill: string; knob: string },
 ): void {
   const { handleRadius, hoverGrow } = keyframeConfig.graph;
-  for (const spot of cornerSpots(scene)) {
+  for (const spot of [...cornerSpots(scene), ...knobSpots(scene)]) {
     const hovered = spot.id === scene.hovered;
     const line = hovered ? colors.knob : curveColors.get(spot.curve.slot)!;
     drawKnob(ctx, spot, handleRadius + (hovered ? hoverGrow : 0), colors.fill, line);
@@ -99,8 +100,8 @@ function keyOutline(track: KeyTrack, i: number): Path2D {
  * Paints the graph: a grid at round times and at the primary curve's values, every curve in its row's color
  * (the primary stronger), the parts the strip would change thicker, the values at the left, then the keys as
  * diamonds, square on a side that holds and red when selected (a color's or gradient's are filled with it and
- * outlined red; a dashed line joins the two of one key), the corners of the picked holds and the handles of the
- * selected keys. Only the visible window is sampled.
+ * outlined red; a dashed line joins the two of one key), the corners and knobs of the picked parts and the handles of
+ * the selected keys. Only the visible window is sampled.
  */
 export function drawCurves(ctx: CanvasRenderingContext2D, scene: GripScene): void {
   const { width, height, curves, selection } = scene;
@@ -163,6 +164,6 @@ export function drawCurves(ctx: CanvasRenderingContext2D, scene: GripScene): voi
     ctx.restore();
   }
   const knob = token("--foreground");
-  drawCorners(ctx, scene, colors, { fill: surface, knob });
+  drawKnobs(ctx, scene, colors, { fill: surface, knob });
   drawHandles(ctx, scene, { line: text, knob, fill: surface, mark });
 }

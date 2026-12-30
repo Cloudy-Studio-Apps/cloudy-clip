@@ -8,6 +8,10 @@ export const kitConfig = {
     /** Decimals of a dragged stop's place on the bar. */
     decimals: 3,
   },
+  number: {
+    /** Decimals a stepped number keeps, so steps add up without the noise of floating point. */
+    decimals: 6,
+  },
   paint: {
     /** How far a new gradient's second color goes to black or white. */
     shade: 0.45,

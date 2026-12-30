@@ -1,11 +1,4 @@
-import {
-  useEffect,
-  useLayoutEffect,
-  useRef,
-  useState,
-  type KeyboardEvent,
-  type PointerEvent,
-} from "react";
+import { useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import type { NumberKeyField } from "@/modules/animation";
 import type { KeyValue } from "@/modules/project";
 import { startDrag, TypedField } from "@/ui";
@@ -14,6 +7,7 @@ import type { ValueCellProps } from "../keyframe.cell.types";
 import { draggedNumber, limitSteps, numberText, typedNumber } from "../logic/value";
 import { CellButton } from "./CellButton";
 import { useCellText } from "./cell.shown.hook";
+import { useLeaveBox } from "./leave.hook";
 
 const { pxPerStep, shiftSteps } = keyframeConfig.cell;
 
@@ -38,17 +32,7 @@ export function NumberCell(props: ValueCellProps<NumberKeyField>) {
   const isTyping = typing !== null;
   const { text, shown } = useCellText<HTMLButtonElement>(props);
 
-  // A press elsewhere saves before it does its own work: on the ruler it moves the playhead first,
-  // and leaves the box after.
-  useEffect(() => {
-    if (!isTyping) return;
-    const leave = ({ target }: Event) => {
-      const box = document.activeElement;
-      if (box instanceof HTMLInputElement && box !== target) box.blur();
-    };
-    window.addEventListener("pointerdown", leave, true);
-    return () => window.removeEventListener("pointerdown", leave, true);
-  }, [isTyping]);
+  useLeaveBox(isTyping);
 
   // Left with Enter or Escape, the box gives the focus back to the button; a press elsewhere or Tab
   // takes it where it goes.

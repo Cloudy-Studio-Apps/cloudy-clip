@@ -3,10 +3,12 @@ import { formatTimecode } from "@/core";
 import { graphNumber, sideHandle } from "@/modules/animation";
 import { cornerOf, type KeyTrack } from "@/modules/project";
 import type { ShownCurve } from "../keyframe.graph.types";
-import type { CornerSpot, GraphEdit, HandleSpot } from "../keyframe.grips.types";
+import type { CornerSpot, GraphEdit, HandleSpot, KnobSpot } from "../keyframe.grips.types";
 import { previewEdit } from "./edits";
 import { formatValue, momentText, readoutText } from "./format";
 import { handleTime } from "./handles";
+import { refId } from "./picking";
+import { easeNumbers } from "./value";
 
 /** The curve after the edit, and the place of one of its keys. */
 function edited(curve: ShownCurve, keyId: string, edit: GraphEdit) {
@@ -38,6 +40,17 @@ export function cornerSays(
   const time = formatTimecode(handleTime(curve.owner, track, index, corner));
   const value = valueSays(curve, track, index + level - was);
   return readoutText(`jumps at ${time}`, ...(value === undefined ? [] : [value]));
+}
+
+/** The numbers of the curve a knob shapes: "Bounces 4 · Settle 3.2". */
+export function knobSays({ ref }: KnobSpot, { eases }: GraphEdit): string | undefined {
+  const ease = eases.get(refId(ref));
+  return (
+    ease &&
+    easeNumbers(ease)
+      .map(({ label, value }) => `${label} ${value}`)
+      .join(" · ")
+  );
 }
 
 /** Where a handle is, as its view says it. */
