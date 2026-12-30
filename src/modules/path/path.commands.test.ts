@@ -20,6 +20,7 @@ import {
   sharedGroups,
 } from "@/modules/element";
 import { junctionModule } from "@/modules/junction";
+import { createFakeMediaModule } from "@/modules/media";
 import {
   clipTransform,
   createProjectModule,
@@ -182,6 +183,7 @@ beforeEach(async () => {
     createProjectModule(state),
     animationModule,
     elementModule,
+    createFakeMediaModule({}),
     stub("preview"),
     stub("inspector"),
     junctionModule,

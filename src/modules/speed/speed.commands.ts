@@ -1,15 +1,14 @@
 import { produce } from "immer";
 import { z } from "zod";
 import { CommandFailure, createId, defineCommand, type CommandContext } from "@/core";
+import { mediaRef } from "@/modules/media";
 import { previewRef } from "@/modules/preview";
 import {
   DEFAULT_SPEED,
   animatedClip,
   applyMoves,
   canChangeSpeed,
-  clipComposite,
   clipName,
-  clipTransform,
   partnersOf,
   projectRef,
   rippleMoves,
@@ -20,6 +19,7 @@ import {
   type ProjectState,
 } from "@/modules/project";
 import { checkLayout, commitState, junctionKindOf, sortClipIds, splitAt } from "@/modules/timeline";
+import { heldPlace } from "./logic/hold";
 import { retime, settleRamp, writeSpeed } from "./logic/retime";
 import type { RetimedClip, SpeedChange } from "./speed.types";
 
@@ -157,7 +157,7 @@ export const freezeFrame = defineCommand({
   id: "speed.freezeFrame",
   label: "Freeze frame",
   description:
-    "Splits a clip on a video track at `at` (default your playhead) and puts in a 3 second hold of that frame, with the values keys give at that time and no keys of its own, moving what follows on the track later, with linked clips, so a linked sound gets a gap of that length. The hold trims to any length and has no sound. Fails with speed.unsupported, and with what timeline.splitAt refuses. Returns { hold: id }.",
+    "Splits a clip on a video track at `at` (default your playhead) and puts in a 3 second hold of that frame, with the values keys, In, Out and Loop give at that time and none of them on it, moving what follows on the track later, with linked clips, so a linked sound gets a gap of that length. The hold trims to any length and has no sound. Fails with speed.unsupported, and with what timeline.splitAt refuses. Returns { hold: id }.",
   undoable: true,
   input: z.object({ clipId: z.string(), at: z.number().int().min(0).optional() }),
   async run(ctx, { clipId, at }) {
@@ -176,6 +176,9 @@ export const freezeFrame = defineCommand({
     const right = created.find((id) => split.clips[id]?.trackId === clip.trackId)!;
     // Keys bake into the hold, so the picture doesn't jump when it ends.
     const baked = animatedClip(clip, time);
+    const probe = ctx.require(mediaRef).probes.getState().probes[clip.mediaId ?? ""];
+    const picture =
+      probe?.width && probe.height ? { width: probe.width, height: probe.height } : undefined;
     const hold: Clip = {
       id: createId("clip"),
       kind: clip.kind,
@@ -186,8 +189,8 @@ export const freezeFrame = defineCommand({
       props: structuredClone(baked.props),
       speed: { ...DEFAULT_SPEED, rate: 0 },
       ...(clip.mediaId !== undefined && { mediaId: clip.mediaId }),
-      ...(baked.transform && { transform: { ...clipTransform(baked) } }),
-      ...(baked.composite && { composite: { ...clipComposite(baked) } }),
+      // Where its motion has it, too: the hold has no motion of its own.
+      ...heldPlace(before, clip, time, picture),
       // Held on its motion path where Progress is at that moment (keyed into `baked`).
       ...(baked.follow && { follow: { ...baked.follow } }),
       // Keyed grade values are already written into `baked.grade`, so the hold is a still grade.

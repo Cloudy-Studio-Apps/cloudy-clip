@@ -4,8 +4,10 @@ import type {
   ClipComposite,
   ClipPlacement,
   ClipTransform,
+  MotionAbout,
   PictureSize,
   ProjectFormat,
+  Vec2,
 } from "./project.types";
 
 /** A clip that hasn't been moved: fitted and centered. */
@@ -54,10 +56,37 @@ export function normalizeRotation(degrees: number): number {
   return turned === -180 ? 180 : turned;
 }
 
+/** A vector turned clockwise, in degrees. */
+function turned(x: number, y: number, degrees: number): Vec2 {
+  const turn = (degrees * Math.PI) / 180;
+  const cos = Math.cos(turn);
+  const sin = Math.sin(turn);
+  return { x: x * cos - y * sin, y: x * sin + y * cos };
+}
+
+/** A placed picture grown and turned about a point of itself, which stays where it is. */
+function grownAbout(placed: ClipPlacement, about: MotionAbout): ClipPlacement {
+  const { scale } = about;
+  const px = about.x * placed.width * (placed.flipX ? -1 : 1);
+  const py = about.y * placed.height * (placed.flipY ? -1 : 1);
+  const rotation = placed.rotation + about.rotation;
+  const before = turned(px, py, placed.rotation);
+  const after = turned(px * scale, py * scale, rotation);
+  return {
+    ...placed,
+    cx: placed.cx + before.x - after.x,
+    cy: placed.cy + before.y - after.y,
+    width: placed.width * scale,
+    height: placed.height * scale,
+    rotation,
+  };
+}
+
 /**
  * Where a picture of `source` size lands in the `format` frame with `transform` applied (the pivot
- * folded into its center, the flip into `flipX`/`flipY`). Used by
- * the preview engine to draw and by the canvas tools to hit-test, so both always agree.
+ * folded into its center, the flip into `flipX`/`flipY`), then grown and turned about the point motion
+ * says (`about`). Used by the preview engine to draw and by the canvas tools to hit-test, so
+ * both always agree.
  */
 export function clipPlacement(
   format: ProjectFormat,
@@ -74,16 +103,37 @@ export function clipPlacement(
   // The pivot's offset from the picture's center, in its own (mirrored, unrotated) axes.
   const px = transform.pivotX * width * (flipX ? -1 : 1);
   const py = transform.pivotY * height * (flipY ? -1 : 1);
-  const turn = (transform.rotation * Math.PI) / 180;
-  const cos = Math.cos(turn);
-  const sin = Math.sin(turn);
-  return {
-    cx: format.width / 2 + transform.x - (px * cos - py * sin),
-    cy: format.height / 2 + transform.y - (px * sin + py * cos),
+  const pivot = turned(px, py, transform.rotation);
+  const placed: ClipPlacement = {
+    cx: format.width / 2 + transform.x - pivot.x,
+    cy: format.height / 2 + transform.y - pivot.y,
     width,
     height,
     rotation: transform.rotation,
     flipX,
     flipY,
   };
+  return transform.about ? grownAbout(placed, transform.about) : placed;
+}
+
+/**
+ * The transform without `about` that puts a picture of `source` size in the same place, to store a
+ * moment of a clip's motion.
+ */
+export function plainTransform(
+  format: ProjectFormat,
+  source: PictureSize,
+  transform: ClipTransform,
+  fit?: ClipFit,
+): ClipTransform {
+  const { about, ...own } = transform;
+  if (!about) return own;
+  const plain = {
+    ...own,
+    scale: own.scale * about.scale,
+    rotation: own.rotation + about.rotation,
+  };
+  const wanted = clipPlacement(format, source, transform, fit);
+  const got = clipPlacement(format, source, plain, fit);
+  return { ...plain, x: plain.x + wanted.cx - got.cx, y: plain.y + wanted.cy - got.cy };
 }

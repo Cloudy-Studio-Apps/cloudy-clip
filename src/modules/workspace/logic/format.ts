@@ -1,6 +1,7 @@
 import { z } from "zod";
-import { CommandFailure, createLogger } from "@/core";
+import { CommandFailure, createLogger, isPlainObject } from "@/core";
 import {
+  clipMotionSchema,
   gradeSchema,
   MARKER_COLORS,
   MASK_RANGES,
@@ -322,6 +323,24 @@ function withValidMattes(document: ProjectState): ProjectState {
   return document;
 }
 
+/** The document without the In, Out or Loop it can't play, each dropped alone with a warning. */
+function withValidMotion(document: ProjectState): ProjectState {
+  for (const clip of Object.values(document.clips)) {
+    if (clip.motion === undefined) continue;
+    const parts = isPlainObject(clip.motion) ? Object.entries(clip.motion) : [];
+    const valid = parts.filter(([part, block]) => {
+      const result = clipMotionSchema.safeParse({ [part]: block });
+      if (!result.success) {
+        log.warn(`Dropped a broken motion, "${part}" of clip ${clip.id}.`, result.error.issues[0]);
+      }
+      return result.success;
+    });
+    if (valid.length > 0) clip.motion = Object.fromEntries(valid);
+    else delete clip.motion;
+  }
+  return document;
+}
+
 /**
  * The text of a project file, as the oldest version that holds all the document uses
  * (`versionOf`), so a project that never used something opens in an app from before it.
@@ -338,8 +357,8 @@ export function encodeProject(document: ProjectState, appVersion: string, now: D
 }
 
 /**
- * Reads a project file of any version up to 9; the fills of one before it become one value (`convertPaint`). Throws `workspace.not_a_project`,
- * `workspace.too_new` or `workspace.damaged`. Key tracks without keys are dropped, and so is a track that can't play, a grade that fails `gradeSchema`, a follow whose path is missing or in another composition, a matte whose track is missing and a fill that can't be drawn (with a warning). The document's
+ * Reads a project file of any version up to 10; the fills of one before 9 become one value (`convertPaint`). Throws `workspace.not_a_project`,
+ * `workspace.too_new` or `workspace.damaged`. Key tracks without keys are dropped, and so is a track that can't play, a grade that fails `gradeSchema`, a follow whose path is missing or in another composition, a matte whose track is missing, a part of a clip's motion that fails `clipMotionSchema` and a fill that can't be drawn (with a warning). The document's
  * rules are checked when it replaces the store.
  */
 export function decodeProject(text: string): ProjectState {
@@ -359,14 +378,16 @@ export function decodeProject(text: string): ProjectState {
       "This project was saved by a newer Cloudy Clip. Update the app to open it.",
     );
   }
-  if (file.data.version < workspaceConfig.versions.current) convertPaint(file.data.document);
+  if (file.data.version < workspaceConfig.versions.fills) convertPaint(file.data.document);
   const document = documentSchema.safeParse(file.data.document);
   if (!document.success) {
     throw new CommandFailure("workspace.damaged", "This project file is damaged.");
   }
-  return withValidMattes(
-    withValidFollows(
-      withValidGrades(withValidFills(withValidTracks(document.data as unknown as ProjectState))),
+  return withValidMotion(
+    withValidMattes(
+      withValidFollows(
+        withValidGrades(withValidFills(withValidTracks(document.data as unknown as ProjectState))),
+      ),
     ),
   );
 }

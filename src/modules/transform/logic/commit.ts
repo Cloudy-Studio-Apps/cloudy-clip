@@ -1,7 +1,8 @@
 import { IDENTITY_TRANSFORM, type ClipTransform, type FollowShift } from "@/modules/project";
+import type { TransformField } from "../transform.types";
 
 /** Every field of a clip's transform, in the identity's order. */
-export const TRANSFORM_KEYS = Object.keys(IDENTITY_TRANSFORM) as (keyof ClipTransform)[];
+export const TRANSFORM_KEYS = Object.keys(IDENTITY_TRANSFORM) as TransformField[];
 
 /**
  * What a canvas gesture commits: the fields that changed from `start` to `current` and that the

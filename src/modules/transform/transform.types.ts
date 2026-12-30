@@ -47,8 +47,8 @@ export interface VisibleLayer {
 /** Which way `transform.flip` mirrors: left to right (`scaleX`) or upside down (`scaleY`). */
 export type FlipAxis = "horizontal" | "vertical";
 
-/** One field of a clip's transform. */
-export type TransformField = keyof ClipTransform;
+/** One field of a clip's stored transform (`about` is motion's, never stored). */
+export type TransformField = Exclude<keyof ClipTransform, "about">;
 
 /**
  * What a canvas drag does: move the picture, scale it from a corner, stretch one axis from a side,

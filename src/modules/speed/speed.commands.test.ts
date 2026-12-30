@@ -11,9 +11,16 @@ import { createFakeMediaModule } from "@/modules/media";
 import { clearKeys, keyframeModule, removeKeys, setKey, setLoop } from "@/modules/keyframe";
 import { previewModule } from "@/modules/preview";
 import {
+  IDENTITY_TRANSFORM,
   KEY_PATHS,
+  clipComposite,
+  clipPlacement,
+  clipTransform,
   createProjectModule,
+  formatOf,
   NO_FOLLOW,
+  normalizeRotation,
+  placedClip,
   projectRef,
   seedProject,
   sourceSpan,
@@ -332,6 +339,69 @@ describe("speed.freezeFrame", () => {
     }));
     const { hold } = await freeze();
     expect(clipOf(hold).follow).toEqual(follow);
+  });
+
+  it("a hold in the middle of In looks the same and has no motion", async () => {
+    const block = { preset: "test", delay: 0, options: {} };
+    await load((s) => {
+      s.paths = {
+        p: {
+          id: "p",
+          compositionId: "c1",
+          name: "Path 1",
+          closed: false,
+          points: [
+            { x: 0, y: 0, inX: 0, inY: 0, outX: 0, outY: 0 },
+            { x: 300, y: 400, inX: 0, inY: 0, outX: 0, outY: 0 },
+          ],
+          delay: 0,
+        },
+      };
+      Object.assign(s.clips.A!, {
+        follow: { ...NO_FOLLOW, pathId: "p", progress: 0.25, orient: true },
+        transform: { ...IDENTITY_TRANSFORM, x: 30, rotation: 20, scaleX: -1, pivotX: 0.2 },
+        motion: {
+          in: {
+            ...block,
+            duration: 2 * S,
+            ease: { kind: "linear" },
+            origin: { x: -0.5, y: 0.5 },
+            channels: [
+              { field: "x", away: -1 },
+              { field: "scale", away: 0.2 },
+              { field: "rotation", away: 270 },
+              { field: "opacity", away: 0 },
+            ],
+          },
+          loop: {
+            ...block,
+            duration: 3 * S,
+            channels: [{ field: "y", points: [{ at: 0, value: 0.1 }] }],
+          },
+        },
+      } satisfies Partial<Clip>);
+    });
+    const look = (id: string, at: number) => {
+      const clip = placedClip(doc(), clipOf(id), at);
+      const { rotation, ...place } = clipPlacement(
+        formatOf(doc(), clip),
+        { width: 100, height: 100 },
+        clipTransform(clip),
+      );
+      const { opacity } = clipComposite(clip);
+      return { ...place, rotation: normalizeRotation(rotation), opacity };
+    };
+    const before = look("A", S);
+    const { hold } = await freeze();
+    expect(clipOf(hold).motion).toBeUndefined();
+    expect(clipOf(hold).transform).not.toHaveProperty("about");
+    const after = look(hold, 2 * S);
+    expect(after.opacity).toBe(0.5);
+    for (const [name, value] of Object.entries(before)) {
+      const shown = after[name as keyof typeof after];
+      if (typeof value === "number") expect(shown, name).toBeCloseTo(value, 6);
+      else expect(shown, name).toBe(value);
+    }
   });
 
   it("a frozen hold keeps its masks at the frozen moment", async () => {

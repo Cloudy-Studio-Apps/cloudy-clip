@@ -12,7 +12,9 @@ export const workspaceConfig = {
   },
   versions: {
     /** Bump when the document changes shape, and teach `decodeProject` to upgrade the older one. */
-    current: 9,
+    current: 10,
+    /** What a project with a fill of its own but no motion is saved as. */
+    fills: 9,
     /** What a project with the newer keys but no fill of its own is saved as, so an older app still opens it. */
     curves: 8,
     /** What a project with subtitles but none of the newer keys is saved as. */

@@ -1,10 +1,13 @@
 import type { Micros } from "@/core";
-import type { EasePresetId, Gradient, ProjectFormat } from "./project.types";
+import type { EasePresetId, Gradient, MotionField, ProjectFormat } from "./project.types";
 
 /** Named here because `ease.maxHeight` is its inverse. */
 const FLAT_CHANGE = 0.0001;
 
-/** The numbers the project module works with: curves, keys, speed ramps, sound sampling and motion paths. */
+/** The range of a value that can be any number. */
+const FREE = { min: -Infinity, max: Infinity };
+
+/** The numbers the project module works with: curves, keys, speed ramps, sound sampling, motion paths, and In, Out and Loop. */
 export const projectConfig = {
   /** Format of what has no composition to take one from: vertical full HD, for short-form video. */
   format: { width: 1080, height: 1920, fps: 30 } as ProjectFormat,
@@ -140,5 +143,18 @@ export const projectConfig = {
     fitRetryWithin: 4,
     /** A fitted handle shorter than this share of the segment's chord is taken as a third of it. */
     fitMinHandle: 1e-6,
+  },
+  motion: {
+    /** The range of what a part makes of each value: x and y are shares of the frame, scale and opacity
+     * factors. A curve that swings past it stops at it. */
+    ranges: {
+      x: FREE,
+      y: FREE,
+      scale: { min: 0, max: Infinity },
+      rotation: FREE,
+      opacity: { min: 0, max: 1 },
+    } satisfies Record<MotionField, { min: number; max: number }>,
+    /** The farthest an `origin` is from the picture's center, as a share of it: its edge. */
+    reach: 0.5,
   },
 } as const;

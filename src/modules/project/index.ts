@@ -33,7 +33,10 @@ export { contains } from "./logic/compositions";
 export { useOpenComposition, useOpenFormat } from "./project.view.hook";
 /** Calls back each time the user opens another composition, for code outside React. */
 export { followCompositionSwitch } from "./project.view.follow";
-/** Where a clip's picture sits in the frame: the one place that computes it. */
+/**
+ * Where a clip's picture sits in the frame: the one place that computes it. `plainTransform` is the
+ * storable transform that puts it where motion with an origin does.
+ */
 export {
   IDENTITY_COMPOSITE,
   IDENTITY_TRANSFORM,
@@ -41,6 +44,7 @@ export {
   clipComposite,
   clipTransform,
   normalizeRotation,
+  plainTransform,
 } from "./project.geometry";
 /** Linked clips: a clip's partners. */
 export { partnersOf, withPartners } from "./logic/links";
@@ -89,6 +93,19 @@ export type {
   PointId,
   FollowLive,
   FollowShift,
+  ClipMotion,
+  EdgeBlock,
+  EdgeChannel,
+  LoopBlock,
+  LoopChannel,
+  LoopPoint,
+  MotionAbout,
+  MotionBlock,
+  MotionField,
+  MotionPart,
+  MotionPose,
+  MotionSpan,
+  PlacedLive,
   MotionPath,
   PathId,
   PathPoint,
@@ -399,8 +416,7 @@ export {
 /** Fits a freehand stroke into a few smooth points: least-squares cubic Béziers within a tolerance. */
 export { fitStroke } from "./logic/fit";
 /**
- * Clips following paths: where one is placed at a time (`followedClip`, used by every placement
- * of a picture), what its path adds (`followShift`), leaving a path in place (`bakeFollow`),
+ * Clips following paths: where one is at a time, without its motion (`followedClip`), what its path adds (`followShift`), leaving a path in place (`bakeFollow`),
  * copying followed paths into another composition and scaling a path with its frame.
  */
 export {
@@ -411,6 +427,14 @@ export {
   NO_FOLLOW,
   scalePath,
 } from "./logic/follow";
+/**
+ * A clip's motion (In, Out and Loop): when In and Out play (`motionSpans`), what it adds at a time
+ * (`motionAt`), the clip as its picture is placed, motion included (`placedClip`), and what each half of
+ * a split keeps (`splitMotion`).
+ */
+export { motionAt, motionSpans, placedClip, splitMotion } from "./logic/clip.motion";
+/** The schema of a clip's motion, shared by every command that sets it and by opening a file. */
+export { clipMotionSchema } from "./logic/clip.motion.schema";
 /** A curve between two keys made of keys instead (`withPoints`): Bounce and Elastic. */
 export { withPoints } from "./logic/points";
 /**

@@ -249,6 +249,8 @@ export interface Clip extends Partial<SharedGroupValues> {
   matte?: ClipMatte;
   /** Marks a text clip as a subtitle cue of a style. Missing means a plain clip. */
   subtitle?: ClipSubtitle;
+  /** How it enters, leaves and keeps moving. Picture clips only; missing means it doesn't. */
+  motion?: ClipMotion;
 }
 
 /** Id of a subtitle style, unique in the project. */
@@ -457,6 +459,11 @@ export interface ClipTransform {
   pivotX: number;
   /** Pivot in the picture, as a fraction of its height from its center (-0.5 is the top edge). */
   pivotY: number;
+  /**
+   * What an In or Out with an `origin` adds on top: `clipPlacement` applies it. Only on the clips
+   * `placedClip` gives; never stored in a project (`plainTransform` folds it into the rest).
+   */
+  about?: MotionAbout;
 }
 
 /**
@@ -579,6 +586,114 @@ export interface PathSample {
 export interface FollowLive {
   transform?: Partial<ClipTransform>;
   follow?: Partial<ClipFollow>;
+}
+
+/** The three parts of a clip's motion: how it enters, how it leaves and how it keeps moving. */
+export type MotionPart = "in" | "out" | "loop";
+
+/** A value of the clip that motion moves. */
+export type MotionField = "x" | "y" | "scale" | "rotation" | "opacity";
+
+/**
+ * One value an In or Out moves. `x` and `y` are shares of the frame, `rotation` degrees, all three
+ * added to the clip's own; `scale` and `opacity` are factors.
+ */
+export interface EdgeChannel {
+  field: MotionField;
+  /** The value far from rest: where an In starts and an Out ends. At rest it adds nothing. */
+  away: number;
+  /** The share of the progress (over 0, to 1) at which it is already at rest. Missing means all of it. */
+  by?: number;
+}
+
+/** A moment of a Loop's turn. */
+export interface LoopPoint {
+  /** The share of the turn, 0 to 1. */
+  at: number;
+  /** In the units of `EdgeChannel`. */
+  value: number;
+  /** The curve to the next point, never a `value` one. Missing means linear. */
+  ease?: KeyEase;
+}
+
+/** One value a Loop moves through a turn, by its points in order. */
+export interface LoopChannel {
+  field: MotionField;
+  points: LoopPoint[];
+}
+
+/** What the parts of a clip's motion have in common. Times are timeline time. */
+export interface MotionBlock<C> {
+  /** The id of the preset it was made from. */
+  preset: string;
+  /** In and Out: how long it takes. Loop: one turn. */
+  duration: Micros;
+  /**
+   * In: the wait before it starts. Out: how long before the clip's end it is over. Loop: how late its
+   * turns run; a split moves it back, under 0 too, so the right half goes on where it was.
+   */
+  delay: Micros;
+  /** The preset's options. */
+  options: Record<string, unknown>;
+  /** The values it moves, stored so it plays without its preset. */
+  channels: C[];
+  /** Blur at the far end, 0 to 1. Missing means none. */
+  blur?: number;
+}
+
+/** An In or an Out. */
+export interface EdgeBlock extends MotionBlock<EdgeChannel> {
+  /** Its curve, never a `value` one. */
+  ease: KeyEase;
+  /**
+   * The point of the picture that stays in place while it grows or turns, as shares of it from its
+   * center (-0.5 to 0.5). Missing means the clip's own pivot, which is its center unless moved.
+   */
+  origin?: Vec2;
+}
+
+/** A Loop. */
+export interface LoopBlock extends MotionBlock<LoopChannel> {
+  /** Stillness between turns. Missing means none. */
+  rest?: Micros;
+  /** How many turns, then it stands still. Missing means always. */
+  times?: number;
+}
+
+/** How a clip enters, leaves and keeps moving, on top of its keys and its path. Never stored empty. */
+export interface ClipMotion {
+  in?: EdgeBlock;
+  out?: EdgeBlock;
+  loop?: LoopBlock;
+}
+
+/** When a part plays, in time from the clip's start. */
+export interface MotionSpan {
+  from: Micros;
+  to: Micros;
+}
+
+/** Growing and turning about a point of the picture: `x`, `y` as shares of it from its center. */
+export interface MotionAbout extends Vec2 {
+  scale: number;
+  rotation: number;
+}
+
+/**
+ * What motion adds to a clip at a moment: `x`, `y` (output px) and `rotation` are added, `scale` and
+ * `opacity` multiply.
+ */
+export interface MotionPose extends Record<MotionField, number> {
+  /** The scale and rotation of a part with an `origin`, which are then not in the plain ones. */
+  about?: MotionAbout;
+  /** Before In starts or after Out ends: the clip isn't drawn. */
+  hidden?: true;
+}
+
+/** Unsaved values over a clip while it is edited, for `placedClip`. A part in `motion` replaces that part. */
+export interface PlacedLive extends FollowLive {
+  composite?: Partial<ClipComposite>;
+  motion?: ClipMotion;
 }
 
 /** Which part of a point a drag moves: the point itself (its handles travel with it) or a handle. */

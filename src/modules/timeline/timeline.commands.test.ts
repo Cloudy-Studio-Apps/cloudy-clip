@@ -23,10 +23,12 @@ import {
   createProjectModule,
   partnersOf,
   NO_FOLLOW,
+  placedClip,
   projectRef,
   seedProject,
   trackClips,
   type Clip,
+  type ClipMotion,
   type ProjectState,
 } from "@/modules/project";
 import { snapCandidates } from "./logic/placement";
@@ -413,6 +415,45 @@ describe("keys on a clip", () => {
     }));
     const { created } = await run(kernel.bus.run(splitAt, { at: 5 * S, clipIds: [id] }));
     expect(clipOf(created[0]!).follow).toEqual(follow);
+  });
+
+  it("a split gives In to the left, Out to the right, and a Loop that goes on", async () => {
+    const id = await keyed();
+    const block = { preset: "test", duration: S, delay: 0, options: {} };
+    const ease = { kind: "linear" } as const;
+    const motion: ClipMotion = {
+      in: { ...block, ease, channels: [{ field: "x", away: -1 }] },
+      out: { ...block, ease, channels: [{ field: "x", away: 1 }] },
+      loop: {
+        ...block,
+        duration: 1.7 * S,
+        delay: 0.4 * S,
+        rest: 0.3 * S,
+        times: 3,
+        channels: [
+          {
+            field: "rotation",
+            points: [
+              { at: 0, value: 0 },
+              { at: 1, value: 90 },
+            ],
+          },
+        ],
+      },
+    };
+    kernel.modules.require(projectRef).store.api.setState((s) => ({
+      clips: { ...s.clips, [id]: { ...s.clips[id]!, motion } },
+    }));
+    const whole = clipOf(id);
+    const { created } = await run(kernel.bus.run(splitAt, { at: 5 * S, clipIds: [id] }));
+    const right = clipOf(created[0]!);
+    expect(clipOf(id).motion).toEqual({ in: motion.in, loop: motion.loop });
+    expect(right.motion!.in).toBeUndefined();
+    expect(right.motion!.out).toEqual(motion.out);
+    const turn = (clip: Clip, at: number) => clipTransform(placedClip(doc(), clip, at)).rotation;
+    expect(turn(whole, 5 * S)).toBeGreaterThan(0);
+    // At the cut, and once the turns it counts are over.
+    for (const at of [5 * S, 6.2 * S, 7.5 * S]) expect(turn(right, at)).toBe(turn(whole, at));
   });
 
   it("gives both halves of a split the same composite", async () => {

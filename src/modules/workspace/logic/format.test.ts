@@ -8,6 +8,7 @@ import {
   writeKey,
   trackValue,
   type Clip,
+  type ClipMotion,
   type Gradient,
   type KeyEase,
   type KeyTrack,
@@ -217,6 +218,42 @@ describe("project file", () => {
       clip.maskOrder = ["m"];
     });
     expect(JSON.parse(encodeProject(withMask, "1.0.0", new Date(0))).version).toBe(6);
+  });
+
+  it("saves motion as version 10, and drops only the part it can't play", () => {
+    const block = { preset: "slide", duration: 5, delay: 0, options: { direction: "left" } };
+    const motion: ClipMotion = {
+      in: {
+        ...block,
+        ease: { kind: "linear" },
+        channels: [{ field: "x", away: -1, by: 0.5 }],
+        blur: 0.5,
+        origin: { x: 0, y: 0.5 },
+      },
+      // A split leaves the right half's turns late by less than nothing.
+      loop: {
+        ...block,
+        delay: -3,
+        rest: 2,
+        times: 4,
+        channels: [{ field: "scale", points: [{ at: 0, value: 1, ease: { kind: "hold" } }] }],
+      },
+    };
+    const reopened = (value: unknown) => {
+      const text = encodeProject(
+        masked((clip) => (clip.motion = value as ClipMotion)),
+        "1.0.0",
+        new Date(0),
+      );
+      expect(JSON.parse(text).version).toBe(10);
+      return decodeProject(text).clips.c!.motion;
+    };
+    expect(reopened(motion)).toEqual(motion);
+    const curved = { ...motion.in, ease: { kind: "value", x1: 0, v1: 0, x2: 1, v2: 0 } };
+    expect(reopened({ ...motion, in: curved })).toEqual({ loop: motion.loop });
+    for (const broken of [{ in: curved }, { sideways: motion.in }, "slide"]) {
+      expect(reopened(broken)).toBeUndefined();
+    }
   });
 
   it("reads masks back unchanged", () => {
