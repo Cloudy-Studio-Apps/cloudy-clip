@@ -58,3 +58,19 @@ export function gapOf(having: readonly Clip[], part: MotionPart): Micros {
   );
   return delays.length > 1 ? delays[1]! - delays[0]! : 0;
 }
+
+/** The order the clips wait in now: the one last used when it gives their waits, else another that does; that one too when none does. */
+export function orderOf(
+  state: ProjectState,
+  having: readonly Clip[],
+  part: MotionPart,
+  last: StaggerOrder,
+): StaggerOrder {
+  const gap = gapOf(having, part);
+  const gives = (order: StaggerOrder) =>
+    staggered(state, having, part, gap, order).every(
+      ({ clip, motion }) => motion[part]!.delay === clip.motion![part]!.delay,
+    );
+  const others = Object.keys(ORDERS) as StaggerOrder[];
+  return [last, ...others].find(gives) ?? last;
+}

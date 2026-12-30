@@ -2,7 +2,8 @@ import { FieldRow, ResetRow } from "@/modules/inspector";
 import { projectConfig, type EdgeBlock } from "@/modules/project";
 import { cn } from "@/ui";
 import { motionConfig } from "../motion.config";
-import type { Block, MotionSectionProps } from "../motion.types";
+import type { MotionSectionProps } from "../motion.tab.types";
+import type { Block } from "../motion.types";
 
 const { reach } = projectConfig.motion;
 const SIDES = [-reach, 0, reach];

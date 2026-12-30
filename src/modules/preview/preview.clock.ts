@@ -20,6 +20,7 @@ export function createPlaybackClock(
   let frame = 0;
   let loop: LoopRange | null = null;
   const timeListeners = new Set<TimeListener>();
+  const seekListeners = new Set<TimeListener>();
   const playingListeners = new Set<() => void>();
   const loopListeners = new Set<() => void>();
 
@@ -70,12 +71,17 @@ export function createPlaybackClock(
       time = Math.min(Math.max(0, Math.round(next)), Math.max(0, getDuration()));
       anchorTime = time;
       anchorNow = performance.now();
+      for (const listener of seekListeners) listener(time);
       emitTime();
     },
     onTime(listener) {
       timeListeners.add(listener);
       listener(time);
       return () => timeListeners.delete(listener);
+    },
+    onSeek(listener) {
+      seekListeners.add(listener);
+      return () => seekListeners.delete(listener);
     },
     onPlayingChange(listener) {
       playingListeners.add(listener);
@@ -103,6 +109,7 @@ export function createPlaybackClock(
     dispose() {
       cancelAnimationFrame(frame);
       timeListeners.clear();
+      seekListeners.clear();
       playingListeners.clear();
       loopListeners.clear();
     },

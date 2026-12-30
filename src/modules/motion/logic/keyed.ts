@@ -3,7 +3,7 @@ import type { AnimationApi } from "@/modules/animation";
 import { formatValue } from "@/modules/keyframe";
 import type { Clip, MotionPart, MotionSpan, ProjectState } from "@/modules/project";
 import { motionConfig } from "../motion.config";
-import type { KeyedField } from "../motion.types";
+import type { KeyedField } from "../motion.tab.types";
 
 const ends = (clip: Clip) => Math.min(motionConfig.keys.ends, Math.round(clip.duration / 2));
 

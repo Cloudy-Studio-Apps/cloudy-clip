@@ -5,7 +5,7 @@ import type { Clip, MotionPart } from "@/modules/project";
 import { Button } from "@/ui";
 import { motionConfig } from "../motion.config";
 import { motionRef } from "../motion.ref";
-import type { KeyedField } from "../motion.types";
+import type { KeyedField } from "../motion.tab.types";
 
 interface KeysCardProps {
   clip: Clip;

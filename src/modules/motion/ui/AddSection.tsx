@@ -3,7 +3,8 @@ import { fromDisplay, toDisplay } from "@/modules/element";
 import type { EdgeBlock, MotionAdd } from "@/modules/project";
 import { SliderField, Switch } from "@/ui";
 import { motionConfig } from "../motion.config";
-import type { Block, MotionSectionProps } from "../motion.types";
+import type { MotionSectionProps } from "../motion.tab.types";
+import type { Block } from "../motion.types";
 
 /** What can be mixed in: the value switching it on gives, and its slider when it has one. */
 const ADDS: readonly {

@@ -8,6 +8,7 @@ import {
   type Clip,
   type ClipMotion,
   type EdgeBlock,
+  type KeyEase,
   type LoopBlock,
   type MotionPart,
   type ProjectFormat,
@@ -48,9 +49,12 @@ export function freshBlock(
     channels: channelsOf(preset, part, options),
   };
   if (part === "loop") return block as LoopBlock;
-  const ease = preset.ease?.[part] ?? presetEase(projectConfig.ease.first)!;
-  return { ...block, ease } as EdgeBlock;
+  return { ...block, ease: ownEase(preset, part) } as EdgeBlock;
 }
+
+/** The curve a preset comes with as an In or an Out. */
+export const ownEase = (preset: MotionPresetDefinition, part: "in" | "out"): KeyEase =>
+  preset.ease?.[part] ?? presetEase(projectConfig.ease.first)!;
 
 /** The block with other options and other things added, its channels written again. */
 function rewritten(api: MotionPresets, block: Block, change: MotionChange): Block {
@@ -101,10 +105,12 @@ export function changedMotion(
           // Under 0 it is the right half of a cut Loop, whose turns are the old preset's.
           delay: Math.max(0, clip.motion?.[part]?.delay ?? 0),
         };
+  const own =
+    duration === null || ease === null ? requirePreset(api, base.preset, part) : undefined;
   let block = patched(base as EdgeBlock & LoopBlock, {
-    duration,
+    duration: duration === null ? own!.duration : duration,
     delay,
-    ease,
+    ease: ease === null ? ownEase(own!, part as "in" | "out") : ease,
     blur,
     origin,
     rest,

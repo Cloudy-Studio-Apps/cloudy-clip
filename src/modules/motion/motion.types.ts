@@ -1,11 +1,8 @@
-import type { ComponentType } from "react";
 import type { z } from "zod";
 import type { StoreApi } from "zustand/vanilla";
 import type { Micros } from "@/core";
-import type { KeyRef } from "@/modules/animation";
 import type { ElementApi, PropertyTree } from "@/modules/element";
 import type { FontsApi } from "@/modules/fonts";
-import type { PropsLive } from "@/modules/inspector";
 import type { MixFn } from "@/modules/junction";
 import type { MediaApi } from "@/modules/media";
 import type { PreviewApi } from "@/modules/preview";
@@ -69,11 +66,11 @@ export interface MotionChange {
   part: MotionPart;
   /** Starts the part over with this preset's defaults, keeping only its `delay`; null removes the part. */
   preset?: string | null;
-  /** This or `delay` makes a piece of a cut In or Out whole again, as a new preset does. */
-  duration?: Micros;
+  /** This or `delay` makes a piece of a cut In or Out whole again, as a new preset does. null is the preset's own length. */
+  duration?: Micros | null;
   delay?: Micros;
-  /** In and Out. */
-  ease?: KeyEase;
+  /** In and Out. null is the preset's own curve. */
+  ease?: KeyEase | null;
   /** Some of the preset's options. */
   options?: Record<string, unknown>;
   /** In and Out: some of what is mixed in, or null for nothing. */
@@ -167,47 +164,6 @@ export interface PartPlayer {
   stop(): void;
 }
 
-/** A part of the selected clips, as the sections of the tab see it. */
-export interface MotionSubject {
-  part: MotionPart;
-  /** The selected clips that can have motion. */
-  clips: readonly Clip[];
-  /** Those that have the part. */
-  having: readonly Clip[];
-  /** The clip whose values show: the first that has the part. */
-  lead: Clip;
-  block: Block;
-  /** What the part is called: its preset's name, or "Mixed". */
-  name: string;
-  /** Whether the clips that have the part differ in a value of it. */
-  mixed(read: (block: Block) => unknown): boolean;
-  /** The preset, when every clip that has the part has the same one and it is there. */
-  preset: MotionPresetDefinition | undefined;
-}
-
-/** What a section of the tab gets. */
-export interface MotionSectionProps {
-  subject: MotionSubject;
-  edit: MotionEdit;
-}
-
-/** How the tab changes the part of the selected clips. */
-export interface MotionEdit {
-  /** Changes given as those of `motion.set`: drawn live by `input`, one command by `commit`. */
-  live: PropsLive;
-  /** One `motion.set` on these clips, then the part once. */
-  set(change: Omit<MotionChange, "part">): void;
-}
-
-/** A section of the tab under the part's name. */
-export interface MotionSection {
-  id: string;
-  title: string;
-  /** Whether it has anything for this part; an empty one isn't drawn. */
-  shows(subject: MotionSubject): boolean;
-  component: ComponentType<MotionSectionProps>;
-}
-
 /** The small picture of a clip the tiles draw: transparent where it is, unturned, at its own proportions. */
 export interface ClipPicture {
   image: HTMLCanvasElement;
@@ -234,30 +190,6 @@ export interface TileScene {
   draw(ctx: CanvasRenderingContext2D, picture: ClipPicture, steps: readonly TileStep[]): void;
 }
 
-/** A field with keys where a part would play, as the keys card shows it. */
-export interface KeyedField {
-  path: string;
-  label: string;
-  /** Its keys there. */
-  keys: readonly KeyRef[];
-  /** Where they are, as shares of that stretch. */
-  at: readonly number[];
-  first: string;
-  last: string;
-}
-
-/** What the question before adding a part says, and what its answers do. */
-export interface KeysAsked {
-  part: MotionPart;
-  /** The name of what is added. */
-  adding: string;
-  /** The names of the clips with keys there. */
-  clips: readonly string[];
-  /** The names of the fields that have them. */
-  fields: readonly string[];
-  answer(keys: "keep" | "replace"): void;
-}
-
 /** A part on the sample clip of its tile. */
 export interface PartTile {
   /** How long the sample clip is, for a movement or a turn of this length. */
@@ -278,12 +210,4 @@ export interface PictureDeps {
   fonts: FontsApi;
   media: MediaApi;
   preview: PreviewApi;
-}
-
-/** What the Animation tab gives the pictures and controls inside it. */
-export interface MotionTabValue {
-  part: MotionPart;
-  /** The clip the pictures are of. */
-  clip: Clip;
-  picture: ClipPicture | undefined;
 }

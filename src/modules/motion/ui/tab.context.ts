@@ -1,6 +1,6 @@
 /** What the tab's own controls need and a property control isn't given: the part and the clip's picture. */
 import { createContext, useContext } from "react";
-import type { MotionTabValue } from "../motion.types";
+import type { MotionTabValue } from "../motion.tab.types";
 
 export const MotionTabContext = createContext<MotionTabValue | null>(null);
 

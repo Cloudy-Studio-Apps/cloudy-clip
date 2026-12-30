@@ -13,6 +13,7 @@ export function createVirtualClock(getDuration: () => Micros, startAt: Micros): 
   let anchorNow = 0;
   let playing = false;
   const timeListeners = new Set<TimeListener>();
+  const seekListeners = new Set<TimeListener>();
   const playingListeners = new Set<() => void>();
 
   function read(): Micros {
@@ -60,12 +61,17 @@ export function createVirtualClock(getDuration: () => Micros, startAt: Micros): 
     },
     seek(next) {
       anchor(Math.min(Math.max(0, Math.round(next)), Math.max(0, getDuration())));
+      for (const listener of seekListeners) listener(read());
       emitTime();
     },
     onTime(listener) {
       timeListeners.add(listener);
       listener(read());
       return () => timeListeners.delete(listener);
+    },
+    onSeek(listener) {
+      seekListeners.add(listener);
+      return () => seekListeners.delete(listener);
     },
     onPlayingChange(listener) {
       playingListeners.add(listener);
@@ -77,6 +83,7 @@ export function createVirtualClock(getDuration: () => Micros, startAt: Micros): 
     onLoopChange: () => () => undefined,
     dispose() {
       timeListeners.clear();
+      seekListeners.clear();
       playingListeners.clear();
     },
   };

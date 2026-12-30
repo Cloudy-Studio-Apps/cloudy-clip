@@ -12,10 +12,11 @@ import {
 } from "@/modules/project";
 import { keyedFields } from "../logic/keyed";
 import { meeting } from "../logic/overlap";
-import { subjectOf } from "../logic/subject";
+import { hasOwnEase, shortenedTo, subjectOf } from "../logic/subject";
 import { setMotion } from "../motion.commands";
 import { motionRef } from "../motion.ref";
-import type { MotionPresetDefinition, MotionTabValue } from "../motion.types";
+import type { MotionTabValue } from "../motion.tab.types";
+import type { MotionPresetDefinition } from "../motion.types";
 import { useMotionClips } from "./clips.hook";
 import { useFocusAfter } from "./focus.hook";
 import { KeysCard } from "./KeysCard";
@@ -63,19 +64,33 @@ function ClipsMotion({ clips, first }: { clips: readonly Clip[]; first: Clip }) 
   const keyed = subject ? [] : keyedIn(part);
   const having = subject?.having ?? [];
 
+  const isReplaced = (clip: Clip) => part !== "loop" && isJoined(state, clip, part);
+
   const pick = (preset: MotionPresetDefinition | null) => {
-    if (preset) return add(clips, part, { preset: preset.id }, preset.name);
+    const on = clips.every((clip) => clip.motion?.[part]?.preset === preset?.id);
+    if (preset && !on) return add(clips, part, { preset: preset.id }, preset.name);
     motion.view.setState({ choosing: false });
-    if (having.length === 0) return;
+    if (on) return;
     void bus.run(setMotion, { clipIds: having.map(({ id }) => id), part, preset: null });
   };
   const mirror = (to: MotionPart) => {
     if (!subject?.preset) return;
-    const { options, add: added, blur, origin, duration } = subject.block as EdgeBlock;
+    const { options, add: added, blur, origin, duration, ease } = subject.block as EdgeBlock;
+    // The preset's own curve has a pair for the other side; one a person chose goes along.
+    const chosen = hasOwnEase(motion.find, subject.block, part) ? undefined : ease;
     add(
       having,
       to,
-      { preset: subject.preset.id, options, add: added, blur, origin, duration, delay: 0 },
+      {
+        preset: subject.preset.id,
+        options,
+        add: added,
+        blur,
+        origin,
+        duration,
+        ease: chosen,
+        delay: 0,
+      },
       subject.preset.name,
     );
   };
@@ -95,8 +110,12 @@ function ClipsMotion({ clips, first }: { clips: readonly Clip[]; first: Clip }) 
           <>
             <PartHead part={part} subject={subject} edit={edit} onMirror={mirror} />
             <PartNotes
-              joined={part !== "loop" && having.some((clip) => isJoined(state, clip, part))}
+              joined={having.some(isReplaced)}
               keyed={having.some((clip) => meeting(animation, state, clip, part) !== undefined)}
+              shortened={shortenedTo(
+                having.filter((clip) => !isReplaced(clip)),
+                part,
+              )}
             />
           </>
         )}
@@ -104,7 +123,7 @@ function ClipsMotion({ clips, first }: { clips: readonly Clip[]; first: Clip }) 
       {!choosing &&
         subject &&
         SECTIONS.filter(({ shows }) => shows(subject)).map(({ id, title, component: Section }) => (
-          <InspectorSection key={id} title={title} foldKey={`motion.${id}`}>
+          <InspectorSection key={`${id}:${edit.key}`} title={title} foldKey={`motion.${id}`}>
             <Section subject={subject} edit={edit} />
           </InspectorSection>
         ))}

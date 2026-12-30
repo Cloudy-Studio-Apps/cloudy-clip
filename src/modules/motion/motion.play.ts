@@ -1,5 +1,4 @@
 import type { PlaybackClock } from "@/modules/preview";
-import { motionConfig } from "./motion.config";
 import type { PartPlayer } from "./motion.types";
 
 /**
@@ -16,7 +15,7 @@ export function createPartPlayer(playback: PlaybackClock): PartPlayer {
       playback.seek(from);
       playback.play();
       if (!playback.isPlaying()) return;
-      const began = performance.now();
+      let last = from;
       const stops: (() => void)[] = [];
       const finish = () => {
         end = null;
@@ -33,10 +32,14 @@ export function createPartPlayer(playback: PlaybackClock): PartPlayer {
         () => window.removeEventListener("pointerdown", finish, true),
         // The end of the timeline stops the clock by itself.
         playback.onPlayingChange(() => (playback.getTime() >= to ? arrive() : finish())),
+        playback.onSeek(finish),
         playback.onTime((time) => {
-          const meant = from + (performance.now() - began) * 1000;
-          if (Math.abs(time - meant) > motionConfig.play.slack) finish();
-          else if (time >= to) arrive();
+          // The user's loop region ends before the part does: it went round. A first tick can be a little
+          // before the start, so not just any step back.
+          const loop = playback.getLoop();
+          const wentRound = loop !== null && last - time > (loop.to - loop.from) / 2;
+          if (time >= to || wentRound) arrive();
+          last = time;
         }),
       );
     },

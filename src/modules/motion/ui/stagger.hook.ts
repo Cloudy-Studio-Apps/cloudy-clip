@@ -6,7 +6,8 @@ import { projectRef } from "@/modules/project";
 import { staggered } from "../logic/order";
 import { staggerMotion } from "../motion.commands";
 import { motionRef } from "../motion.ref";
-import type { MotionSubject, StaggerOrder } from "../motion.types";
+import type { MotionSubject } from "../motion.tab.types";
+import type { StaggerOrder } from "../motion.types";
 
 /** Starts a part of the clips one after another: `input` draws it live, `commit` runs `motion.stagger`. */
 export function useStagger({ having, part }: MotionSubject) {

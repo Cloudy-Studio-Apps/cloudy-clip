@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { OptionFields, type PropsLive } from "@/modules/inspector";
 import { useOpenFormat } from "@/modules/project";
-import type { MotionSectionProps } from "../motion.types";
+import type { MotionSectionProps } from "../motion.tab.types";
 import { growsOrTurns } from "../logic/subject";
 import { OriginRow } from "./OriginRow";
 

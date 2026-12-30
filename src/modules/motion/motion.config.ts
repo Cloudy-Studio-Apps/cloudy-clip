@@ -169,8 +169,6 @@ export const motionConfig = {
     after: (0.4 * S) as Micros,
     /** Whole turns of a Loop are played up to about this long, and at least one. */
     loop: (3 * S) as Micros,
-    /** Farther than this from where playing would have it, the playhead was moved by someone. */
-    slack: (0.12 * S) as Micros,
   },
   /** The pictures of the tab. */
   tile: {
@@ -209,6 +207,8 @@ export const motionConfig = {
     size: 192,
     /** How often to look again while a font or a sticker loads, and for how long, in ms. */
     poll: 60,
+    /** The same once the limit has passed and there is a picture to go on with. */
+    slowPoll: 1000,
     limit: 3000,
     /** What of a clip changes without another picture: how it moves, and where and when it is. */
     elsewhere: ["motion", "transform", "composite", "start", "trackId"],

@@ -52,6 +52,11 @@ export interface PlaybackClock {
   seek(time: Micros): void;
   /** Subscribes to time updates. The listener is called immediately with the current time. */
   onTime(listener: TimeListener): () => void;
+  /**
+   * Subscribes to `seek`, whoever calls it and wherever to: called with the time it went to, before
+   * `onTime`. Playing on, going round a loop and pausing are not seeks. Returns the unsubscribe.
+   */
+  onSeek(listener: TimeListener): () => void;
   /** Subscribes to play/pause changes. Compatible with `useSyncExternalStore`. */
   onPlayingChange(listener: () => void): () => void;
   /** The loop region, or null. View state: never in the project or history. */

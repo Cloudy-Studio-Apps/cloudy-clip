@@ -1,6 +1,6 @@
 import type { Micros } from "@/core";
 import { canvasTextMeasure } from "@/modules/element";
-import type { FontsApi } from "@/modules/fonts";
+import type { FontRequest } from "@/modules/fonts";
 import {
   clipPlacement,
   clipShownAt,
@@ -14,7 +14,7 @@ import {
 import { motionConfig } from "./motion.config";
 import type { ClipPicture, MadePicture, PictureDeps, TakenPicture } from "./motion.types";
 
-const { size: longest, poll, limit } = motionConfig.picture;
+const { size: longest, poll, slowPoll, limit } = motionConfig.picture;
 const elsewhere: readonly (keyof Clip)[] = motionConfig.picture.elsewhere;
 
 /** The moment a clip's picture is taken at: its middle, away from how it enters and leaves. */
@@ -41,25 +41,31 @@ function canvasFor({ width, height }: PictureSize) {
   return { canvas, scale };
 }
 
-/** A clip that draws itself (text, a sticker, a solid): its own `draw` on a small transparent canvas. */
-async function drawn(
+/**
+ * A clip that draws itself (text, a sticker, a solid): its own `draw` on a small transparent canvas. While a
+ * font or a sticker loads it waits; past `picture.limit` it gives what there is, and the whole one once it
+ * has come.
+ */
+async function* drawn(
   { elements, fonts }: PictureDeps,
   state: ProjectState,
   clip: Clip,
-): Promise<MadePicture | undefined> {
+  signal: AbortSignal,
+): AsyncGenerator<MadePicture> {
   const picture = elements.get(clip.kind)?.definition.picture;
-  if (!picture?.size || !picture.draw) return undefined;
+  if (!picture?.size || !picture.draw) return;
   const format = formatOf(state, clip);
   const at = pictureTime(clip);
   const props = elements.resolve(clipShownAt(clip, at), format);
   const measure = canvasTextMeasure(document.createElement("canvas").getContext("2d"));
   const time = at - clip.start;
   const deadline = performance.now() + limit;
-  for (;;) {
+  let given = false;
+  while (!signal.aborted) {
     const size = picture.size(props, { format, measure });
     const { canvas, scale } = canvasFor(size);
     const ctx = canvas.getContext("2d");
-    if (!ctx) return undefined;
+    if (!ctx) return;
     let loading = picture.ready?.(props, { time }) === false;
     picture.draw(ctx, props, {
       format,
@@ -76,13 +82,19 @@ async function drawn(
       ky: scale,
       measure,
       ensureFont(request) {
-        const ready = fonts.ensure(request as Parameters<FontsApi["ensure"]>[0]);
-        if (!ready) loading = true;
+        const ready = fonts.ensure(request as FontRequest);
+        // One that can't be had is drawn with another for good.
+        if (!ready && fonts.status(request as FontRequest) !== "missing") loading = true;
         return ready;
       },
     });
-    if (!loading || performance.now() > deadline) return { image: canvas, source: size };
-    await new Promise((resolve) => setTimeout(resolve, poll));
+    const late = performance.now() > deadline;
+    if (!loading || (late && !given)) {
+      given = true;
+      yield { image: canvas, source: size };
+    }
+    if (!loading) return;
+    await new Promise((resolve) => setTimeout(resolve, late ? slowPoll : poll));
   }
 }
 
@@ -123,16 +135,23 @@ async function captured(
 }
 
 /**
- * A small picture of a clip as it is without its motion, its place and its turn: drawn by the clip itself
- * where it can, else from one captured frame. Undefined when there is none to take. Rejects like
- * `captureAt`.
+ * Small pictures of a clip as it is without its motion, its place and its turn, each better than the one
+ * before: drawn by the clip itself where it can, else one captured frame. None when there is none to take,
+ * and no more once `signal` is aborted. Rejects like `captureAt`.
  */
-export async function takePicture(
+export async function* takePictures(
   deps: PictureDeps,
   state: ProjectState,
   clip: Clip,
-): Promise<TakenPicture | undefined> {
-  const made = (await drawn(deps, state, clip)) ?? (await captured(deps, state, clip));
-  const fit = deps.elements.get(clip.kind)?.definition.picture?.fit;
-  return made && fit && { look: clip, fit, ...made };
+  signal: AbortSignal,
+): AsyncGenerator<TakenPicture> {
+  const picture = deps.elements.get(clip.kind)?.definition.picture;
+  if (!picture) return;
+  const { fit } = picture;
+  if (picture.draw) {
+    for await (const made of drawn(deps, state, clip, signal)) yield { look: clip, fit, ...made };
+    return;
+  }
+  const made = await captured(deps, state, clip);
+  if (made && !signal.aborted) yield { look: clip, fit, ...made };
 }

@@ -1,5 +1,5 @@
 import { useCallback, useState } from "react";
-import { notify, useKernel, useModule } from "@/core";
+import { notify, toAppError, useKernel, useModule } from "@/core";
 import { animationRef } from "@/modules/animation";
 import { elementRef } from "@/modules/element";
 import { projectRef, type Clip, type MotionPart } from "@/modules/project";
@@ -7,7 +7,8 @@ import { meeting } from "../logic/overlap";
 import { setMotion } from "../motion.commands";
 import { motionConfig } from "../motion.config";
 import { motionRef } from "../motion.ref";
-import type { KeysAsked, MotionChange } from "../motion.types";
+import type { KeysAsked } from "../motion.tab.types";
+import type { MotionChange } from "../motion.types";
 
 /**
  * Puts a preset on clips as a part, then plays it once. When that adds the part to a clip whose keys it
@@ -30,14 +31,19 @@ export function useAddPart() {
     ) => {
       const state = project.getState();
       const labels = new Map<string, string>();
-      const met = clips.flatMap((clip) => {
-        const next = { ...clip, motion: motion.changed(state, clip, { part, ...change }) };
-        const found = meeting(animation, state, next, part);
-        for (const path of found?.paths ?? []) {
-          labels.set(path, animation.field(found!.owner, path)?.label ?? path);
-        }
-        return found ? [clip] : [];
-      });
+      let met: Clip[];
+      try {
+        met = clips.filter((clip) => {
+          const next = { ...clip, motion: motion.changed(state, clip, { part, ...change }) };
+          const found = meeting(animation, state, next, part);
+          for (const path of found?.paths ?? []) {
+            labels.set(path, animation.field(found!.owner, path)?.label ?? path);
+          }
+          return found !== undefined;
+        });
+      } catch (error) {
+        return notify("error", toAppError(error).message);
+      }
       const nameOf = (clip: Clip) =>
         elements
           .get(clip.kind)

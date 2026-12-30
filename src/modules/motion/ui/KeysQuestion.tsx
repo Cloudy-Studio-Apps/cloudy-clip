@@ -1,6 +1,6 @@
 import { Button, Dialog } from "@/ui";
 import { motionConfig } from "../motion.config";
-import type { KeysAsked } from "../motion.types";
+import type { KeysAsked } from "../motion.tab.types";
 
 /** Asked before a part is added where there are keyframes: keep them, delete them, or don't add it. */
 export function KeysQuestion({ asked, onCancel }: { asked: KeysAsked; onCancel(): void }) {

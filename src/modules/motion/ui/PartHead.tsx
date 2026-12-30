@@ -4,7 +4,7 @@ import type { MotionPart } from "@/modules/project";
 import { Button } from "@/ui";
 import { motionConfig } from "../motion.config";
 import { motionRef } from "../motion.ref";
-import type { MotionEdit, MotionSubject } from "../motion.types";
+import type { MotionEdit, MotionSubject } from "../motion.tab.types";
 
 interface PartHeadProps {
   part: MotionPart;
@@ -45,12 +45,16 @@ export function PartHead({ part, subject, edit, onMirror }: PartHeadProps) {
           <Button
             size="sm"
             disabled={!preset}
-            onClick={() => preset && edit.set({ preset: preset.id })}
+            onClick={() => preset && edit.set({ preset: preset.id, delay: 0 })}
           >
             Reset
           </Button>
           {mirror && (
-            <Button size="sm" disabled={!preset} onClick={() => onMirror(mirror.to)}>
+            <Button
+              size="sm"
+              disabled={!preset?.parts.includes(mirror.to)}
+              onClick={() => onMirror(mirror.to)}
+            >
               {mirror.label}
             </Button>
           )}

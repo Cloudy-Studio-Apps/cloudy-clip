@@ -35,17 +35,21 @@ const setInput = z.object({
     .optional()
     .describe("Preset id (see motion_list_presets); null removes the part"),
   duration: length
+    .nullable()
     .optional()
-    .describe("In and Out: how long it takes. Loop: one turn. Microseconds"),
+    .describe(
+      "In and Out: how long it takes. Loop: one turn. Microseconds; null is each clip's preset's own",
+    ),
   delay: wait
     .optional()
     .describe(
       "In: the wait before it starts. Out: how long before the clip's end it is over. Loop: the wait before its turns. Microseconds",
     ),
   ease: presetOrEase
+    .nullable()
     .optional()
     .describe(
-      'In and Out: its curve, as keyframe_set_ease takes it (an id from keyframe_list_eases, or a curve), but not a "value" one',
+      "In and Out: its curve, as keyframe_set_ease takes it (an id from keyframe_list_eases, or a curve), but not a \"value\" one; null is each clip's preset's own",
     ),
   options: z.record(z.string(), z.unknown()).optional().describe("Some of the preset's options"),
   add: z
@@ -94,7 +98,7 @@ export const setMotion = defineCommand({
     const api = ctx.require(motionRef);
     const animation = ctx.require(animationRef);
     const state = store.getState();
-    const asked = { ...change, ease: askedEase(ctx, ease) };
+    const asked = { ...change, ease: ease === null ? null : askedEase(ctx, ease) };
     const { part } = change;
     const picked = requireClips(api, state, ids);
     const clips = change.preset === undefined ? requirePart(picked, part) : picked;

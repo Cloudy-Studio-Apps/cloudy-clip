@@ -35,7 +35,8 @@ person does it.
 
 **Setting a part** (`motion.change.ts`). With `preset`, also the one it has, the part starts over with the
 preset's defaults and keeps only its `delay`; without it, what is given changes the part that is there.
-null takes `add`, one thing in it, `blur`, `origin`, `rest` or `times` away. `ease`, `add`, `blur` and
+null takes `add`, one thing in it, `blur`, `origin`, `rest` or `times` away; for `duration` and `ease` it is
+the preset's own, each clip's its own. `ease`, `add`, `blur` and
 `origin` are for In and Out, `rest` and `times` for a Loop (`motion.wrong_part`). Options are stored whole,
 defaults included, so they always match the stored `channels`. The right half of a cut Loop has a `delay` under
 0 and counts the turns that are past: a new preset starts it at 0, a new `times` counts from the turn the clip
@@ -80,15 +81,21 @@ change writes only what was changed, on those that have the part. What parts are
 them, is `motionConfig.parts`.
 
 - **Changes** (`ui/motion.edit.hook.ts`): sliders draw through `previewProps` and send one `motion.set` on
-  release; Escape puts them back. Then the part plays once.
+  release; Escape puts them back. Then the part plays once. What is dragged belongs to the clips and presets it began
+  on: when an edit from elsewhere takes the row, the preset or the clip away, it is dropped and never saved.
+- **Resets:** a row goes back to what its preset gives, each clip to its own; the Reset on top starts the part over,
+  its wait too. "Leave the same way" takes the curve along only when it isn't the preset's own, which has a pair for
+  the other side.
+- **One after another** shows the order that gives the clips' waits as they are, the one last used first.
+- **Too short a clip:** a note says how long the part really plays.
 - **The question** (`ui/part.add.hook.ts`): adding a part (a preset, "Leave the same way") to a clip whose keys it
   meets asks first; swapping a preset doesn't. After Replace, a notice names the fields that kept their keys.
 - **The keys card** (`logic/keyed.ts`): a part the clip doesn't have counts as made of keyframes when there are keys
   in its first or last half second (`keys.ends`), and for Stays between those two, not in the whole clip: an
   entrance made by hand isn't something it keeps doing. Only with one clip.
 - **Playing a part** (`motion.play.ts`, `logic/run.ts`): from just before it to where the clip rests; an Out goes
-  back to just before it starts, a Loop plays whole turns. A press, a pause, a seek (the playhead isn't where
-  playing would have it), another page or composition ends it. It never starts over the user's own playback, where a
+  back to just before it starts, a Loop plays whole turns. A press, a pause, a seek (`PlaybackClock.onSeek`),
+  another page or composition ends it, and so does the end of the user's loop region, at the clip's rest. It never starts over the user's own playback, where a
   transition plays instead, nor after a change with reduced motion.
 
 **The pictures** (`logic/tile.ts`, `ui/tile.hook.ts`). A tile plays the preset's block on a sample clip through
@@ -98,7 +105,8 @@ is: short movements are drawn up to five times as far (`tile.closer`), so the Di
 than on the canvas. `motion.picture.ts` takes the clip's picture once and again only when what it looks like changes
 (not its motion, place or time): text, stickers and solids draw themselves on a small transparent canvas; a file or
 a composition is one `captureAt` (`only`, `bare`), so it has the grade but not the masks, and what is transparent in
-it shows the composition's background. Until it is there, the element's icon on its color. The last one is in
+it shows the composition's background. Until it is there, the element's icon on its color. A font or a
+sticker that takes longer than `picture.limit` is drawn as it can be, and again once it comes. The last one is in
 `view.picture`, where the marks and the trail find it (`ui/taken.hook.ts`): neither ever takes one.
 
 **The marks on the timeline** (`ui/MotionMarks.tsx`, `logic/marks.ts`), under the clip's name, on every clip with
@@ -139,12 +147,13 @@ motion.guards.ts  # requireClips: The clips with these ids, each once, or `motio
 motion.marks.types.ts  # Types: EdgeDepth, EdgeSide, LoopWave, Way, Trail.
 motion.mcp.ts  # Agents animate clips with the same commands as the Animation tab.
 motion.module.ts  # In, Out and Loop: the `motionPresets` point, the built-in moves, `motion.set`, `motion.stagger`, the Animation tab, and what shows on the timeline an…
-motion.picture.ts  # pictureTime: The moment a clip's picture is taken at: its middle, away from how it enters and leaves. Also looksSame, pictureOf, takePicture.
+motion.picture.ts  # pictureTime: The moment a clip's picture is taken at: its middle, away from how it enters and leaves. Also looksSame, pictureOf, takePictures.
 motion.play.ts  # Plays a stretch of the user's preview once and leaves the playhead at its `rest`.
 motion.points.ts  # motionPresets: Every In, Out and Loop preset (built-in and a plugin's). Also defineMotionPreset.
 motion.ref.ts  # Handle of the motion module: pass it to `require` / `useModule`.
 motion.registry.ts  # The presets of one kernel, from the `motionPresets` point, and what they make of a clip.
-motion.types.ts  # Types: MotionPresetDefinition, Changes, MotionChange, StaggerOrder, KeptReason, MotionPresets, MotionApi, Block, +17.
+motion.tab.types.ts  # Types: MotionSubject, MotionSectionProps, MotionEdit, MotionSection, KeyedField, KeysAsked, MotionTabValue.
+motion.types.ts  # Types: MotionPresetDefinition, Changes, MotionChange, StaggerOrder, KeptReason, MotionPresets, MotionApi, Block, +10.
 motion.view.store.ts  # What the Animation tab shows, per kernel and never in history.
 logic/
   block.ts  # The values a part moves, from its preset, its options and what is added to it.
@@ -155,7 +164,7 @@ logic/
   overlap.ts  # The keys of a clip that sit where a part of its motion plays, and the clip without them.
   run.ts  # What to play to see a part of some clips once.
   sides.ts  # A clip's motion with one part replaced, and how late a part can start.
-  subject.ts  # subjectOf: A part of some clips as the tab's sections see it; undefined while none of them has it. Also growsOrTurns.
+  subject.ts  # subjectOf: A part of some clips as the tab's sections see it; undefined while none of them has it. Also growsOrTurns, hasOwnEase, shortenedTo, shownSeconds.
   tile.ts  # How a part shows in a tile: the clip's picture moved by `project`'s own functions, on a tile for a frame.
   trail.ts  # A part of a clip as the canvas shows it: its steps, and the directions its far end can be turned to.
 presets/

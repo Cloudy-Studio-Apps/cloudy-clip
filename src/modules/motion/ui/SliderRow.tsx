@@ -1,4 +1,4 @@
-import type { ComponentProps, ReactNode } from "react";
+import type { ComponentProps } from "react";
 import { FieldRow, ResetRow } from "@/modules/inspector";
 import { SliderField } from "@/ui";
 
@@ -9,31 +9,20 @@ interface SliderRowProps extends Pick<
   label: string;
   /** As it is shown. */
   value: number;
-  /** As it is shown: marks another value, which the reset takes back to it. */
-  initial: number;
+  /** It isn't what the reset takes it back to. */
+  changed: boolean;
   mixed: boolean;
   onInput(value: number): void;
   onCommit(value: number): void;
   onCancel(): void;
   onReset(): void;
-  /** Before the slider, such as a switch. */
-  leading?: ReactNode;
 }
 
 /** A number of the part: its name, a slider with its box, and its reset. */
-export function SliderRow({
-  label,
-  value,
-  initial,
-  mixed,
-  onReset,
-  leading,
-  ...slider
-}: SliderRowProps) {
+export function SliderRow({ label, value, changed, mixed, onReset, ...slider }: SliderRowProps) {
   return (
-    <ResetRow changed={value !== initial} mixed={mixed} onReset={onReset}>
+    <ResetRow changed={changed} mixed={mixed} onReset={onReset}>
       <FieldRow label={label}>
-        {leading}
         <SliderField bare label={label} value={value} {...slider} />
       </FieldRow>
     </ResetRow>

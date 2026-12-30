@@ -1,5 +1,5 @@
 import { growsOrTurns } from "../logic/subject";
-import type { MotionSection } from "../motion.types";
+import type { MotionSection } from "../motion.tab.types";
 import { AddSection } from "./AddSection";
 import { MovementSection } from "./MovementSection";
 import { StaggerSection } from "./StaggerSection";

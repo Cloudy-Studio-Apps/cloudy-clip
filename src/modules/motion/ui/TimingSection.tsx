@@ -1,10 +1,13 @@
-import { deepEqual } from "@/core";
+import { useModule } from "@/core";
 import { FieldRow, ResetRow } from "@/modules/inspector";
 import { CurvePicker } from "@/modules/keyframe";
-import { presetEase, projectConfig, type EdgeBlock, type LoopBlock } from "@/modules/project";
+import type { EdgeBlock, LoopBlock } from "@/modules/project";
 import { SegmentedControl } from "@/ui";
+import { hasOwnEase } from "../logic/subject";
 import { motionConfig } from "../motion.config";
-import type { Block, MotionSectionProps } from "../motion.types";
+import { motionRef } from "../motion.ref";
+import type { MotionSectionProps } from "../motion.tab.types";
+import type { Block } from "../motion.types";
 import { TimeRow } from "./TimeRow";
 
 const { timing, parts, curves } = motionConfig;
@@ -14,13 +17,12 @@ const ALWAYS = "always";
 function FeelRow({ subject, edit }: MotionSectionProps) {
   const read = (block: Block) => (block as EdgeBlock).ease;
   const ease = read(subject.block);
-  const initial =
-    subject.preset?.ease?.[subject.part as "in" | "out"] ?? presetEase(projectConfig.ease.first)!;
+  const { find } = useModule(motionRef);
   return (
     <ResetRow
-      changed={!deepEqual(ease, initial)}
+      changed={subject.some((block) => !hasOwnEase(find, block, subject.part))}
       mixed={subject.mixed(read)}
-      onReset={() => edit.live.commit({ ease: initial })}
+      onReset={() => edit.live.commit({ ease: null })}
     >
       <FieldRow label="Feel">
         <CurvePicker
@@ -61,7 +63,8 @@ function TimesRow({ subject, edit }: MotionSectionProps) {
 
 /** How fast it is and when it starts; the curve of an In or Out, the turns of a Loop. */
 export function TimingSection({ subject, edit }: MotionSectionProps) {
-  const { part, preset, block, having } = subject;
+  const { part, having } = subject;
+  const { find } = useModule(motionRef);
   const { live } = edit;
   const loop = part === "loop";
   return (
@@ -73,7 +76,8 @@ export function TimingSection({ subject, edit }: MotionSectionProps) {
         label={loop ? "One turn" : "Speed"}
         ends={["Fast", "Slow"]}
         range={loop ? timing.turn : timing.edge}
-        initial={preset?.duration ?? block.duration}
+        initial={({ preset, duration }) => find(preset)?.duration ?? duration}
+        reset={null}
       />
       {/* With several, One after another says how each waits. */}
       {having.length === 1 && (
@@ -83,7 +87,8 @@ export function TimingSection({ subject, edit }: MotionSectionProps) {
           name="delay"
           label={parts[part].wait}
           range={timing.delay}
-          initial={0}
+          initial={() => 0}
+          reset={0}
         />
       )}
       {loop ? (
@@ -94,7 +99,8 @@ export function TimingSection({ subject, edit }: MotionSectionProps) {
             name="rest"
             label="Rest"
             range={timing.rest}
-            initial={0}
+            initial={() => 0}
+            reset={null}
           />
           <TimesRow subject={subject} edit={edit} />
         </>

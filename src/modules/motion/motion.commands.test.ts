@@ -352,6 +352,21 @@ describe("keys: replace", () => {
   });
 });
 
+it("a length and a curve of null are each clip's preset's own, in one undo step", async () => {
+  await set({ clipIds: ["a"], part: "in", preset: "slide", duration: 2 * S, ease: "bounce" });
+  await set({ clipIds: ["b"], part: "in", preset: "pop", duration: 2 * S, ease: "bounce" });
+  const before = doc();
+  await set({ clipIds: ["a", "b"], part: "in", duration: null, ease: null });
+  const now = (id: string) => {
+    const { duration, ease } = clipOf(id).motion!.in!;
+    return { duration, ease };
+  };
+  expect(now("a")).toEqual({ duration: 0.6 * S, ease: presetEase("snap") });
+  expect(now("b")).toEqual({ duration: 0.45 * S, ease: presetEase("overshoot") });
+  await kernel.history.undo();
+  expect(doc()).toEqual(before);
+});
+
 it.each([
   ["with room beside it", 0.3, 1.2],
   ["with less room than the new part takes", 0.9, 1],

@@ -1,12 +1,14 @@
-import { useEffect } from "react";
+import { useEffect, useMemo } from "react";
 import { useStore } from "zustand";
 import { microsToSeconds, roundTo, secondsToMicros, useModule } from "@/core";
 import { FieldRow } from "@/modules/inspector";
+import { projectRef } from "@/modules/project";
 import { cn } from "@/ui";
-import { gapOf } from "../logic/order";
+import { gapOf, orderOf } from "../logic/order";
 import { motionConfig } from "../motion.config";
 import { motionRef } from "../motion.ref";
-import type { MotionSectionProps, StaggerOrder } from "../motion.types";
+import type { MotionSectionProps } from "../motion.tab.types";
+import type { StaggerOrder } from "../motion.types";
 import { SliderRow } from "./SliderRow";
 import { useStagger } from "./stagger.hook";
 
@@ -19,11 +21,17 @@ const ORDERS = Object.entries(motionConfig.orders) as [
 /** The clips one after another: the time between them, and in which order. */
 export function StaggerSection({ subject }: MotionSectionProps) {
   const { view } = useModule(motionRef);
-  const order = useStore(view, (s) => s.order);
+  const project = useModule(projectRef).store;
+  const last = useStore(view, (s) => s.order);
+  const { having, part } = subject;
+  const order = useMemo(
+    () => orderOf(project.getState(), having, part, last),
+    [having, last, part, project],
+  );
   const stagger = useStagger(subject);
   const { cancel } = stagger;
   useEffect(() => cancel, [cancel]);
-  const gap = gapOf(subject.having, subject.part);
+  const gap = gapOf(having, part);
   return (
     <>
       <SliderRow
@@ -31,7 +39,7 @@ export function StaggerSection({ subject }: MotionSectionProps) {
         unit="s"
         {...range}
         value={roundTo(microsToSeconds(gap), 2)}
-        initial={0}
+        changed={gap !== 0}
         mixed={false}
         onInput={(seconds) => stagger.input(secondsToMicros(seconds), order)}
         onCommit={(seconds) => void stagger.commit(secondsToMicros(seconds), order)}

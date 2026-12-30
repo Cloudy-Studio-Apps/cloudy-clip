@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useEffectEvent, useRef } from "react";
 import { NumberField } from "./NumberField";
 
 interface SliderFieldProps {
@@ -24,7 +24,8 @@ interface SliderFieldProps {
   most?: number;
   /**
    * With it, Escape or losing the pointer mid-drag puts the value back and calls this, not
-   * `onCommit`, and a drag that changed nothing commits nothing.
+   * `onCommit`, and a drag that changed nothing commits nothing. It is also called when the slider is
+   * taken away mid-drag.
    */
   onCancel?(): void;
   /** A word at each end of the line, for a value whose number doesn't say which way it goes. */
@@ -121,7 +122,14 @@ export function SliderField({
     window.addEventListener("keydown", onKey, true);
     unlisten.current = () => window.removeEventListener("keydown", onKey, true);
   };
-  useEffect(() => () => unlisten.current?.(), []);
+  // Taken away with the thumb held (an edit from elsewhere removed its row): nothing else ends the drag.
+  const leave = useEffectEvent(() => {
+    unlisten.current?.();
+    if (!dragging.current) return;
+    dragging.current = false;
+    onCancel?.();
+  });
+  useEffect(() => () => leave(), []);
   const lose = (event: { currentTarget: HTMLInputElement }) => {
     if (!onCancel) return finish(fromLine(Number(event.currentTarget.value)));
     cancel();
