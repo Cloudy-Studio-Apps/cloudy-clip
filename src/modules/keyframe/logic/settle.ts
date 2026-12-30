@@ -56,8 +56,13 @@ function turnSide(
   write(turned(sideHandle(owner, now, i, side)!, speed, highest));
 }
 
-/** How high a side's handle ends over its key, up or down. */
-const heightOf = (at: SideHandle | undefined) => Math.abs(at?.handles?.[at.side].v ?? 0);
+/** How high a side's handle ends over its key, up or down; one that is off counts as an even move's. */
+const heightOf = ({ handles, side, reach, change }: SideHandle) =>
+  Math.abs(
+    handles && reach >= leastReach
+      ? handles[side].v
+      : change * projectConfig.ease.evenHandles[side].v,
+  );
 
 /**
  * How many times too high even the shortest handle on the other side ends at the speed of the side that is

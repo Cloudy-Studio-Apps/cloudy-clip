@@ -52,6 +52,7 @@ import { toPoints } from "./keyframe.points.command";
 import { scaleKeys } from "./keyframe.scale.command";
 import { writeKeySpan } from "./keyframe.span.command";
 import type { GraphEdit, GripScene } from "./keyframe.grips.types";
+import type { KeySide } from "./keyframe.types";
 import { previewEdit } from "./logic/edits";
 import { FIT, withScales } from "./logic/scale";
 import { GRAPH_VIEWS } from "./logic/views";
@@ -1114,24 +1115,41 @@ describe("saving an edit of the graph", () => {
     expect(high).toBeLessThan(100.01);
   });
 
-  it("a key added past a smooth end, back the other way, keeps the end round", async () => {
+  it("a smooth key stays round when a neighbor comes back the other way", async () => {
+    const line = { ownerId: "line", path: "line.level" };
+    const round = (at: number, side: KeySide) => {
+      const lineOf = kernel.modules.require(animationRef).owner(doc(), "line")!;
+      const now = lineOf.animation["line.level"]!;
+      const i = now.keys.findIndex(({ t }) => t === at);
+      expect(now.keys[i]!.smooth).toBe(true);
+      expect(inLine(lineOf, now, i)).toBe(true);
+      expect(sideHandle(lineOf, now, i, side)!.reach).toBeGreaterThan(0.1);
+    };
+    // Added past both ends.
     const ends = await onLine([
       [2 * S, 0],
       [3 * S, 50],
     ]);
     await smooth(ends);
     await onLine([[4 * S, 0]]);
-    await run(bus().run(setKey, { ownerId: "line", path: "line.level", at: S, value: 50 }));
-    const lineOf = kernel.modules.require(animationRef).owner(doc(), "line")!;
-    const now = lineOf.animation["line.level"]!;
-    for (const [i, side] of [
-      [1, "in"],
-      [2, "out"],
-    ] as const) {
-      expect(now.keys[i]!.smooth).toBe(true);
-      expect(inLine(lineOf, now, i)).toBe(true);
-      expect(sideHandle(lineOf, now, i, side)!.reach).toBeGreaterThan(0.1);
-    }
+    await run(bus().run(setKey, { ...line, at: S, value: 50 }));
+    round(2 * S, "in");
+    round(3 * S, "out");
+    // Moved, where Ease in meets Ease out: both handles of the middle key are off.
+    await run(bus().run(clearKeys, { ownerId: "line", paths: ["line.level"], at: 0 }));
+    const [first, middle, last] = await onLine([
+      [0, 0],
+      [S, 50],
+      [2 * S, 100],
+    ]);
+    const changes = [
+      { key: first!, ease: "in" },
+      { key: middle!, ease: "out" },
+    ];
+    await run(bus().run(setEase, { changes }));
+    await smooth([middle!]);
+    await setValue(last!, 0);
+    round(S, "out");
   });
 });
 
