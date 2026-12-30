@@ -2,23 +2,23 @@ import { Sparkles } from "lucide-react";
 import { defineModule, pagesRef } from "@/core";
 import { elementRef } from "@/modules/element";
 import { inspectorSections, inspectorTabs, propertyControls } from "@/modules/inspector";
-import { previewOverlays, previewRef } from "@/modules/preview";
+import { clipMixes, previewOverlays, previewRef } from "@/modules/preview";
 import { followCompositionSwitch, projectRef } from "@/modules/project";
 import { clipActions } from "@/modules/timeline";
 import { partRun } from "./logic/run";
 import { motionCommands } from "./motion.commands";
 import { motionConfig } from "./motion.config";
 import { motionMcpTools } from "./motion.mcp";
+import { createClipMixes } from "./motion.mix";
 import { createPartPlayer } from "./motion.play";
 import { motionPresets } from "./motion.points";
+import { builtInPresets } from "./motion.presets";
 import { motionRef } from "./motion.ref";
 import { createMotionApi } from "./motion.registry";
 import { createMotionView } from "./motion.view.store";
-import { loopPresets } from "./presets/loops";
-import { movePresets } from "./presets/moves";
 import { DirectionControl, MotionMarks, motionSection, MotionTrail } from "./ui";
 
-/** In, Out and Loop: the `motionPresets` point, the built-in moves, `motion.set`, `motion.stagger`, the Animation tab, and what shows on the timeline and on the canvas. */
+/** In, Out and Loop: the `motionPresets` point, the built-in presets, what redraws clips for them, `motion.set`, `motion.stagger`, the Animation tab, and what shows on the timeline and on the canvas. */
 export const motionModule = defineModule({
   ref: motionRef,
   name: "Motion",
@@ -34,6 +34,7 @@ export const motionModule = defineModule({
     "inspector",
     "keyframe",
     "transform",
+    "transition",
   ],
   commands: motionCommands,
   mcpTools: motionMcpTools,
@@ -44,7 +45,8 @@ export const motionModule = defineModule({
     onDispose(player.stop);
     onDispose(require(pagesRef).store.subscribe(player.stop));
     onDispose(followCompositionSwitch(project, player.stop));
-    contribute(motionPresets, ...movePresets, ...loopPresets);
+    contribute(motionPresets, ...builtInPresets);
+    contribute(clipMixes, ...createClipMixes(presets.find));
     contribute(inspectorTabs, {
       id: motionConfig.tab,
       label: "Animation",

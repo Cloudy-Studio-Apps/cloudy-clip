@@ -12,4 +12,9 @@ export const transitionConfig = {
     /** Progress shown while the tile is not hovered. */
     still: 0.5,
   },
+  /**
+   * Room some looks need around a clip alone, as a share of its size: how far Glitch throws its slices
+   * and Ripple bends its edges.
+   */
+  reach: { glitch: 0.18, ripple: 0.06 },
 } as const;

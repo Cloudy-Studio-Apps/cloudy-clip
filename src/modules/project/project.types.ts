@@ -706,6 +706,22 @@ export interface MotionPose extends Record<MotionField, number> {
   hidden?: true;
 }
 
+/** The parts of a clip's motion that play at a moment (`motionPlaying`). */
+export interface MotionPlaying {
+  /** The In or Out, unless a transition plays instead. */
+  edge?: {
+    block: EdgeBlock;
+    /** How far from rest the clip is, by the part's curve: 1 is far away. A curve can swing past both ends. */
+    away: number;
+    /** Before In starts or after Out ends: the clip isn't drawn. */
+    hidden: boolean;
+    /** Time since it began, counted on through a cut; under 0 while it waits. */
+    passed: Micros;
+  };
+  /** The Loop, while it turns, and how much of the turn is done. */
+  loop?: { block: LoopBlock; share: number };
+}
+
 /** Unsaved values over a clip while it is edited, for `placedClip`. `motion` replaces the whole of it: `{}` is none. */
 export interface PlacedLive extends FollowLive {
   composite?: Partial<ClipComposite>;

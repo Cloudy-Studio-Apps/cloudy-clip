@@ -9,21 +9,24 @@ person does it.
 - **Requires:** `project`, `animation` (finding and writing keys), `element` (a preset's options, whether
   a clip has `transform` and `composite`), `keyframe` (curves by id, the curve picker, opening its panel),
   `inspector` (the tab and its rows), `preview` (live motion, playing a part, a clip's picture), `timeline`
-  (the selection, dragging a length), `transform` (a press as a point of the frame, `pressHandle`, who works on the canvas), `media` and `fonts` (a clip's picture)
-- **Contributes:** the fourteen built-in presets, to its own point; the inspector tab `motion` (Animation)
+  (the selection, dragging a length), `transform` (a press as a point of the frame, `pressHandle`, who works on the canvas), `media` and `fonts` (a clip's picture),
+  `transition` (its presets that work on one clip alone, the Glitch look)
+- **Contributes:** the seventeen presets of its own, to its own point; three `clipMixes` of `preview` (`motion.loop`,
+  `motion.edge`, `motion.blur`); the inspector tab `motion` (Animation)
   with one bare section, `motion.tab`, which also shows with several clips; the control `motion-direction`; the
   `clipActions` badge `motion.marks` (Edit only) and the `previewOverlays` entry `motion.trail`
 - **Points it owns:** `motionPresets` (id `motion.presets`, keyed by `id`), items made with
   `defineMotionPreset`: `id`, `name`, `category` ("move", "mask", "effect" or an addon's own), `parts`,
   `properties` and `defaults(format)` (its options), `duration`, `ease` (for In and for Out), `edge(options)`
   (the values an In or Out moves), `loop(options)` (those of a Loop), `still` (the moment its still
-  picture shows, by part), `mix` and `reach` (redraws the picture; nothing calls them yet and no preset has them)
+  picture shows, by part), `mix` (redraws the picture, as a transition's does: `b` is the clip, `a` nothing, or
+  the clip in a Loop) and `reach(options)` (the room it draws in on each side of the clip's box, as a share of it)
 - **API** (`ctx.require(motionRef)`, `MotionApi`): `list(part?)`, `find(id)`, `optionsSchema(preset)`,
   `supported(state, clip)` (on a video track, with an element that takes `transform` and `composite`),
   `changed(state, clip, change)` (the clip's motion as `motion.set` would store it, saving nothing: what
   a slider passes to the preview as live `motion` while it moves, `{}` for none), `view` (what the tab shows:
   the part picked, whether the presets are open, their filter, the order, the last picture it took), `playPart(clipIds, part, asked?)`
-- **Not yet:** masks and effects, turning a part into keyframes; `blur` is stored but not drawn
+- **Not yet:** turning a part into keyframes
 - **Left out on purpose:** options for Turn and Blink, which would no longer close their turn or would only
   repeat what the Opacity field does
 
@@ -72,6 +75,24 @@ from above. An In that swings on arrival (Overshoot, Spring, Bounce) leaves with
 others with Ease in. The waves of Float, Sway and Shake are quarter and half sines as beziers, within 0.03 % of
 one.
 
+**Masks and effects** (`motion.mix.ts`, `motion.presets.ts`, `presets/effects.ts`). A preset with a `mix` redraws the
+clip, after what its channels move: the box is where the clip lands. The engine calls it through `clipMixes`, so the
+preview, captures, thumbnails and exports draw the same.
+
+- **From transitions:** a preset of `transitionPresets` with `alone` is also a way to enter and leave, an addon's too,
+  unless a motion preset has its id. Its options are its own but `ease`, since the part has a curve. The filter comes
+  from its category (`motionConfig.transitions`). An Out is the In backwards: a wipe that comes in to the right goes
+  back to the left. Glitch and Pixelate cut in the middle, so the clip isn't there for the first half of their In.
+- **Of its own:** Blur, Flash, and Glitch as a Loop, which is the transition's look once a turn.
+- **Order:** the Loop's, then the In's or Out's, then the blur added to that one.
+- **Cuts:** the noise comes from the preset's id, and time from the part or, in a Loop, from its turn, so a cut shows
+  nothing. Two clips with the same preset therefore have the same noise. A Freeze frame inside a mask or an effect
+  shows the clip without it.
+- **Blur** (`logic/blur.ts`) is a Gaussian on the GPU, measured in shares of the clip's shorter side. Without a GPU
+  it is a small copy drawn large.
+- **The box** is the element's own size, so a text's shadow set to fall far outside it is cut off while a mask or an
+  effect plays.
+
 **The Animation tab** (`ui/MotionTab.tsx`) is about the selected clips that can have motion. On top the three
 parts as pictures of the first clip; under them, for the one picked, either the presets (`PresetGrid`), the keys
 card (`KeysCard`) or its name and actions (`PartHead`), and then the sections of `ui/sections.ts`: a new one is one
@@ -100,7 +121,8 @@ them, is `motionConfig.parts`.
 
 **The pictures** (`logic/tile.ts`, `ui/tile.hook.ts`). A tile plays the preset's block on a sample clip through
 `placedClip` and `clipPlacement`, so it can't move in another way than the clip will. Still, it shows faded steps
-toward the rest, or the preset's `still` moment over the clip at rest. The tile is closer to the clip than the frame
+toward the rest, or the preset's `still` moment over the clip at rest. A mask or an effect is drawn by its own `mix`,
+through `preview`'s `ClipMixer` and without a GPU, half way while still. The tile is closer to the clip than the frame
 is: short movements are drawn up to five times as far (`tile.closer`), so the Distance slider shows less in a tile
 than on the canvas. `motion.picture.ts` takes the clip's picture once and again only when what it looks like changes
 (not its motion, place or time): text, stickers and solids draw themselves on a small transparent canvas; a file or
@@ -150,18 +172,21 @@ motion.config.ts  # The numbers and words of the motion module: the presets, the
 motion.guards.ts  # requireClips: The clips with these ids, each once, or `motion.clip_not_found` or `motion.unsupported`. Also requirePart, requireBlock, requirePreset, checkFields, invalidOptions.
 motion.marks.types.ts  # Types: EdgeDepth, EdgeSide, LoopWave, Way, Trail.
 motion.mcp.ts  # Agents animate clips with the same commands as the Animation tab.
-motion.module.ts  # In, Out and Loop: the `motionPresets` point, the built-in moves, `motion.set`, `motion.stagger`, the Animation tab, and what shows on the timeline an…
+motion.mix.ts  # What redraws a clip for its motion: the mixes of its presets and the blur added to them, for `clipMixes`.
+motion.module.ts  # In, Out and Loop: the `motionPresets` point, the built-in presets, what redraws clips for them, `motion.set`, `motion.stagger`, the Animation tab, an…
 motion.picture.ts  # pictureTime: The moment a clip's picture is taken at: its middle, away from how it enters and leaves. Also looksSame, pictureOf, takePictures.
 motion.play.ts  # Plays a stretch of the user's preview once and leaves the playhead at its `rest`.
 motion.points.ts  # motionPresets: Every In, Out and Loop preset (built-in and a plugin's). Also defineMotionPreset.
+motion.presets.ts  # Every preset: the module's own and an addon's, and the transitions that work on one clip alone.
 motion.ref.ts  # Handle of the motion module: pass it to `require` / `useModule`.
-motion.registry.ts  # The presets of one kernel, from the `motionPresets` point, and what they make of a clip.
+motion.registry.ts  # The presets of one kernel, from the `motionPresets` point and the transitions, and what they make of a clip.
 motion.tab.types.ts  # Types: MotionSubject, MotionSectionProps, MotionEdit, MotionSection, KeyedField, KeysAsked, MotionTabValue.
 motion.types.ts  # Types: MotionPresetDefinition, Changes, MotionChange, StaggerOrder, KeptReason, MotionPresets, MotionApi, Block, +10.
 motion.view.store.ts  # What the Animation tab shows, per kernel and never in history.
 logic/
   block.ts  # The values a part moves, from its preset, its options and what is added to it.
-  draw.ts  # Draws a clip's picture where `clipPlacement` puts it, this opaque.
+  blur.ts  # Drawing a clip blurred, for the Blur preset and for the blur added to any other.
+  draw.ts  # drawPlaced: Draws a clip's picture where `clipPlacement` puts it, this opaque. Also drawMixed.
   keyed.ts  # A part a clip doesn't have, whose place in the clip has keyframes: what the keys card shows.
   marks.ts  # Where the marks of a clip's motion sit on the timeline, and what they draw.
   order.ts  # Clips one after another: the orders they start in, and the waits that makes.
@@ -172,9 +197,10 @@ logic/
   tile.ts  # How a part shows in a tile: the clip's picture moved by `project`'s own functions, on a tile for a frame.
   trail.ts  # A part of a clip as the canvas shows it: its steps, and the directions its far end can be turned to.
 presets/
+  effects.ts  # What redraws the clip in ways no transition does: Blur and Flash to enter and leave, Glitch while it stays.
   loops.ts  # The loops: moves a clip repeats while it is there.
   moves.ts  # The In and Out moves.
-  options.ts  # The options presets share: a direction, and factors shown in %.
+  options.ts  # What presets share: a direction, factors shown in %, and the curves of an In and its Out.
 ui/
   AddSection.tsx  # What is mixed into the movement: a switch each, with a slider while it is on.
   ClipStill.tsx  # What stands for the clip's picture while there is none: its element's icon on its color.

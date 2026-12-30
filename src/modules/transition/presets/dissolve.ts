@@ -9,6 +9,7 @@ export const dissolvePreset = defineTransitionPreset({
   id: "dissolve",
   name: "Dissolve",
   category: "basic",
+  alone: { name: "Blocks" },
   properties: { grain: prop.number({ min: 0, max: 1, step: 0.01, control: "slider" }) },
   defaults: () => ({ grain: 0.5 }),
   mix(ctx, a, b, progress, props, env) {

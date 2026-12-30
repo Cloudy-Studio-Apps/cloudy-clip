@@ -10,6 +10,7 @@ import type {
   LoopBlock,
   LoopChannel,
   MotionField,
+  MotionPlaying,
   MotionPose,
   PlacedLive,
   ProjectState,
@@ -37,7 +38,7 @@ const AWAY = {
 };
 
 /** The In or Out playing `t` after the clip's start, and how far from rest it has the clip (1 is far away). */
-function edgeAt(state: ProjectState, clip: Clip, t: Micros) {
+function edgeAt(state: ProjectState, clip: Clip, t: Micros): MotionPlaying["edge"] {
   const spans = motionSpans(clip);
   const part =
     spans.in && t < spans.in.to ? "in" : spans.out && t >= spans.out.from ? "out" : undefined;
@@ -50,6 +51,7 @@ function edgeAt(state: ProjectState, clip: Clip, t: Micros) {
     block,
     away: AWAY[part](easeProgress(block.ease, passed)),
     hidden: t < from || t >= to,
+    passed: t - from,
   };
 }
 
@@ -69,6 +71,26 @@ function turnAt(loop: LoopBlock, t: Micros): number | undefined {
   const turn = Math.floor(since / (duration + rest));
   const into = since - turn * (duration + rest);
   return turn < 0 || turn >= times || into >= duration ? undefined : into / duration;
+}
+
+/**
+ * The parts that play on a clip at a timeline time, for what redraws its picture; `motionAt` gives what they
+ * move. A cut changes nothing of it. Undefined on a clip without motion.
+ */
+export function motionPlaying(
+  state: ProjectState,
+  clip: Clip,
+  time: Micros,
+): MotionPlaying | undefined {
+  const { motion } = clip;
+  if (!motion) return undefined;
+  const t = time - clip.start;
+  const { loop } = motion;
+  const share = loop && turnAt(loop, t);
+  return {
+    edge: edgeAt(state, clip, t),
+    loop: loop && share !== undefined ? { block: loop, share } : undefined,
+  };
 }
 
 /** What a Loop makes of its value with `share` of the turn done; its first point while it stands still. */
@@ -130,13 +152,15 @@ export function motionAt(
 
 /**
  * The clip as its picture is placed at a timeline time: `followedClip` (its keys, `live` values and
- * its path), then the live blend and opacity, then what motion adds. The saved clip is untouched.
+ * its path), then the live blend and opacity, then what motion adds. Its `motion` is the live one, when there
+ * is one. The saved clip is untouched.
  */
 export function placedClip(state: ProjectState, clip: Clip, time: Micros, live?: PlacedLive): Clip {
   let placed = followedClip(clip, time, state.paths, live);
   // Most clips: nothing more to work out, on every frame.
   if (!live && !clip.motion) return placed;
   if (live?.composite) placed = { ...placed, composite: clipComposite(placed, live.composite) };
+  if (live?.motion) placed = { ...placed, motion: live.motion };
   const pose = motionAt(state, clip, time, live?.motion);
   if (!pose) return placed;
   const own = clipTransform(placed);

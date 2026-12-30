@@ -2,6 +2,7 @@ import { useMemo } from "react";
 import { useStore } from "zustand";
 import { useModule, usePoint } from "@/core";
 import { useOpenFormat, type Clip, type MotionPart } from "@/modules/project";
+import { transitionPresets } from "@/modules/transition";
 import { Button, SegmentedControl } from "@/ui";
 import { freshBlock } from "../motion.change";
 import { motionConfig } from "../motion.config";
@@ -22,16 +23,16 @@ const names: Readonly<Record<string, string>> = motionConfig.categories;
 
 /** The presets of a part to pick one from, under their filters, None first. */
 export function PresetGrid({ part, clips, onPick }: PresetGridProps) {
-  const { view } = useModule(motionRef);
+  const { view, list } = useModule(motionRef);
   const category = useStore(view, (s) => s.category);
-  const all = usePoint(motionPresets);
+  // The list is another one when either has changed.
+  const own = usePoint(motionPresets);
+  const transitions = usePoint(transitionPresets);
   const format = useOpenFormat();
   const presets = useMemo(
-    () =>
-      all
-        .filter(({ parts }) => parts.includes(part))
-        .map((preset) => ({ preset, block: freshBlock(preset, part, format) })),
-    [all, format, part],
+    () => list(part).map((preset) => ({ preset, block: freshBlock(preset, part, format) })),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `list` reads both points
+    [list, own, transitions, format, part],
   );
   const categories = [...new Set(presets.map(({ preset }) => preset.category))];
   const current = new Set(clips.map((clip) => clip.motion?.[part]?.preset));

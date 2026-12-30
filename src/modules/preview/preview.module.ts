@@ -25,7 +25,7 @@ import { previewCommands, seek, togglePlay } from "./preview.commands";
 import { previewMcpTools } from "./preview.mcp";
 import { previewRef } from "./preview.ref";
 import type { PreviewCaptureDeps } from "./preview.types";
-import { maskSources, previewOverlays } from "./preview.points";
+import { clipMixes, maskSources, previewOverlays } from "./preview.points";
 import { FieldGuide, PreviewPanel } from "./ui";
 
 /** The playback clock, the preview engine and the preview panel. */
@@ -79,6 +79,7 @@ export const previewModule = defineModule({
       junctions,
       videoLevels: (id: MediaId) => levels.current(tagsOf(id)),
       filters: filters.current,
+      clipMixes: () => ctx.points.get(clipMixes),
       maskSource: (kind: string) => ctx.points.get(maskSources).find((s) => s.kind === kind),
     };
     const captureDeps: PreviewCaptureDeps = {

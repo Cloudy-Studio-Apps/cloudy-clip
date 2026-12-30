@@ -42,6 +42,7 @@ import { soundGains } from "../logic/junctions";
 import { mutedInPlacement, placeSound } from "../logic/mix";
 import { picturesSettled } from "../logic/readiness";
 import type {
+  ClipMix,
   LiveSound,
   LoudnessReading,
   MixLevels,
@@ -51,12 +52,14 @@ import type {
 import { elementUrl, quietSlot, voiceSlot } from "./engine.audio";
 import { PITCH_LEAD_SECONDS } from "./engine.soundchain";
 import { ImageCache } from "./engine.images";
+import { ClipMixer, clipMixSteps } from "./engine.clipmix";
 import { cutLayer, landLayer } from "./engine.composite";
 import { EngineFilters } from "./engine.filters";
 import { createLineLists, NO_LINES } from "./engine.line";
 import { MaskMattes } from "./engine.mattes";
 import { MaskPainter } from "./engine.masks";
-import { MixCanvases, createMixGpuHost, drawTrack } from "./engine.mix";
+import { MixCanvases, drawTrack } from "./engine.mix";
+import { createMixGpuHost } from "./engine.mixrun";
 import { NestedCanvases } from "./engine.nested";
 import { createSoundMix } from "./engine.soundmix";
 import { MediaSlotPool } from "./engine.slots";
@@ -64,11 +67,13 @@ import { RAMP_RATE_STEP, syncSlot } from "./engine.sync";
 import type {
   CachedPicture,
   ClipDrawer,
+  ClipSurface,
   EngineOptions,
   FilterSubject,
   MatteFrame,
   MixGpuHost,
   Nesting,
+  PictureSurface,
   PlacementTarget,
   ResolvedFrame,
   SoundClock,
@@ -88,21 +93,25 @@ const PRELOAD_FRAMES: Micros = 1_000_000;
 /** No gesture or live patch: what clips inside a placement are drawn with. */
 const NOTHING = new Map();
 const NO_MATTES: ReadonlyMap<MaskId, MatteFrame> = new Map();
+const NO_MIXES: readonly ClipMix[] = [];
 
 /** Every clip, with its filters, and nothing over the frame. */
 const PLAIN: PictureOptions = { bypass: false, compare: null, viewer: [], only: null };
 
+/** A place in the frame as one on a surface that starts at another corner. */
+const onSurface = <P extends { cx: number; cy: number }>(place: P, on: PictureSurface): P => ({
+  ...place,
+  cx: place.cx - on.left / on.kx,
+  cy: place.cy - on.top / on.ky,
+});
+
 /**
  * Draws a picture at its placement, mirrored by its flip, and leaves the canvas as it was: a
- * transition masks the same canvas next. `kx` and `ky` are canvas pixels per output pixel.
+ * transition masks the same canvas next.
  */
-function land(
-  target: CanvasRenderingContext2D,
-  source: CanvasImageSource,
-  place: ClipPlacement,
-  kx: number,
-  ky: number,
-): void {
+function land(on: PictureSurface, source: CanvasImageSource, placed: ClipPlacement): void {
+  const { ctx: target, kx, ky } = on;
+  const place = onSurface(placed, on);
   target.save();
   target.setTransform(kx, 0, 0, ky, 0, 0);
   target.translate(place.cx, place.cy);
@@ -162,7 +171,9 @@ export class HtmlMediaEngine implements PreviewEngine {
   private readonly maskPainter: MaskPainter;
   /** Matte files of masks whose kind has one (an auto mask's). */
   private readonly mattes: MaskMattes;
-  /** The GPU for junction mixes; a capture or an export fails its frame when a mix lacks it. */
+  /** Clips' pictures redrawn at a time (`clipMixes`), on canvases of their own. */
+  private readonly clipMixer = new ClipMixer();
+  /** The GPU for mixes; a capture or an export fails its frame when a mix lacks it. */
   private readonly mixGpu: MixGpuHost;
 
   constructor(
@@ -501,6 +512,7 @@ export class HtmlMediaEngine implements PreviewEngine {
     this.sound.dispose();
     this.images.dispose();
     this.mixCanvases.dispose();
+    this.clipMixer.dispose();
     this.nested.dispose();
     this.maskPainter.dispose();
     this.options.gpu?.dispose();
@@ -526,6 +538,7 @@ export class HtmlMediaEngine implements PreviewEngine {
       this.paintFrame(project, frame, transforms, propsOverrides, false);
       ctx.restore();
     }
+    this.clipMixer.sweep();
     this.filters.over(ctx, viewer);
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     this.options.onDrawn?.();
@@ -570,11 +583,16 @@ export class HtmlMediaEngine implements PreviewEngine {
     for (const { clips } of tracks) {
       for (const { clip, inner } of clips) if (inner) inners.set(clip.id, inner);
     }
-    /** Paints a clip; where its mask space sits, or null when nothing was drawn. */
-    const paint = (on: CanvasRenderingContext2D, clip: Clip): MaskMapping | null => {
+    const mixes = this.options.clipMixes?.() ?? NO_MIXES;
+    const whole = (ctx: CanvasRenderingContext2D) => ({ ctx, kx, ky, left: 0, top: 0 });
+    /**
+     * Paints a clip on what `open` gives for its place; where its mask space sits in the frame, or null when
+     * nothing was drawn.
+     */
+    const paint = (open: PlacementTarget["open"], clip: Clip): MaskMapping | null => {
       const transform = transforms.get(clip.id) ?? clipTransform(clip);
       const subject = { clip, project, path: pathOf(clip), time };
-      const box = { on, format, kx, ky };
+      const box = { open, format };
       const inner = inners.get(clip.id);
       if (inner) return this.drawPlacement(box, subject, inner, transform);
       const media = clip.mediaId ? project.media[clip.mediaId] : undefined;
@@ -609,20 +627,42 @@ export class HtmlMediaEngine implements PreviewEngine {
         const masks = all.filter((mask) => files.has(mask.id) || !this.mattes.sourced(mask));
         const matteTrack = matted && only === null ? usableMatte(clip, mattes) : null;
         const matte = matteTrack ? matteCanvases.get(matteTrack) : undefined;
-        if (mode === "normal" && composite.opacity === 1 && masks.length === 0 && !matte) {
-          paint(on, clip);
+        const steps = clipMixSteps(mixes, clip, time, project);
+        const plain = mode === "normal" && composite.opacity === 1;
+        if (plain && masks.length === 0 && !matte && steps.length === 0) {
+          paint(() => whole(on), clip);
           return;
         }
-        const layer = mix.layer();
-        const mapping = paint(layer, clip);
-        const alpha =
-          mapping && this.maskPainter.masks(layer.canvas, masks, mapping, kx, ky, files);
-        if (alpha) cutLayer(layer, alpha, "destination-in");
-        if (matte && clip.matte) {
-          const { canvas, op } = this.maskPainter.matte(matte, clip.matte);
-          cutLayer(layer, canvas, op);
+        const landing = { mode, opacity: composite.opacity };
+        const cut = (surface: PictureSurface, mapping: MaskMapping, shrink: number) => {
+          const { ctx: layer, kx: x, ky: y } = surface;
+          const at = onSurface(mapping, surface);
+          const alpha = this.maskPainter.masks(layer.canvas, masks, at, x, y, files);
+          if (alpha) cutLayer(layer, alpha, "destination-in");
+          if (matte && clip.matte) {
+            const { canvas, op } = this.maskPainter.matte(matte, clip.matte);
+            cutLayer(layer, canvas, op, { x: -surface.left, y: -surface.top, scale: shrink });
+          }
+        };
+        if (steps.length === 0) {
+          const layer = whole(mix.layer());
+          const mapping = paint(() => layer, clip);
+          if (mapping) cut(layer, mapping, 1);
+          landLayer(on, layer.ctx.canvas, landing);
+          return;
         }
-        landLayer(on, layer.canvas, { mode, opacity: composite.opacity });
+        const path = pathOf(clip);
+        let box: ClipSurface | undefined;
+        const mapping = paint(
+          (place) => (box = this.clipMixer.open(path, steps, place, kx, ky)),
+          clip,
+        );
+        if (!box || !mapping) return;
+        cut(box, mapping, box.shrink);
+        const mixed = this.clipMixer.run(path, box, steps, format, this.mixGpu);
+        const { left, top, shrink } = mixed;
+        const at = { x: left / shrink, y: top / shrink, scale: 1 / shrink };
+        landLayer(on, mixed.ctx.canvas, landing, at);
       };
     const drawClip = drawWith(true);
 
@@ -665,7 +705,7 @@ export class HtmlMediaEngine implements PreviewEngine {
    * frame. Inside, clips are drawn as saved: live gestures only touch the composition that's open.
    */
   private drawPlacement(
-    { on, format, kx, ky }: PlacementTarget,
+    { open, format }: PlacementTarget,
     subject: FilterSubject,
     inner: ResolvedFrame,
     transform: ClipTransform,
@@ -680,11 +720,12 @@ export class HtmlMediaEngine implements PreviewEngine {
     const nested = this.nested.take(path, width, height);
     this.drawFrame(nested.ctx, nested.mix, project, inner, path, NOTHING, NOTHING);
     const place = clipPlacement(format, size, transform);
+    const on = open(place);
     let picture: CanvasImageSource = nested.ctx.canvas;
     if (this.filtering) {
       // Its composition's frame filters, then the clip's own, in one run.
       const full = { width, height };
-      const passSize = this.options.capPasses ? cappedPassSize(full, place, kx, ky) : full;
+      const passSize = this.options.capPasses ? cappedPassSize(full, place, on.kx, on.ky) : full;
       const { composition, time } = inner;
       const groups = [
         ...this.filters.forFrame(composition, project, path, passSize, time),
@@ -692,32 +733,33 @@ export class HtmlMediaEngine implements PreviewEngine {
       ];
       picture = this.filters.picture(nested.ctx.canvas, full, passSize, groups);
     }
-    land(on, picture, place, kx, ky);
+    land(on, picture, place);
     return maskPlacement(format, size, transform);
   }
 
   /** Draws an image from the cache, where a video frame of its size would land. */
   private drawCached(
-    { on, format, kx, ky }: PlacementTarget,
+    { open, format }: PlacementTarget,
     subject: FilterSubject,
     { source, width, height }: CachedPicture,
     transform: ClipTransform,
   ): MaskMapping {
     const size = { width, height };
     const place = clipPlacement(format, size, transform);
+    const on = open(place);
     let picture: CanvasImageSource = source;
     if (this.filtering) {
-      const passSize = this.options.capPasses ? cappedPassSize(size, place, kx, ky) : size;
+      const passSize = this.options.capPasses ? cappedPassSize(size, place, on.kx, on.ky) : size;
       const groups = this.filters.forClip(subject, passSize);
       picture = this.filters.picture(source, size, passSize, groups);
     }
-    land(on, picture, place, kx, ky);
+    land(on, picture, place);
     return maskPlacement(format, size, transform);
   }
 
-  /** Draws one clip onto `target` at its placement: a media frame or the element's own `draw`. */
+  /** Draws one clip at its placement: a media frame or the element's own `draw`. */
   private drawClip(
-    { on: target, format, kx, ky }: PlacementTarget,
+    box: PlacementTarget,
     subject: FilterSubject,
     transform: ClipTransform,
     propsOverrides: ReadonlyMap<ClipId, Record<string, unknown>>,
@@ -726,17 +768,7 @@ export class HtmlMediaEngine implements PreviewEngine {
     const picture = this.elements.get(clip.kind)?.definition.picture;
     if (!picture) return null;
     if (picture.source !== "media") {
-      return this.drawPicture(
-        target,
-        picture,
-        format,
-        clip,
-        time,
-        transform,
-        propsOverrides.get(clip.id),
-        kx,
-        ky,
-      );
+      return this.drawPicture(box, picture, clip, time, transform, propsOverrides.get(clip.id));
     }
     if (!hasMedia(clip)) return null;
     const element = this.pool.elementOf(path);
@@ -746,41 +778,41 @@ export class HtmlMediaEngine implements PreviewEngine {
     }
 
     const size = { width: element.videoWidth, height: element.videoHeight };
+    const { open, format } = box;
     const place = clipPlacement(format, size, transform);
-    const passSize = this.options.capPasses ? cappedPassSize(size, place, kx, ky) : size;
+    const on = open(place);
+    const passSize = this.options.capPasses ? cappedPassSize(size, place, on.kx, on.ky) : size;
     const groups = this.filtering ? this.filters.forClip(subject, passSize) : [];
-    land(target, this.filters.video(element, clip.mediaId, size, passSize, groups), place, kx, ky);
+    land(on, this.filters.video(element, clip.mediaId, size, passSize, groups), place);
     return maskPlacement(format, size, transform);
   }
 
   /** Draws an element that paints itself (text, a plugin's), at its placement. */
   private drawPicture(
-    target: CanvasRenderingContext2D,
+    { open, format }: PlacementTarget,
     picture: PictureDefinition<Record<string, unknown>>,
-    format: ProjectFormat,
     clip: Clip,
     time: Micros,
     transform: ClipTransform,
     override: Record<string, unknown> | undefined,
-    kx: number,
-    ky: number,
   ): MaskMapping | null {
     if (!picture.size || !picture.draw) return null;
     const saved = this.elements.resolve(clip, format);
     const props = override ? mergeProps(saved, override) : saved;
     const measure = canvasTextMeasure(this.ctx);
     const size = picture.size(props, { format, measure });
-    const placement = clipPlacement(format, size, transform, picture.fit);
+    const place = clipPlacement(format, size, transform, picture.fit);
+    const on = open(place);
     const env = {
       format,
-      placement,
+      placement: onSurface(place, on),
       time: time - clip.start,
-      kx,
-      ky,
+      kx: on.kx,
+      ky: on.ky,
       measure,
       ensureFont: this.ensureFont,
     };
-    picture.draw(target, props, env);
+    picture.draw(on.ctx, props, env);
     return maskPlacement(format, size, transform);
   }
 

@@ -1,6 +1,7 @@
 // WebKitGTK spike not run; both pictures rippled by GPU passes and cross dissolved in a third (ruling R1).
 import { clamp01, bump } from "../logic/easing";
 import { drawGpu, mixPass, ripplePass } from "../logic/gpu";
+import { transitionConfig } from "../transition.config";
 import { defineTransitionPreset } from "../transition.points";
 import { drawDissolve, drawOnly } from "./presets.mask";
 import { intensityProp } from "./presets.props";
@@ -10,6 +11,7 @@ export const ripplePreset = defineTransitionPreset({
   id: "ripple",
   name: "Ripple",
   category: "distort",
+  alone: { reach: transitionConfig.reach.ripple },
   properties: { intensity: intensityProp() },
   defaults: () => ({ intensity: 0.5 }),
   mix(ctx, a, b, progress, props, env) {

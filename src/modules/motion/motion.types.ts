@@ -52,10 +52,16 @@ export interface MotionPresetDefinition<O = Record<string, unknown>> {
   edge?(options: O): EdgeChannel[];
   /** What a Loop moves. */
   loop?(options: O): LoopChannel[];
-  /** Redraws the picture. Progress is 0 gone, 1 there; in a loop, the share of the turn. */
+  /**
+   * Redraws the picture, as a transition's `mix` does: `b` is the clip, `a` nothing, or the clip in a loop.
+   * Progress is 0 gone, 1 there; in a loop, the share of the turn.
+   */
   mix?: MixFn;
-  /** Room around the clip's box the mix draws in, as a share of it. */
-  reach?: number;
+  /**
+   * Room the mix draws in on each side of the clip's box, as a share of its width and of its height.
+   * Missing means none.
+   */
+  reach?(options: O): number;
 }
 
 /** The values of `T` a change gives: one left out stays, null takes it away. */
@@ -93,7 +99,7 @@ export type KeptReason = "repeats" | "curve";
 
 /** The presets of one kernel, and what a change with them makes of a clip. */
 export interface MotionPresets {
-  /** Every preset, or only those of a part, in contribution order. */
+  /** Every preset, or only those of a part, by category and then in contribution order. */
   list(part?: MotionPart): readonly MotionPresetDefinition[];
   /** The preset with this id. */
   find(id: string): MotionPresetDefinition | undefined;

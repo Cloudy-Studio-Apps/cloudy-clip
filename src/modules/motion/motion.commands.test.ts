@@ -10,6 +10,7 @@ import {
   prop,
   sharedGroups,
 } from "@/modules/element";
+import { clipMixes } from "@/modules/preview";
 import {
   createProjectModule,
   IDENTITY_COMPOSITE,
@@ -138,7 +139,9 @@ beforeEach(async () => {
     elementModule,
     fixtures,
     stub("keyframe", { curves: { ease: presetEase } }),
-    ...["fonts", "media", "preview", "timeline", "inspector", "transform"].map((id) => stub(id)),
+    ...["fonts", "media", "preview", "timeline", "inspector", "transform", "transition"].map((id) =>
+      stub(id),
+    ),
     motionModule,
   ]);
 });
@@ -387,4 +390,27 @@ it.each([
   await set({ clipIds: ["a"], part: "in", preset: "slide" });
   expect(clipOf("a").motion!.in).toBeDefined();
   expect(plays()).toEqual(before);
+});
+
+it("a cut changes nothing of what redraws a clip", async () => {
+  await set({ clipIds: ["a"], part: "in", preset: "blur", duration: 1.5 * S, blur: 0.5 });
+  await set({ clipIds: ["a"], part: "loop", preset: "glitch-loop", duration: 0.7 * S });
+  const whole = clipOf("a");
+  const drawn = (one: Clip, time: number) =>
+    kernel.points.get(clipMixes).flatMap(({ at }) => at(one, time, doc()) ?? []);
+  const offset = 1.1 * S;
+  const { left, right } = splitMotion(doc(), whole, offset);
+  const halves = [
+    { ...whole, duration: offset, motion: left },
+    { ...whole, id: "right", start: offset, duration: whole.duration - offset, motion: right },
+  ];
+  for (let time = 0; time < 4 * S; time += 0.05 * S) {
+    const expected = drawn(whole, time).map((frame) => ({
+      ...frame,
+      progress: expect.closeTo(frame.progress, 6),
+      elapsed: expect.closeTo(frame.elapsed, 6),
+    }));
+    expect(drawn(halves[time < offset ? 0 : 1]!, time)).toEqual(expected);
+  }
+  expect(drawn(whole, 0.4 * S)).toHaveLength(3);
 });

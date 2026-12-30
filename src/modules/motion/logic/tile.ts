@@ -1,5 +1,6 @@
 /** How a part shows in a tile: the clip's picture moved by `project`'s own functions, on a tile for a frame. */
 import { clamp } from "@/core";
+import { ClipMixer, clipMixSteps } from "@/modules/preview";
 import {
   clipComposite,
   clipPlacement,
@@ -15,8 +16,16 @@ import {
   type MotionPart,
 } from "@/modules/project";
 import { motionConfig } from "../motion.config";
-import type { Block, ClipPicture, PartTile, TileScene, TileStep } from "../motion.types";
-import { drawPlaced } from "./draw";
+import { createClipMixes } from "../motion.mix";
+import type {
+  Block,
+  ClipPicture,
+  MotionPresets,
+  PartTile,
+  TileScene,
+  TileStep,
+} from "../motion.types";
+import { drawMixed, drawPlaced } from "./draw";
 
 const { tile } = motionConfig;
 /** The tile as the frame a picture is placed in. */
@@ -109,8 +118,14 @@ function resting({ image, transform }: ClipPicture) {
 /**
  * A part as its tile shows it. The still picture is faded steps toward the rest, evenly spaced (without
  * the part's curve), or, with `still`, that one moment over the clip at rest. Without a block, the clip at rest.
+ * A mask or an effect is drawn by its own `mix`, without a GPU, and its `still` is without the curve too.
  */
-export function tileScene(part: MotionPart, block: Block = NOTHING, still?: number): TileScene {
+export function tileScene(
+  find: MotionPresets["find"],
+  part: MotionPart,
+  block: Block = NOTHING,
+  still?: number,
+): TileScene {
   const { clock, at, steps, rest } = PARTS[part];
   const { duration } = block;
   const project = createEmptyProject();
@@ -121,6 +136,9 @@ export function tileScene(part: MotionPart, block: Block = NOTHING, still?: numb
   );
   const format = formatOf(project, sample);
   const closer = closerFor(block);
+  const mixes = createClipMixes(find);
+  const isEven = still === undefined || find(block.preset)?.mix !== undefined;
+  const mixer = new ClipMixer();
   const atRest = { time: rest(duration), opacity: 1, solid: true };
 
   const moment = (share: number): TileStep => ({
@@ -149,19 +167,22 @@ export function tileScene(part: MotionPart, block: Block = NOTHING, still?: numb
     draw(ctx, picture, drawn) {
       const { image } = picture;
       const { transform, dx, dy } = resting(picture);
-      const mover = drawn === stillSteps && still === undefined ? even : sample;
+      const mover = drawn === stillSteps && isEven ? even : sample;
       ctx.clearRect(0, 0, tile.width, tile.height);
       for (const { time, opacity, solid } of drawn) {
         const placed = placedClip(project, { ...mover, transform }, time);
         const alpha = opacity * (solid ? 1 : clipComposite(placed).opacity);
         if (alpha <= 0) continue;
         const moved = clipTransform(placed);
-        const place = clipPlacement(FRAME, image, {
+        const at = clipPlacement(FRAME, image, {
           ...moved,
           x: (moved.x / format.width) * tile.width * closer,
           y: (moved.y / format.height) * tile.height * closer,
         });
-        drawPlaced(ctx, image, { ...place, cx: place.cx + dx, cy: place.cy + dy }, alpha);
+        const place = { ...at, cx: at.cx + dx, cy: at.cy + dy };
+        const redraws = clipMixSteps(mixes, placed, time, project);
+        if (redraws.length === 0) drawPlaced(ctx, image, place, alpha);
+        else drawMixed(ctx, mixer, redraws, format, image, place, alpha);
       }
     },
   };

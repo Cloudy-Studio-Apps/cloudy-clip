@@ -1,12 +1,8 @@
-import { createLogger } from "@/core";
-import type { MixEnv, MixGpu } from "@/modules/junction";
 import { clipComposite } from "@/modules/project";
-import { GpuUnavailable } from "../gpu/gpu.errors";
-import type { GpuRunner } from "../gpu/gpu.types";
 import { activeJunctions } from "../logic/junctions";
-import { seededRandom } from "../logic/random";
 import { landLayer } from "./engine.composite";
-import type { ClipDrawer, EngineOptions, MixGpuHost, TrackFrame } from "./engine.types";
+import { runMix } from "./engine.mixrun";
+import type { ClipDrawer, EngineOptions, MixCall, MixGpuHost, TrackFrame } from "./engine.types";
 
 /**
  * Pooled full-frame offscreen canvases, sized like the main canvas: a junction's two pictures
@@ -14,8 +10,6 @@ import type { ClipDrawer, EngineOptions, MixGpuHost, TrackFrame } from "./engine
  * land plainly. Default (accelerated) 2D canvases: never `willReadFrequently`, which draws video
  * frames black on WebKitGTK.
  */
-const log = createLogger("preview.mix");
-
 export class MixCanvases {
   /** Whether a failing mix was already reported, so a broken plugin logs once, not every frame. */
   reported = false;
@@ -74,52 +68,12 @@ export class MixCanvases {
   }
 }
 
-/** `MixEnv.withoutGpu` in a capture or an export, which never writes a mix's plainer look. */
-const unavailable = (): never => {
-  throw new GpuUnavailable();
-};
-
-/**
- * How an engine's mixes reach `runner`, made once per engine. In a capture or an export
- * (`strict`) any error of a GPU run becomes `GpuUnavailable`, so `drawTrack` fails the frame
- * rather than drawing the right clip over the left; `withoutGpu` throws there too.
- */
-export function createMixGpuHost(
-  runner: GpuRunner | undefined,
-  strict: boolean,
-  withoutGpu: () => void,
-): MixGpuHost {
-  const run: MixGpu["run"] = (sources, size, passes) => {
-    if (!runner) throw new GpuUnavailable();
-    // The sources are the pool's canvases (and canvases a mix made), all uploadable.
-    const pictures = sources as readonly TexImageSource[];
-    if (!strict) return runner.run(pictures, size, passes);
-    try {
-      return runner.run(pictures, size, passes);
-    } catch (error) {
-      if (error instanceof GpuUnavailable) throw error;
-      const reason = error instanceof Error ? error.message : String(error);
-      throw new GpuUnavailable(`A transition failed on the graphics card: ${reason}`, {
-        cause: error,
-      });
-    }
-  };
-  return {
-    runner,
-    gpu: runner ? { run } : undefined,
-    strict,
-    withoutGpu: strict ? unavailable : withoutGpu,
-  };
-}
-
 /**
  * Draws one video track's clips onto `ctx`. Under a junction whose kind has a `mix`, the left and
  * right pictures are drawn into the offscreen canvases and the mix draws the result in the
  * track's place. Otherwise (no junction, no `mix`, a missing kind) clips draw in start order, so
  * the right one covers the left. Offscreen a picture has no backdrop, so each keeps only its
  * opacity there: when both clips share a mode, the mix's result lands with it, else as Normal.
- * The mix gets `gpu`'s runner while it is available; in a capture or an export (`strict`) doing
- * without it throws `GpuUnavailable`, which fails the frame rather than drawing the 2D look.
  */
 export function drawTrack(
   ctx: CanvasRenderingContext2D,
@@ -152,41 +106,18 @@ export function drawTrack(
     const mode = clipComposite(clip).mode;
     const blended = left !== undefined && mode !== "normal" && clipComposite(left).mode === mode;
     const target = blended ? canvases.result() : ctx;
-    const props = junctions.resolve(junction, format);
-    const kx = ctx.canvas.width / format.width;
-    const ky = ctx.canvas.height / format.height;
-    // A fresh generator each frame, seeded by the junction: the same noise on every frame.
-    const env: MixEnv = {
-      format,
-      kx,
-      ky,
-      random: seededRandom(junction.id),
+    const call: MixCall = {
+      name: junction.kind,
+      mix,
+      progress,
+      props: junctions.resolve(junction, format),
+      seed: junction.id,
       elapsed,
-      gpu: gpu.runner?.available ? gpu.gpu : undefined,
-      withoutGpu: gpu.withoutGpu,
+      format,
+      kx: ctx.canvas.width / format.width,
+      ky: ctx.canvas.height / format.height,
     };
-    target.save();
-    try {
-      target.setTransform(1, 0, 0, 1, 0, 0);
-      mix(target, a.canvas, b.canvas, progress, props, env);
-    } catch (error) {
-      if (gpu.strict && error instanceof GpuUnavailable) throw error;
-      if (!canvases.reported) {
-        canvases.reported = true;
-        log.error(
-          `The "${junction.kind}" junction failed to mix; drawing the right clip over the left`,
-          error,
-        );
-      }
-      // Whatever the mix drew is undone by the restore below; show both pictures plainly.
-      target.setTransform(1, 0, 0, 1, 0, 0);
-      target.globalAlpha = 1;
-      target.globalCompositeOperation = "source-over";
-      target.drawImage(a.canvas, 0, 0);
-      target.drawImage(b.canvas, 0, 0);
-    } finally {
-      target.restore();
-    }
+    runMix(target, a.canvas, b.canvas, call, gpu, canvases);
     if (blended) landLayer(ctx, target.canvas, { mode, opacity: 1 });
   }
 }

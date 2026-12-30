@@ -10,6 +10,7 @@ export const wipePreset = defineTransitionPreset({
   name: "Left to right",
   family: "Wipe",
   category: "basic",
+  alone: {},
   properties: {
     direction: prop.enum(["left", "right", "up", "down"]),
     softness: softnessProp(),

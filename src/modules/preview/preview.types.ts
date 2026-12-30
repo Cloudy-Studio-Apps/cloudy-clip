@@ -2,6 +2,7 @@ import type { ActorId, Micros } from "@/core";
 import type { ComponentType } from "react";
 import type { StoreApi } from "zustand/vanilla";
 import type { FontRequest } from "@/modules/fonts";
+import type { MixFn } from "@/modules/junction";
 import type { FilterSet } from "./engine/engine.types";
 import type { GpuPass } from "./gpu/gpu.types";
 import type {
@@ -689,6 +690,41 @@ export interface MaskSource {
   ): Promise<void>;
 }
 
+/** How a clip's picture is redrawn at one moment. */
+export interface ClipMixFrame {
+  /**
+   * Draws it, as a transition draws its two pictures: `b` is the clip's own, `a` what `from` says. The canvas
+   * is the clip's box where it lands, plus the room `reach` asks for; what is painted outside is lost.
+   */
+  mix: MixFn;
+  /** Nothing (the clip comes in or goes) or the clip as well (it changes while it is there). */
+  from: "nothing" | "clip";
+  /** 0 to 1. From nothing, 0 is gone and 1 is there. */
+  progress: number;
+  props: Record<string, unknown>;
+  /** Of `MixEnv.random`: the same one gives the same noise, on every piece of a cut clip too. */
+  seed: string;
+  /** Seconds, for `MixEnv.elapsed`. */
+  elapsed: number;
+  /** Room on each side of the box, as a share of its width and of its height. */
+  reach: number;
+}
+
+/**
+ * Redraws a clip's picture at a time: a mask it enters through, a glitch while it stays. It runs after the
+ * clip's masks and matte, and the result lands with the clip's blend mode and opacity. Contribute to
+ * `clipMixes`.
+ */
+export interface ClipMix {
+  /** Unique id, `<module>.<name>`. */
+  id: string;
+  /**
+   * How it redraws the clip at a timeline time, or undefined for not at all. The clip comes as it is placed
+   * (`placedClip`), unsaved motion included. Asked for every clip at every frame, so keep it cheap.
+   */
+  at(clip: Clip, time: Micros, project: ProjectState): ClipMixFrame | undefined;
+}
+
 /** A playing element against the clock, for deciding whether to seek it. */
 export interface DriftState {
   /** Where the element is (seconds). */
@@ -924,7 +960,7 @@ export interface PreviewFilters {
   failed(id: string, error: unknown): void;
   /** A mask's feather or a luma matte failed on the GPU in the live preview: told once per kernel. */
   maskFailed(error: unknown): void;
-  /** A junction's mix drew its 2D path in the live preview for want of the GPU: told once per kernel. */
+  /** A transition's or an animation's mix drew its 2D path in the live preview for want of the GPU: told once per kernel. */
   mixWithoutGpu(): void;
 }
 

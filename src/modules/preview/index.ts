@@ -7,11 +7,18 @@ export { HtmlMediaEngine } from "./engine/engine.html";
 /**
  * Extension points the preview reads: `previewOverlays` (layers drawn over the frame),
  * `pictureFilters` (GPU passes on a clip's own picture before it lands: a clip's grade) and
- * `frameFilters` (GPU passes on a composition's composed frame: a whole-timeline grade) and
+ * `frameFilters` (GPU passes on a composition's composed frame: a whole-timeline grade),
+ * `clipMixes` (what redraws a clip's picture at a time: a mask it enters through) and
  * `maskSources` (where a mask kind's matte file comes from: an auto mask's). Contribute with
  * `ctx.contribute(point, …)`.
  */
-export { frameFilters, maskSources, pictureFilters, previewOverlays } from "./preview.points";
+export {
+  clipMixes,
+  frameFilters,
+  maskSources,
+  pictureFilters,
+  previewOverlays,
+} from "./preview.points";
 /**
  * Marks a pass uniform as a GLSL `int` (`gpuInt(2)`, or 2–4 numbers for `ivec2`…`ivec4`); a plain
  * number is a `float`.
@@ -22,6 +29,16 @@ export { gpuInt } from "./gpu/gpu.programs";
  * it, `mode` being the index in `BLEND_MODES` (pass it with `gpuInt`). For a filter's own fragment.
  */
 export { BLEND_GLSL } from "./gpu/gpu.blend";
+/**
+ * A Gaussian blur of a picture, transparent ones too, as passes for the GPU runner: at most a sigma of 16 px of
+ * what it runs on, so a wider one runs on a smaller copy.
+ */
+export { blurPasses } from "./gpu/gpu.mask";
+/**
+ * Redraws a small picture as the engines do a clip's (`clipMixes`): `open` a canvas for its place, paint it there,
+ * `run` the steps `clipMixSteps` gives. Without a GPU host the mixes draw their plainer look and tell nobody.
+ */
+export { ClipMixer, clipMixSteps } from "./engine/engine.clipmix";
 /**
  * Puts lists of passes one after another as one list (input -1 of each list reads the one before
  * it), for a filter that runs several grades in a row.
@@ -43,6 +60,8 @@ export { SPECTRUM_BINS } from "./logic/spectrum";
 export { peakToDb } from "./logic/db";
 export type {
   CaptureOptions,
+  ClipMix,
+  ClipMixFrame,
   FilterInfo,
   FilterTarget,
   FrameFilter,

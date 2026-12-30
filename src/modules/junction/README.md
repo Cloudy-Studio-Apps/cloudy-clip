@@ -43,7 +43,7 @@ the preview mix are built on it by other modules.
   and `project_get_state` need no wiring). A kind never needs the `transition` feature, and no code
   outside a kind's module branches on its id. `timeline` draws the chips and keeps junctions valid
   in clip commands; `preview` calls `mix`, a hook with nothing transition-specific in it, so
-  effects and adjustment layers can reuse it later. `junction` never imports `preview`: `preview`
+  `motion` reuses it for one clip alone (`clipMixes`). `junction` never imports `preview`: `preview`
   hands its runner in as `env.gpu`. The strict rule (as masks): in the live preview `gpu` is
   there only while WebGL2 works and `withoutGpu()` tells the user once per kernel; in a capture or
   an export `withoutGpu()` and a missing GPU throw `GpuUnavailable`, which fails the frame, so an

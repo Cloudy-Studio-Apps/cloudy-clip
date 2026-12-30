@@ -1,11 +1,13 @@
 import type { ElementApi } from "@/modules/element";
 import type { MixCanvases } from "./engine.mix";
 import type { FontRequest } from "@/modules/fonts";
-import type { JunctionApi, MixGpu } from "@/modules/junction";
+import type { JunctionApi, MixFn, MixGpu } from "@/modules/junction";
 import type { DenoiseSettings, MediaApi } from "@/modules/media";
 import type { GpuRunner } from "../gpu/gpu.types";
 import type { Micros } from "@/core";
 import type {
+  ClipMix,
+  ClipMixFrame,
   DynamicsCommand,
   FilterTarget,
   FrameFilter,
@@ -24,6 +26,7 @@ import type {
   BusId,
   Clip,
   ClipId,
+  ClipPlacement,
   ClipSound,
   ClipSpeed,
   Composition,
@@ -418,7 +421,9 @@ export interface EngineOptions {
   maskFailed?(error: unknown): void;
   /** Where masks of a shape kind get their matte file (`maskSources`), if anything gives one. */
   maskSource?(kind: string): MaskSource | undefined;
-  /** A junction's mix drew its plainer 2D path in the live preview for want of the GPU. */
+  /** What redraws clips' pictures (the `clipMixes` contributed now). */
+  clipMixes?(): readonly ClipMix[];
+  /** A junction's or a clip's mix drew its plainer 2D path in the live preview for want of the GPU. */
   mixWithoutGpu?(): void;
   /** Called after each frame drawn. */
   onDrawn?(): void;
@@ -513,9 +518,52 @@ export interface NestedCanvas {
   mix: MixCanvases;
 }
 
-/** What a placement lands on: a canvas, its format, and its pixels per output pixel. */
+/** A canvas pictures are drawn on: its pixels per output pixel, and the frame's px its corner is at. */
+export interface PictureSurface {
+  ctx: CanvasRenderingContext2D;
+  kx: number;
+  ky: number;
+  /** In px of this canvas. */
+  left: number;
+  top: number;
+}
+
+/** What a picture lands on: its format, and the canvas for it once its place is known. */
 export interface PlacementTarget {
-  on: CanvasRenderingContext2D;
+  format: ProjectFormat;
+  open(place: ClipPlacement): PictureSurface;
+}
+
+/** One canvas of a clip that is redrawn: over its box and the room around it. */
+export interface ClipSurface extends PictureSurface {
+  /** Its px per px of the canvas it lands on: under 1 for a box too large for a canvas. */
+  shrink: number;
+  /** Its size, in its own px. */
+  width: number;
+  height: number;
+}
+
+/** The canvases one clip is redrawn on, and how many of them this frame has taken. */
+export interface ClipCanvases {
+  contexts: CanvasRenderingContext2D[];
+  used: number;
+}
+
+/** One redraw of a clip's picture, and what the log calls it. */
+export interface ClipMixStep extends ClipMixFrame {
+  name: string;
+}
+
+/** What a mix is run with (`runMix`). */
+export interface MixCall {
+  /** What the log calls it. */
+  name: string;
+  mix: MixFn;
+  progress: number;
+  props: Record<string, unknown>;
+  /** Of `MixEnv.random`. */
+  seed: string;
+  elapsed: number;
   format: ProjectFormat;
   kx: number;
   ky: number;
@@ -540,7 +588,7 @@ export interface MatteFrame {
   fitted: PictureSize;
 }
 
-/** How a junction's mix reaches the GPU (`MixEnv.gpu`), and what doing without it does. */
+/** How a mix reaches the GPU (`MixEnv.gpu`), and what doing without it does. */
 export interface MixGpuHost {
   runner?: GpuRunner;
   /** `MixEnv.gpu` over `runner`, made once; handed to a mix only while `runner` is available. */

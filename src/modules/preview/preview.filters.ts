@@ -10,8 +10,8 @@ const byOrder = <F extends { order: number }>(list: readonly F[]) =>
 /**
  * The filters of one kernel for its engines: the contributions to `pictureFilters` and
  * `frameFilters`, sorted again only when they change, and a filter (or a mask's GPU part) failing
- * in the live preview, or a transition drawing without the GPU there, told to the user once per
- * kernel.
+ * in the live preview, or a transition or an animation drawing without the GPU there, told to the
+ * user once per kernel.
  */
 export function createFilters(points: PointReader, log: Logger): PreviewFilters {
   let picture = points.get(pictureFilters);
@@ -56,8 +56,11 @@ export function createFilters(points: PointReader, log: Logger): PreviewFilters 
     mixWithoutGpu() {
       if (mixTold) return;
       mixTold = true;
-      log.warn("A transition drew without the GPU in the preview (no WebGL2)");
-      notify("info", "Some transitions need the graphics card; they show a simpler look for now.");
+      log.warn("A mix drew without the GPU in the preview (no WebGL2)");
+      notify(
+        "info",
+        "Some transitions and animations need the graphics card; they show a simpler look for now.",
+      );
     },
   };
 }

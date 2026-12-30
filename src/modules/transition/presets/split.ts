@@ -11,6 +11,7 @@ export const splitPreset = defineTransitionPreset({
   name: "Split",
   family: "Split",
   category: "basic",
+  alone: {},
   properties: {
     direction: prop.enum(["horizontal", "vertical"]),
     mode: prop.enum(["open", "close"], { label: "Mode" }),

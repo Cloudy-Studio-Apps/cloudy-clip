@@ -15,7 +15,8 @@ export function defineTransitionPreset(
 
 /**
  * A preset that is another with different option defaults (a direction, a color): same look,
- * its own tile, and the chip shows the base's family.
+ * its own tile, and the chip shows the base's family. Alone on a clip only the base is listed, whose options
+ * give the variant too.
  */
 export function variantOf(
   base: TransitionPresetDefinition,
@@ -28,6 +29,7 @@ export function variantOf(
     id,
     name,
     family: base.family ?? base.name,
+    alone: undefined,
     defaults: (format) => ({ ...base.defaults(format), ...overrides }),
   };
 }

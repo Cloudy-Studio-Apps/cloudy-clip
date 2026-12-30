@@ -3,23 +3,25 @@ import type { GpuPass } from "./gpu.types";
 /** The widest sigma a blur pass takes, in pixels of what it runs on; a larger one runs shrunk. */
 export const MAX_BLUR_SIGMA = 16;
 
-// One axis of a Gaussian on alpha, out to 3 sigma (48 taps each side at most); colour stays white.
+// One axis of a Gaussian, out to 3 sigma (48 taps each side at most). Colour is weighted by alpha: the input
+// isn't premultiplied, and a clear texel must not darken what is beside it.
 const BLUR = `
 uniform vec2 u_dir;
 uniform float u_sigma;
 void main() {
   vec2 texel = u_dir / vec2(textureSize(u_in0, 0));
   float reach = ceil(u_sigma * 3.0);
-  float sum = 0.0;
+  vec4 sum = vec4(0.0);
   float weight = 0.0;
   for (int i = -48; i <= 48; i++) {
     float d = float(i);
     if (abs(d) > reach) continue;
     float w = exp(-0.5 * d * d / (u_sigma * u_sigma));
-    sum += texture(u_in0, v_uv + texel * d).a * w;
+    vec4 c = texture(u_in0, v_uv + texel * d);
+    sum += vec4(c.rgb * c.a, c.a) * w;
     weight += w;
   }
-  o = vec4(1.0, 1.0, 1.0, sum / weight);
+  o = vec4(sum.rgb / max(sum.a, 1e-5), sum.a / weight);
 }`;
 
 const LUMA = `
@@ -31,7 +33,7 @@ void main() {
 }`;
 
 /**
- * A separable Gaussian on alpha, x then y, each sigma in pixels of the run (at most
+ * A separable Gaussian, x then y, each sigma in pixels of the run (at most
  * `MAX_BLUR_SIGMA`); an axis at 0 is left out. At least one sigma must be above 0.
  */
 export function blurPasses(sigmaX: number, sigmaY: number): GpuPass[] {
@@ -40,7 +42,7 @@ export function blurPasses(sigmaX: number, sigmaY: number): GpuPass[] {
     if (sigma <= 0) return;
     const input = passes.length - 1;
     passes.push({
-      key: "mask.blur",
+      key: "blur",
       fragment: BLUR,
       inputs: [input],
       uniforms: { u_dir: dir, u_sigma: sigma },

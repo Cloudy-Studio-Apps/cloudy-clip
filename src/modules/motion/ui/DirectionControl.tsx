@@ -1,9 +1,11 @@
 import { ArrowRight } from "lucide-react";
 import { useEffect, useRef } from "react";
+import { useModule } from "@/core";
 import { FieldRow, type FieldControlProps } from "@/modules/inspector";
 import { cn } from "@/ui";
 import { tileScene } from "../logic/tile";
 import { motionConfig } from "../motion.config";
+import { motionRef } from "../motion.ref";
 import { ClipStill } from "./ClipStill";
 import { useMotionTab } from "./tab.context";
 
@@ -13,13 +15,14 @@ const SIDES = Object.entries(motionConfig.directions).map(([id, side]) => ({ id,
 /** The clip at rest, small, between the arrows. */
 function PadPicture() {
   const tab = useMotionTab();
+  const { find } = useModule(motionRef);
   const canvas = useRef<HTMLCanvasElement>(null);
   const picture = tab?.picture;
   useEffect(() => {
     const ctx = canvas.current?.getContext("2d");
-    const scene = tileScene("in");
+    const scene = tileScene(find, "in");
     if (ctx && picture) scene.draw(ctx, picture, scene.still);
-  }, [picture]);
+  }, [find, picture]);
   if (!tab) return null;
   const { width, height } = motionConfig.tile;
   return picture ? (

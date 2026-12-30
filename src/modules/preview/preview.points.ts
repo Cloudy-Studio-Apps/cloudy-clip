@@ -1,5 +1,11 @@
 import { definePoint } from "@/core";
-import type { FrameFilter, MaskSource, PictureFilter, PreviewOverlay } from "./preview.types";
+import type {
+  ClipMix,
+  FrameFilter,
+  MaskSource,
+  PictureFilter,
+  PreviewOverlay,
+} from "./preview.types";
 
 /** Layers over the preview frame (selection boxes, guides). The preview panel reads them. */
 export const previewOverlays = definePoint<PreviewOverlay>("preview.overlays", {
@@ -20,6 +26,15 @@ export const pictureFilters = definePoint<PictureFilter>("preview.pictureFilters
  */
 export const frameFilters = definePoint<FrameFilter>("preview.frameFilters", {
   keyOf: (filter) => filter.id,
+});
+
+/**
+ * What redraws a clip's own picture at a time (a mask it enters through, a glitch), after its masks and
+ * matte and before it lands with its blend mode and opacity, keyed by id. Those of a clip run one after another,
+ * in contribution order, on canvases the size of its box. Every engine reads them.
+ */
+export const clipMixes = definePoint<ClipMix>("preview.clipMixes", {
+  keyOf: (mix) => mix.id,
 });
 
 /**

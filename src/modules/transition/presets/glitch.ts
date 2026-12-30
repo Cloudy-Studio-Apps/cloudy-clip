@@ -2,6 +2,7 @@
 import { prop } from "@/modules/element";
 import { bump } from "../logic/easing";
 import { seededRandom } from "../logic/noise";
+import { transitionConfig } from "../transition.config";
 import { defineTransitionPreset } from "../transition.points";
 import { intensityProp } from "./presets.props";
 import { ghostCanvas } from "./presets.cache";
@@ -11,6 +12,7 @@ export const glitchPreset = defineTransitionPreset({
   id: "glitch",
   name: "Glitch",
   category: "glitch",
+  alone: { reach: transitionConfig.reach.glitch },
   properties: {
     intensity: intensityProp(),
     slices: prop.number({ min: 0, max: 1, step: 0.01, control: "slider", label: "Slices" }),
@@ -50,11 +52,14 @@ export const glitchPreset = defineTransitionPreset({
         ["#0000ff", split],
       ];
       for (const [color, dx] of ghosts) {
-        t.globalCompositeOperation = "source-over";
+        t.globalCompositeOperation = "copy";
         t.drawImage(source, 0, 0, width, height);
         t.globalCompositeOperation = "multiply";
         t.fillStyle = color;
         t.fillRect(0, 0, width, height);
+        // The color fills what is clear in the picture too.
+        t.globalCompositeOperation = "destination-in";
+        t.drawImage(source, 0, 0, width, height);
         ctx.globalCompositeOperation = "lighter";
         ctx.globalAlpha = 0.6 * amount;
         ctx.drawImage(ghost.canvas, dx, 0);

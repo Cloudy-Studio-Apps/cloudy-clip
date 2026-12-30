@@ -11,6 +11,7 @@ export const irisPreset = defineTransitionPreset({
   name: "Circle open",
   family: "Circle",
   category: "basic",
+  alone: {},
   properties: {
     direction: prop.enum(["in", "out"]),
     softness: softnessProp(),

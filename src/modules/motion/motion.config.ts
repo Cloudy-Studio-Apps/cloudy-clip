@@ -29,10 +29,13 @@ export const motionConfig = {
   add: {
     size: { min: 0, max: 3, step: 0.05, first: 0.6 },
     turn: { min: -360, max: 360, step: 5, first: -20 },
+    /** `spread` is the Gaussian's sigma at 1, as a share of the clip's shorter side. */
+    blur: { min: 0, max: 1, step: 0.05, first: 0.5, spread: 0.1 },
   },
   /** An Out's curve by its In's, where it isn't `otherwise`: what swings on arrival winds up to leave. */
   leaves: {
     otherwise: "in",
+    linear: "linear",
     overshoot: "anticipate",
     spring: "anticipate",
     bounce: "anticipate",
@@ -74,6 +77,42 @@ export const motionConfig = {
       still: { loop: 0.125 },
     },
     blink: { duration: S as Micros, opacity: 0.15, at: 0.5, still: { loop: 0.6 } },
+  },
+  /** What redraws the clip instead of moving it, at an amount of 1. */
+  effects: {
+    /** `spread` as in `add.blur`. */
+    blur: { duration: (0.6 * S) as Micros, spread: 0.08, still: { in: 0.5, out: 0.5 } },
+    /** White over the clip, all of it at the far end. */
+    flash: { duration: (0.5 * S) as Micros, shown: 0.2, still: { in: 0.5, out: 0.5 } },
+    /** Once a turn, between these shares of it, the transition's Glitch at this intensity. */
+    glitch: {
+      duration: (1.4 * S) as Micros,
+      from: 0.55,
+      to: 0.8,
+      intensity: 0.45,
+      still: { loop: 0.675 },
+    },
+  },
+  /** How a blur is drawn. */
+  blur: {
+    /** The room it needs around the clip, in sigmas. */
+    room: 3,
+    /** Under this sigma, in px, there is nothing to see. */
+    least: 0.3,
+    /** The most px a sigma has where it is drawn: a wider blur is drawn smaller, which it doesn't show, and is fast. */
+    sigma: 6,
+    /** Without a GPU: how many sigmas each px of the small copy that stands for it covers. */
+    coarse: 2,
+  },
+  /** The transitions that work on one clip alone (`alone`), as ways to enter and leave. */
+  transitions: {
+    duration: (0.7 * S) as Micros,
+    /** Half way, on the side where a look that cuts in the middle shows the clip. */
+    still: { in: 0.51, out: 0.49 },
+    /** Their filter, by the category they have as transitions. */
+    categories: { otherwise: "effect", basic: "mask" } as Partial<Record<string, string>>,
+    /** The option that is the part's own curve here, and what they get for it. */
+    curve: { ease: "linear" },
   },
   /** A sine wave as curves: from rest to its first top, from top to top, and from the last one to rest. */
   wave: {

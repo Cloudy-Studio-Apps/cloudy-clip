@@ -73,9 +73,9 @@ export interface MixEnv {
   /** Canvas pixels per output pixel. */
   kx: number;
   ky: number;
-  /** Deterministic random in [0, 1) seeded by the junction id (stable across frames). */
+  /** Deterministic random in [0, 1), seeded by the junction's id or the animation's preset (stable across frames). */
   random(): number;
-  /** Seconds since the junction started (for animated grain). */
+  /** Seconds since the junction or the animation started (for animated grain). */
   elapsed: number;
   /**
    * The GPU, when the mix may use it: absent in the live preview without WebGL2 and in
@@ -89,7 +89,10 @@ export interface MixEnv {
   withoutGpu(): void;
 }
 
-/** Draws one frame of a junction onto `ctx` (full frame, identity transform, canvas pixels). */
+/**
+ * Draws one frame of a junction onto `ctx` (the full frame, or one clip's box when it redraws a clip alone;
+ * identity transform, canvas pixels). It may draw into `b`.
+ */
 export type MixFn = (
   ctx: CanvasRenderingContext2D,
   a: CanvasImageSource,

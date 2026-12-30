@@ -23,8 +23,22 @@ export interface TransitionPresetDefinition {
   properties: PropertyTree;
   defaults(format: ProjectFormat): Record<string, unknown>;
   mix: MixFn;
+  /**
+   * It also works on one clip alone, coming out of nothing: its `mix` then gets a clear picture as `a` and a
+   * clip that may be transparent as `b`, on a canvas the size of that clip. The `motion` module lists it as a way
+   * to enter and to leave (`mix` backwards). Not for a look that paints a color or a light of its own over the frame.
+   */
+  alone?: TransitionAlone;
   /** Optional faster thumbnail draw; defaults to `mix` over two sample pictures. */
   thumbnail?: MixFn;
+}
+
+/** How a transition preset is listed for one clip alone. */
+export interface TransitionAlone {
+  /** What it is called there. Defaults to its `family`, else its `name`. */
+  name?: string;
+  /** Room it needs on each side of the clip, as a share of its width and of its height. */
+  reach?: number;
 }
 
 /** What a transition junction stores in its `props`. */

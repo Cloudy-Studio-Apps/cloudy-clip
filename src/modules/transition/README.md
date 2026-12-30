@@ -14,8 +14,9 @@ point and the command to apply one. The 33 built-in tiles (20 presets and 13 var
   `propertyControls`), panel `transition.panel` (side, icon `Blend`), the command and tools below
 - **Points it owns** (`transition.points.ts`): `transitionPresets` (id `transition.presets`, keyed
   by `id`), items made with `defineTransitionPreset`: `id`, `name`, `category`, `family?`,
-  `properties` (the options), `defaults(format)`, `mix`, optional `thumbnail`. `variantOf(base, id,
+  `properties` (the options), `defaults(format)`, `mix`, optional `thumbnail`, optional `alone` (see Alone). `variantOf(base, id,
 name, overrides)` makes a variant of a preset.
+- **Exports for other modules:** `glitchPreset` (its look, for a Loop) and `ghostCanvas` (a mix's scratch canvas).
 - **API:** `TransitionApi` (`transition.options.ts`): `find(id)`, `list()`, `optionsSchema(preset)`.
 - **Files:**
   - `transition.types.ts`: `TransitionPresetDefinition`, `TransitionProps`, `TransitionApi`, and the
@@ -135,6 +136,14 @@ Most presets take some of these, named the same way wherever they appear:
 
 Dissolve has `grain`, glitch has `slices` and split has `mode` (open or close) on top of these.
 
+### Alone
+
+A preset with `alone` (`{ name?, reach? }`) also works on one clip coming out of nothing: the `motion` module lists it
+as a way to enter and to leave. Its `mix` gets a clear `a` and, as `b`, a clip that may be transparent, on a canvas the
+size of that clip plus `reach`. Marked: `dissolve` (Blocks), `wipe`, `clock`, `iris-open`, `split-h`, `pixelate`,
+`ripple`, `glitch`. Not marked: those that paint a color or a light over the whole frame, and those a move already does.
+Variants aren't listed; their base has the option.
+
 ### GPU
 
 Zoom, spin, shake and push blur their motion on the GPU, and luma fade and ripple are drawn with GPU
@@ -148,7 +157,7 @@ clip such as text or a sticker gets no dark halo.
 - **Live preview** without WebGL2: the plainer look is drawn (no blur; luma fade shows a cross
   dissolve, ripple a cross dissolve with a slight scale). `drawBlurred` draws the unblurred scene
   straight over the tracks below and never clears them. The preview shows a notice once per
-  session: "Some transitions need the graphics card; they show a simpler look for now."
+  session: "Some transitions and animations need the graphics card; they show a simpler look for now."
 - **Export and captures** without the GPU: the frame fails with `GpuUnavailable` and the export
   stops with an error. It never writes the plainer look, and the presets do not catch GPU errors.
 - **Thumbnails** (the Transitions tab) have no GPU and always draw 2D, so their tiles show the plain
@@ -186,7 +195,7 @@ transition.module.ts  # Transitions: the `transition` junction kind, the `transi
 transition.options.ts  # transitionOptionsType: The `transition-options` prop type: the options of the chosen preset (checked by the kind, which knows the preset). Also createTransitionApi.
 transition.points.ts  # transitionPresets: Every transition preset (built-in and a plugin's). Also defineTransitionPreset, variantOf.
 transition.ref.ts  # Handle of the transition module: pass it to `require` / `useModule`.
-transition.types.ts  # Types: TransitionPresetDefinition, TransitionProps, TransitionApi, PresetGestureHandlers, SampleColors, Scratch.
+transition.types.ts  # Types: TransitionPresetDefinition, TransitionAlone, TransitionProps, TransitionApi, PresetGestureHandlers, SampleColors, Scratch.
 logic/
   categories.ts  # orderCategories: Groups presets into sections: Basic, Motion, Camera, Light, Blur, Distort, Glitch, Overlay, then other categories by name. Also PresetSection.
   color.ts  # `#rrggbb` (or `#rgb`) as `rgba(...)` with `alpha`; unparsable input becomes white.
@@ -198,7 +207,7 @@ logic/
   preview.ts  # What applying a transition to a cut would do, without doing it: the overlap it would have and whether the cut can take it, and how far each clip woul…
 presets/
   blink.ts  # WebKitGTK spike not run; two lid rects with a gradient edge over a or b (ruling R1).
-  clock.ts  # WebKitGTK spike not run; b clipped to a pie path, a wider pie at half alpha for the soft edge (ruling R1).
+  clock.ts  # WebKitGTK spike not run; b clipped to a pie path, a slice at half alpha beside it for the soft edge (ruling R1).
   crossDissolve.ts  # a, then b over it with an eased alpha.
   dissolve.ts  # b is revealed through a seeded block mask whose threshold is the progress.
   fade.ts  # a fades to a color by the middle, then the color fades to b.
