@@ -24,11 +24,17 @@ export function createCurveList(points: PointReader, log: Logger): CurveList {
   let from: readonly [readonly CurvePreset[], readonly SavedCurve[]] | undefined;
   let all: readonly ListedCurve[] = [];
 
+  /** Presets already said to be refused: the list is rebuilt at every save. */
+  const refused = new WeakSet<CurvePreset>();
+
   const addon = (preset: CurvePreset): ListedCurve[] => {
     const parsed = keyEase.safeParse(preset.ease);
     const taken = builtin.some(({ id }) => id === preset.id);
     if (!parsed.success || parsed.data.kind === "value" || taken) {
-      log.warn(`Curve "${preset.id}" left out: a built-in's id, or a curve no key can take`);
+      if (!refused.has(preset)) {
+        log.warn(`Curve "${preset.id}" left out: a built-in's id, or a curve no key can take`);
+        refused.add(preset);
+      }
       return [];
     }
     return [{ ...preset, ease: parsed.data, source: "addon" }];

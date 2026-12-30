@@ -2,7 +2,7 @@ import { useMemo } from "react";
 import { useStore } from "zustand";
 import { deepEqual, useModule } from "@/core";
 import { animationRef, type AnimationApi, type KeyRef } from "@/modules/animation";
-import { projectRef, type ProjectState } from "@/modules/project";
+import { projectRef, type KeyEase, type ProjectState } from "@/modules/project";
 import { keyframeRef } from "../keyframe.ref";
 import type { CurveList, OwnerOf, PickedCurve } from "../keyframe.types";
 import { findKeys } from "../logic/picking";
@@ -21,10 +21,12 @@ function curveReader(
     const segments = selectedSegments(ownerOf, selection);
     const eases = findKeys(ownerOf, segments).map(({ key }) => key.ease);
     const [first, ...rest] = new Set(eases.map((ease) => nameOf(ease)?.id ?? "custom"));
+    // A part without a curve is linear.
+    const [shape, ...others] = eases.map((ease): KeyEase => ease ?? { kind: "linear" });
     const next: PickedCurve = {
       segments,
       preset: first !== undefined && rest.length === 0 ? first : null,
-      ease: eases.length === 1 ? eases[0] : undefined,
+      ease: others.every((other) => deepEqual(other, shape)) ? shape : undefined,
     };
     if (!last || !deepEqual(last, next)) last = next;
     return last;

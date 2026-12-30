@@ -1,6 +1,6 @@
 import { useStore } from "zustand";
 import { dismiss, notificationsStore } from "@/core";
-import { cn } from "@/ui";
+import { Button, cn } from "@/ui";
 
 /** The colored edge that tells toasts apart at a glance. */
 const LEVEL_STYLE = {
@@ -9,24 +9,41 @@ const LEVEL_STYLE = {
   error: "border-l-destructive",
 } as const;
 
-/** Transient toasts in the bottom-right corner. Click one to dismiss it. */
+/** Transient toasts in the bottom-right corner. Click one to dismiss it; one may carry a button. */
 export function Notifications() {
   const items = useStore(notificationsStore, (s) => s.items);
   return (
     <div className="pointer-events-none fixed bottom-4 right-4 z-50 flex w-80 flex-col gap-2">
       {items.map((n) => (
-        <button
+        <div
           key={n.id}
-          type="button"
           role="status"
           className={cn(
-            "pointer-events-auto cursor-pointer rounded-sm border border-l-[3px] border-border bg-popover px-3 py-2 text-left text-sm text-foreground shadow-popover",
+            "pointer-events-auto flex items-center gap-2 rounded-sm border border-l-[3px] border-border bg-popover text-sm text-foreground shadow-popover",
             LEVEL_STYLE[n.level],
           )}
-          onClick={() => dismiss(n.id)}
         >
-          {n.message}
-        </button>
+          <button
+            type="button"
+            title="Dismiss"
+            className="min-w-0 flex-1 cursor-pointer px-3 py-2 text-left"
+            onClick={() => dismiss(n.id)}
+          >
+            {n.message}
+          </button>
+          {n.action && (
+            <Button
+              size="sm"
+              className="mr-1.5"
+              onClick={() => {
+                n.action?.run();
+                dismiss(n.id);
+              }}
+            >
+              {n.action.label}
+            </Button>
+          )}
+        </div>
       ))}
     </div>
   );

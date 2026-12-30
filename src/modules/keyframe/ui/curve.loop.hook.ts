@@ -6,7 +6,7 @@ import { keyframeRef } from "../keyframe.ref";
 
 /**
  * Runs `paint` on the graph's canvas, sized for the device, in an animation frame after the project, the
- * view, either zoom, the scroll, the size or the theme change, and when `redrawRef` is called. Never per
+ * view, the list of curves, either zoom, the scroll, the size or the theme change, and when `redrawRef` is called. Never per
  * playback frame.
  */
 export function useCurveLoop(
@@ -15,7 +15,7 @@ export function useCurveLoop(
   redrawRef: MutableRefObject<() => void>,
   paint: (ctx: CanvasRenderingContext2D) => void,
 ): void {
-  const { view } = useModule(keyframeRef);
+  const { view, curves } = useModule(keyframeRef);
   const timeline = useModule(timelineRef);
   const project = useModule(projectRef).store;
 
@@ -56,6 +56,8 @@ export function useCurveLoop(
       timeline.view.subscribe(request),
       project.api.subscribe(request),
       view.subscribe(request),
+      // A curve's new name has another width, so the tag is placed again.
+      curves.subscribe(request),
     ];
     request();
     return () => {
@@ -66,5 +68,5 @@ export function useCurveLoop(
       document.fonts.removeEventListener("loadingdone", request);
       for (const off of offs) off();
     };
-  }, [box, canvas, redrawRef, paint, view, timeline, project]);
+  }, [box, canvas, redrawRef, paint, view, curves, timeline, project]);
 }

@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactElement } from "react";
 import { createPortal } from "react-dom";
 import { isTab } from "../lib/keys";
+import { popupsOver } from "../lib/popup";
 import type { MenuItem, MenuPoint } from "./kit.types";
 import { MenuList } from "./MenuList";
 
@@ -20,7 +21,8 @@ const EDGE = 6;
 
 /**
  * A menu at the pointer, opened by a right click on its child. It stays inside the window. Tab goes into it,
- * Shift+Tab from its end, and closing it gives the focus back.
+ * Shift+Tab from its end, and closing it gives the focus back. A menu or popover opened from inside it is
+ * part of it, as in `Popover`.
  */
 export function ContextMenu({ items, onPressOutside, gap = 0, children }: ContextMenuProps) {
   const [open, setOpen] = useState<{ x: number; y: number; items: readonly MenuItem[] } | null>(
@@ -44,12 +46,17 @@ export function ContextMenu({ items, onPressOutside, gap = 0, children }: Contex
   useEffect(() => {
     if (!open) return;
     const onDown = (event: PointerEvent) => {
-      if (panel.current?.contains(event.target as Node)) return;
+      const target = event.target as Node;
+      if (panel.current?.contains(target)) return;
+      if (panel.current && popupsOver(panel.current).some((popup) => popup.contains(target)))
+        return;
       onPressOutside?.(event);
       setOpen(null);
     };
     const onKey = (event: KeyboardEvent) => {
       const box = panel.current;
+      // The keys are for what was opened from inside it.
+      if (box && popupsOver(box).length > 0) return;
       if (isTab(event) && box && !box.contains(document.activeElement)) {
         before.current ??= document.activeElement;
         const last = [...box.querySelectorAll<HTMLElement>("button:enabled")].at(-1);

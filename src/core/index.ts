@@ -149,6 +149,7 @@ export type { Micros } from "./time/time.types";
 
 // Notifications
 export { dismiss, notificationsStore, notify } from "./notifications/notifications";
+export type { NotificationAction } from "./notifications/notifications.types";
 export type { Notification, NotificationLevel } from "./notifications/notifications.types";
 
 // React
