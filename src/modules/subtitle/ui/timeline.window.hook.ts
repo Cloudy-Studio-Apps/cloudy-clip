@@ -1,6 +1,7 @@
 import { useEffect, useState, type RefObject } from "react";
 import type { Micros } from "@/core";
 import { pxToTime, timelineConfig } from "@/modules/timeline";
+import { subtitleConfig } from "../subtitle.config";
 
 /**
  * The times worth drawing in the timeline panel `ref` sits in: the viewport-wide page in view and
@@ -10,7 +11,10 @@ export function useTimelineWindow(
   ref: RefObject<HTMLElement | null>,
   pxPerSecond: number,
 ): { from: Micros; to: Micros } {
-  const [page, setPage] = useState({ index: 0, width: 2000 });
+  const [page, setPage] = useState({
+    index: 0,
+    width: subtitleConfig.context.unmeasuredWidth as number,
+  });
 
   useEffect(() => {
     const scroller = ref.current?.closest<HTMLElement>(timelineConfig.selectors.scroller);

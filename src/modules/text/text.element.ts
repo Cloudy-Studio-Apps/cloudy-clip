@@ -2,20 +2,21 @@ import { Type } from "lucide-react";
 import { defineElement, prop } from "@/modules/element";
 import { fontsRef } from "@/modules/fonts";
 import { checkExplicitFace } from "./logic/faces";
-import { DEFAULT_TEXT, defaultTextStyle, textLayout } from "./logic/layout";
+import { defaultTextStyle, textLayout } from "./logic/layout";
 import { presetStyle, presetTransform } from "./logic/presets";
 import { WEIGHT_LABELS } from "./logic/weights";
 import { snapStyleToFamily } from "./logic/snap";
+import { textConfig } from "./text.config";
 import { drawText } from "./text.draw";
 import { textPanelLayout } from "./text.panel";
 import type { TextProps } from "./text.types";
 
+const { defaults, ranges } = textConfig;
+
 const opacity = (o: { label?: string } = {}) =>
   prop.number({
     ...o,
-    min: 0,
-    max: 1,
-    step: 0.01,
+    ...ranges.opacity,
     display: { scale: 100, unit: "%" },
     control: "slider",
   });
@@ -25,11 +26,9 @@ export const textProperties = {
   text: prop.string({ min: 1, trim: true, multiline: true, label: "Words" }),
   font: prop.custom("font", { sources: ["bundled", "installed", "google"] }),
   size: prop.number({
-    min: 1,
-    max: 2000,
+    ...ranges.size,
     unit: "px",
     control: "slider",
-    ui: { min: 8, max: 400, step: 1 },
   }),
   weight: prop.enum(["100", "200", "300", "400", "500", "600", "700", "800", "900"], {
     control: "font-weight",
@@ -38,22 +37,18 @@ export const textProperties = {
   }),
   italic: prop.boolean({ control: "font-italic", name: "Italic" }),
   letterSpacing: prop.number({
-    min: -200,
-    max: 1000,
+    ...ranges.letterSpacing,
     unit: "px",
     control: "slider",
     label: "Letters",
     name: "Letter spacing",
-    ui: { min: -20, max: 100, step: 0.5 },
   }),
   lineHeight: prop.number({
-    min: 0.5,
-    max: 4,
+    ...ranges.lineHeight,
     unit: "×",
     control: "slider",
     label: "Lines",
     name: "Line height",
-    ui: { min: 0.8, max: 2.5, step: 0.05 },
   }),
   align: prop.enum(["left", "center", "right"]),
   uppercase: prop.boolean({ control: "icon-toggle", icon: "CaseUpper", name: "Uppercase" }),
@@ -70,11 +65,9 @@ export const textProperties = {
       enabled: prop.boolean(),
       color: prop.color(),
       width: prop.number({
-        min: 0,
-        max: 200,
+        ...ranges.outlineWidth,
         unit: "px",
         control: "slider",
-        ui: { max: 100, step: 0.5 },
       }),
     },
   ),
@@ -85,18 +78,14 @@ export const textProperties = {
       color: prop.color({ opacity: "opacity" }),
       opacity: opacity(),
       padding: prop.number({
-        min: 0,
-        max: 500,
+        ...ranges.box,
         unit: "px",
         control: "slider",
-        ui: { max: 300, step: 1 },
       }),
       radius: prop.number({
-        min: 0,
-        max: 500,
+        ...ranges.box,
         unit: "px",
         control: "slider",
-        ui: { max: 300, step: 1 },
       }),
     },
   ),
@@ -107,25 +96,19 @@ export const textProperties = {
       color: prop.color({ opacity: "opacity" }),
       opacity: opacity(),
       blur: prop.number({
-        min: 0,
-        max: 500,
+        ...ranges.shadowReach,
         unit: "px",
         control: "slider",
-        ui: { max: 100, step: 0.5 },
       }),
       distance: prop.number({
-        min: 0,
-        max: 500,
+        ...ranges.shadowReach,
         unit: "px",
         control: "slider",
-        ui: { max: 100, step: 0.5 },
       }),
       angle: prop.number({
-        min: -180,
-        max: 360,
+        ...ranges.shadowAngle,
         unit: "°",
         control: "slider",
-        ui: { min: 0, max: 360, step: 1 },
       }),
     },
   ),
@@ -143,7 +126,7 @@ export const textElement = defineElement<typeof textProperties, TextProps>({
   supports: { transform: true, composite: true, follow: true },
   properties: textProperties,
   layout: textPanelLayout,
-  defaults: (format) => ({ text: DEFAULT_TEXT, ...defaultTextStyle(format) }),
+  defaults: (format) => ({ text: defaults.words, ...defaultTextStyle(format) }),
   normalize(next, env) {
     // Only a list that is already loaded is checked; commands never wait for the network.
     const families = env.require(fontsRef).knownFamilies();
@@ -153,7 +136,7 @@ export const textElement = defineElement<typeof textProperties, TextProps>({
   display: (clip) => ({
     icon: Type,
     color: "clip-type",
-    label: typeof clip.props.text === "string" ? clip.props.text : DEFAULT_TEXT,
+    label: typeof clip.props.text === "string" ? clip.props.text : defaults.words,
     body: "none",
   }),
   create: [

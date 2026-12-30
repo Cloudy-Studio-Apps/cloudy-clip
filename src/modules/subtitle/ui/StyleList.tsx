@@ -3,6 +3,7 @@ import { useStore } from "zustand";
 import { useKernel, useModule } from "@/core";
 import { MARKER_HEX, projectRef, type SubtitleStyle } from "@/modules/project";
 import { cn } from "@/ui";
+import { subtitleConfig } from "../subtitle.config";
 import { renameStyle, reorderStyles } from "../subtitle.style.commands";
 
 interface StyleListProps {
@@ -72,7 +73,7 @@ export function StyleList({ compositionId, styles, selectedId, onSelect }: Style
             <input
               aria-label="Style name"
               autoFocus
-              maxLength={60}
+              maxLength={subtitleConfig.names.styleLength}
               defaultValue={style.name}
               className="min-w-0 rounded-xs bg-surface-sunken px-1 font-hand text-[13px] font-bold outline-none ring-1 ring-border-strong"
               onClick={(e) => e.stopPropagation()}

@@ -4,6 +4,7 @@ import { mediaRef } from "@/modules/media";
 import { projectRef, type MediaId } from "@/modules/project";
 import { pxToTime, timelineRef, timelineConfig } from "@/modules/timeline";
 import { soundLine } from "../logic/context";
+import { subtitleConfig } from "../subtitle.config";
 
 /**
  * The composition's sound as a line the width of the view, sticking at its left edge (after the
@@ -48,7 +49,7 @@ export function SoundRow({ headerWidth, height }: { headerWidth: number; height:
       g.fillStyle = getComputedStyle(canvas).color;
       const middle = height / 2;
       line.forEach((peak, x) => {
-        const half = Math.max(0.5, (peak / 255) * middle);
+        const half = Math.max(subtitleConfig.context.leastBar, (peak / 255) * middle);
         g.fillRect(x, middle - half, 1, half * 2);
       });
     };

@@ -1,10 +1,10 @@
 import { cssFontFamily, type FontSource } from "@/modules/fonts";
 import { cn } from "@/ui";
 import type { FontFamily } from "@/modules/fonts";
+import { textConfig } from "../text.config";
 import { useFontStatus } from "./text.fonts.hook";
 
-/** Height of a row of the picker, in pixels. */
-export const FONT_ROW_HEIGHT = 28;
+const { rowHeight, previewWeight } = textConfig.fontPicker;
 
 const SOURCE_LABEL: Record<FontSource, string> = {
   bundled: "Bundled",
@@ -23,7 +23,7 @@ export function FontRow({ family, selected, onPick }: FontRowProps) {
   const request = {
     family: family.family,
     source: family.source,
-    weight: "400",
+    weight: previewWeight,
     style: "normal",
   } as const;
   const status = useFontStatus(request);
@@ -33,7 +33,7 @@ export function FontRow({ family, selected, onPick }: FontRowProps) {
       role="option"
       aria-selected={selected}
       onClick={onPick}
-      style={{ height: FONT_ROW_HEIGHT }}
+      style={{ height: rowHeight }}
       className={cn(
         "flex w-full cursor-pointer items-center gap-2 px-2 text-left text-sm hover:bg-hover",
         selected && "bg-muted",

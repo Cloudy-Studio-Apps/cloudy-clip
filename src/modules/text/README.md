@@ -22,9 +22,11 @@ text element: Content, Font, Fill, Outline, Background, Shadow, then Transform.
 - **Keys:** the in-place editor places its box with `followedClip(clip, time, paths)` at the playhead as the editor opens (on a motion path too), so it sits on the text as drawn.
 - **Fill:** `fill.paint` is a `#rrggbb` color or a gradient (`Paint`), one value that can be keyed. A gradient spans the text box. `fill.opacity` multiplies either one, and the fill's control shows it for both; in-place editing hides the canvas text with `fill: { opacity: 0 }`. Presets set a color and full opacity. The editor shows the gradient with `background-clip: text`.
 - **Files:**
+  - `text.config.ts`: `textConfig`, the module's numbers and defaults: a new text's look, the values'
+    ranges, the font picker's sizes.
   - `text.element.ts`: `textElement` (`textProperties`: words, `font` (custom prop), size, weight,
     italic, letter and line spacing, align, uppercase, fill, outline, background, shadow, with the
-    stored ranges and the sliders' ranges as `ui`); defaults `{ text: DEFAULT_TEXT,
+    stored ranges and the sliders' ranges as `ui`); defaults `{ text: textConfig.defaults.words,
 ...defaultTextStyle(format) }`; `normalize` = `checkExplicitFace` (`logic/faces.ts`: fails
     `text.weight_unavailable` / `text.italic_unavailable` when the patch itself names a face the
     family lacks) then `snapStyleToFamily`; supports `transform`; `picture: { fit: "none", size:
@@ -42,7 +44,7 @@ textLayout(…).box, draw: drawText }`. A clip's `props` hold only what differs 
     shows them with the timeline's `CreateTiles`; the tiles run
     `timeline.addElement` (kind `text`), which puts the clip on the top video track with room or a
     new one, at the playhead or the drop point.
-  - `logic/layout.ts`: `DEFAULT_TEXT`, `clipText`, `textStyleOf`, `defaultTextStyle`,
+  - `logic/layout.ts`: `clipText`, `textStyleOf`, `defaultTextStyle`,
     `mergeTextStyle`, `textFont`, `displayText`, `textPadding`, `textLayout` (lines, box, positions
     from the box center; blank lines keep their height), `textBox`. Types (`TextStyle`,
     `TextProps`, …) are type aliases in `text.types.ts`.
@@ -62,7 +64,7 @@ textLayout(…).box, draw: drawText }`. A clip's `props` hold only what differs 
   - `ui/controls/`: every field control honors `disabled`. `FontPickerControl` (the `FontPicker` popover, whose trigger is disabled with it; picking a family keeps the
     closest face and loads it), `FontWeightControl` (only the weights the family has),
     `FontItalicControl` (disabled when the family has no italic), `PresetRowControl` (one button per
-    preset). `FontList` shows only the rows in view (fixed 28 px rows) with search; `FontRow` shows
+    preset). `FontList` shows only the rows in view (fixed-height rows) with search; `FontRow` shows
     the source and a "Missing" note; the family button shows "Missing — showing Inter" while
     `fonts.status(...)` is `missing` (re-rendered by `fonts.onLoaded`).
   - `ui/TextPanel.tsx`: the tab: a heading and `CreateTiles panel="text"` (the **Text** tile is
@@ -100,6 +102,7 @@ textLayout(…).box, draw: drawText }`. A clip's `props` hold only what differs 
 ```text
 index.ts  # Text module: text clips drawn over the video, added from the Text tab or by agents.
 text.commands.ts  # Every command the text module registers.
+text.config.ts  # The numbers and defaults the text module works with: a new text's look, the ranges of its values, the font picker.
 text.draw.ts  # Draws a text clip from its layout: background, then each line with shadow, outline and fill.
 text.element.ts  # textElement: Text over the video: words in a font, with fill, outline, background box and shadow. Also textProperties.
 text.guards.ts  # isTextClip: Whether a clip is a text clip. Also normalizeTextStyle.
@@ -114,14 +117,14 @@ logic/
   editing.ts  # editCommitAction: What ending an in-place edit does: nothing when the words did not change, a revert when they were emptied (a text clip never has blank words), else a… Also EDIT_HIDDEN_STYLE.
   faces.ts  # Fails when the patch itself asks for a weight or italic that the style's family doesn't have.
   fontpick.ts  # pickVariant: The face to use in `family` for what the text has now: the same face when it exists, else the closest. Also availableWeights, hasItalic.
-  layout.ts  # textLayout: Lays out a text: one entry per line (an empty line has width 0 but takes a full line), the box around them and each line's position from the box cent… Also DEFAULT_TEXT, clipText, defaultTextStyle, textStyleOf, mergeTextStyle, textFont, displayText, textPadding, +1.
+  layout.ts  # textLayout: Lays out a text: one entry per line (an empty line has width 0 but takes a full line), the box around them and each line's position from the box cent… Also clipText, defaultTextStyle, textStyleOf, mergeTextStyle, textFont, displayText, textPadding, textBox.
   presets.ts  # presetStyle: The style fields a preset sets, in output pixels for `format` (fractions of its short side). Also presetTransform.
   snap.ts  # The style with its weight and italic moved to the closest face its font family has.
   weights.ts  # Each font weight as the panel and a keyframe row read it: "Regular 400".
 ui/
   FontList.tsx  # Search box and a scrolling list that renders only the rows in view (fixed row height).
   FontPicker.tsx  # The family button (with a "Missing" note when its face could not load) and the searchable list it opens.
-  FontRow.tsx  # FontRow: One family: its name (in the app font until its face is loaded), its source, a missing note. Also FONT_ROW_HEIGHT.
+  FontRow.tsx  # One family: its name (in the app font until its face is loaded), its source, a missing note.
   TextEditOverlay.tsx  # In-place editing of a text clip's words on the preview.
   TextEditor.tsx  # A transparent textarea laid over a text clip, with its font, size, color, alignment and spacing, scaled by the clip scale and the viewer zoom and rot…
   TextPanel.tsx  # The Text tab: each tile adds a text with its look at the playhead on click, or where it is dropped on the timeline.

@@ -4,6 +4,7 @@ import { setProps } from "@/modules/element";
 import { seek } from "@/modules/preview";
 import { projectRef, type ClipId } from "@/modules/project";
 import { timelineRef } from "@/modules/timeline";
+import { subtitleConfig } from "../subtitle.config";
 import { mergeCues, splitCue } from "../subtitle.cue.commands";
 import { subtitleRef } from "../subtitle.ref";
 
@@ -42,7 +43,11 @@ export function useCueEditing() {
       if (!clip) return;
       const before = (state.tracks[clip.trackId]?.clipIds ?? [])
         .map((id) => state.clips[id])
-        .find((c) => c?.subtitle && Math.abs(c.start + c.duration - clip.start) <= 1);
+        .find(
+          (c) =>
+            c?.subtitle &&
+            Math.abs(c.start + c.duration - clip.start) <= subtitleConfig.cues.touching,
+        );
       if (!before) return;
       const head = wordsOf(before.props);
       const done = await bus.run(mergeCues, {

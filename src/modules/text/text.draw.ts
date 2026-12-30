@@ -1,5 +1,6 @@
 import { paintStyle, type DrawEnv } from "@/modules/element";
 import { textLayout } from "./logic/layout";
+import { textConfig } from "./text.config";
 import type { TextProps, TextStyle } from "./text.types";
 
 /** `#rrggbb` and an opacity as a CSS `rgba()` color. */
@@ -16,7 +17,7 @@ function drawnStyle(style: TextStyle, ensureFont: DrawEnv["ensureFont"]): TextSt
     weight: style.weight,
     style: style.italic ? "italic" : "normal",
   });
-  return ready ? style : { ...style, font: { family: "Inter", source: "bundled" } };
+  return ready ? style : { ...style, font: { ...textConfig.defaults.font } };
 }
 
 /** Draws one line with the current fill/stroke; letter by letter when the canvas has no letter spacing. */

@@ -11,6 +11,7 @@ import {
   splitAt,
   trimClip,
 } from "@/modules/timeline";
+import { subtitleConfig } from "./subtitle.config";
 import { requireCue, requireComposition, requireStyle } from "./subtitle.guards";
 import { mark } from "./subtitle.mark.commands";
 
@@ -123,7 +124,7 @@ export const mergeCues = defineCommand({
     const { clip: first } = requireCue(state, firstId);
     const { clip: second } = requireCue(state, secondId);
     const gap = second.start - (first.start + first.duration);
-    if (first.trackId !== second.trackId || Math.abs(gap) > 1) {
+    if (first.trackId !== second.trackId || Math.abs(gap) > subtitleConfig.cues.touching) {
       throw new CommandFailure(
         "subtitle.not_adjacent",
         "Those subtitles don't touch on one track: the second must start where the first ends.",

@@ -3,6 +3,7 @@ import { CommandFailure, defineCommand } from "@/core";
 import { elementRef, mergeProps } from "@/modules/element";
 import { formatOf, projectRef, stylesOf, type Composition } from "@/modules/project";
 import { defaultTextStyle, textStyleOf } from "@/modules/text";
+import { subtitleConfig } from "./subtitle.config";
 import { PRESET_NAMES, subtitlePreset } from "./logic/presets";
 import {
   compositionOfClip,
@@ -34,7 +35,7 @@ function cueIdsOfStyle(clips: Record<string, { subtitle?: { styleId: string } }>
 export const addStyle = defineCommand({
   id: "subtitle.addStyle",
   label: "Add subtitle style",
-  description: `Adds a subtitle style. Give at most one source: "preset" (classic, punchy, intense, whisper; the default is classic), "fromStyleId" (a copy of that style) or "fromClipId" (the look of a text clip: its text props and transform x/y). The composition is "compositionId", else the source's, else the one you have open. A composition without styles first gets "Default" (Classic), in the same undo step (asking for Classic with no name there just makes Default). "name" (1-60) defaults to the preset's name, "<style> copy" or "Style N". ${PX} Fails with subtitle.invalid_style (two sources), subtitle.composition_not_found, subtitle.style_not_found, subtitle.clip_not_found and subtitle.not_text. Returns { styleId }.`,
+  description: `Adds a subtitle style. Give at most one source: "preset" (classic, punchy, intense, whisper; the default is classic), "fromStyleId" (a copy of that style) or "fromClipId" (the look of a text clip: its text props and transform x/y). The composition is "compositionId", else the source's, else the one you have open. A composition without styles first gets "Default" (Classic), in the same undo step (asking for Classic with no name there just makes Default). "name" (1-${subtitleConfig.names.styleLength}) defaults to the preset's name, "<style> copy" or "Style N". ${PX} Fails with subtitle.invalid_style (two sources), subtitle.composition_not_found, subtitle.style_not_found, subtitle.clip_not_found and subtitle.not_text. Returns { styleId }.`,
   undoable: true,
   input: z.object({
     compositionId: z.string().optional(),
@@ -81,7 +82,7 @@ export const addStyle = defineCommand({
     let name;
     if (fromStyle) {
       look = fromStyle;
-      name = `${fromStyle.name} copy`.slice(0, 60);
+      name = `${fromStyle.name} copy`.slice(0, subtitleConfig.names.styleLength);
     } else if (fromClip) {
       const format = formatOf(state, fromClip);
       const transform = ctx.require(elementRef).resolve(fromClip, format).transform as {
@@ -143,8 +144,7 @@ export const updateStyle = defineCommand({
 export const renameStyle = defineCommand({
   id: "subtitle.renameStyle",
   label: "Rename subtitle style",
-  description:
-    'Renames a subtitle style ("name", 1-60 characters). Fails with subtitle.style_not_found.',
+  description: `Renames a subtitle style ("name", 1-${subtitleConfig.names.styleLength} characters). Fails with subtitle.style_not_found.`,
   undoable: true,
   input: z.object({ styleId: z.string(), name: styleName }),
   run(ctx, { styleId, name }) {

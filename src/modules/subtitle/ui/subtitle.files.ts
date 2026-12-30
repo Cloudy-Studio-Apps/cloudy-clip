@@ -1,12 +1,15 @@
 import { LOCAL_ACTOR, notify, type Kernel } from "@/core";
 import { projectRef } from "@/modules/project";
 import { toSrt } from "../logic/srt";
+import { subtitleConfig } from "../subtitle.config";
 import { importSubtitles } from "../subtitle.import.command";
 import { pickSubtitleFile, readSubtitleFile, saveSrt } from "../subtitle.service";
 
-/** The file's name without folder or extension, for the new tracks (at most 50 characters). */
+/** The file's name without folder or extension, cut to the longest name the new tracks take. */
 const baseName = (path: string) =>
-  (path.split(/[\\/]/).pop() ?? "").replace(/\.[^.]+$/, "").slice(0, 50) || undefined;
+  (path.split(/[\\/]/).pop() ?? "")
+    .replace(/\.[^.]+$/, "")
+    .slice(0, subtitleConfig.names.trackLength) || undefined;
 
 /** Asks for an `.srt` / `.vtt` file and reads it into the open composition, saying how it went. */
 export async function importFile(kernel: Kernel): Promise<void> {

@@ -1,45 +1,45 @@
 import { cssFontFamily } from "@/modules/fonts";
 import type { Clip, PictureSize, ProjectFormat } from "@/modules/project";
 import type { TextMeasure } from "@/modules/element";
+import { textConfig } from "../text.config";
 import type { TextLayout, TextLine, TextStyle, TextStylePatch } from "../text.types";
 
-/** Words of a new text clip. */
-export const DEFAULT_TEXT = "Text";
+const { defaults } = textConfig;
 
 /** The words of a text clip (`props.text`, or the default words). */
 export function clipText(clip: Clip): string {
   const text = clip.props.text;
-  return typeof text === "string" ? text : DEFAULT_TEXT;
+  return typeof text === "string" ? text : defaults.words;
 }
 
 /** The look of a text with no style of its own: bold white Inter with a soft shadow, 9% of the short side. */
 export function defaultTextStyle(format: ProjectFormat): TextStyle {
-  const size = Math.round(Math.min(format.width, format.height) * 0.09);
+  const size = Math.round(Math.min(format.width, format.height) * defaults.sizeShare);
   return {
-    font: { family: "Inter", source: "bundled" },
+    font: { ...defaults.font },
     size,
-    weight: "700",
+    weight: defaults.weight,
     italic: false,
     letterSpacing: 0,
-    lineHeight: 1.25,
+    lineHeight: defaults.lineHeight,
     align: "center",
     uppercase: false,
-    fill: { paint: "#ffffff", opacity: 1 },
-    outline: { enabled: false, color: "#000000", width: size * 0.08 },
+    fill: { paint: defaults.fill, opacity: 1 },
+    outline: { enabled: false, color: defaults.ink, width: size * defaults.outlineShare },
     background: {
       enabled: false,
-      color: "#000000",
-      opacity: 0.6,
-      padding: size * 0.25,
-      radius: size * 0.15,
+      color: defaults.ink,
+      opacity: defaults.veil,
+      padding: size * defaults.paddingShare,
+      radius: size * defaults.radiusShare,
     },
     shadow: {
       enabled: true,
-      color: "#000000",
-      opacity: 0.6,
-      blur: size * 0.08,
-      distance: size * 0.03,
-      angle: 90,
+      color: defaults.ink,
+      opacity: defaults.veil,
+      blur: size * defaults.blurShare,
+      distance: size * defaults.distanceShare,
+      angle: defaults.shadowAngle,
     },
   };
 }
@@ -81,7 +81,9 @@ export function displayText(text: string, style: TextStyle): string {
 
 /** Space between the words and the edge of the box: background padding or outline reach, whichever is larger. */
 export function textPadding(style: TextStyle): number {
-  const base = style.background.enabled ? style.background.padding : style.size * 0.25;
+  const base = style.background.enabled
+    ? style.background.padding
+    : style.size * defaults.paddingShare;
   return Math.max(base, style.outline.enabled ? style.outline.width / 2 : 0);
 }
 

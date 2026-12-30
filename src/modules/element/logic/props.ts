@@ -8,6 +8,7 @@ import type {
   PropType,
   PropUi,
 } from "../element.types";
+import { elementConfig } from "../element.config";
 
 /** Builders of declared properties. Each returns a `PropSpec` typed with its value. */
 export const prop = {
@@ -70,7 +71,9 @@ export function defaultControl(spec: PropSpec, propType?: PropType): string {
     case "paint":
       return "paint";
     case "enum":
-      return (spec.values?.length ?? 0) <= 4 ? "segmented" : "select";
+      return (spec.values?.length ?? 0) <= elementConfig.panel.segmentedOptions
+        ? "segmented"
+        : "select";
     case "custom":
       return propType?.control ?? "unknown";
     case "group":

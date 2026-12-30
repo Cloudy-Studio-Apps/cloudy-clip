@@ -11,18 +11,19 @@ import {
 import { projectRef, type Clip } from "@/modules/project";
 import { neighbourBounds } from "@/modules/timeline";
 import { cn } from "@/ui";
-import { clampCue, MIN_CUE } from "../logic/time";
+import { clampCue } from "../logic/time";
+import { subtitleConfig } from "../subtitle.config";
 import { subtitleRef } from "../subtitle.ref";
 import { cueTimeAction } from "../subtitle.timing";
 import type { CueTimeField } from "../subtitle.types";
 
-/** Pixels of drag per frame of nudge. */
-const PX_PER_FRAME = 4;
-/** Pixels a press must travel before it is a drag, not a click. */
-const DRAG_PX = 3;
+const { pxPerFrame, dragSlack, lengthDecimals } = subtitleConfig.timeField;
+const { shortest } = subtitleConfig.cues;
 
 const show = (field: CueTimeField, value: Micros) =>
-  field === "length" ? `${(value / MICROS_PER_SECOND).toFixed(2)} s` : formatTimecode(value);
+  field === "length"
+    ? `${(value / MICROS_PER_SECOND).toFixed(lengthDecimals)} s`
+    : formatTimecode(value);
 
 const valueOf = (clip: Pick<Clip, "start" | "duration">, field: CueTimeField) =>
   field === "start" ? clip.start : field === "end" ? clip.start + clip.duration : clip.duration;
@@ -30,7 +31,7 @@ const valueOf = (clip: Pick<Clip, "start" | "duration">, field: CueTimeField) =>
 interface TimeFieldProps {
   clip: Clip;
   field: CueTimeField;
-  /** One frame of the cue's composition, in µs: what 4 px of drag nudge. */
+  /** One frame of the cue's composition, in µs: what `pxPerFrame` of drag nudge. */
   frame: Micros;
   /** The edge the timing keys nudge: drawn in `--primary`. */
   active: boolean;
@@ -38,10 +39,10 @@ interface TimeFieldProps {
 }
 
 /**
- * One time of a cue in the cue list: drag sideways to nudge it a frame every 4 px (shown live
+ * One time of a cue in the cue list: drag sideways to nudge it a frame every few px (shown live
  * through the DOM, one trim or move on release), or click to type one (`0:04.20` or `4.2`). A
- * value kept clear of the neighbours or `MIN_CUE` says so. Touching it makes its edge the one the
- * timing keys nudge.
+ * value kept clear of the neighbours, or of a cue's shortest length, says so. Touching it makes
+ * its edge the one the timing keys nudge.
  */
 export function TimeField({ clip, field, frame, active, className }: TimeFieldProps) {
   const { bus } = useKernel();
@@ -64,7 +65,7 @@ export function TimeField({ clip, field, frame, active, className }: TimeFieldPr
     if (!now) return false;
     const { action, clamped } = cueTimeAction(state, now, field, to);
     if (clamped) {
-      notify("info", `Kept clear of the clip next to it, and at least ${MIN_CUE / 1e6} s long`);
+      notify("info", `Kept clear of the clip next to it, and at least ${shortest / 1e6} s long`);
     }
     if (!action) return false;
     const result = await bus.execute(action.command, action.input);
@@ -84,9 +85,9 @@ export function TimeField({ clip, field, frame, active, className }: TimeFieldPr
     let to = value;
     const move = (ev: PointerEvent) => {
       const dx = ev.clientX - x0;
-      if (!moved && Math.abs(dx) < DRAG_PX) return;
+      if (!moved && Math.abs(dx) < dragSlack) return;
       moved = true;
-      to = clampCue(clip, bounds, field, value + Math.round(dx / PX_PER_FRAME) * frame).time;
+      to = clampCue(clip, bounds, field, value + Math.round(dx / pxPerFrame) * frame).time;
       paint(to);
     };
     const up = () => {
@@ -105,7 +106,8 @@ export function TimeField({ clip, field, frame, active, className }: TimeFieldPr
 
   if (editing) {
     // Shown rounded to hundredths: saving that unchanged would move the cue off its frame.
-    const shown = field === "length" ? (value / MICROS_PER_SECOND).toFixed(2) : show(field, value);
+    const shown =
+      field === "length" ? (value / MICROS_PER_SECOND).toFixed(lengthDecimals) : show(field, value);
     const finish = (input: HTMLInputElement, save: boolean) => {
       if (doneRef.current) return;
       doneRef.current = true;

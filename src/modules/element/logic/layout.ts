@@ -8,10 +8,10 @@ import type {
   ResolvedItem,
   ResolvedSection,
 } from "../element.types";
+import { elementConfig } from "../element.config";
 import { labelOf } from "./labels";
 
-/** Order of the section that collects properties a layout forgot. */
-const OTHER_ORDER = 10_000;
+const { sectionOrderStep, forgottenOrder } = elementConfig.panel;
 
 /**
  * An element's panel: its layout (or a generated one) with every path checked and every control
@@ -147,7 +147,7 @@ export function resolveLayout(
   };
 
   const own = definition.layout ?? generated(element);
-  const sections = own.map((s, i) => section(s, "", `s${i}`, (i + 1) * 10));
+  const sections = own.map((s, i) => section(s, "", `s${i}`, (i + 1) * sectionOrderStep));
   where = "";
   for (const group of groups) {
     if (placed.has(group.key)) continue;
@@ -170,7 +170,13 @@ export function resolveLayout(
   if (forgotten.length > 0) {
     for (const [path] of forgotten) issue(`property "${path}" is not placed`);
     const items = forgotten.flatMap(([path]) => field(path) ?? []);
-    sections.push({ key: "other", title: "Other", order: OTHER_ORDER, layout: "section", items });
+    sections.push({
+      key: "other",
+      title: "Other",
+      order: forgottenOrder,
+      layout: "section",
+      items,
+    });
   }
   return { sections: sections.sort((a, b) => a.order - b.order), issues };
 }
@@ -198,7 +204,7 @@ function generated(element: LayoutSource): LayoutSection[] {
   const plain = entries.filter(([, spec]) => spec.kind !== "group").map(([name]) => name);
   const groupSections = entries
     .filter(([, spec]) => spec.kind === "group")
-    .map(([name], i) => ({ order: (i + 1) * 10, items: [name] }));
+    .map(([name], i) => ({ order: (i + 1) * sectionOrderStep, items: [name] }));
   return [
     ...(plain.length > 0 ? [{ title: "General", order: 0, items: plain }] : []),
     ...groupSections,

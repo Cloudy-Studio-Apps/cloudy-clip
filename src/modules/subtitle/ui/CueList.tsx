@@ -13,17 +13,17 @@ import {
 import { timelineRef } from "@/modules/timeline";
 import { EmptyState, visibleWindow } from "@/ui";
 import { ownPaths } from "../logic/overrides";
+import { subtitleConfig } from "../subtitle.config";
 import { subtitleRef } from "../subtitle.ref";
 import { CueRow } from "./CueRow";
 import { useCueEditing } from "./cue.edit.hook";
 import { useNowRow } from "./now.row.hook";
 
-const ROW_HEIGHT = 64;
-const OVERSCAN = 6;
+const { rowHeight, overscan, unmeasuredHeight } = subtitleConfig.cueList;
 
 /**
- * Every cue of the open composition, by start, as rows of 64 px drawn only near the view. A click
- * selects a cue and seeks to it (Ctrl adds or removes one, Shift takes a range); the row under the
+ * Every cue of the open composition, by start, as rows of one height drawn only near the view. A
+ * click selects a cue and seeks to it (Ctrl adds or removes one, Shift takes a range); the row under the
  * playhead is marked from the playback clock without React renders; `view.focus` puts the cursor
  * in a row, scrolling it into view first.
  */
@@ -43,8 +43,8 @@ export function CueList({ cues }: { cues: readonly Clip[] }) {
   const edge = useStore(view, (s) => s.edge);
   const focus = useStore(view, (s) => s.focus);
   const listRef = useRef<HTMLDivElement>(null);
-  const [box, setBox] = useState({ top: 0, height: 1200 });
-  const { start, end } = visibleWindow(box.top, box.height, ROW_HEIGHT, cues.length, OVERSCAN);
+  const [box, setBox] = useState({ top: 0, height: unmeasuredHeight as number });
+  const { start, end } = visibleWindow(box.top, box.height, rowHeight, cues.length, overscan);
   const measure = (el: HTMLElement) =>
     setBox((b) =>
       b.top === el.scrollTop && b.height === el.clientHeight
@@ -77,7 +77,7 @@ export function CueList({ cues }: { cues: readonly Clip[] }) {
     if (index < 0) return;
     const field = list.querySelector<HTMLTextAreaElement>(`[data-cue="${focus.clipId}"] textarea`);
     if (!field) {
-      list.scrollTop = Math.max(0, index * ROW_HEIGHT - list.clientHeight / 2);
+      list.scrollTop = Math.max(0, index * rowHeight - list.clientHeight / 2);
       return;
     }
     view.setState({ focus: null });
@@ -87,8 +87,8 @@ export function CueList({ cues }: { cues: readonly Clip[] }) {
       const at = focus.caret === "end" ? field.value.length : focus.caret;
       field.setSelectionRange(at, at);
     }
-    const top = index * ROW_HEIGHT;
-    if (top < list.scrollTop || top + ROW_HEIGHT > list.scrollTop + list.clientHeight) {
+    const top = index * rowHeight;
+    if (top < list.scrollTop || top + rowHeight > list.scrollTop + list.clientHeight) {
       list.scrollTop = top;
     }
   }, [focus, cues, start, end, view]);
@@ -135,7 +135,7 @@ export function CueList({ cues }: { cues: readonly Clip[] }) {
         if (e.target instanceof HTMLTextAreaElement) setTyping(null);
       }}
     >
-      <div className="relative" style={{ height: cues.length * ROW_HEIGHT }}>
+      <div className="relative" style={{ height: cues.length * rowHeight }}>
         {shown.map((index) => {
           const clip = cues[index]!;
           const style = clip.subtitle && styles?.[clip.subtitle.styleId];
@@ -144,8 +144,8 @@ export function CueList({ cues }: { cues: readonly Clip[] }) {
             <CueRow
               key={clip.id}
               clip={clip}
-              top={index * ROW_HEIGHT}
-              height={ROW_HEIGHT}
+              top={index * rowHeight}
+              height={rowHeight}
               trackName={tracks[clip.trackId]?.name ?? ""}
               color={style.color}
               own={ownPaths(elements.resolve(clip, format), style).length > 0}

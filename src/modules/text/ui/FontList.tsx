@@ -1,11 +1,11 @@
 import { useMemo, useRef, useState } from "react";
 import { searchFamilies, type FontFamily } from "@/modules/fonts";
 import { visibleWindow } from "@/ui";
-import { FONT_ROW_HEIGHT, FontRow } from "./FontRow";
+import { textConfig } from "../text.config";
+import { FontRow } from "./FontRow";
 import { useFamilies } from "./text.fonts.hook";
 
-const VIEWPORT = 260;
-const OVERSCAN = 4;
+const { listHeight, rowHeight, overscan } = textConfig.fontPicker;
 
 interface FontListProps {
   current: string;
@@ -19,13 +19,7 @@ export function FontList({ current, onPick }: FontListProps) {
   const scroller = useRef<HTMLDivElement>(null);
   const [scrollTop, setScrollTop] = useState(0);
   const found = useMemo(() => searchFamilies(families, query, Infinity), [families, query]);
-  const { start, end } = visibleWindow(
-    scrollTop,
-    VIEWPORT,
-    FONT_ROW_HEIGHT,
-    found.length,
-    OVERSCAN,
-  );
+  const { start, end } = visibleWindow(scrollTop, listHeight, rowHeight, found.length, overscan);
 
   return (
     <div className="flex w-64 flex-col gap-2">
@@ -47,10 +41,10 @@ export function FontList({ current, onPick }: FontListProps) {
         aria-label="Fonts"
         onScroll={(event) => setScrollTop(event.currentTarget.scrollTop)}
         className="overflow-y-auto"
-        style={{ height: VIEWPORT }}
+        style={{ height: listHeight }}
       >
-        <div className="relative" style={{ height: found.length * FONT_ROW_HEIGHT }}>
-          <div className="absolute inset-x-0" style={{ top: start * FONT_ROW_HEIGHT }}>
+        <div className="relative" style={{ height: found.length * rowHeight }}>
+          <div className="absolute inset-x-0" style={{ top: start * rowHeight }}>
             {found.slice(start, end).map((family) => (
               <FontRow
                 key={`${family.source}:${family.family}`}

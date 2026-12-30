@@ -37,6 +37,8 @@ declaration, and one command changes any element's values.
   - `logic/display.ts` (`toDisplay`/`fromDisplay`, exported: opacity 0–1 shown as %).
   - `logic/values.ts`: `mergeProps` (one level deep), `resolveProps`, `minimizeProps` (only what
     differs from the defaults; empty groups dropped), `getPath`.
+  - `element.config.ts`: `elementConfig`, the numbers a panel is put together with (section orders,
+    the most options shown side by side).
   - `logic/groups.ts`: `narrowGroup`. An element's `"<key>.<field>"` property narrows a shared
     field: only `label`, `control`, `ui`, `display`, `hidden`, `readOnly`, `min`, `max`, with
     `min`/`max` kept inside the group's range; anything else is ignored with a warning.
@@ -118,6 +120,7 @@ declaration, and one command changes any element's values.
 
 ```text
 element.commands.ts  # elementCommands: The generic commands on any element's values. Also setProps, resetProps.
+element.config.ts  # The numbers the element module works with: how a panel is put together from declared values.
 element.guards.ts  # parsePatch: A patch of an element's values parsed by its schema (`element.invalid_props` with the Zod message when it doesn't fit), refusing read-only fields (`e… Also checkGroupsApply, checkResetPaths.
 element.keys.ts  # The element's own fields as keyable ones: its numbers, colors, paints, enums and booleans.
 element.mcp.ts  # Agents change any element with the same commands as the inspector.

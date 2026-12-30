@@ -2,6 +2,7 @@ import { z } from "zod";
 import { CommandFailure, defineCommand } from "@/core";
 import { projectRef } from "@/modules/project";
 import { addElement, addTrack, minClipDuration } from "@/modules/timeline";
+import { subtitleConfig } from "./subtitle.config";
 import { laneOf } from "./logic/lanes";
 import { parseSubtitles } from "./logic/srt";
 import { requireComposition, requireStyle } from "./subtitle.guards";
@@ -18,7 +19,7 @@ export const importSubtitles = defineCommand({
     compositionId: z.string().optional(),
     text: z.string(),
     format: z.enum(["srt", "vtt"]),
-    name: z.string().min(1).max(50).optional(),
+    name: z.string().min(1).max(subtitleConfig.names.trackLength).optional(),
     styleId: z.string().optional(),
   }),
   async run(ctx, input) {

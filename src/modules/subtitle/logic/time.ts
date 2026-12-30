@@ -1,12 +1,10 @@
 import type { Micros } from "@/core";
+import { subtitleConfig } from "../subtitle.config";
 import type { CueTimeField } from "../subtitle.types";
-
-/** The shortest a cue's times can make it from the cue list or the timing keys: 0.2 s. */
-export const MIN_CUE: Micros = 200_000;
 
 /**
  * Where one time of a cue may go: between its neighbours (`prevEnd`, `nextStart`) and at least
- * `MIN_CUE` long (or as long as it already is, if shorter). `field` `"start"` and `"end"` are edge
+ * `subtitleConfig.cues.shortest` long (or as long as it already is, if shorter). `field` `"start"` and `"end"` are edge
  * times, `"length"` a length; `"move"` is a new start keeping the length. `clamped` says the value
  * had to change.
  */
@@ -17,7 +15,7 @@ export function clampCue(
   value: Micros,
 ): { time: Micros; clamped: boolean } {
   const end = cue.start + cue.duration;
-  const min = Math.min(MIN_CUE, cue.duration);
+  const min = Math.min(subtitleConfig.cues.shortest, cue.duration);
   const clamp = (lo: number, hi: number) => Math.max(lo, Math.min(Math.max(lo, hi), value));
   const time =
     field === "start"
