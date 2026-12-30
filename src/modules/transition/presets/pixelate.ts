@@ -1,6 +1,7 @@
 // WebKitGTK spike not run; the cut picture drawn into a small scratch canvas and scaled back up unsmoothed (ruling R1).
 import type { MixEnv, MixFn } from "@/modules/junction";
 import { clamp01, bump } from "../logic/easing";
+import { transitionConfig } from "../transition.config";
 import { defineTransitionPreset } from "../transition.points";
 import { ghostCanvas } from "./presets.cache";
 import { areaOf, drawOnly } from "./presets.mask";
@@ -17,6 +18,10 @@ const blocks =
     const size = 1 + 63 * clamp01(Number(props.intensity ?? 0.6)) * bump(progress);
     const k = Math.max(1, size * unitOf(env));
     const area = areaOf(ctx, env);
+    // A clip shrunk to almost nothing would ask for a huge scratch canvas.
+    if (Math.min(area.width, area.height) < transitionConfig.pixelate.least) {
+      return drawOnly(ctx, source);
+    }
     // Blocks over the area, and how many more it takes on each side of it to fill the canvas.
     const w = Math.max(1, Math.round(area.width / k));
     const h = Math.max(1, Math.round((area.height * w) / area.width));

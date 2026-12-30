@@ -60,7 +60,7 @@ function moves(
   const from = part === "in" ? 0 : Math.max(0, spans.out!.from);
   const to = part === "in" ? Math.min(clip.duration, spans.in!.to) : clip.duration;
   return Array.from({ length: samples.most }, (_, i) =>
-    goal(clip.start + from + Math.floor(((to - from) * i) / samples.most)),
+    goal(clip.start + from + Math.floor(((to - from - 1) * i) / (samples.most - 1))),
   ).some(({ own, moved }) => !isLevel(own[field], moved[field]));
 }
 

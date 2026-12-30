@@ -19,4 +19,6 @@ export const transitionConfig = {
   reach: { glitch: 0.15, ripple: 0.035 },
   /** Dissolve's blocks: how many at most over a frame or a clip, and the smallest side one is drawn with, in px. */
   blocks: { most: 20000, least: 1 / 16 },
+  /** The shortest side of an area Pixelate still cuts into blocks, in canvas px. */
+  pixelate: { least: 1 },
 } as const;
