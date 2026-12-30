@@ -30,7 +30,7 @@ text element: Content, Font, Fill, Outline, Background, Shadow, then Transform.
 ...defaultTextStyle(format) }`; `normalize` = `checkExplicitFace` (`logic/faces.ts`: fails
     `text.weight_unavailable` / `text.italic_unavailable` when the patch itself names a face the
     family lacks) then `snapStyleToFamily`; supports `transform`; `picture: { fit: "none", size:
-textLayout(…).box, draw: drawText }`. A clip's `props` hold only what differs from the
+textLayout(…).box, overflow: textOverflow, draw: drawText }` (a shadow can fall outside the box). A clip's `props` hold only what differs from the
     defaults. Only families in `fonts.knownFamilies()` are checked (never waits for the network).
   - `text.panel.ts`: `textPanelLayout`, every section in the contextual Text tab: Content (`text` + the `text.applyPreset` command as
     `preset-row`), Font (`font`, a row of weight / italic / uppercase, size, align, sub-section
@@ -117,7 +117,7 @@ logic/
   editing.ts  # editCommitAction: What ending an in-place edit does: nothing when the words did not change, a revert when they were emptied (a text clip never has blank words), else a… Also EDIT_HIDDEN_STYLE.
   faces.ts  # Fails when the patch itself asks for a weight or italic that the style's family doesn't have.
   fontpick.ts  # pickVariant: The face to use in `family` for what the text has now: the same face when it exists, else the closest. Also availableWeights, hasItalic.
-  layout.ts  # textLayout: Lays out a text: one entry per line (an empty line has width 0 but takes a full line), the box around them and each line's position from the box cent… Also clipText, defaultTextStyle, textStyleOf, mergeTextStyle, textFont, displayText, textPadding, textBox.
+  layout.ts  # textLayout: Lays out a text: one entry per line (an empty line has width 0 but takes a full line), the box around them and each line's position from the box cent… Also clipText, defaultTextStyle, textStyleOf, mergeTextStyle, textFont, displayText, textPadding, textOverflow, +1.
   presets.ts  # presetStyle: The style fields a preset sets, in output pixels for `format` (fractions of its short side). Also presetTransform.
   snap.ts  # The style with its weight and italic moved to the closest face its font family has.
   weights.ts  # Each font weight as the panel and a keyframe row read it: "Regular 400".

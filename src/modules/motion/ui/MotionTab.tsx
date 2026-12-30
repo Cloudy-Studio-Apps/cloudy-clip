@@ -124,7 +124,11 @@ function ClipsMotion({ clips, first }: { clips: readonly Clip[]; first: Clip }) 
         subject &&
         SECTIONS.filter(({ shows }) => shows(subject)).map(({ id, title, component: Section }) => (
           <InspectorSection key={`${id}:${edit.key}`} title={title} foldKey={`motion.${id}`}>
-            <Section subject={subject} edit={edit} />
+            <Section
+              subject={subject}
+              edit={edit}
+              onAdd={(change, adding) => add(subject.having, part, change, adding)}
+            />
           </InspectorSection>
         ))}
       {asked && <KeysQuestion asked={asked} onCancel={dismiss} />}

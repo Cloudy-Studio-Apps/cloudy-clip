@@ -12,7 +12,7 @@ export const glitchPreset = defineTransitionPreset({
   id: "glitch",
   name: "Glitch",
   category: "glitch",
-  alone: { reach: transitionConfig.reach.glitch },
+  alone: { cuts: true, reach: transitionConfig.reach.glitch },
   properties: {
     intensity: intensityProp(),
     slices: prop.number({ min: 0, max: 1, step: 0.01, control: "slider", label: "Slices" }),

@@ -87,6 +87,14 @@ export function textPadding(style: TextStyle): number {
   return Math.max(base, style.outline.enabled ? style.outline.width / 2 : 0);
 }
 
+/** How far a shadow falls outside the box: it starts at the words, a padding inside, outline included. */
+export function textOverflow({ shadow, outline, ...style }: TextStyle): number {
+  if (!shadow.enabled) return 0;
+  const words = outline.enabled ? outline.width / 2 : 0;
+  const reach = words + shadow.distance + shadow.blur * defaults.blurReach;
+  return Math.max(0, reach - textPadding({ ...style, shadow, outline }));
+}
+
 /**
  * Lays out a text: one entry per line (an empty line has width 0 but takes a full line), the box
  * around them and each line's position from the box center.

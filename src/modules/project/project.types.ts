@@ -681,6 +681,11 @@ export interface ClipMotion {
    * the clip plus that time. Missing means none.
    */
   cut?: { before: Micros; after: Micros };
+  /**
+   * It stands still at the moment the clip starts, however long the clip is, as if it were a piece of no
+   * length cut there: a Freeze frame's. A transition doesn't take the place of a part of it.
+   */
+  held?: true;
 }
 
 /** When a part plays, in time from the clip's start. */

@@ -7,6 +7,7 @@ import type {
   MotionPart,
   ProjectState,
 } from "@/modules/project";
+import { withoutHeld } from "./logic/held";
 import type { MotionChange, MotionPresetDefinition, MotionPresets } from "./motion.types";
 
 /** The clips with these ids, each once, or `motion.clip_not_found` or `motion.unsupported`. */
@@ -37,7 +38,7 @@ const noPart = (part: MotionPart) =>
 
 /** The clips that have this part, or `motion.no_part` when none has. */
 export function requirePart(clips: readonly Clip[], part: MotionPart): Clip[] {
-  const having = clips.filter((clip) => clip.motion?.[part]);
+  const having = clips.filter((clip) => withoutHeld(clip).motion?.[part]);
   if (having.length === 0) throw noPart(part);
   return having;
 }

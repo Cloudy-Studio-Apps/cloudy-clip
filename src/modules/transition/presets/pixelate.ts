@@ -39,7 +39,7 @@ export const pixelatePreset = defineTransitionPreset({
   id: "pixelate",
   name: "Pixelate",
   category: "distort",
-  alone: {},
+  alone: { cuts: true },
   properties: { intensity: intensityProp() },
   defaults: () => ({ intensity: 0.6 }),
   // In output px, so a preview smaller than the frame shows the blocks an export has.

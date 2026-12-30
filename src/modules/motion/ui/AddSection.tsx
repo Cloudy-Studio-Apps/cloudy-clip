@@ -52,7 +52,7 @@ const ADDS: readonly {
 ];
 
 /** What is mixed into the movement: a switch each, with a slider while it is on. */
-export function AddSection({ subject, edit }: MotionSectionProps) {
+export function AddSection({ subject, edit, onAdd }: MotionSectionProps) {
   const { live } = edit;
   return ADDS.map(({ id, label, read, change, first, slider, display }) => {
     const value = read(subject.block);
@@ -71,7 +71,9 @@ export function AddSection({ subject, edit }: MotionSectionProps) {
             <Switch
               label={label}
               checked={on}
-              onChange={(checked) => live.commit(change(checked ? first : null))}
+              onChange={(checked) =>
+                checked ? onAdd(change(first), label) : live.commit(change(null))
+              }
             />
             {slider && typeof value === "number" && (
               <SliderField

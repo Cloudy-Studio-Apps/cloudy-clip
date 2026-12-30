@@ -24,10 +24,16 @@ export interface MotionSubject {
   preset: MotionPresetDefinition | undefined;
 }
 
-/** What a section of the tab gets. */
-export interface MotionSectionProps {
+/** What a row about the part gets. */
+export interface MotionRowProps {
   subject: MotionSubject;
   edit: MotionEdit;
+}
+
+/** What a section of the tab gets. */
+export interface MotionSectionProps extends MotionRowProps {
+  /** A change that can start to move the clips that have the part: it asks first when their keys would meet it. */
+  onAdd(change: Omit<MotionChange, "part">, adding: string): void;
 }
 
 /** How the tab changes the part of the selected clips. */

@@ -107,8 +107,7 @@ export const motionConfig = {
   /** The transitions that work on one clip alone (`alone`), as ways to enter and leave. */
   transitions: {
     duration: (0.7 * S) as Micros,
-    /** Half way, on the side where a look that cuts in the middle shows the clip. */
-    still: { in: 0.51, out: 0.49 },
+    still: { in: 0.5, out: 0.5 },
     /** Their filter, by the category they have as transitions. */
     categories: { otherwise: "effect", basic: "mask" } as Partial<Record<string, string>>,
     /** The option that is the part's own curve here, and what they get for it. */

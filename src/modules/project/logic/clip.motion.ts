@@ -84,7 +84,7 @@ export function motionPlaying(
 ): MotionPlaying | undefined {
   const { motion } = clip;
   if (!motion) return undefined;
-  const t = time - clip.start;
+  const t = motionTime(clip, time);
   const { loop } = motion;
   const share = loop && turnAt(loop, t);
   return {
@@ -103,6 +103,10 @@ function loopValue({ points }: LoopChannel, share: number | undefined): number {
   return b ? easeValue(a.ease, (share - a.at) / (b.at - a.at), a.value, b.value) : a.value;
 }
 
+/** The time a clip's motion is at, from the clip's start. */
+const motionTime = ({ start, motion }: Clip, time: Micros): Micros =>
+  motion?.held ? 0 : time - start;
+
 /**
  * What motion adds to a clip at a timeline time: its In or Out, if one plays there, and its Loop.
  * `hidden` before In starts and after Out ends. Undefined when nothing plays. `live` (an unsaved edit)
@@ -117,7 +121,7 @@ export function motionAt(
   const clip = live ? { ...saved, motion: live } : saved;
   const { motion } = clip;
   if (!motion) return undefined;
-  const t = time - clip.start;
+  const t = motionTime(clip, time);
   const edge = edgeAt(state, clip, t);
   if (!edge && !motion.loop) return undefined;
 

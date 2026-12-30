@@ -531,7 +531,8 @@ export interface PictureSurface {
 /** What a picture lands on: its format, and the canvas for it once its place is known. */
 export interface PlacementTarget {
   format: ProjectFormat;
-  open(place: ClipPlacement): PictureSurface;
+  /** `room`: how far past its place it paints, in output px. */
+  open(place: ClipPlacement, room?: number): PictureSurface;
 }
 
 /** One canvas of a clip that is redrawn: over its box and the room around it. */

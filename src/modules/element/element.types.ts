@@ -195,6 +195,11 @@ export interface PictureDefinition<P> {
   source?: "media" | "composition";
   /** Size of the picture before its transform, in output pixels. */
   size?(props: P, env: { format: ProjectFormat; measure: TextMeasure }): PictureSize;
+  /**
+   * How far past `size` it can paint on any side (a shadow), in output pixels before its transform. What redraws
+   * a clip keeps that much around it. Missing means it stays inside.
+   */
+  overflow?(props: P): number;
   /** Paints the picture. The canvas is in canvas pixels; use `env.placement`, `kx`, `ky`. */
   draw?(ctx: CanvasRenderingContext2D, props: P, env: DrawEnv): void;
   /**

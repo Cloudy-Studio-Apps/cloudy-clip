@@ -16,9 +16,9 @@ interface MotionMarksProps {
   selected: boolean;
 }
 
-/** Over a clip on the timeline: how it enters, stays and leaves. Nothing on a clip that doesn't, or a narrow one. */
+/** Over a clip on the timeline: how it enters, stays and leaves. Nothing on a clip that doesn't, a hold or a narrow one. */
 export function MotionMarks({ clip, selected }: MotionMarksProps) {
-  return clip.motion ? <Marks clip={clip} selected={selected} /> : null;
+  return clip.motion && !clip.motion.held ? <Marks clip={clip} selected={selected} /> : null;
 }
 
 function Marks({ clip, selected }: MotionMarksProps) {

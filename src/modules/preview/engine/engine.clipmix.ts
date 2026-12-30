@@ -35,7 +35,7 @@ function context(): CanvasRenderingContext2D {
 
 /**
  * Takes a clip's picture through its mixes: `open` gives the canvas to paint it on, as large as its box
- * where it lands (its bounds when turned) plus the room the first mix asks for, so what is outside the
+ * where it lands (its bounds when turned, and what it paints past them) plus the room the first mix asks for, so what is outside the
  * frame is there too; `run` mixes it. Canvases are kept by clip path and sized only when its box changes;
  * `sweep`, once a frame is drawn, lets go of those it didn't use.
  */
@@ -46,18 +46,19 @@ export class ClipMixer {
   /** What a mix from nothing starts from: one clear pixel, stretched over any canvas. */
   private nothing: HTMLCanvasElement | undefined;
 
-  /** The canvas for the picture placed at `place`; `kx` and `ky` are the target's px per output px. */
+  /** The canvas for the picture placed at `place`; `kx` and `ky` are the target's px per output px, `room` how far past it the clip paints. */
   open(
     path: string,
     steps: readonly ClipMixStep[],
     place: ClipPlacement,
     kx: number,
     ky: number,
+    room = 0,
   ): ClipSurface {
     const turn = (place.rotation * Math.PI) / 180;
     const [cos, sin] = [Math.abs(Math.cos(turn)), Math.abs(Math.sin(turn))];
-    const width = cos * place.width + sin * place.height;
-    const height = sin * place.width + cos * place.height;
+    const width = cos * place.width + sin * place.height + 2 * room;
+    const height = sin * place.width + cos * place.height + 2 * room;
     const growth = steps.reduce((all, { reach }) => all * (1 + 2 * reach), 1);
     const [across, down] = [width * kx * growth, height * ky * growth];
     const shrink = Math.min(

@@ -25,6 +25,8 @@ export const textConfig = {
     radiusShare: 0.15,
     /** Blur of the shadow. */
     blurShare: 0.08,
+    /** How far a blur is seen, in times its size: three sigmas, of half the size each. */
+    blurReach: 1.5,
     /** How far the shadow falls from the words. */
     distanceShare: 0.03,
     /** Direction of the shadow, in degrees: straight down. */

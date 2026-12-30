@@ -35,7 +35,7 @@ function asMotion(transition: TransitionPresetDefinition): MotionPresetDefinitio
     ease: pairOf(ease as EasePresetId),
     reach: () => alone?.reach ?? 0,
     mix: (ctx, a, b, progress, options, env) =>
-      mix(ctx, a, b, progress, { ...options, ...curve }, env),
+      mix(ctx, a, b, alone?.cuts ? (1 + progress) / 2 : progress, { ...options, ...curve }, env),
   };
 }
 

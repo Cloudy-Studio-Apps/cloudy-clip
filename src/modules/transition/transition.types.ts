@@ -37,6 +37,8 @@ export interface TransitionPresetDefinition {
 export interface TransitionAlone {
   /** What it is called there. Defaults to its `family`, else its `name`. */
   name?: string;
+  /** It cuts from `a` to `b` in the middle: only the half that shows the clip is played, over the whole time. */
+  cuts?: true;
   /** Room it needs on each side of the clip, as a share of its width and of its height. */
   reach?: number;
 }

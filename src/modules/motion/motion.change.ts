@@ -15,6 +15,7 @@ import {
   type ProjectState,
 } from "@/modules/project";
 import { channelsOf } from "./logic/block";
+import { withoutHeld } from "./logic/held";
 import { withPart } from "./logic/sides";
 import { checkFields, invalidOptions, requireBlock, requirePreset } from "./motion.guards";
 import type {
@@ -91,10 +92,11 @@ function carriedDelay(before: LoopBlock, after: LoopBlock, counted: boolean): Mi
 export function changedMotion(
   api: MotionPresets,
   state: ProjectState,
-  clip: Clip,
+  saved: Clip,
   change: MotionChange,
 ): ClipMotion | undefined {
   checkFields(change);
+  const clip = withoutHeld(saved);
   const { part, preset, options, add, duration, delay, ease, blur, origin, rest, times } = change;
   if (preset === null) return withPart(clip, part, undefined);
   const base =

@@ -19,6 +19,7 @@ import {
   createProjectModule,
   formatOf,
   NO_FOLLOW,
+  motionPlaying,
   normalizeRotation,
   placedClip,
   projectRef,
@@ -341,7 +342,7 @@ describe("speed.freezeFrame", () => {
     expect(clipOf(hold).follow).toEqual(follow);
   });
 
-  it("a hold in the middle of In looks the same and has no motion", async () => {
+  it("a hold in the middle of In looks the same", async () => {
     const block = { preset: "test", delay: 0, options: {} };
     await load((s) => {
       s.paths = {
@@ -393,8 +394,6 @@ describe("speed.freezeFrame", () => {
     };
     const before = look("A", S);
     const { hold } = await freeze();
-    expect(clipOf(hold).motion).toBeUndefined();
-    expect(clipOf(hold).transform).not.toHaveProperty("about");
     const after = look(hold, 2 * S);
     expect(after.opacity).toBe(0.5);
     for (const [name, value] of Object.entries(before)) {
@@ -430,7 +429,26 @@ describe("speed.freezeFrame", () => {
       const shown = held ? look(right, time + 3 * S) : look(clipOf("A"), time);
       expect(shown, String(time)).toEqual(look(whole, time));
     }
-    expect(look(clipOf(hold), (at + 1) * S)).toEqual(look(whole, at * S));
+    // What redraws the picture stands still too, however the hold is trimmed or split.
+    const drawn = (clip: Clip, time: number) => motionPlaying(doc(), clip, time);
+    const before = [look(whole, at * S), drawn(whole, at * S)];
+    expect(drawn(whole, at * S)!.edge!.away).toBeGreaterThan(0);
+    const stands = (id: string) => {
+      const { start, duration } = clipOf(id);
+      for (const time of [start, start + duration - 1]) {
+        expect([look(clipOf(id), time), drawn(clipOf(id), time)]).toEqual(before);
+      }
+    };
+    stands(hold);
+    await run(
+      kernel.bus.run(trimClip, { clipId: hold, edge: "end", time: Math.round((at + 0.5) * S) }),
+    );
+    stands(hold);
+    const cut = await run(
+      kernel.bus.run(splitAt, { at: Math.round((at + 0.2) * S), clipIds: [hold] }),
+    );
+    stands(hold);
+    stands(cut.created[0]!);
   });
 
   it("a frozen hold keeps its masks at the frozen moment", async () => {

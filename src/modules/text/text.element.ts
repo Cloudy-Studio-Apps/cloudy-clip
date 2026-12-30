@@ -2,7 +2,7 @@ import { Type } from "lucide-react";
 import { defineElement, prop } from "@/modules/element";
 import { fontsRef } from "@/modules/fonts";
 import { checkExplicitFace } from "./logic/faces";
-import { defaultTextStyle, textLayout } from "./logic/layout";
+import { defaultTextStyle, textLayout, textOverflow } from "./logic/layout";
 import { presetStyle, presetTransform } from "./logic/presets";
 import { WEIGHT_LABELS } from "./logic/weights";
 import { snapStyleToFamily } from "./logic/snap";
@@ -155,6 +155,7 @@ export const textElement = defineElement<typeof textProperties, TextProps>({
   picture: {
     fit: "none",
     size: (props, env) => textLayout(props.text, props, env.measure).box,
+    overflow: textOverflow,
     draw: drawText,
   },
 });

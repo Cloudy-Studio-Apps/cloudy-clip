@@ -1,4 +1,4 @@
-/** When a clip's In and Out play, and what a split and a join keep of its motion. */
+/** When a clip's In and Out play, and what a split, a freeze and a join keep of its motion. */
 import type { Micros } from "@/core";
 import type { Clip, ClipMotion, EdgeBlock, MotionSpan, ProjectState } from "../project.types";
 import { junctionPlays } from "./junctions";
@@ -16,10 +16,11 @@ export function motionSpans({ duration, motion }: Moving): { in?: MotionSpan; ou
   const enter = motion?.in;
   const leave = motion?.out;
   const { before = 0, after = 0 } = motion?.cut ?? {};
-  const whole = before + duration + after;
+  const length = motion?.held ? 0 : duration;
+  const whole = before + length + after;
   const shrink = Math.min(1, whole / (lengthOf(enter) + lengthOf(leave)));
   const fit = (time: Micros) => Math.round(time * shrink);
-  const end = duration + after;
+  const end = length + after;
   const leaves = end - fit(lengthOf(leave));
   return {
     ...(enter && {
@@ -38,26 +39,27 @@ const SIDES = { in: "rightClipId", out: "leftClipId" } as const;
 
 /** Whether a junction that plays brings the clip in, or takes it out, instead of that part. */
 export function isJoined(state: ProjectState, clip: Clip, part: "in" | "out"): boolean {
+  if (clip.motion?.held) return false;
   return Object.values(state.junctions).some(
     (junction) => junction[SIDES[part]] === clip.id && junctionPlays(state, junction),
   );
 }
 
 /**
- * The motion each half keeps of a clip split `offset` after its start, so the picture stays the same
- * on every frame. In stays on the left, Out on the right, and one that is cut, its wait included, is
- * on both, with the time cut off in `cut`. Their lengths are written as they play, shrunk or not. A
- * part that a junction replaces stays only on the half next to it, and whole, to play once the junction
- * goes. The right half's Loop goes on where it was, the turns it counts included. A half with nothing
- * left has none.
+ * The motion a piece of a clip keeps, `from` to `to` after its start, so the picture stays the same on every
+ * frame. In and Out are on every piece they play in, their waits included, with the time cut off in `cut`.
+ * Their lengths are written as they play, shrunk or not. A part that a junction replaces stays only on the piece
+ * next to it, and whole, to play once the junction goes. The Loop goes on where it was, the turns it counts
+ * included. Undefined when nothing is left.
  */
-export function splitMotion(
+function pieceOf(
   state: ProjectState,
-  clip: Clip,
-  offset: Micros,
-): { left?: ClipMotion; right?: ClipMotion } {
+  clip: Clip & { motion: ClipMotion },
+  from: Micros,
+  to: Micros,
+): ClipMotion | undefined {
   const { motion, duration } = clip;
-  if (!motion) return {};
+  if (motion.held) return motion;
   const spans = motionSpans(clip);
   const { before = 0, after = 0 } = motion.cut ?? {};
   const end = duration + after;
@@ -72,33 +74,52 @@ export function splitMotion(
 
   const joined = { in: isJoined(state, clip, "in"), out: isJoined(state, clip, "out") };
 
-  const half = (from: Micros, to: Micros): ClipMotion | undefined => {
-    const enters = enter && spans.in!.to > from && !(from > 0 && joined.in);
-    const leaves = leave && spans.out!.from < to && !(to < duration && joined.out);
-    // What was cut off before a replaced part goes too, unless the other part needs it not to shrink.
-    const starts = Math.min(
-      enters && (!joined.in || leaves) ? -before : from,
-      leaves && !joined.out ? spans.out!.from : from,
-    );
-    const ends = Math.max(
-      enters && !joined.in ? spans.in!.to : to,
-      leaves && (!joined.out || enters) ? end : to,
-    );
-    const cut = {
-      before: starts < from ? from + before : 0,
-      after: ends > to ? end - to : 0,
-    };
-    const kept: ClipMotion = {
-      ...(enters && { in: enter }),
-      ...(leaves && { out: leave }),
-      ...((cut.before > 0 || cut.after > 0) && { cut }),
-      ...(motion.loop && { loop: { ...motion.loop, delay: motion.loop.delay - from } }),
-    };
-    return Object.keys(kept).length > 0 ? kept : undefined;
+  const enters = enter && spans.in!.to > from && !(from > 0 && joined.in);
+  const leaves = leave && spans.out!.from < to && !(to < duration && joined.out);
+  // What was cut off before a replaced part goes too, unless the other part needs it not to shrink.
+  const starts = Math.min(
+    enters && (!joined.in || leaves) ? -before : from,
+    leaves && !joined.out ? spans.out!.from : from,
+  );
+  const ends = Math.max(
+    enters && !joined.in ? spans.in!.to : to,
+    leaves && (!joined.out || enters) ? end : to,
+  );
+  const cut = {
+    before: starts < from ? from + before : 0,
+    after: ends > to ? end - to : 0,
   };
-  const left = half(0, offset);
-  const right = half(offset, duration);
+  const kept: ClipMotion = {
+    ...(enters && { in: enter }),
+    ...(leaves && { out: leave }),
+    ...((cut.before > 0 || cut.after > 0) && { cut }),
+    ...(motion.loop && { loop: { ...motion.loop, delay: motion.loop.delay - from } }),
+  };
+  return Object.keys(kept).length > 0 ? kept : undefined;
+}
+
+/** What each half of a clip split `offset` after its start keeps of its motion. */
+export function splitMotion(
+  state: ProjectState,
+  clip: Clip,
+  offset: Micros,
+): { left?: ClipMotion; right?: ClipMotion } {
+  const { motion, duration } = clip;
+  if (!motion) return {};
+  const left = pieceOf(state, { ...clip, motion }, 0, offset);
+  const right = pieceOf(state, { ...clip, motion }, offset, duration);
   return { ...(left && { left }), ...(right && { right }) };
+}
+
+/** The motion that stands where the clip's is `offset` after its start, or undefined when it has none there. */
+export function heldMotion(
+  state: ProjectState,
+  clip: Clip,
+  offset: Micros,
+): ClipMotion | undefined {
+  const { motion } = clip;
+  const kept = motion && pieceOf(state, { ...clip, motion }, offset, offset);
+  return kept && { ...kept, held: true };
 }
 
 /**

@@ -71,10 +71,11 @@ const loop = z.strictObject({
   times: length.optional(),
 });
 
-/** A clip's motion. Each part, and `cut`, can be checked alone, as an object with only that one. */
+/** A clip's motion. Each part, `cut` and `held` can be checked alone, as an object with only that one. */
 export const clipMotionSchema: z.ZodType<ClipMotion> = z.strictObject({
   in: edge.optional(),
   out: edge.optional(),
   loop: loop.optional(),
   cut: z.strictObject({ before: wait, after: wait }).optional(),
+  held: z.literal(true).optional(),
 });

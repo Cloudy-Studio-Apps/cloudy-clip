@@ -59,9 +59,12 @@ a piece, it plays on exactly as before: its length is written as it played, and 
 to fit the room beside it. Where the piece takes the whole clip there is no room, so the new part is stored but
 doesn't show.
 
+**A hold** (a Freeze frame: `motion.held`) has no part here (`logic/held.ts`): no marks, no trail, None in the tab, and
+`motion.set` without a preset finds no part. A preset starts fresh, taking away all it stood at; null only takes it away.
+
 **Keys that are there** (`logic/overlap.ts`). Motion adds up with keys. `overlaps` names the fields of
 `motionConfig.keyPaths` with keys in the stretch the part plays in (In: from the clip's start to its end,
-the wait included; Out: the same from the end; Loop: the whole clip), none on an edge where a transition plays instead. `keys: "replace"` deletes those: the
+the wait included; Out: the same from the end; Loop: the whole clip), none on an edge where a transition plays instead, nor for a part without channels. `keys: "replace"` deletes those: the
 value stands still there at the one it has at the stretch's inner end (a Loop: the clip's end), and plays as
 before outside it, with a key at that end where the curve is cut. With no keys left that value becomes the
 static one. Two kinds of field keep their keys, since the rest would change, and `kept` names them with why: one whose keys
@@ -82,16 +85,16 @@ preview, captures, thumbnails and exports draw the same.
 - **From transitions:** a preset of `transitionPresets` with `alone` is also a way to enter and leave, an addon's too,
   unless a motion preset has its id. Its options are its own but `ease`, since the part has a curve. The filter comes
   from its category (`motionConfig.transitions`). An Out is the In backwards: a wipe that comes in to the right goes
-  back to the left. Glitch and Pixelate cut in the middle, so the clip isn't there for the first half of their In.
+  back to the left. One that cuts in the middle
+  (`alone.cuts`: Glitch, Pixelate) plays only the half that shows the clip, over the whole time: an In starts at once in full effect.
 - **Of its own:** Blur, Flash, and Glitch as a Loop, which is the transition's look once a turn.
 - **Order:** the Loop's, then the In's or Out's, then the blur added to that one.
 - **Cuts:** the noise comes from the preset's id, and time from the part or, in a Loop, from its turn, so a cut shows
-  nothing. Two clips with the same preset therefore have the same noise. A Freeze frame inside a mask or an effect
-  shows the clip without it.
+  nothing. Two clips with the same preset therefore have the same noise. A Freeze frame stands
+  at its moment.
 - **Blur** (`logic/blur.ts`) is a Gaussian on the GPU, measured in shares of the clip's shorter side. Without a GPU
   it is a small copy drawn large.
-- **The box** is the element's own size, so a text's shadow set to fall far outside it is cut off while a mask or an
-  effect plays.
+- **The box** is the element's size plus how far it says it paints past it (`overflow`: a text's shadow).
 
 **The Animation tab** (`ui/MotionTab.tsx`) is about the selected clips that can have motion. On top the three
 parts as pictures of the first clip; under them, for the one picked, either the presets (`PresetGrid`), the keys
@@ -109,8 +112,9 @@ them, is `motionConfig.parts`.
   the other side.
 - **One after another** shows the order that gives the clips' waits as they are, the one last used first.
 - **Too short a clip:** a note says how long the part really plays.
-- **The question** (`ui/part.add.hook.ts`): adding a part (a preset, "Leave the same way") to a clip whose keys it
-  meets asks first; swapping a preset doesn't. After Replace, a notice names the fields that kept their keys.
+- **The question** (`ui/part.add.hook.ts`): a change that makes a clip's keys meet movement they
+  didn't (a preset, "Leave the same way", Size switched on over a mask) asks first; swapping one movement for another
+  doesn't, nor does a part that moves nothing, like a mask alone. After Replace, a notice names the fields that kept their keys.
 - **The keys card** (`logic/keyed.ts`): a part the clip doesn't have counts as made of keyframes when there are keys
   in its first or last half second (`keys.ends`), and for Stays between those two, not in the whole clip: an
   entrance made by hand isn't something it keeps doing. Only with one clip.
@@ -180,13 +184,14 @@ motion.points.ts  # motionPresets: Every In, Out and Loop preset (built-in and a
 motion.presets.ts  # Every preset: the module's own and an addon's, and the transitions that work on one clip alone.
 motion.ref.ts  # Handle of the motion module: pass it to `require` / `useModule`.
 motion.registry.ts  # The presets of one kernel, from the `motionPresets` point and the transitions, and what they make of a clip.
-motion.tab.types.ts  # Types: MotionSubject, MotionSectionProps, MotionEdit, MotionSection, KeyedField, KeysAsked, MotionTabValue.
+motion.tab.types.ts  # Types: MotionSubject, MotionRowProps, MotionSectionProps, MotionEdit, MotionSection, KeyedField, KeysAsked, MotionTabValue.
 motion.types.ts  # Types: MotionPresetDefinition, Changes, MotionChange, StaggerOrder, KeptReason, MotionPresets, MotionApi, Block, +10.
 motion.view.store.ts  # What the Animation tab shows, per kernel and never in history.
 logic/
   block.ts  # The values a part moves, from its preset, its options and what is added to it.
   blur.ts  # Drawing a clip blurred, for the Blur preset and for the blur added to any other.
   draw.ts  # drawPlaced: Draws a clip's picture where `clipPlacement` puts it, this opaque. Also drawMixed.
+  held.ts  # A clip without a motion that only stands still (a Freeze frame's): there is no part of it to show or change, and a new one starts fresh.
   keyed.ts  # A part a clip doesn't have, whose place in the clip has keyframes: what the keys card shows.
   marks.ts  # Where the marks of a clip's motion sit on the timeline, and what they draw.
   order.ts  # Clips one after another: the orders they start in, and the waits that makes.
@@ -234,7 +239,7 @@ ui/
   index.ts  # The Animation tab: one entry that draws its own bands, for clips with a picture that can move.
   mark.drag.hook.ts  # Drags how long a clip's In or Out takes.
   motion.edit.hook.ts  # Changes a part of the clips that have it: sliders draw it live on every one of them and send one `motion.set` on release, and then the part plays onc…
-  part.add.hook.ts  # Puts a preset on clips as a part, then plays it once.
+  part.add.hook.ts  # Puts a preset on clips as a part, or something that moves on the part they have, then plays it once.
   picture.hook.ts  # The clip's small picture for the tiles, taken once for the clip and again when what it looks like changes: the old one stays meanwhile.
   sections.ts  # The settings of a part, section by section.
   stagger.hook.ts  # Starts a part of the clips one after another: `input` draws it live, `commit` runs `motion.stagger`.

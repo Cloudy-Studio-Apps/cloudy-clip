@@ -74,6 +74,7 @@ declaration, and one command changes any element's values.
   - **Missing value types:** a `custom` prop whose type isn't in `propTypes` parses as `z.never()`
     ("value type … is not registered"), so no value is accepted, and the registry logs once
     `element "<kind>": value type "<name>" for "<path>" is not registered (is its module loaded?)`.
+  - `picture.overflow(props)` (optional): how far past its `size` it can paint, in output px before its transform; what redraws a clip keeps that much around it.
   - `picture.followsFrame(clip)` (optional): whether the picture takes its size from the frame; resizing a composition with `scale` skips such a clip.
   - `picture.ready(props, { time })` (optional): whether `draw` can paint now. The engine holds the
     frame while it says no, as for a video frame still decoding (rule 22); asking may start loading,

@@ -138,7 +138,7 @@ Dissolve has `grain`, glitch has `slices` and split has `mode` (open or close) o
 
 ### Alone
 
-A preset with `alone` (`{ name?, reach? }`) also works on one clip coming out of nothing: the `motion` module lists it
+A preset with `alone` (`{ name?, cuts?, reach? }`; `cuts` for one that cuts in the middle) also works on one clip coming out of nothing: the `motion` module lists it
 as a way to enter and to leave. Its `mix` gets a clear `a` and, as `b`, a clip that may be transparent, on a canvas the
 size of that clip plus `reach`. Marked: `dissolve` (Blocks), `wipe`, `clock`, `iris-open`, `split-h`, `pixelate`,
 `ripple`, `glitch`. Not marked: those that paint a color or a light over the whole frame, and those a move already does.

@@ -6,7 +6,7 @@ import { SegmentedControl } from "@/ui";
 import { hasOwnEase } from "../logic/subject";
 import { motionConfig } from "../motion.config";
 import { motionRef } from "../motion.ref";
-import type { MotionSectionProps } from "../motion.tab.types";
+import type { MotionRowProps } from "../motion.tab.types";
 import type { Block } from "../motion.types";
 import { TimeRow } from "./TimeRow";
 
@@ -14,7 +14,7 @@ const { timing, parts, curves } = motionConfig;
 const ALWAYS = "always";
 
 /** The curve of an In or Out. */
-function FeelRow({ subject, edit }: MotionSectionProps) {
+function FeelRow({ subject, edit }: MotionRowProps) {
   const read = (block: Block) => (block as EdgeBlock).ease;
   const ease = read(subject.block);
   const { find } = useModule(motionRef);
@@ -36,7 +36,7 @@ function FeelRow({ subject, edit }: MotionSectionProps) {
 }
 
 /** How many turns of a Loop. */
-function TimesRow({ subject, edit }: MotionSectionProps) {
+function TimesRow({ subject, edit }: MotionRowProps) {
   const read = (block: Block) => (block as LoopBlock).times;
   const times = read(subject.block);
   const counts = [...new Set([...timing.times, ...(times === undefined ? [] : [times])])];
@@ -62,7 +62,7 @@ function TimesRow({ subject, edit }: MotionSectionProps) {
 }
 
 /** How fast it is and when it starts; the curve of an In or Out, the turns of a Loop. */
-export function TimingSection({ subject, edit }: MotionSectionProps) {
+export function TimingSection({ subject, edit }: MotionRowProps) {
   const { part, having } = subject;
   const { find } = useModule(motionRef);
   const { live } = edit;

@@ -2,7 +2,7 @@ import { FieldRow, ResetRow } from "@/modules/inspector";
 import { projectConfig, type EdgeBlock } from "@/modules/project";
 import { cn } from "@/ui";
 import { motionConfig } from "../motion.config";
-import type { MotionSectionProps } from "../motion.tab.types";
+import type { MotionRowProps } from "../motion.tab.types";
 import type { Block } from "../motion.types";
 
 const { reach } = projectConfig.motion;
@@ -17,7 +17,7 @@ const nameOf = (point: { x: number; y: number }): string =>
   )?.label ?? "Center";
 
 /** The point of the clip that stays in place while it grows or turns, as nine dots. */
-export function OriginRow({ subject, edit }: MotionSectionProps) {
+export function OriginRow({ subject, edit }: MotionRowProps) {
   const read = (block: Block) => (block as EdgeBlock).origin;
   const origin = read(subject.block);
   const label = motionConfig.parts[subject.part].origin;

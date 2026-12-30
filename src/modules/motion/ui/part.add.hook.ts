@@ -11,8 +11,9 @@ import type { KeysAsked } from "../motion.tab.types";
 import type { MotionChange } from "../motion.types";
 
 /**
- * Puts a preset on clips as a part, then plays it once. When that adds the part to a clip whose keys it
- * would meet, `asked` holds the question first; swapping a preset for another never asks.
+ * Puts a preset on clips as a part, or something that moves on the part they have, then plays it once. When a
+ * clip's keys would meet movement they didn't, `asked` holds the question first; swapping one movement for another
+ * never asks.
  */
 export function useAddPart() {
   const { bus } = useKernel();
@@ -32,6 +33,7 @@ export function useAddPart() {
       const state = project.getState();
       const labels = new Map<string, string>();
       let met: Clip[];
+      const meets = (clip: Clip) => meeting(animation, state, clip, part) !== undefined;
       try {
         met = clips.filter((clip) => {
           const next = { ...clip, motion: motion.changed(state, clip, { part, ...change }) };
@@ -65,7 +67,7 @@ export function useAddPart() {
         motion.view.setState({ part, choosing: false });
         motion.playPart(clipIds, part);
       };
-      if (!met.some((clip) => !clip.motion?.[part])) return void run("keep");
+      if (met.every(meets)) return void run("keep");
       setAsked({
         part,
         adding,

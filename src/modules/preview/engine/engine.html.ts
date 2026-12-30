@@ -654,7 +654,7 @@ export class HtmlMediaEngine implements PreviewEngine {
         const path = pathOf(clip);
         let box: ClipSurface | undefined;
         const mapping = paint(
-          (place) => (box = this.clipMixer.open(path, steps, place, kx, ky)),
+          (place, room) => (box = this.clipMixer.open(path, steps, place, kx, ky, room)),
           clip,
         );
         if (!box || !mapping) return;
@@ -802,7 +802,8 @@ export class HtmlMediaEngine implements PreviewEngine {
     const measure = canvasTextMeasure(this.ctx);
     const size = picture.size(props, { format, measure });
     const place = clipPlacement(format, size, transform, picture.fit);
-    const on = open(place);
+    const scale = Math.max(place.width / size.width, place.height / size.height);
+    const on = open(place, (picture.overflow?.(props) ?? 0) * scale);
     const env = {
       format,
       placement: onSurface(place, on),

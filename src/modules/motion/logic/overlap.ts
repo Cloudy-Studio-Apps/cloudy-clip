@@ -60,7 +60,7 @@ function keysIn(owner: KeyOwner, { low, high }: Stretch): string[] {
 
 /**
  * The keys a part the clip has meets: whose, where it plays, and the fields. Undefined without the part or
- * any key there, and where a transition plays instead of it.
+ * any key there, where a transition plays instead of it, and for one that moves nothing (a mask alone).
  */
 export function meeting(
   animation: AnimationApi,
@@ -68,7 +68,8 @@ export function meeting(
   clip: Clip,
   part: MotionPart,
 ): { owner: KeyOwner; stretch: Stretch; paths: string[] } | undefined {
-  if (!clip.motion?.[part] || (part !== "loop" && isJoined(state, clip, part))) return undefined;
+  if (!clip.motion?.[part]?.channels.length || (part !== "loop" && isJoined(state, clip, part)))
+    return undefined;
   const owner = animation.owner(state, clip.id);
   if (!owner) return undefined;
   const stretch = stretchOf(owner, clip, part);
