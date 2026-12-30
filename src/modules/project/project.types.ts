@@ -416,6 +416,8 @@ export interface BlendKind {
    * track's range: the reader adds its laps first.
    */
   between(track: KeyTrack, a: Keyframe, b: Keyframe, u: number): KeyValue;
+  /** Its progress is held to 0..1 on every track, not only a `bounded` one. */
+  bounded?: true;
 }
 
 /** What a way of repeating can do. All of them are in `LOOPS`. */

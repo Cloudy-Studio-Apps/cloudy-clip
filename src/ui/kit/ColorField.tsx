@@ -1,3 +1,4 @@
+import { useRef } from "react";
 import { CHECKERBOARD } from "./kit.color";
 import { ColorPicker } from "./ColorPicker";
 import { Popover } from "./Popover";
@@ -20,7 +21,10 @@ interface ColorFieldProps {
   bare?: boolean;
 }
 
-/** A labelled row: a swatch that opens the picker, the hex text and the opacity %. */
+/**
+ * A labelled row: a swatch that opens the picker, the hex text and the opacity %. A picker closed
+ * in the middle of a drag reports what the drag started from, with `done: false`.
+ */
 export function ColorField({
   label,
   color,
@@ -32,6 +36,18 @@ export function ColorField({
   bare,
 }: ColorFieldProps) {
   const alpha = opacity ?? 1;
+  /** What the unfinished drag in the picker started from. */
+  const dragFrom = useRef<{ color: string; alpha: number }>(null);
+  const pick = (next: string, nextAlpha: number, info: ColorChangeInfo) => {
+    dragFrom.current = info.done ? null : (dragFrom.current ?? { color, alpha });
+    onChange(next, nextAlpha, info);
+  };
+  // Escape in the middle of a drag drops it.
+  const toggle = (open: boolean) => {
+    const from = dragFrom.current;
+    dragFrom.current = null;
+    if (!open && from) onChange(from.color, from.alpha, { done: false });
+  };
   const shown = `${color}${Math.round(alpha * 255)
     .toString(16)
     .padStart(2, "0")}`;
@@ -50,11 +66,11 @@ export function ColorField({
       {disabled ? (
         swatchButton
       ) : (
-        <Popover side="left" trigger={swatchButton}>
+        <Popover side="left" trigger={swatchButton} onOpenChange={toggle}>
           <ColorPicker
             color={color}
             opacity={opacity}
-            onChange={onChange}
+            onChange={pick}
             recents={recents}
             swatches={swatches}
           />

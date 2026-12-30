@@ -4,10 +4,10 @@ import { cornerOf, easeProgress, easeValue } from "./ease";
 import { mixed, mixedText } from "./mixed";
 import { matchPaints } from "./paint";
 
-/** The progress of an ease at the share `u` of a segment's time, held to 0..1 on a `bounded` track. */
+/** The progress of an ease at the share `u` of a segment's time, held to 0..1 on a `bounded` track or blend. */
 export function blendProgress(track: KeyTrack, ease: KeyEase | undefined, u: number): number {
   const p = easeProgress(ease, u);
-  return track.bounded ? clamp01(p) : p;
+  return track.bounded || BLENDS[track.blend].bounded ? clamp01(p) : p;
 }
 
 /**
@@ -32,9 +32,11 @@ export const BLENDS: { [K in KeyTrack["blend"]]: BlendKind } = {
     between: (track, a, b, u) => mixed(a.value, b.value, blendProgress(track, a.ease, u)),
   },
   paint: {
-    between: (_, a, b, u) => {
-      // A stop can't leave the bar, so progress stays between the keys, whose values stay untouched.
-      const p = clamp01(easeProgress(a.ease, u));
+    // A stop can't leave the bar.
+    bounded: true,
+    between: (track, a, b, u) => {
+      const p = blendProgress(track, a.ease, u);
+      // At the ends the keys' values stay untouched.
       if (p === 0) return a.value;
       const [from, to] = [a.value as Paint, b.value as Paint];
       // The shape changes at the next key, though a curve may reach 1 before it; one that jumps doesn't wait.

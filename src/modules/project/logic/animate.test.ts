@@ -2,7 +2,7 @@ import { freeze, produce } from "immer";
 import { describe, expect, it } from "vitest";
 import { IDENTITY_TRANSFORM, clipTransform } from "../project.geometry";
 import type { Clip, Gradient, KeyTrack, KeyValue, Keyframe, Paint } from "../project.types";
-import { animatedClip, isStill, keyMoments, trackValue } from "./animate";
+import { animatedClip, isStill, keyMoments, keyProgress, trackValue } from "./animate";
 import { keyTrackSchema } from "./keys.schema";
 
 const S = 1_000_000;
@@ -331,6 +331,8 @@ describe("a paint", () => {
       },
     );
     for (let i = 0; i < 50; i++) {
+      // The graph draws the progress, so it holds where the fill does.
+      expect(keyProgress(t, (i * S) / 50).progress).toBeLessThanOrEqual(1);
       for (const { at, opacity } of (trackValue(t, (i * S) / 50) as unknown as Gradient).stops) {
         for (const n of [at, opacity]) {
           expect(n).toBeGreaterThanOrEqual(0);
