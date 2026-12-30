@@ -15,6 +15,8 @@ export const subtitleConfig = {
   names: {
     /** The most characters a style's name has, so it stays a name. */
     styleLength: 60,
+    /** The name of the track new cues go on, when none is given. */
+    track: "Subtitles",
     /** The most characters of the name of imported cues' tracks: a file's name can be very long. */
     trackLength: 50,
   },
@@ -29,8 +31,6 @@ export const subtitleConfig = {
   timeField: {
     /** How far a time is dragged to nudge it one frame, in px. */
     pxPerFrame: 4,
-    /** How far a press travels before it is a drag and not a click, in px. */
-    dragSlack: 3,
     /** Decimals of a length in seconds: hundredths, as a timecode shows. */
     lengthDecimals: 2,
   },

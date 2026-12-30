@@ -10,14 +10,14 @@ import {
 } from "@/core";
 import { projectRef, type Clip } from "@/modules/project";
 import { neighbourBounds } from "@/modules/timeline";
-import { cn } from "@/ui";
+import { cn, DRAG_PX } from "@/ui";
 import { clampCue } from "../logic/time";
 import { subtitleConfig } from "../subtitle.config";
 import { subtitleRef } from "../subtitle.ref";
 import { cueTimeAction } from "../subtitle.timing";
 import type { CueTimeField } from "../subtitle.types";
 
-const { pxPerFrame, dragSlack, lengthDecimals } = subtitleConfig.timeField;
+const { pxPerFrame, lengthDecimals } = subtitleConfig.timeField;
 const { shortest } = subtitleConfig.cues;
 
 const show = (field: CueTimeField, value: Micros) =>
@@ -85,7 +85,7 @@ export function TimeField({ clip, field, frame, active, className }: TimeFieldPr
     let to = value;
     const move = (ev: PointerEvent) => {
       const dx = ev.clientX - x0;
-      if (!moved && Math.abs(dx) < dragSlack) return;
+      if (!moved && Math.abs(dx) < DRAG_PX) return;
       moved = true;
       to = clampCue(clip, bounds, field, value + Math.round(dx / pxPerFrame) * frame).time;
       paint(to);

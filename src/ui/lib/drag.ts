@@ -16,8 +16,10 @@ export function dropClick(): void {
     done.abort();
   };
   window.addEventListener("click", drop, options);
-  // Let go outside the window there is no click: the next press has its own.
+  // Let go outside the window there is no click: the next press, of the pointer or a key, has its
+  // own. A key still held down (the Escape that dropped the drag) repeats, and isn't a new press.
   window.addEventListener("pointerdown", () => done.abort(), options);
+  window.addEventListener("keydown", (event) => event.repeat || done.abort(), options);
 }
 
 /**

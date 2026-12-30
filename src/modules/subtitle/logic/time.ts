@@ -4,9 +4,9 @@ import type { CueTimeField } from "../subtitle.types";
 
 /**
  * Where one time of a cue may go: between its neighbours (`prevEnd`, `nextStart`) and at least
- * `subtitleConfig.cues.shortest` long (or as long as it already is, if shorter). `field` `"start"` and `"end"` are edge
- * times, `"length"` a length; `"move"` is a new start keeping the length. `clamped` says the value
- * had to change.
+ * `subtitleConfig.cues.shortest` long (or as long as it already is, if shorter). `field` `"start"`
+ * and `"end"` are edge times, `"length"` a length; `"move"` is a new start keeping the length.
+ * `clamped` says the value had to change.
  */
 export function clampCue(
   cue: { start: Micros; duration: Micros },

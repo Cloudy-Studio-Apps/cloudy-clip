@@ -21,8 +21,7 @@ const words = (clip: { props: Record<string, unknown> }) => String(clip.props.te
 export const addCue = defineCommand({
   id: "subtitle.addCue",
   label: "Add subtitle",
-  description:
-    'Adds a subtitle cue "text" at "start" for "duration" (microseconds, at least one frame) in your open composition or compositionId. It goes on "trackId", else on the track of the cue before it, else on a new top track named "Subtitles". Marked with "styleId" or the composition\'s default style. One undo step. Fails with subtitle.overlap (a clip is in the way), subtitle.style_not_found, subtitle.composition_not_found and timeline failures. Returns { clipId }.',
+  description: `Adds a subtitle cue "text" at "start" for "duration" (microseconds, at least one frame) in your open composition or compositionId. It goes on "trackId", else on the track of the cue before it, else on a new top track named "${subtitleConfig.names.track}". Marked with "styleId" or the composition's default style. One undo step. Fails with subtitle.overlap (a clip is in the way), subtitle.style_not_found, subtitle.composition_not_found and timeline failures. Returns { clipId }.`,
   undoable: true,
   input: z.object({
     compositionId: z.string().optional(),
@@ -57,7 +56,7 @@ export const addCue = defineCommand({
       const made = await ctx.execute(addTrack, {
         kind: "video",
         index: 0,
-        name: "Subtitles",
+        name: subtitleConfig.names.track,
         compositionId: composition.id,
       });
       trackId = made.trackId;

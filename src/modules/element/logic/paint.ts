@@ -1,7 +1,8 @@
 // How a paint (a color or a gradient) is drawn on a canvas and in CSS.
 import type { Gradient, GradientStop, Paint } from "@/modules/project";
 
-function stopColor({ color, opacity }: GradientStop): string {
+/** A `#rrggbb` color and an opacity as a CSS `rgba()` color. */
+export function rgbaColor({ color, opacity }: Pick<GradientStop, "color" | "opacity">): string {
   const n = parseInt(color.slice(1), 16);
   return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${opacity})`;
 }
@@ -34,7 +35,7 @@ function gradientPaint(
     gradient.type === "linear"
       ? ctx.createLinearGradient(x0, y0, x1, y1)
       : ctx.createRadialGradient(0, 0, 0, 0, 0, Math.hypot(width, height) / 2);
-  for (const stop of gradient.stops) paint.addColorStop(stop.at, stopColor(stop));
+  for (const stop of gradient.stops) paint.addColorStop(stop.at, rgbaColor(stop));
   return paint;
 }
 
@@ -42,7 +43,7 @@ function gradientPaint(
 function gradientCss(gradient: Gradient): string {
   const stops = [...gradient.stops]
     .sort((a, b) => a.at - b.at)
-    .map((stop) => `${stopColor(stop)} ${stop.at * 100}%`)
+    .map((stop) => `${rgbaColor(stop)} ${stop.at * 100}%`)
     .join(", ");
   return gradient.type === "linear"
     ? `linear-gradient(${gradient.angle + 90}deg, ${stops})`

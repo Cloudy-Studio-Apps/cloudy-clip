@@ -1,16 +1,7 @@
 // Making two unlike paints alike, so they can be blended member by member.
 import type { Gradient, GradientStop, KeyValue, Paint } from "../project.types";
+import { projectConfig } from "../project.config";
 import { mixed } from "./mixed";
-
-/** What two colors are matched as: neither has a shape of its own. */
-const FLAT: Gradient = {
-  type: "linear",
-  angle: 0,
-  stops: [
-    { at: 0, color: "#000000", opacity: 1 },
-    { at: 1, color: "#000000", opacity: 1 },
-  ],
-};
 
 /** A color in the shape of `shape`; a gradient as it is. */
 function shaped(paint: Paint, shape: Gradient): Gradient {
@@ -34,7 +25,7 @@ function withStops(stops: readonly GradientStop[], count: number): GradientStop[
 
 /** Two unlike paints as gradients of one shape, ready to blend member by member. */
 export function matchPaints(a: Paint, b: Paint): readonly [Gradient, Gradient] {
-  const shape = typeof a !== "string" ? a : typeof b !== "string" ? b : FLAT;
+  const shape = typeof a !== "string" ? a : typeof b !== "string" ? b : projectConfig.gradient.flat;
   const [x, y] = [shaped(a, shape), shaped(b, shape)];
   const count = Math.max(x.stops.length, y.stops.length);
   return [

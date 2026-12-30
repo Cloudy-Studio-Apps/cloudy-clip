@@ -17,14 +17,15 @@ export const textConfig = {
     ink: "#000000",
     /** Opacity of the background and the shadow, 0–1: the picture still shows through. */
     veil: 0.6,
-    /**
-     * Sizes below are shares of the text's size, so they grow with it. `padding` is also the room
-     * around words without a background.
-     */
+    /** Width of the outline, as a share of the text's size, so it grows with it; so do the next four. */
     outlineShare: 0.08,
+    /** Padding of the background; also the room around words without one. */
     paddingShare: 0.25,
+    /** Corner radius of the background. */
     radiusShare: 0.15,
+    /** Blur of the shadow. */
     blurShare: 0.08,
+    /** How far the shadow falls from the words. */
     distanceShare: 0.03,
     /** Direction of the shadow, in degrees: straight down. */
     shadowAngle: 90,

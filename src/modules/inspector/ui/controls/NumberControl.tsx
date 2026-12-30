@@ -14,20 +14,22 @@ export function NumberControl({ path, spec, value, label, live, disabled }: Fiel
   const range = shownRange(spec);
   const inline = useFieldInline();
   const patch = (shown: number) => pathPatch(path, fromDisplay(shown, spec.display));
+  const rounded = Math.round(toDisplay(Number(value ?? 0), spec.display) * 100) / 100;
   return (
     <FieldRow label={label}>
       <NumberField
         label={label}
         prefix={inline ? label : undefined}
         className="w-full"
-        value={Math.round(toDisplay(Number(value ?? 0), spec.display) * 100) / 100}
+        value={rounded}
         min={toDisplay(spec.min ?? -Infinity, spec.display)}
         max={toDisplay(spec.max ?? Infinity, spec.display)}
         step={range.step}
         disabled={disabled}
         unit={range.unit}
         onInput={(shown) => live.input(patch(shown))}
-        onChange={(shown) => live.commit(patch(shown))}
+        // Scrubbed back to the number shown: writing it would round the stored one.
+        onChange={(shown) => (shown === rounded ? live.cancel() : live.commit(patch(shown)))}
       />
     </FieldRow>
   );

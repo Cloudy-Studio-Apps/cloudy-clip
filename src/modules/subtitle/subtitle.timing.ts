@@ -7,7 +7,8 @@ import type { CueTimeField } from "./subtitle.types";
 /**
  * The timeline command that sets one time of a cue (a trim of an edge, or a move), kept between
  * its neighbours and at least `subtitleConfig.cues.shortest` long; `clamped` says the value had to
- * change. `action` is null when nothing would change. The cue list's times and the timing keys both go through it.
+ * change. `action` is null when nothing would change. The cue list's times and the timing keys both
+ * go through it.
  */
 export function cueTimeAction(
   state: ProjectState,

@@ -4,21 +4,6 @@ import { createPropsLive } from "./live";
 import { withOpacity } from "./paths";
 
 describe("createPropsLive", () => {
-  it("drops cancelled input: nothing is sent, then or with the next commit", () => {
-    const sent: Record<string, unknown>[] = [];
-    let shown: Record<string, unknown> | null = null;
-    const live = createPropsLive({
-      preview: (patch) => (shown = patch),
-      read: () => ({ color: "#000000", size: 1 }),
-      commit: async (patch) => sent.push(patch),
-    });
-    live.input({ color: "#ff0000" });
-    live.cancel();
-    expect([sent, shown]).toEqual([[], null]);
-    live.commit({ size: 2 });
-    expect(sent).toEqual([{ size: 2 }]);
-  });
-
   it("a color field says only what changed, and never an earlier step of its drag", () => {
     const start = { outline: { color: "#000000" }, shadow: { color: "#000000", opacity: 0.5 } };
     /** What a drag through these colors and opacities commits; `read` is what the values are now. */

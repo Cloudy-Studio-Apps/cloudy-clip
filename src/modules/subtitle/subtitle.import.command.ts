@@ -12,8 +12,7 @@ import { mark } from "./subtitle.mark.commands";
 export const importSubtitles = defineCommand({
   id: "subtitle.import",
   label: "Import subtitles",
-  description:
-    'Reads the contents of an .srt or .vtt file ("text", "format") into your open composition or compositionId: one marked text clip per cue, on new top video tracks named "name" (default "Subtitles"; "name (2)" and on for cues that overlap earlier ones). Cues shorter than a frame are lengthened to one. Blocks that are not cues (no time line, no words, end not after start) are skipped and counted. Marked with "styleId" or the default style. One undo step. Fails with subtitle.empty_file when there is no cue, subtitle.style_not_found and subtitle.composition_not_found. Returns { clipIds, trackIds, skipped }.',
+  description: `Reads the contents of an .srt or .vtt file ("text", "format") into your open composition or compositionId: one marked text clip per cue, on new top video tracks named "name" (default "${subtitleConfig.names.track}"; "name (2)" and on for cues that overlap earlier ones). Cues shorter than a frame are lengthened to one. Blocks that are not cues (no time line, no words, end not after start) are skipped and counted. Marked with "styleId" or the default style. One undo step. Fails with subtitle.empty_file when there is no cue, subtitle.style_not_found and subtitle.composition_not_found. Returns { clipIds, trackIds, skipped }.`,
   undoable: true,
   input: z.object({
     compositionId: z.string().optional(),
@@ -36,7 +35,7 @@ export const importSubtitles = defineCommand({
       .map((cue) => ({ ...cue, end: Math.max(cue.end, cue.start + min) }))
       .sort((a, b) => a.start - b.start);
     const lanes = laneOf(cues);
-    const name = input.name ?? "Subtitles";
+    const name = input.name ?? subtitleConfig.names.track;
     // Lanes are made from the last to the first, each on top, so the first ends up highest.
     const trackIds: string[] = [];
     for (let lane = Math.max(...lanes); lane >= 0; lane--) {

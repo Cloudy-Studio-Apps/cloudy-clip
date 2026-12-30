@@ -1,5 +1,5 @@
 import type { Micros } from "@/core";
-import type { EasePresetId, ProjectFormat } from "./project.types";
+import type { EasePresetId, Gradient, ProjectFormat } from "./project.types";
 
 /** Named here because `ease.maxHeight` is its inverse. */
 const FLAT_CHANGE = 0.0001;
@@ -17,6 +17,15 @@ export const projectConfig = {
     stops: { least: 2, most: 8 },
     /** The most degrees an angle goes, either way: ten turns; keep with `kitConfig.gradient.maxAngle`. */
     maxAngle: 3600,
+    /** What two colors are matched as when blended: neither has a shape of its own. */
+    flat: {
+      type: "linear",
+      angle: 0,
+      stops: [
+        { at: 0, color: "#000000", opacity: 1 },
+        { at: 1, color: "#000000", opacity: 1 },
+      ],
+    } as Gradient,
   },
   ease: {
     /** The preset the first key of a new animation gets, unless its field says another (`firstEase`). */

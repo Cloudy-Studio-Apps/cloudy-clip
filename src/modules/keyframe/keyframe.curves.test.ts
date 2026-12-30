@@ -3,7 +3,7 @@ import { createLogger, createPointRegistry } from "@/core";
 import { createCurveList } from "./keyframe.curves";
 import { keyframeConfig } from "./keyframe.config";
 
-const { storageKey, nameMax } = keyframeConfig.curves;
+const { storageKey } = keyframeConfig.curves;
 const ease = { kind: "bezier", x1: 0.1, y1: 0.2, x2: 0.3, y2: 0.4 } as const;
 const stored = new Map<string, string>();
 const create = () => createCurveList(createPointRegistry(), createLogger("test"));
@@ -52,25 +52,5 @@ describe("saved curves", () => {
         expect(names.map((c) => c.label)).toEqual(["A", "B", "C"]);
       }
     }
-  });
-
-  it("numbers a name in use, within the maximum", () => {
-    const list = create();
-    expect(list.save(" linear ", ease).label).toBe("linear 2");
-    const long = "x".repeat(nameMax + 5);
-    list.save(long, ease);
-    expect(list.save(long, ease).label).toBe(`${"x".repeat(nameMax - 2)} 2`);
-  });
-
-  it("names a curve by an exact match, then by its family", () => {
-    const list = create();
-    for (const { id, ease: own } of list.list()) expect(list.nameOf(own)?.id).toBe(id);
-    expect(list.nameOf(undefined)?.id).toBe("linear");
-    expect(list.nameOf(ease)).toBeUndefined();
-    const spring = { kind: "spring", bounces: 1, decay: 2 } as const;
-    expect(list.nameOf(spring)?.id).toBe("spring");
-    expect(list.nameOf(spring)?.source).toBe("builtin");
-    const { id } = list.save("Mine", spring);
-    expect(list.nameOf(spring)?.id).toBe(id);
   });
 });

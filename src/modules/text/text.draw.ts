@@ -1,13 +1,7 @@
-import { paintStyle, type DrawEnv } from "@/modules/element";
+import { paintStyle, rgbaColor, type DrawEnv } from "@/modules/element";
 import { textLayout } from "./logic/layout";
 import { textConfig } from "./text.config";
 import type { TextProps, TextStyle } from "./text.types";
-
-/** `#rrggbb` and an opacity as a CSS `rgba()` color. */
-function rgba(hex: string, opacity: number): string {
-  const n = parseInt(hex.slice(1), 16);
-  return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${opacity})`;
-}
 
 /** The style to draw with: the font is swapped for Inter until its face is ready. */
 function drawnStyle(style: TextStyle, ensureFont: DrawEnv["ensureFont"]): TextStyle {
@@ -89,7 +83,7 @@ export function drawText(ctx: CanvasRenderingContext2D, props: TextProps, env: D
   // Shadow sizes are in canvas pixels, not affected by the transform.
   const angle = (shadow.angle * Math.PI) / 180;
   const shadowPass = () => {
-    ctx.shadowColor = rgba(shadow.color, shadow.opacity);
+    ctx.shadowColor = rgbaColor(shadow);
     // A stretched shadow blurs by the smaller axis, so a squashed text doesn't smear.
     ctx.shadowBlur = shadow.blur * kx * Math.min(sx, sy);
     ctx.shadowOffsetX = Math.cos(angle) * shadow.distance * kx * sx;
