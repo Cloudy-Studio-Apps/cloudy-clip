@@ -41,6 +41,7 @@ export function CurveGraph({ sources, menus, actions }: CurveGraphProps) {
   const { view } = useModule(keyframeRef);
   const timeline = useModule(timelineRef);
   const selection = useStore(view, (s) => s.selection);
+  const root = useRef<HTMLDivElement>(null);
   const box = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const layer = useRef<HTMLDivElement>(null);
@@ -113,7 +114,7 @@ export function CurveGraph({ sources, menus, actions }: CurveGraphProps) {
 
   useCurveHover(canvas, layer, state, look, schedule);
   useCurvePointer(canvas, box, state, scene, gripUnder, schedule, readout, actions);
-  useCurveZoom(box);
+  useCurveZoom(root);
 
   /** The menu of what is under the pointer, which a right click takes as a press does; else the selection's. */
   const menu = (at: MenuPoint) => {
@@ -127,7 +128,7 @@ export function CurveGraph({ sources, menus, actions }: CurveGraphProps) {
   };
 
   return (
-    <div className="relative flex min-w-0 flex-1">
+    <div ref={root} className="relative flex min-w-0 flex-1">
       <ContextMenu items={menu} gap={keyframeConfig.menuGap}>
         <div ref={box} className="relative min-w-0 flex-1 overflow-hidden bg-surface-sunken">
           <canvas ref={canvas} className="absolute inset-0 size-full" />

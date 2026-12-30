@@ -31,6 +31,12 @@ export function useAddPoint(): PanelActions["addPoint"] {
         if (made.ok) select(made.value.keys);
         return;
       }
+      if (ease && EASE_KINDS[ease.kind].uncuttable) {
+        return notify(
+          "info",
+          "A point here would change how this curve moves. Choose another curve first, like Ease.",
+        );
+      }
       const time = timeBetween(found.owner, found.key, next, at);
       if (time === undefined) {
         return notify("info", "These two keys are too close for a point between them.");

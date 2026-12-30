@@ -54,11 +54,17 @@ function drawHandles(
   }
 }
 
+/** The outlines drawn so far, by their path: each is made once, when there is a canvas to draw on. */
+const outlines = new Map<string, Path2D>();
+
 /** A key's drawing around its point, square on a side whose value holds, as in Keyframes. */
 function keyOutline(track: KeyTrack, i: number): Path2D {
   const { in: arrives, out: leaves } = keyShapes(track, i);
   const half = (shape: SideShape) => (shape === "hold" ? shape : "straight");
-  return new Path2D(DIAMOND_PATHS[half(arrives)][half(leaves)]);
+  const path = DIAMOND_PATHS[half(arrives)][half(leaves)];
+  const outline = outlines.get(path) ?? new Path2D(path);
+  outlines.set(path, outline);
+  return outline;
 }
 
 /**

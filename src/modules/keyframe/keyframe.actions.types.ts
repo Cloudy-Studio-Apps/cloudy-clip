@@ -30,7 +30,8 @@ export interface PanelActions extends KeyActions {
   /**
    * Adds a key to the segment after `segment`, the motion staying, on the whole frame nearest to `at` (the
    * middle when left out) that is a frame or more from both its keys; a curve with points (`EaseKind.points`)
-   * becomes keys instead. Selects the new keys. Says so when there is no room.
+   * becomes keys instead. Selects the new keys. Says so, adding none, when there is
+   * no room or the curve can't be cut.
    */
   addPoint(segment: KeyRef, at?: Micros): Promise<void>;
   /** Takes the playhead to the closest listed key that way. */

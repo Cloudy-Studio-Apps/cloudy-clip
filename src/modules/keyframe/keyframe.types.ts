@@ -6,6 +6,7 @@ import type { ScreenBox } from "@/modules/timeline";
 import type { MenuItem, MenuPoint } from "@/ui";
 import type {
   CompositionId,
+  EasePresetId,
   KeyEase,
   Keyframe,
   KeyTrack,
@@ -259,4 +260,11 @@ export interface StretchOptions {
   onPreview(factor: number | undefined): void;
   /** On release, when the factor isn't 1. */
   onDrop(factor: number): void;
+}
+
+/** The segments the selection means, by their left keys, and the preset they share (`usePickedCurve`). */
+export interface PickedCurve {
+  segments: readonly KeyRef[];
+  /** `"custom"` when it is none of the presets, null when they differ or there are none. */
+  preset: EasePresetId | "custom" | null;
 }

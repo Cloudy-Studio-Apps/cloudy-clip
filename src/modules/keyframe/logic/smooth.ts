@@ -38,7 +38,7 @@ export function smoothChanges(
 }
 
 /**
- * `next`, the same keys as `track` with other curves, without `smooth` on those whose handles the change
+ * `next`, the keys of `track` with other curves, and maybe new keys among them, without `smooth` on those whose handles the change
  * took out of line. A key whose two sides move as before keeps it, and so do the first and last key,
  * which have one side, and the keys with an id in `named`.
  */
@@ -48,13 +48,14 @@ export function settleSmooth(
   next: KeyTrack,
   named: ReadonlySet<string> = new Set(),
 ): KeyTrack {
-  const kept = (i: number, side: KeySide) =>
-    sideHandle(owner, track, i, side)?.speed === sideHandle(owner, next, i, side)?.speed;
+  const kept = (was: number, i: number, side: KeySide) =>
+    sideHandle(owner, track, was, side)?.speed === sideHandle(owner, next, i, side)?.speed;
   const keys = next.keys.map((key, i) => {
     const { smooth, ...rest } = key;
     const inside = i > 0 && i < next.keys.length - 1;
     if (!smooth || !inside || named.has(key.id) || inLine(owner, next, i)) return key;
-    return kept(i, "in") && kept(i, "out") ? key : rest;
+    const was = track.keys.findIndex(({ id }) => id === key.id);
+    return kept(was, i, "in") && kept(was, i, "out") ? key : rest;
   });
   return { ...next, keys };
 }
