@@ -4,9 +4,9 @@ The shell: it starts the kernel, loads the modules and lays out what they contri
 only (`layoutPanels`, `appPages`, `topBarItems`, `appMenuItems`, `keybindings`, `appOverlays`) and
 imports no module's UI. `bootstrap.ts` is the one file that lists modules: a new one is added there.
 
-Shortcuts run in `app.keybindings.ts`. Space is a focused button's, not playback's, when Tab was used since
-the last press, or when a popover or menu gave the button the focus. A button that was only clicked leaves
-Space to playback, though it has the focus.
+Shortcuts run in `app.keybindings.ts`. Space is a focused button's (`button` or `role="button"`, which has
+to take it), not playback's, when Tab was used since the last press. A button that was only clicked, or got
+the focus in a popover opened with the mouse, leaves Space to playback.
 
 ## File tree
 
@@ -25,7 +25,7 @@ layout/
   ResizeHandle.tsx  # A wide invisible hit area on a panel edge, with a thin line that lights up on hover and drag.
   SidePanels.tsx  # The side slot: a rail with one tab per panel, and the open panel next to it.
   SideRail.tsx  # The tool rail: one tab per side panel (Media, and later Audio, Text, …).
-  layout.sizes.ts  # TOP_BAR_HEIGHT: Height of the top bar, in px. Also RESIZE_RULES, clampSize, readPanelSizes, savePanelSizes.
+  layout.sizes.ts  # TOP_BAR_HEIGHT: Height of the top bar, in px. Also ASKED_HEIGHT_VAR, askedHeight, RESIZE_RULES, clampSize, readPanelSizes, savePanelSizes.
   layout.types.ts  # Types: ResizableArea, ResizeRule, PanelSizes.
 top-bar/
   Brand.tsx  # The foca watona and the app's wordmark.

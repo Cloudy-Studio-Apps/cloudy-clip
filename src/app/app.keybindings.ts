@@ -7,7 +7,7 @@ import {
   type Kernel,
   isShortcut,
 } from "@/core";
-import { inPopup } from "@/ui";
+import { isTab } from "@/ui";
 
 /**
  * Runs the `keybindings` point on `window`. Each binding maps to a command, so shortcuts,
@@ -15,24 +15,21 @@ import { inPopup } from "@/ui";
  * Returns an uninstall function.
  */
 export function installKeybindings(kernel: Kernel): () => void {
-  /** What the last press was on, until Tab moves the focus. */
-  let pressed: Node | null = null;
-  const onPress = (e: PointerEvent) => {
-    pressed = e.target instanceof Node ? e.target : null;
+  /** Whether the pointer was used since Tab last moved the focus. */
+  let pressed = false;
+  const onPress = () => {
+    pressed = true;
   };
   const onTab = (e: KeyboardEvent) => {
-    if (e.key === "Tab") pressed = null;
+    if (isTab(e)) pressed = false;
   };
   /**
-   * Whether Space is for the focused button: one reached with Tab, or given the focus in a popover or
-   * menu. One that was only clicked keeps the focus too, and leaves Space to playback. `:focus-visible`
-   * can't tell: WebKit sets it on a clicked button before it sends the key.
+   * Whether Space is for the focused button: only once Tab was used. One that was clicked, or got the focus
+   * in a popover opened with the mouse, leaves Space to playback. `:focus-visible` can't tell: WebKit sets
+   * it before it sends the key.
    */
-  const pressesButton = ({ key, target }: KeyboardEvent) => {
-    const button =
-      key === " " && target instanceof Element && target.closest("button, [role=button]");
-    return button && (!pressed || (inPopup(button) && !button.contains(pressed)));
-  };
+  const pressesButton = ({ key, target }: KeyboardEvent) =>
+    key === " " && !pressed && target instanceof Element && target.matches("button, [role=button]");
   const onKeyDown = (e: KeyboardEvent) => {
     if (pressesButton(e)) return;
     const binding = matchKeybinding(kernel.points.get(keybindings), e);

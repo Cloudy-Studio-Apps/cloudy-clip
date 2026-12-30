@@ -33,7 +33,11 @@ export function LayerRow({ id, nested = false }: { id: string; nested?: boolean 
       onClick={() => set({ selected: id })}
       onKeyDown={(event) => {
         if (event.target !== event.currentTarget) return;
-        if (event.key === "Enter") set({ selected: id });
+        if (event.key === "Enter" || event.key === " ") {
+          // Space would scroll the list too.
+          event.preventDefault();
+          set({ selected: id });
+        }
         if (event.key === "Delete" || event.key === "Backspace") actions.remove(id);
       }}
       className={cn(

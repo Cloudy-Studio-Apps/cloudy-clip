@@ -13,6 +13,8 @@ export { cn } from "./lib/cn";
  * press elsewhere: choosing an entry is still working on what the menu was opened on.
  */
 export { inPopup } from "./lib/popup";
+/** Whether a key press moves the focus: Tab or Shift+Tab, with no other modifier. */
+export { isTab } from "./lib/keys";
 
 /** Shrinks a picture (a data URL or base64 PNG) to a width as a JPEG data URL. */
 export { shrinkDataUrl } from "./lib/image";

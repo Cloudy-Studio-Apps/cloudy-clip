@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactElement } from "react";
 import { createPortal } from "react-dom";
+import { isTab } from "../lib/keys";
 import type { MenuItem, MenuPoint } from "./kit.types";
 import { MenuList } from "./MenuList";
 
@@ -19,7 +20,7 @@ const EDGE = 6;
 
 /**
  * A menu at the pointer, opened by a right click on its child. It stays inside the window. Tab goes into it,
- * and closing it gives the focus back.
+ * Shift+Tab from its end, and closing it gives the focus back.
  */
 export function ContextMenu({ items, onPressOutside, gap = 0, children }: ContextMenuProps) {
   const [open, setOpen] = useState<{ x: number; y: number; items: readonly MenuItem[] } | null>(
@@ -49,10 +50,14 @@ export function ContextMenu({ items, onPressOutside, gap = 0, children }: Contex
     };
     const onKey = (event: KeyboardEvent) => {
       const box = panel.current;
-      if (event.key === "Tab" && box && !box.contains(document.activeElement)) {
+      if (isTab(event) && box && !box.contains(document.activeElement)) {
         before.current ??= document.activeElement;
-        // The browser's own Tab goes on from here, to the first entry.
-        box.focus();
+        const last = [...box.querySelectorAll<HTMLElement>("button:enabled")].at(-1);
+        if (event.shiftKey && last) {
+          event.preventDefault();
+          last.focus();
+          // The browser's own Tab goes on from here, to the first entry.
+        } else box.focus();
       }
       if (event.key !== "Escape") return;
       // The menu's own Escape: it doesn't also reach what listens on `window`.
