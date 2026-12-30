@@ -10,6 +10,22 @@ Leer en [español](CHANGELOG.es.md).
 
 ### Added
 
+- **Curves with real values.** The graph shows the values on its left edge. **Alt + wheel** zooms
+  them, a middle-button drag moves them, **Fit values** shows everything again, and a readout next to
+  the pointer says where a drag is. Each row has its own color, and a pin keeps its curve on show
+  next to others. Colors and shapes have a curve too.
+- **A speed view** (**Value | Speed**): see how fast something moves, and drag a handle to set the
+  speed at a key.
+- **Handles on every curve that can have them.** Drag one, take one off, or switch them on and off
+  with pictures or **H**, **Shift+H** and **Ctrl+Shift+H**. A value can now leave and come back
+  between two equal keys.
+- **Hold on either side of a key** (**Alt+H**, **Alt+Shift+H**), a corner to drag that says when the
+  value jumps, and a new curve, **Jump**: it changes at once, then waits.
+- **Work on the line itself:** pick it, drag it, press its name to choose another curve, or add a
+  point with a double click or **+ Point**. On **Bounce** and **Elastic** this turns them into keys.
+- **Alt+Up and Alt+Down** change the value of the selected keys (ten steps with Shift), and Delete
+  has a button.
+- Agents get `keyframe_to_points`, and can say when a hold jumps.
 - **Settings → Storage:** choose where the cache and render files go (another disk keeps playback smooth), see what each kind takes and clear it. Settings opens from the start screen too.
 - **Auto mask:** click anything in the frame (a person, an object) and a mask follows it. Add
   clicks to include or exclude parts, or draw a box, then Track: the object is followed on your

@@ -10,6 +10,23 @@ Read in [English](CHANGELOG.md).
 
 ### Añadido
 
+- **Curvas con valores reales.** La gráfica muestra los valores en su borde izquierdo. **Alt +
+  rueda** los amplía, arrastrar con el botón central los mueve, **Fit values** vuelve a mostrarlo
+  todo y un indicador junto al puntero dice dónde va el arrastre. Cada fila tiene su color, y una
+  chincheta deja su curva a la vista junto a otras. Los colores y las formas también tienen curva.
+- **Una vista de velocidad** (**Value | Speed**): mira lo rápido que se mueve algo y arrastra un
+  tirador para fijar la velocidad en una clave.
+- **Tiradores en todas las curvas que los admiten.** Arrastra uno, quita uno, o actívalos y
+  desactívalos con dibujos o con **H**, **Shift+H** y **Ctrl+Shift+H**. Un valor ya puede irse y
+  volver entre dos claves iguales.
+- **Hold a cada lado de una clave** (**Alt+H**, **Alt+Shift+H**), una esquina que se arrastra para
+  decir cuándo salta el valor, y una curva nueva, **Jump**: cambia al instante y después espera.
+- **Trabaja sobre la propia línea:** elígela, arrástrala, pulsa su nombre para escoger otra curva o
+  añade un punto con doble clic o **+ Point**. En **Bounce** y **Elastic** esto las convierte en
+  claves.
+- **Alt+Arriba y Alt+Abajo** cambian el valor de las claves seleccionadas (diez pasos con Mayús), y
+  Suprimir tiene un botón.
+- Los agentes tienen `keyframe_to_points` y pueden decir cuándo salta un hold.
 - **Ajustes → Almacenamiento:** elige dónde van la caché y los archivos de render (otro disco mantiene fluida la reproducción), mira lo que ocupa cada tipo y límpialo. Los Ajustes también se abren desde la pantalla de inicio.
 - **Máscara automática:** haz clic en cualquier cosa del fotograma (una persona, un objeto) y una
   máscara la sigue. Añade clics para incluir o excluir partes, o dibuja un recuadro, y pulsa

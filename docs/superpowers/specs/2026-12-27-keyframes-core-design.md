@@ -860,7 +860,7 @@ passing and its READMEs updated.
 | 1     | **Core.** Data, blending, the four curves, splitting, loops, the fast reader, file version 8, the `animation` module, `ownerId` everywhere, volume lines as owners, mask shape tracks, clear names | Adding a key keeps the motion. Clear row names. Fast masks               |
 | 2     | **Easing (done).** `easeKeys`, F9 keys, first curves, the strip on segments, diamonds that show their curves                                                                                       | Easing works on both sides, and new animations look right from the start |
 | 3     | **Panel (done).** Add, editing in place, the key popover, nudge, cut, duplicate, paste on another field, loops menu                                                                                | A whole animation can be made without leaving the panel                  |
-| 4     | **Graph.** Zoom, axis, readout, all handles, `value` curves, speed view, progress curves                                                                                                           | Curves with real control                                                 |
+| 4     | **Graph (done).** Zoom, axis, readout, all handles, `value` curves, speed view, progress curves                                                                                                    | Curves with real control                                                 |
 | 5     | **Curves and gradients.** `easePresets`, Spring and Steps, saved curves, gradient keys                                                                                                             | Your own curves, animated gradients                                      |
 
 Stage 1 is the large one, and nothing else starts before it. It begins with the table in Reuse: merging what
@@ -872,7 +872,6 @@ masks.
 
 Stage 1 is done. What it settled or left for later, so the next stages don't have to find it again:
 
-- **Stage 4:** a half that is nearly flat gets very tall handles when its curve is cut.
 - **Stage 5:** a half with several parts that ends exactly where it starts becomes linear when it is cut.
 - A speed key that is dragged lands elsewhere than where it is let go, since the ramp changes under it.
 - Steps on segments of over 20 minutes played backwards can slope instead of jumping.
@@ -895,11 +894,6 @@ Stage 2 is done. Where it differs from this document, and what it left:
   shape made by `mask.setPoints`, ease.
 - Only `keyframe` and `project` have a config file. The other modules get one when next changed
   (`composition`'s defaults, written twice, go with its own).
-- **Stage 4:** the graph keeps its own handle code until then. `setEase` keeps `smooth` on a corner
-  while `easeKeys` drops it (they need one shared check), and a smooth key beside a replaced hold can
-  lose `smooth` although its handles are in line (rare).
-- **Stage 4:** in Curves, pressing a row's name to highlight it can also hide its curve.
-- **Stage 4:** where two curves cross at a key, a drag takes the other row's key although one is selected.
 - **No stage, from an editor's test, still missing:** **fill the frame**, values to edit with several
   clips selected, and (not checked again since) a press near the playhead's head doesn't move it.
 - **No stage, older, found on the way:** `speed.set` with the values a clip already has leaves an empty undo step,
@@ -910,6 +904,10 @@ Stage 2 is done. Where it differs from this document, and what it left:
   `automask_status`, `automask_look`, `tint_scopes`, `export_capabilities` and `subtitle_to_srt`.
 
 Stage 3 is done. What it left is under **Not there yet** in `src/modules/keyframe/README.md`.
+
+Stage 4 is done. What it left is under the same **Not there yet**. Left out on purpose: editing several
+handles at once, snapping a value to another key's, and a graph for fields that jump. Spring and Steps
+on the strip, saved curves and keys on gradients are stage 5.
 
 ## Tests
 

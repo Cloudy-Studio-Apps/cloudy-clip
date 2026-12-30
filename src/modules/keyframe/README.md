@@ -130,6 +130,16 @@ Two keys of a field merge when they are half a frame apart or less on the timeli
   - Volume lines don't loop, on purpose (`loops: false`).
   - **Ease in** on the strip and **Ease into key** on the toolbar ease opposite ends.
   - The diamonds on a clip's header row aren't dimmed past the clip's end, as the rows' are.
+  - **Spring** and **Steps** aren't on the strip, curves can't be saved, and gradients can't be keyed.
+  - The graph edits one handle at a time, doesn't snap a value to another key's, and has no curve for a field that jumps (`step`).
+  - Ctrl on two lines with one part between them also picks that part. It is drawn thick, so a preset's reach shows.
+  - Pulling a handle of a `bezier` between two equal keys levels the other one.
+  - A curve cut where one half is nearly flat gets very tall handles.
+  - A very short Elastic, or one that swings past the field's limit, is off by some percent once turned into points.
+  - A second Alt+Up or Alt+Down tap before the first is saved can lose a step when the app is busy.
+  - When the selected keys go while **Handles** is open (an agent, an undo), the focus is lost.
+  - Zoomed in, after a drag of the highest or lowest key the range fits again and the view shifts.
+  - A value typed on a **Jump** key changes that key, while the picture there already shows the next one.
 
 ## File tree
 
