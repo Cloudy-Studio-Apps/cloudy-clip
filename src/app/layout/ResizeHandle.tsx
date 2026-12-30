@@ -1,5 +1,5 @@
 import type { RefObject } from "react";
-import { cn } from "@/ui";
+import { cn, DRAG_PX } from "@/ui";
 import type { ResizableArea } from "./layout.types";
 import { clampSize, RESIZE_RULES, readPanelSizes, savePanelSizes } from "./layout.sizes";
 
@@ -52,6 +52,7 @@ export function ResizeHandle({ area, gridRef, edge }: ResizeHandleProps) {
 
         const onMove = (e: PointerEvent) => {
           const delta = (rule.axis === "x" ? e.clientX : e.clientY) - start;
+          if (size === undefined && Math.abs(delta) < DRAG_PX) return;
           size = clampSize(rule, startSize + delta * rule.sign);
           grid.style.setProperty(rule.cssVar, `${size}px`);
         };
