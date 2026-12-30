@@ -1,6 +1,7 @@
-import { MICROS_PER_SECOND, type Micros } from "@/core";
+import type { Micros } from "@/core";
 import { reachAt, type KeyRef } from "@/modules/animation";
-import { inRange, moveTrackKeys, type Keyframe } from "@/modules/project";
+import { inRange, moveTrackKeys, withValues, type Keyframe } from "@/modules/project";
+import { pxToTime } from "@/modules/timeline";
 import type { CurveSource, EaseChange } from "../keyframe.graph.types";
 import type { CurveDragKey, GraphEdit, GripMove, GripScene } from "../keyframe.grips.types";
 import { curveRef } from "./graph";
@@ -42,7 +43,7 @@ export const easeEdit = (eases: GraphEdit["eases"]): GraphEdit => ({
 
 /**
  * The sources as the edit leaves them, which is what saving it writes: each moved key at its new time
- * and value, a key it lands on gone, then the new curves.
+ * and value, a key it lands on gone (none when only values change), then the new curves.
  */
 export function previewEdit<S extends Pick<CurveSource, "owner" | "path" | "track">>(
   sources: readonly S[],
@@ -60,8 +61,10 @@ export function previewEdit<S extends Pick<CurveSource, "owner" | "path" | "trac
         const value = values.get(id(key));
         if (value !== undefined) next.set(key.id, value);
       }
-      const times = new Map(moved.map((key) => [key.id, movedTime(owner, key.t, delta)]));
-      track = moveTrackKeys(track, times, (t) => reachAt(owner, t), next);
+      if (delta !== 0) {
+        const times = new Map(moved.map((key) => [key.id, movedTime(owner, key.t, delta)]));
+        track = moveTrackKeys(track, times, (t) => reachAt(owner, t), next);
+      } else if (next.size > 0) track = withValues(track, next);
     }
     if (eases.size > 0 && track.keys.some((key) => eases.has(id(key)))) {
       const eased = track.keys.map((key) => {
@@ -108,7 +111,7 @@ export function pullKeys(scene: GripScene, { dx, dy: down, shift, snap }: GripMo
   if (dx !== 0 && !(shift && !sideways)) {
     const moved = keys.map((k) => k.moved);
     const times = moved.map((m) => m.time);
-    const wanted = clampDelta(moved, Math.round((dx / pxPerSecond) * MICROS_PER_SECOND));
+    const wanted = clampDelta(moved, pxToTime(dx, pxPerSecond));
     delta = clampDelta(moved, snapMove(wanted, times, snap.targets, pxPerSecond, snap.fps));
   }
   const values = new Map<string, number>();

@@ -16,6 +16,7 @@ import { projectRef, type Keyframe } from "@/modules/project";
 import { OWNER_HELP, keyRef, ownerId, time } from "./keyframe.guards";
 import { keyframeRef } from "./keyframe.ref";
 import type { CopiedKey } from "./keyframe.types";
+import { writeSettled } from "./keyframe.write";
 import { landKeys } from "./logic/land";
 
 /** Copies keys to your own clipboard. Changes nothing in the project. */
@@ -117,7 +118,7 @@ export const pasteKeys = defineCommand({
         "The copied keys don't fit there: none of the targets has a value they animate.",
       );
     }
-    await animation.write(ctx, edits);
+    await writeSettled(ctx, edits);
     return { pasted: pasted.length, keys: pasted };
   },
 });

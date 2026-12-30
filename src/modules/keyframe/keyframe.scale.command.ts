@@ -1,8 +1,9 @@
 import { z } from "zod";
 import { defineCommand } from "@/core";
-import { editKeys, invalidValue, reachAt } from "@/modules/animation";
+import { invalidValue, reachAt } from "@/modules/animation";
 import { mirrorEase, moveTrackKeys, reshape, segmentsOf, type KeyEase } from "@/modules/project";
 import { OWNER_HELP, keyRef } from "./keyframe.guards";
+import { editSettled } from "./keyframe.write";
 
 /** Stretches or flips keys around a time. */
 export const scaleKeys = defineCommand({
@@ -19,7 +20,7 @@ export const scaleKeys = defineCommand({
       .refine((n) => n !== 0, "factor can't be 0"),
   }),
   async run(ctx, { keys, pivot, factor }) {
-    await editKeys(ctx, keys, ({ owner, path, track, picked }) => {
+    await editSettled(ctx, keys, ({ owner, path, track, picked }) => {
       const moves = new Map<string, number>();
       for (const { id, t } of picked) {
         const at = pivot + Math.round((owner.toTimeline(t) - pivot) * factor);

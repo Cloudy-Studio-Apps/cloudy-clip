@@ -31,7 +31,7 @@ const pressesButton = (target: EventTarget | null) =>
  * The panel's keyboard: while it has it (`focused`), every shortcut of `KEY_ACTIONS` is taken before the
  * app and the canvas see it, also when what it needs isn't there: with no key selected Delete, Ctrl+X
  * and Ctrl+D do nothing, and never reach the clips. Ctrl+V goes by what was copied last instead. Escape
- * lets go of the picked handle. An action of one `view` takes its shortcuts only there.
+ * lets go of the picked handle, and then of nothing else. An action of one `view` takes its shortcuts only there.
  */
 export function usePanelShortcuts(rows: readonly PanelOwner[], actions: PanelActions): void {
   const { view, clipboard } = useModule(keyframeRef);
@@ -60,15 +60,24 @@ export function usePanelShortcuts(rows: readonly PanelOwner[], actions: PanelAct
       if (e.repeat && !action.repeats) return;
       if (!action.needs || metNeeds(rows, selection)[action.needs]) action.run(actions);
     };
-    // After the others: an Escape that cancels a drag or closes a menu doesn't come here.
     const onEscape = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && isOwn(e) && view.getState().handle) view.setState({ handle: null });
+      // `cancelBubble`: an open menu took it, on `document` too.
+      if (e.key !== "Escape" || e.cancelBubble || !isOwn(e) || !view.getState().handle) return;
+      // The handle's own Escape: the canvas, which listens on `window`, keeps its mask.
+      e.stopPropagation();
+      view.setState({ handle: null });
     };
+    // Listened for anew at each press, so it hears it after a drag and every menu, however late they opened.
+    const onBefore = () => {
+      document.removeEventListener("keydown", onEscape);
+      document.addEventListener("keydown", onEscape);
+    };
+    window.addEventListener("keydown", onBefore, true);
     window.addEventListener("keydown", onKey, true);
-    window.addEventListener("keydown", onEscape);
     return () => {
+      window.removeEventListener("keydown", onBefore, true);
       window.removeEventListener("keydown", onKey, true);
-      window.removeEventListener("keydown", onEscape);
+      document.removeEventListener("keydown", onEscape);
     };
   }, [view, clipboard, timeline, scope, isOwn, rows, actions]);
 }

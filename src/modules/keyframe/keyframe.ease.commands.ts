@@ -12,6 +12,7 @@ import {
   presetOrEase,
 } from "./keyframe.guards";
 import type { KeySide } from "./keyframe.types";
+import { editSettled } from "./keyframe.write";
 import { withLastCurve, withLastEased } from "./logic/last";
 import { refId } from "./logic/picking";
 import { easeTrack } from "./logic/sides";
@@ -21,7 +22,7 @@ import { settleSmooth } from "./logic/smooth";
 export const setEase = defineCommand({
   id: "keyframe.setEase",
   label: "Change keyframe curve",
-  description: `Sets the curve of keys, each change { key: { ownerId, path, keyId }, ease?, smooth? } (owner: ${OWNER_HELP}). "ease" is how the value moves from that key to the next: ${EASE_HELP}. "smooth" keeps the handles on both sides of the key in line; a key whose handles a new curve takes out of line loses it, unless its own change gives "smooth". ${LAST_EASE_HELP} Name the last key too to give it another. Fails with animation.owner_not_found, animation.key_not_found, keyframe.unknown_curve (no preset has that id) or animation.invalid_value (neither ease nor smooth, or a "value" curve on a field that isn't a number), changing nothing. Returns { changed }.`,
+  description: `Sets the curve of keys, each change { key: { ownerId, path, keyId }, ease?, smooth? } (owner: ${OWNER_HELP}). "ease" is how the value moves from that key to the next: ${EASE_HELP}. "smooth" keeps the handles on both sides of the key in line; a key whose handles a new curve, or any other keyframe edit (a value, a move, a key beside it), takes out of line loses it, unless its own change here gives "smooth". ${LAST_EASE_HELP} Name the last key too to give it another. Fails with animation.owner_not_found, animation.key_not_found, keyframe.unknown_curve (no preset has that id) or animation.invalid_value (neither ease nor smooth, or a "value" curve on a field that isn't a number), changing nothing. Returns { changed }.`,
   undoable: true,
   input: z.object({
     changes: z
@@ -92,11 +93,11 @@ export const easeKeys = defineCommand({
   async run(ctx, { keys, side, amount }) {
     const sides: readonly KeySide[] = side === "both" ? ["in", "out"] : [side];
     let eased = 0;
-    await editKeys(ctx, keys, ({ owner, track, picked }) => {
-      const made = easeTrack(owner, track, new Set(picked.map(({ id }) => id)), sides, amount);
+    await editSettled(ctx, keys, ({ track, picked }) => {
+      const made = easeTrack(track, new Set(picked.map(({ id }) => id)), sides, amount);
       eased += made.segments;
       return made.segments > 0 && sides.includes("out") && picked.includes(track.keys.at(-1)!)
-        ? withLastEased(owner, made.track, amount)
+        ? withLastEased(made.track, amount)
         : withLastCurve(track, made.track);
     });
     if (eased === 0) {

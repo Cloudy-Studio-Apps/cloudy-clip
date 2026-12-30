@@ -7,6 +7,7 @@ import { handleTime } from "./handles";
 import { graphNumber, graphValue } from "./progress";
 import { runsOf } from "./runs";
 import { handleAtSpeed } from "./shaping";
+import { fromSide } from "./slopes";
 import { speedReader, speedsAt } from "./speed";
 
 const value: GraphView = {
@@ -23,7 +24,7 @@ const value: GraphView = {
   handleAt: ({ side, handles }, key) => key + (handles?.[side].v ?? 0),
   slope: ({ speed }) => speed,
   pulled: ({ side }, reach, height, key) => ({
-    x: side === "out" ? reach : 1 - reach,
+    x: fromSide(side, reach),
     v: height - key,
   }),
   handleSays({ owner, track, field }, side, key) {

@@ -39,7 +39,7 @@ export function findKeys(ownerOf: OwnerOf, refs: readonly KeyRef[]): FoundKey[] 
     (Omit<FoundKey, "ref" | "key"> & { keys: Map<string, Keyframe> }) | undefined
   >();
   return refs.flatMap((ref) => {
-    const id = `${ref.ownerId}|${ref.path}`;
+    const id = rowId(ref.ownerId, ref.path);
     if (!tracks.has(id)) {
       const owner = ownerOf(ref.ownerId);
       const track = owner && trackAt(owner, ref.path);
@@ -64,6 +64,12 @@ export function refId(ref: KeyRef): string {
 /** The name of a row: a field of an owner, as `view.pinned` and `view.primary` keep it. */
 export function rowId(ownerId: string, path: string): string {
   return `${ownerId}:${path}`;
+}
+
+/** The row every one of these keys is on; undefined with none, or with keys of several rows. */
+export function soleRow(refs: readonly KeyRef[]): string | undefined {
+  const rows = new Set(refs.map(({ ownerId, path }) => rowId(ownerId, path)));
+  return rows.size === 1 ? [...rows][0] : undefined;
 }
 
 /** The key a `data-key-ref` names. */

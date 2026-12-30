@@ -51,6 +51,7 @@ import { toPoints } from "./keyframe.points.command";
 import { scaleKeys } from "./keyframe.scale.command";
 import { writeKeySpan } from "./keyframe.span.command";
 import type { GraphEdit, GripScene } from "./keyframe.grips.types";
+import { previewEdit } from "./logic/edits";
 import { FIT, withScales } from "./logic/scale";
 import { GRAPH_VIEWS } from "./logic/views";
 import { handleSpots, pullHandle } from "./logic/handles";
@@ -936,6 +937,74 @@ describe("keyframe.change", () => {
     kernel.history.undo();
     expect(trackOf("a", "transform.x")).toEqual(before);
     expect(kernel.history.getSnapshot().past).toHaveLength(0);
+  });
+});
+
+describe("saving an edit of the graph", () => {
+  it("a new value keeps the keys a drawn stroke left 1 µs away", async () => {
+    const place = { ownerId: "a", path: "transform.x" };
+    const points = [4, 6].map((at) => ({ at: at * S, value: -10 }));
+    const spans = [{ from: 4 * S, to: 6 * S, points }];
+    const { keyIds } = await run(bus().run(writeKeySpan, { ...place, spans }));
+    const before = trackOf("a", "transform.x");
+    const refs = keyIds.map((keyId) => ({ ...place, keyId }));
+    const ownerOf = (id: string) => kernel.modules.require(animationRef).owner(doc(), id);
+    const values = new Map(refs.map((ref) => [refId(ref), -9]));
+    // Alone, and with a curve as a corner gives them.
+    for (const eases of [
+      new Map<string, KeyEase>(),
+      new Map<string, KeyEase>([[refId(refs[0]!), { kind: "hold", at: 0.5 }]]),
+    ]) {
+      const edit: GraphEdit = { keys: refs, delta: 0, values, eases };
+      const [shown] = previewEdit(
+        [{ owner: ownerOf("a")!, path: place.path, track: before }],
+        edit,
+      );
+      await saveEdit(bus(), ownerOf, edit);
+      const after = trackOf("a", "transform.x");
+      const wanted = before.keys.map(({ id, t, value }) => [
+        id,
+        t,
+        keyIds.includes(id) ? -9 : value,
+      ]);
+      expect(after.keys.map(({ id, t, value }) => [id, t, value])).toEqual(wanted);
+      expect(shown!.track).toEqual(after);
+      kernel.history.undo();
+      expect(trackOf("a", "transform.x")).toEqual(before);
+    }
+  });
+
+  it("a point stays smooth only while its two sides are in line", async () => {
+    const place = { ownerId: "a", path: "transform.x" };
+    const [first, last] = ["k1", "k3"].map((keyId) => ({ ...place, keyId }));
+    await run(bus().run(removeKeys, { keys: [{ ...place, keyId: "k2" }] }));
+    const ends = [
+      { ...first!, value: 0 },
+      { ...last!, value: 100 },
+    ];
+    await run(bus().run(setKeyValues, { keys: ends }));
+    await run(bus().run(setEase, { changes: [{ key: first!, ease: "ease" }] }));
+    const { key } = await run(bus().run(setKey, { ...place, at: 3.8 * S }));
+    const point = { ...place, keyId: key };
+    const smooth = () =>
+      trackOf("a", "transform.x").keys.find(({ id }) => id === key)?.smooth ?? false;
+    expect(smooth()).toBe(true);
+    // Moved with its neighbors, its sides stay as they were.
+    const all = [first!, point, last!];
+    await run(bus().run(moveKeys, { keys: all, delta: 0.5 * S }));
+    await run(bus().run(setKeyValues, { keys: all.map((ref) => ({ ...ref, offset: 7 })) }));
+    expect(smooth()).toBe(true);
+    const kinks = [
+      () => run(bus().run(setKeyValues, { keys: [{ ...point, value: 90 }] })),
+      () => run(bus().run(setKey, { ...place, at: 4.3 * S, value: 90 })),
+      () => run(bus().run(moveKeys, { keys: [point], delta: 0.4 * S })),
+    ];
+    for (const [i, kink] of kinks.entries()) {
+      await kink();
+      expect(smooth(), `${i}`).toBe(false);
+      kernel.history.undo();
+      expect(smooth(), `${i} undone`).toBe(true);
+    }
   });
 });
 

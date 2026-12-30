@@ -1,8 +1,9 @@
 import { z } from "zod";
 import { CommandFailure, createId, defineCommand } from "@/core";
-import { editKeys, type KeyRef } from "@/modules/animation";
+import type { KeyRef } from "@/modules/animation";
 import { segmentsOf, type Keyframe } from "@/modules/project";
 import { OWNER_HELP, keyRef } from "./keyframe.guards";
+import { editSettled } from "./keyframe.write";
 import { landKeys } from "./logic/land";
 import { landsOnItself } from "./logic/moves";
 
@@ -15,7 +16,7 @@ export const duplicateKeys = defineCommand({
   input: z.object({ keys: z.array(keyRef).min(1), delta: z.number().int() }),
   async run(ctx, { keys, delta }) {
     const copies: KeyRef[] = [];
-    await editKeys(ctx, keys, ({ owner, path, track, picked }) => {
+    await editSettled(ctx, keys, ({ owner, path, track, picked }) => {
       const ids = new Map(picked.map((key) => [key.id, createId("key")]));
       const added = picked.map((key): Keyframe => ({
         ...key,

@@ -28,6 +28,12 @@ export const signOf = (side: KeySide) => (side === "out" ? 1 : -1);
 /** The key's other side, which is also the segment's other end. */
 export const otherSide = (side: KeySide): KeySide => (side === "out" ? "in" : "out");
 
+/**
+ * A share of the segment counted from this side's key, 0 to 1, for one counted from the segment's start; and
+ * the other way round.
+ */
+export const fromSide = (side: KeySide, share: number) => (side === "out" ? share : 1 - share);
+
 /** How much the graph changes from the key at `left` to the next: 1 where values aren't numbers. */
 export const changeOf = (track: KeyTrack, left: number) =>
   graphNumber(track, left + 1) - graphNumber(track, left);
@@ -45,8 +51,7 @@ export const none = (handles: SegmentHandles, side: KeySide) =>
   handles[side].x === OFF[side].x && handles[side].v === 0;
 
 /** How far a side's handle reaches into the segment, 0 to 1. */
-export const reachOf = (handles: SegmentHandles, side: KeySide) =>
-  side === "out" ? handles.out.x : 1 - handles.in.x;
+export const reachOf = (handles: SegmentHandles, side: KeySide) => fromSide(side, handles[side].x);
 
 /**
  * How fast the value moves at one end of a segment, in units for the whole of its length. A handle

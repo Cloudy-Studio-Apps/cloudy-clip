@@ -7,6 +7,7 @@ import type { KeyTrack } from "@/modules/project";
 import { cn, ContextMenu, type MenuPoint } from "@/ui";
 import { keyframeConfig } from "../keyframe.config";
 import { keyframeRef } from "../keyframe.ref";
+import type { PanelActions } from "../keyframe.actions.types";
 import type { KeyMenus, PanelWindow } from "../keyframe.types";
 import type { ValueCellHandle } from "../keyframe.cell.types";
 import { KeyBand } from "./KeyBand";
@@ -24,6 +25,7 @@ interface PropertyRowProps {
   track: KeyTrack;
   scale: PanelWindow;
   menus: KeyMenus;
+  actions: PanelActions;
   selectedIds: ReadonlySet<string>;
   /** Its place in the list, which gives its color (`curveColor`). */
   slot: number;
@@ -43,6 +45,7 @@ export function PropertyRow({
   track,
   scale,
   menus,
+  actions,
   selectedIds,
   slot,
   drawn,
@@ -79,7 +82,7 @@ export function PropertyRow({
       >
         <div
           data-field-row={id}
-          onClick={() => view.setState({ primary: id })}
+          onClick={() => actions.highlight(id)}
           className={cn(
             "group/cell grid shrink-0 cursor-pointer grid-cols-[10px_minmax(0,1fr)_auto_auto] items-center gap-1 border-r-[1.5px] border-border-strong pl-2 pr-1 text-sm",
             primary
@@ -100,12 +103,14 @@ export function PropertyRow({
             {loop && "says" in loop && (
               <Repeat aria-label={loop.says} className="size-3 shrink-0 text-on" />
             )}
-            {headersOnly && track.blend !== "step" && <PinButton id={id} color={color} />}
+            {headersOnly && track.blend !== "step" && (
+              <PinButton id={id} color={color} onPress={() => actions.pin(id)} />
+            )}
           </span>
           <span
             style={{ width: keyframeConfig.panel.valueWidth }}
             // What opens from the cell is drawn elsewhere, but its events come through here too.
-            onPointerDown={() => view.setState({ primary: id })}
+            onPointerDown={() => actions.highlight(id)}
             onClick={(e) => e.stopPropagation()}
             onContextMenu={(e) => {
               if (!e.currentTarget.contains(e.target as Node)) e.stopPropagation();

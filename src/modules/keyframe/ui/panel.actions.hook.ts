@@ -11,11 +11,12 @@ import { setKeys } from "../keyframe.edit.commands";
 import { keyframeConfig } from "../keyframe.config";
 import { keyframeRef } from "../keyframe.ref";
 import type { PanelActions } from "../keyframe.actions.types";
-import type { PanelOwner } from "../keyframe.types";
+import type { KeyframeViewState, PanelOwner } from "../keyframe.types";
 import { openKeyEditor } from "../keyframe.view.store";
+import { curveSources, keysOnShow } from "../logic/graph";
 import { earliestKey, movedKey } from "../logic/moves";
 import { listedTimes, neighborTime } from "../logic/neighbor";
-import { findKeys, rowId } from "../logic/picking";
+import { findKeys, rowId, soleRow } from "../logic/picking";
 import { spanEnd } from "../logic/range";
 import { keysInScope, pasteTargets } from "../logic/scope";
 import { allSmooth, smoothChanges } from "../logic/smooth";
@@ -37,10 +38,9 @@ function targetRow(
   const listed = rows.flatMap(({ owner, fields }) =>
     fields.map(({ path }) => ({ ownerId: owner.id, path, id: rowId(owner.id, path) })),
   );
-  const picked = new Set(selection.map(({ ownerId, path }) => rowId(ownerId, path)));
+  const picked = soleRow(selection);
   return (
-    (picked.size === 1 && listed.find(({ id }) => picked.has(id))) ||
-    (listed.find(({ id }) => id === primary) ?? listed[0])
+    listed.find(({ id }) => id === picked) ?? listed.find(({ id }) => id === primary) ?? listed[0]
   );
 }
 
@@ -64,8 +64,21 @@ export function usePanelActions(
     const selectMade = (made: { ok: true; value: { keys: KeyRef[] } } | { ok: false }) => {
       if (made.ok) view.setState({ selection: made.value.keys });
     };
+    /** Changes which curves show, letting go of the selected keys that Curves then has out of sight. */
+    const show = (next: Partial<Pick<KeyframeViewState, "primary" | "pinned">>) => {
+      const { mode, selection, pinned, primary } = { ...view.getState(), ...next };
+      const kept = mode === "curves" ? keysOnShow(rows, pinned, primary, selection) : selection;
+      view.setState({ ...next, ...(kept.length < selection.length && { selection: kept }) });
+    };
     return {
       ...keyActions,
+      highlight: (row) => show({ primary: row }),
+      pin(row) {
+        const { pinned } = view.getState();
+        show({
+          pinned: pinned.includes(row) ? pinned.filter((id) => id !== row) : [...pinned, row],
+        });
+      },
       nudge,
       nudgeValue,
       addPoint,
@@ -113,14 +126,17 @@ export function usePanelActions(
         void bus.run(pasteKeys, { at: playback.getTime(), ownerIds }).then(selectMade);
       },
       selectAll() {
-        const all: KeyRef[] = rows.flatMap(({ owner, fields }) =>
-          fields.flatMap(({ path }) =>
-            (owner.animation[path]?.keys ?? []).map((key) => ({
-              ownerId: owner.id,
-              path,
-              keyId: key.id,
-            })),
-          ),
+        const { mode, pinned, primary } = view.getState();
+        const listed =
+          mode === "curves"
+            ? curveSources(rows, pinned, primary)
+            : rows.flatMap(({ owner, fields }) => fields.map(({ path }) => ({ owner, path })));
+        const all = listed.flatMap(({ owner, path }) =>
+          (owner.animation[path]?.keys ?? []).map(({ id: keyId }) => ({
+            ownerId: owner.id,
+            path,
+            keyId,
+          })),
         );
         view.setState({ selection: all });
       },

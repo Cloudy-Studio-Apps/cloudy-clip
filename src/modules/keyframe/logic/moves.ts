@@ -75,7 +75,7 @@ export function earliestKey(found: readonly FoundKey[]): FoundKey | undefined {
 }
 
 /** Whether moving these keys by `delta` would replace a key of their tracks that isn't one of them, or jump over it. */
-export function hitsKeys(found: readonly FoundKey[], delta: Micros): boolean {
+function hitsKeys(found: readonly FoundKey[], delta: Micros): boolean {
   const moving = new Set(found.map(({ key }) => key));
   const still = new Map<KeyTrack, Keyframe[]>();
   return found.some(({ owner, track, key }) => {

@@ -107,7 +107,7 @@ function planeOf(height: number): { floor: number; tall: number } {
 }
 
 /** How a curve's heights sit in a graph `height` px tall: all it needs shown on the plane, then the zoom. */
-export function valueScale(
+function valueScale(
   source: CurveSource,
   height: number,
   view: GraphView,

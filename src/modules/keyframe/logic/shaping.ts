@@ -11,7 +11,16 @@ import {
 import type { Handled, SideHandle } from "../keyframe.graph.types";
 import { keyframeConfig } from "../keyframe.config";
 import type { KeySide } from "../keyframe.types";
-import { handleSlope, none, OFF, otherSide, reachOf, readingChange, signOf } from "./slopes";
+import {
+  fromSide,
+  handleSlope,
+  none,
+  OFF,
+  otherSide,
+  reachOf,
+  readingChange,
+  signOf,
+} from "./slopes";
 
 const { leastReach } = keyframeConfig.graph;
 
@@ -69,8 +78,8 @@ export function handleAtSpeed(
   speed: number,
 ): SegmentHandles["out"] {
   // Rounded as it is saved, so the speed is the one asked for.
-  const x = roundTo(side === "out" ? long : 1 - long, projectConfig.ease.decimals);
-  const reach = side === "out" ? x : 1 - x;
+  const x = roundTo(fromSide(side, long), projectConfig.ease.decimals);
+  const reach = fromSide(side, x);
   return { x, v: signOf(side) * speed * reach * seconds };
 }
 

@@ -2,7 +2,7 @@ import type { CommandBus } from "@/core";
 import { startDrag } from "@/ui";
 import { changeKeys } from "../keyframe.change.command";
 import { setEase } from "../keyframe.ease.commands";
-import { moveKeys } from "../keyframe.edit.commands";
+import { moveKeys, setKeyValues } from "../keyframe.edit.commands";
 import type { GraphEdit, GripDragOptions } from "../keyframe.grips.types";
 import type { OwnerOf } from "../keyframe.types";
 import { previewEdit } from "../logic/edits";
@@ -61,18 +61,16 @@ export function startGripDrag({
 
 /**
  * Writes an edit as one step, without the keys that are gone meanwhile (an agent can remove them);
- * nothing when it changes nothing.
+ * nothing when it changes nothing. Without a change of time no key is moved, only given its value: a moved
+ * one replaces what is within half a frame of it.
  */
 export async function saveEdit(bus: CommandBus, ownerOf: OwnerOf, edit: GraphEdit): Promise<void> {
   const { delta, values } = edit;
-  const found = findKeys(ownerOf, edit.keys).map(({ ref }) => ({
-    ref,
-    value: values.get(refId(ref)),
-  }));
-  const moves = delta !== 0 || found.some(({ value }) => value !== undefined);
-  const keys = (moves ? found : []).map(({ ref, value }) =>
-    value === undefined ? ref : { ...ref, value },
-  );
+  const keys = findKeys(ownerOf, edit.keys).flatMap(({ ref }) => {
+    const value = values.get(refId(ref));
+    if (value !== undefined) return [{ ...ref, value }];
+    return delta === 0 ? [] : [ref];
+  });
   const changes = [...edit.eases].flatMap(([id, ease]) => {
     const key = parseRef(id);
     return key && findKey(ownerOf, key) ? [{ key, ease }] : [];
@@ -80,6 +78,7 @@ export async function saveEdit(bus: CommandBus, ownerOf: OwnerOf, edit: GraphEdi
   if (keys.length > 0 && changes.length > 0) {
     const easeKeys = changes.map(({ key, ease }) => ({ ...key, ease }));
     await bus.run(changeKeys, { keys, delta, easeKeys });
-  } else if (keys.length > 0) await bus.run(moveKeys, { keys, delta });
+  } else if (keys.length > 0 && delta === 0) await bus.run(setKeyValues, { keys });
+  else if (keys.length > 0) await bus.run(moveKeys, { keys, delta });
   else if (changes.length > 0) await bus.run(setEase, { changes });
 }

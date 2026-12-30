@@ -5,6 +5,7 @@ import { useModule } from "@/core";
 import { timeToPx } from "@/modules/timeline";
 import { keyframeConfig } from "../keyframe.config";
 import { keyframeRef } from "../keyframe.ref";
+import type { PanelActions } from "../keyframe.actions.types";
 import type { KeyMenus, PanelOwner, PanelWindow } from "../keyframe.types";
 import { keysAtTime, refId, rowId } from "../logic/picking";
 import { keysInWindow, ownerEnd, summaryTimes } from "../logic/range";
@@ -18,6 +19,7 @@ interface OwnerGroupProps {
   entry: PanelOwner;
   scale: PanelWindow;
   menus: KeyMenus;
+  actions: PanelActions;
   selectedIds: ReadonlySet<string>;
   /** The place of each row in the list (`rowSlots`), and the rows whose curve is drawn, by `rowId`. */
   slots: ReadonlyMap<string, number>;
@@ -34,6 +36,7 @@ export function OwnerGroup({
   entry,
   scale,
   menus,
+  actions,
   selectedIds,
   slots,
   drawn,
@@ -146,6 +149,7 @@ export function OwnerGroup({
               track={track}
               scale={scale}
               menus={menus}
+              actions={actions}
               selectedIds={selectedIds}
               slot={slots.get(id)!}
               drawn={drawn.has(id)}

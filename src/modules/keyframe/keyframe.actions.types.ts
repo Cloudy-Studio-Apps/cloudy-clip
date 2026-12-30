@@ -56,7 +56,15 @@ export interface PanelActions extends KeyActions {
   /** Eases the selected keys on a side, or on both (`keyframe.easeKeys`). */
   easeKeys(side: KeySides): void;
   paste(): void;
+  /** Selects every key of the listed rows; in Curves, only those of the curves on show. */
   selectAll(): void;
+  /**
+   * Makes a row (`rowId`) the primary one. In Curves its curve takes the place of the last one's, so the
+   * selected keys whose curve doesn't stay on show are let go, and the picked handle with them.
+   */
+  highlight(row: string): void;
+  /** Keeps a row's curve on show in Curves, or no longer: then its selected keys are let go as in `highlight`. */
+  pin(row: string): void;
   fit(): void;
 }
 

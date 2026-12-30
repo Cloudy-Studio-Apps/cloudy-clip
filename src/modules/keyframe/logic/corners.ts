@@ -1,12 +1,12 @@
 // The corners of a curve that waits and then jumps (Hold): where they show, which level a press is
 // on, and what pulling one gives.
-import { MICROS_PER_SECOND } from "@/core";
 import { cornerOf, nearestFrame, withCorner, type KeyEase } from "@/modules/project";
+import { timeToPx } from "@/modules/timeline";
 import { keyframeConfig } from "../keyframe.config";
 import type { ShownCurve } from "../keyframe.graph.types";
 import type { CornerSpot, GraphEdit, GripMove, GripScene, LineSpot } from "../keyframe.grips.types";
 import { pullKeys } from "./edits";
-import { curveRef, keySpots } from "./graph";
+import { curveRef, keySpots, timeAt } from "./graph";
 import { handleTime, shareAt } from "./handles";
 import { refId } from "./picking";
 import { rowSegments } from "./segments";
@@ -17,7 +17,7 @@ const jumpX = (
   index: number,
   corner: number,
   { pxPerSecond, scrollLeft }: GripScene,
-) => (handleTime(owner, track, index, corner) / MICROS_PER_SECOND) * pxPerSecond - scrollLeft;
+) => timeToPx(handleTime(owner, track, index, corner), pxPerSecond) - scrollLeft;
 
 /**
  * The corners of the parts the strip would change: where the jump leaves the first key's level and where
@@ -100,8 +100,7 @@ export function pullCorner(
   const eases = new Map<string, KeyEase>();
   if (dx !== 0) {
     const { ease } = track.keys[index]!;
-    const time = ((x + dx + scene.scrollLeft) / scene.pxPerSecond) * MICROS_PER_SECOND;
-    const corner = shareAt(owner, track, index, nearestFrame(time, owner.fps));
+    const corner = shareAt(owner, track, index, nearestFrame(timeAt(scene, x + dx), owner.fps));
     if (ease && corner !== cornerOf(ease)) eases.set(refId(ref), withCorner(ease, corner));
   }
   const { keys, values } = pullLevel(scene, curve, level, { ...move, dy });

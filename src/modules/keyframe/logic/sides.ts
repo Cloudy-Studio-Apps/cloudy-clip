@@ -1,5 +1,4 @@
 import { deepEqual } from "@/core";
-import type { KeyOwner } from "@/modules/animation";
 import {
   bends,
   cornerOf,
@@ -13,7 +12,6 @@ import { keyframeConfig } from "../keyframe.config";
 import type { KeyShapes, KeySide, SideShape } from "../keyframe.types";
 import { forwardBezier, handledEase } from "./shaping";
 import { changeOf, readingChange } from "./slopes";
-import { settleSmooth } from "./smooth";
 
 const { evenHandles } = projectConfig.ease;
 
@@ -54,7 +52,6 @@ export function keyShapes(track: KeyTrack, i: number): KeyShapes {
 
 /** The track with the picked keys eased on these sides, and how many segments could be eased. */
 export function easeTrack(
-  owner: KeyOwner,
   track: KeyTrack,
   picked: ReadonlySet<string>,
   sides: readonly KeySide[],
@@ -84,5 +81,5 @@ export function easeTrack(
     if (left.ease?.kind === ease.kind && deepEqual(ease, easeOfHandles(old, change))) return;
     keys[i] = { ...left, ease };
   });
-  return { track: settleSmooth(owner, track, { ...track, keys }), segments };
+  return { track: { ...track, keys }, segments };
 }

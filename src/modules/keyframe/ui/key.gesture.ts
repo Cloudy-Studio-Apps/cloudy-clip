@@ -1,5 +1,5 @@
-import { MICROS_PER_SECOND } from "@/core";
 import type { KeyRef } from "@/modules/animation";
+import { pxToTime, timeToPx } from "@/modules/timeline";
 import { clampDelta } from "../logic/moves";
 import { refId } from "../logic/picking";
 import { snapMove } from "../logic/snap";
@@ -68,7 +68,7 @@ export function startKeyDrag({
       // Not at the press: by now the diamonds are drawn as selected.
       if (!dragging && copies) clones = diamonds.map(cloneDiamond);
       dragging = true;
-      const wantedDelta = Math.round((dx / pxPerSecond) * MICROS_PER_SECOND);
+      const wantedDelta = pxToTime(dx, pxPerSecond);
       const { targets, fps } = snap(e.ctrlKey || e.metaKey);
       const times = moved.map((m) => m.time);
       const snapped = snapMove(
@@ -80,7 +80,7 @@ export function startKeyDrag({
         copies,
       );
       delta = clampDelta(moved, snapped);
-      show((delta / MICROS_PER_SECOND) * pxPerSecond);
+      show(timeToPx(delta, pxPerSecond));
     },
     onEnd() {
       putBack();

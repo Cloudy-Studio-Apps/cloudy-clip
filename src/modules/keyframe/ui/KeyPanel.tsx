@@ -161,6 +161,7 @@ function OpenPanel() {
                   entry={entry}
                   scale={scale}
                   menus={menus}
+                  actions={actions}
                   selectedIds={selectedIds}
                   slots={slots}
                   drawn={drawn}

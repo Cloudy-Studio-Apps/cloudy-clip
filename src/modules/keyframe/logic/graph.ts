@@ -1,14 +1,22 @@
 import { MICROS_PER_SECOND } from "@/core";
 import type { KeyRef } from "@/modules/animation";
+import { timeToPx } from "@/modules/timeline";
 import { keyframeConfig } from "../keyframe.config";
 import type { KeyBox, PanelOwner } from "../keyframe.types";
 import type { CurveSource, ShownCurve } from "../keyframe.graph.types";
 import type { GripScene, KeySpot } from "../keyframe.grips.types";
 import { refId, rowId } from "./picking";
 
+/**
+ * The timeline time at an x of the plane. Not whole microseconds, as `pxToTime` gives: rounded before it is
+ * brought to a key's own time or to a frame, it could land on another one.
+ */
+export const timeAt = ({ pxPerSecond, scrollLeft }: GripScene, x: number) =>
+  ((x + scrollLeft) / pxPerSecond) * MICROS_PER_SECOND;
+
 /** How far right the key at `i` is on the plane, in px. */
 const keyX = ({ owner, track }: ShownCurve, i: number, pxPerSecond: number, scrollLeft: number) =>
-  (owner.toTimeline(track.keys[i]!.t) / MICROS_PER_SECOND) * pxPerSecond - scrollLeft;
+  timeToPx(owner.toTimeline(track.keys[i]!.t), pxPerSecond) - scrollLeft;
 
 /** Where the key at `i` sits on the plane at one of its heights, in px from the top-left corner. */
 export function keyPoint(
@@ -85,6 +93,20 @@ export function curveColor(slot: number): string {
 export function rowSlots(rows: readonly PanelOwner[]): ReadonlyMap<string, number> {
   const ids = rows.flatMap(({ owner, fields }) => fields.map(({ path }) => rowId(owner.id, path)));
   return new Map(ids.map((id, slot) => [id, slot]));
+}
+
+/**
+ * The keys of a selection that stay in sight with these rows pinned and primary: those of the curves on show
+ * and of the primary row itself, which may have no curve.
+ */
+export function keysOnShow(
+  rows: readonly PanelOwner[],
+  pinned: readonly string[],
+  primary: string | null,
+  selection: readonly KeyRef[],
+): KeyRef[] {
+  const shown = new Set([primary, ...curveSources(rows, pinned, primary).map(({ id }) => id)]);
+  return selection.filter(({ ownerId, path }) => shown.has(rowId(ownerId, path)));
 }
 
 /**

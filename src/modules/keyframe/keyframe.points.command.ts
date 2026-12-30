@@ -1,9 +1,9 @@
 import { z } from "zod";
 import { CommandFailure, defineCommand } from "@/core";
-import { editKeys, reachAt, type KeyRef } from "@/modules/animation";
+import { reachAt, type KeyRef } from "@/modules/animation";
 import { withPoints } from "@/modules/project";
 import { OWNER_HELP, keyRef } from "./keyframe.guards";
-import { settleSmooth } from "./logic/smooth";
+import { editSettled } from "./keyframe.write";
 
 /** Turns a bounce or an elastic between two keys into ordinary keys that move the same. */
 export const toPoints = defineCommand({
@@ -14,14 +14,13 @@ export const toPoints = defineCommand({
   input: z.object({ keys: z.array(keyRef).min(1) }),
   async run(ctx, { keys }) {
     const made: KeyRef[] = [];
-    await editKeys(ctx, keys, ({ owner, path, track, picked }) => {
-      const next = picked.reduce((now, { id }) => {
+    await editSettled(ctx, keys, ({ owner, path, track, picked }) => {
+      return picked.reduce((now, { id }) => {
         const split = withPoints(now, id, (t) => reachAt(owner, t));
         if (!split) return now;
         made.push(...split.added.map((keyId) => ({ ownerId: owner.id, path, keyId })));
         return split.track;
       }, track);
-      return next === track ? track : settleSmooth(owner, track, next);
     });
     if (made.length === 0) {
       throw new CommandFailure(

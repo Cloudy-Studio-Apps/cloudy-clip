@@ -4,11 +4,18 @@ import { useModule } from "@/core";
 import { cn, IconButton } from "@/ui";
 import { keyframeRef } from "../keyframe.ref";
 
+interface PinButtonProps {
+  /** The row (`rowId`). */
+  id: string;
+  color: string;
+  onPress: () => void;
+}
+
 /**
  * Keeps a row's curve on show next to the highlighted one's. It shows under the pointer, with the focus and
  * while it is on, and its room is always kept.
  */
-export function PinButton({ id, color }: { id: string; color: string }) {
+export function PinButton({ id, color, onPress }: PinButtonProps) {
   const { view } = useModule(keyframeRef);
   const pinned = useStore(view, (s) => s.pinned.includes(id));
   return (
@@ -23,9 +30,7 @@ export function PinButton({ id, color }: { id: string; color: string }) {
       onClick={(e) => {
         // Not a press on the row, which would highlight it.
         e.stopPropagation();
-        view.setState((s) => ({
-          pinned: pinned ? s.pinned.filter((x) => x !== id) : [...s.pinned, id],
-        }));
+        onPress();
       }}
     >
       <Pin />
