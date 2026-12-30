@@ -13,7 +13,7 @@ import {
   setAnimation,
 } from "@/modules/project";
 import type { ProjectEnvelope } from "../workspace.types";
-import { convertPaint } from "./format.paint";
+import { convertPaint, withValidFills } from "./format.paint";
 import { withValidTracks } from "./format.tracks";
 import { versionOf } from "./format.versions";
 import { workspaceConfig } from "../workspace.config";
@@ -160,7 +160,6 @@ const documentSchema = z.looseObject({
       z.looseObject({
         id: z.string(),
         name: z.string(),
-        fill: z.union([z.string(), z.looseObject({})]),
         width: z.number().optional(),
         height: z.number().optional(),
       }),
@@ -340,7 +339,7 @@ export function encodeProject(document: ProjectState, appVersion: string, now: D
 
 /**
  * Reads a project file of any version up to 9; the fills of one before it become one value (`convertPaint`). Throws `workspace.not_a_project`,
- * `workspace.too_new` or `workspace.damaged`. Key tracks without keys are dropped, and so is a track that can't play, a grade that fails `gradeSchema`, a follow whose path is missing or in another composition, and a matte whose track is missing (with a warning). The document's
+ * `workspace.too_new` or `workspace.damaged`. Key tracks without keys are dropped, and so is a track that can't play, a grade that fails `gradeSchema`, a follow whose path is missing or in another composition, a matte whose track is missing and a fill that can't be drawn (with a warning). The document's
  * rules are checked when it replaces the store.
  */
 export function decodeProject(text: string): ProjectState {
@@ -366,6 +365,8 @@ export function decodeProject(text: string): ProjectState {
     throw new CommandFailure("workspace.damaged", "This project file is damaged.");
   }
   return withValidMattes(
-    withValidFollows(withValidGrades(withValidTracks(document.data as unknown as ProjectState))),
+    withValidFollows(
+      withValidGrades(withValidFills(withValidTracks(document.data as unknown as ProjectState))),
+    ),
   );
 }

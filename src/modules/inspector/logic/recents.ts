@@ -13,11 +13,11 @@ export function pushRecent(
 
 /**
  * The color picked in a change of a paint: the plain color, or that of the one stop whose color
- * changed. A switch of kind and a stop added or removed pick none.
+ * changed. The same color, a switch of kind and a stop added or removed pick none.
  */
 export function pickedColor(from: PaintValue, to: PaintValue): string | undefined {
   if (typeof from === "string" || typeof to === "string") {
-    return typeof from === typeof to ? (to as string) : undefined;
+    return typeof from === typeof to && from !== to ? (to as string) : undefined;
   }
   if (from.stops.length !== to.stops.length) return undefined;
   const changed = to.stops.filter((stop, i) => stop.color !== from.stops[i]!.color);

@@ -33,7 +33,7 @@ export const workspaceModule = defineModule({
   ref: workspaceRef,
   name: "Workspace",
   tier: "core",
-  requires: ["project", "element", "media", "preview", "composition"],
+  requires: ["project", "media", "preview", "composition"],
   commands: workspaceCommands,
   mcpTools: workspaceMcpTools,
   async setup({ bus, history, log, contribute, require, onDispose }) {

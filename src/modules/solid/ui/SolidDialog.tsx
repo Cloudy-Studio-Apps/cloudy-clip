@@ -70,7 +70,9 @@ export function SolidDialog({ solid, onClose }: { solid?: Solid; onClose(): void
         label="Fill"
         value={fill}
         swatches={solidConfig.swatches}
-        onChange={(next) => setFill(next)}
+        onChange={(next, _opacity, info) => {
+          if (info.done) setFill(next);
+        }}
       />
       <div className="flex items-center justify-between text-sm text-muted-foreground">
         Match frame

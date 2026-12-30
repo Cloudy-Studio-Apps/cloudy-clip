@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
 import { createKernel, defineCommand } from "@/core";
-import { DEFAULT_GRADIENT } from "@/modules/element";
 import {
   createEmptyProject,
   createProjectModule,
@@ -434,6 +433,15 @@ describe("project file", () => {
 
 describe("fills of older files", () => {
   const S = 1_000_000;
+  /** Written out: files up to version 8 left it out, so it may never become another one. */
+  const OLD_DEFAULT: Gradient = {
+    type: "linear",
+    angle: 0,
+    stops: [
+      { at: 0, color: "#f2a385", opacity: 1 },
+      { at: 1, color: "#8cc4f0", opacity: 1 },
+    ],
+  };
   const GRADIENT: Gradient = {
     type: "radial",
     angle: 30,
@@ -489,7 +497,7 @@ describe("fills of older files", () => {
       ],
       [{ type: "color", color: "#ff0000", gradient: GRADIENT }, { paint: "#ff0000" }],
       [{ color: "#ff0000" }, { paint: "#ff0000" }],
-      [{ type: "gradient" }, { paint: DEFAULT_GRADIENT }],
+      [{ type: "gradient" }, { paint: OLD_DEFAULT }],
       [{ type: "gradient", gradient: partial }, { paint: { ...GRADIENT, angle: 0 } }],
       [{ opacity: 0.5 }, { opacity: 0.5 }],
     ];
@@ -509,7 +517,7 @@ describe("fills of older files", () => {
       [{ fillType: "gradient", color: "#ff0000", gradient: GRADIENT }, { fill: GRADIENT }],
       [{ fillType: "color", color: "#ff0000", gradient: GRADIENT }, { fill: "#ff0000" }],
       [{ color: "#ff0000" }, { fill: "#ff0000" }],
-      [{ color: "#ff0000", fillType: "gradient" }, { fill: DEFAULT_GRADIENT }],
+      [{ color: "#ff0000", fillType: "gradient" }, { fill: OLD_DEFAULT }],
       // A solid stored only the members of its gradient that aren't the default's.
       [
         { color: "#ff0000", fillType: "gradient", gradient: partial },
@@ -550,7 +558,7 @@ describe("fills of older files", () => {
     );
     expect(hidden).toEqual(clip("text", { fill: { paint: GRADIENT } }, { size }));
     expect(opened("solid", { fillType: "gradient" }, { color: colors, fillType: types })).toEqual(
-      clip("solid", { fill: DEFAULT_GRADIENT }),
+      clip("solid", { fill: OLD_DEFAULT }),
     );
     expect(opened("solid", {}, { color: colors, fillType: types }).animation).toEqual({
       fill: { ...colors, blend: "paint" },
@@ -558,9 +566,8 @@ describe("fills of older files", () => {
   });
 
   it("never breaks on a fill or keys of another shape", () => {
-    expect(opened("text", { fill: "red" }).props).toEqual({ fill: "red" });
     expect(opened("text", { fill: { type: "gradient", gradient: 3 } }).props).toEqual({
-      fill: { paint: DEFAULT_GRADIENT },
+      fill: { paint: OLD_DEFAULT },
     });
     expect(opened("text", { fill: { color: 3 } }).props).toEqual({});
     expect(opened("text", { fill: { color: "#ff0000" } }, "abc").animation).toBeUndefined();
@@ -572,7 +579,6 @@ describe("fills of older files", () => {
       { clips: { c: null } },
       { clips: { c: clip("text", null) } },
       { solids: { a: 3 } },
-      { solids: { a: { id: "a", name: "A" } } },
       { subtitleStyles: { s: null } },
     ];
     for (const parts of damaged) {
@@ -581,6 +587,28 @@ describe("fills of older files", () => {
         json.document = parts && { ...(json.document as object), ...parts };
       });
       expect(codeOf(text), JSON.stringify(parts)).toBe("workspace.damaged");
+    }
+  });
+
+  it("a fill that can't be drawn goes back to the default, and the file opens", () => {
+    const unstopped = { type: GRADIENT.type, angle: GRADIENT.angle };
+    for (const broken of [{}, { ...GRADIENT, stops: 3 }, unstopped, "red", 5, null]) {
+      const project: ProjectState = {
+        ...document,
+        clips: {
+          a: clip("text", { size: 9, fill: { paint: broken, opacity: 0.5 } }) as unknown as Clip,
+          b: clip("solid", { width: 5, fill: broken }) as unknown as Clip,
+          c: clip("text", { fill: broken === null ? 3 : "red" }) as unknown as Clip,
+        },
+        solids: { l: { id: "l", name: "L", fill: broken as never } },
+        subtitleStyles: { s: style({ fill: { paint: broken, opacity: 1 } }) as never },
+      };
+      const now = decodeProject(encodeProject(project, "1.0.0", new Date(0)));
+      expect(now.clips.a!.props).toEqual({ size: 9, fill: { opacity: 0.5 } });
+      expect(now.clips.b!.props).toEqual({ width: 5 });
+      expect(now.clips.c!.props).toEqual({});
+      expect(now.solids.l!.fill).toBe("#000000");
+      expect(now.subtitleStyles!.s!.props).toEqual({ fill: { opacity: 1 } });
     }
   });
 

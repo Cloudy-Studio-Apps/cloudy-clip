@@ -27,7 +27,7 @@ declaration, and one command changes any element's values.
     its type's control; a spec's own `control` wins).
   - `logic/schema.ts`: `patchSchema`: every field optional, groups partial, unknown keys refused,
     colors `#rrggbb` lowercased, `trim` strings trimmed before `min`; shared groups under their key.
-  - `logic/paint.ts`: the `paint` kind of value (`prop.paint({ opacity })`, a `#rrggbb` color or a gradient): `paintStyle` (a canvas fill style for a box centered on the origin; an angle runs clockwise from left to right, its ends reaching the corners), `paintCss` (a CSS background), `DEFAULT_GRADIENT`. Its schema is `project`'s `paintSchema` (a gradient is always written whole). It can be keyed.
+  - `logic/paint.ts`: the `paint` kind of value (`prop.paint({ opacity })`, a `#rrggbb` color or a gradient): `paintStyle` (a canvas fill style for a box centered on the origin; an angle runs clockwise from left to right, its ends reaching the corners), `paintCss` (a CSS background). Its schema is `project`'s `paintSchema` (a gradient is always written whole). It can be keyed.
   - `logic/names.ts` (`fieldNames`): every field's full name and section, following the panel's
     layout ("Position X", "Outline color"; `Font` + `Size` only if two fields were both "Size"; a
     property's `name`, for one whose panel label means little on its own, is used as it is), kept in
@@ -141,7 +141,7 @@ logic/
   layout.ts  # An element's panel: its layout (or a generated one) with every path checked and every control and label picked, then each supported shared group's se…
   measure.ts  # A `TextMeasure` over a 2D canvas context, so the engine and the canvas tools measure alike.
   names.ts  # Each field's full name and section, by path, following the panel's layout: the row's label or the property group's before the field's own ("Position…
-  paint.ts  # How a paint (a color or a gradient) is drawn on a canvas and in CSS, and the default gradient.
+  paint.ts  # How a paint (a color or a gradient) is drawn on a canvas and in CSS.
   paths.ts  # Every path in a patch: groups and their fields (`outline`, `outline.width`).
   props.ts  # prop: Builders of declared properties. Also defaultControl.
   schema.ts  # The schema of a patch of an element's values: every field optional, groups partial, unknown keys refused; supported shared groups parse under their k…

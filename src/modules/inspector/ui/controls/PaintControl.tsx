@@ -25,7 +25,7 @@ export function PaintControl({
   const recents = useModule(inspectorRef).recents;
   const colors = useStore(recents.store, (s) => s.colors);
   const paint = (value ?? "#000000") as PaintValue;
-  const { opacity, patch } = withOpacity(path, spec, values);
+  const { opacity, change } = withOpacity(path, spec, values, live);
   return (
     <FieldRow label={label}>
       <PaintField
@@ -36,10 +36,8 @@ export function PaintControl({
         swatches={inspectorConfig.swatches}
         recents={colors}
         onChange={(next, alpha, info) => {
-          if (info.dropped) return live.cancel();
-          if (!info.done) return live.input(patch(next, alpha));
-          live.commit(patch(next, alpha));
-          const picked = pickedColor(paint, next);
+          change(next, alpha, info);
+          const picked = info.done && pickedColor(paint, next);
           if (picked) recents.push(picked);
         }}
       />

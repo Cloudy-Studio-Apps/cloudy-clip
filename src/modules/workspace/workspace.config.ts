@@ -28,6 +28,22 @@ export const workspaceConfig = {
     /** What a project without keys or grades is saved as. */
     unanimated: 2,
   },
+  fills: {
+    /**
+     * The default gradient of files up to version 8, which left out what equals it. It must never
+     * change: old projects would open with other colors.
+     */
+    oldGradient: {
+      type: "linear",
+      angle: 0,
+      stops: [
+        { at: 0, color: "#f2a385", opacity: 1 },
+        { at: 1, color: "#8cc4f0", opacity: 1 },
+      ],
+    },
+    /** What a library solid whose fill can't be drawn opens with. */
+    brokenSolid: "#000000",
+  },
   autosave: {
     /** Quiet time after a change before it's written, in ms. */
     debounce: 2000,

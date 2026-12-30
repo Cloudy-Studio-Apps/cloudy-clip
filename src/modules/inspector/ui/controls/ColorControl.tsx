@@ -5,6 +5,7 @@ import type { FieldControlProps } from "../../inspector.types";
 import { inspectorConfig } from "../../inspector.config";
 import { inspectorRef } from "../../inspector.ref";
 import { withOpacity } from "../../logic/paths";
+import { pickedColor } from "../../logic/recents";
 import { FieldRow } from "./FieldRow";
 
 /**
@@ -22,22 +23,22 @@ export function ColorControl({
 }: FieldControlProps) {
   const recents = useModule(inspectorRef).recents;
   const colors = useStore(recents.store, (s) => s.colors);
-  const { opacity, patch } = withOpacity(path, spec, values);
+  const shown = typeof value === "string" ? value : "#000000";
+  const { opacity, change } = withOpacity(path, spec, values, live);
   return (
     <FieldRow label={label}>
       <ColorField
         bare
         label={label}
-        color={typeof value === "string" ? value : "#000000"}
+        color={shown}
         opacity={opacity}
         disabled={disabled}
         swatches={inspectorConfig.swatches}
         recents={colors}
         onChange={(color, alpha, info) => {
-          if (info.dropped) return live.cancel();
-          if (!info.done) return live.input(patch(color, alpha));
-          live.commit(patch(color, alpha));
-          recents.push(color);
+          change(color, alpha, info);
+          const picked = info.done && pickedColor(shown, color);
+          if (picked) recents.push(picked);
         }}
       />
     </FieldRow>

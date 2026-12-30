@@ -1,15 +1,5 @@
-// How a paint (a color or a gradient) is drawn on a canvas and in CSS, and the default gradient.
+// How a paint (a color or a gradient) is drawn on a canvas and in CSS.
 import type { Gradient, GradientStop, Paint } from "@/modules/project";
-
-/** What a new gradient starts as. */
-export const DEFAULT_GRADIENT: Readonly<Gradient> = Object.freeze({
-  type: "linear",
-  angle: 0,
-  stops: [
-    { at: 0, color: "#f2a385", opacity: 1 },
-    { at: 1, color: "#8cc4f0", opacity: 1 },
-  ],
-});
 
 function stopColor({ color, opacity }: GradientStop): string {
   const n = parseInt(color.slice(1), 16);
