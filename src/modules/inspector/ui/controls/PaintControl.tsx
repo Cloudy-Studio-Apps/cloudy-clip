@@ -35,9 +35,9 @@ export function PaintControl({
         swatches={inspectorConfig.swatches}
         recents={colors}
         onChange={(next, alpha, info) => {
+          if (info.dropped) return live.cancel();
           if (!info.done) return live.input(patch(next, alpha));
           live.commit(patch(next, alpha));
-          if (next === paint) return;
           if (typeof next === "string") return recents.push(next);
           // A switch to a gradient picked no color.
           if (typeof paint === "string") return;

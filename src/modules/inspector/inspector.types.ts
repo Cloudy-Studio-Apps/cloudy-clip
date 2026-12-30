@@ -195,6 +195,8 @@ export interface PropsLive {
   input(patch: Record<string, unknown>): void;
   /** Commits the input so far plus `patch` as one `element.setProps` (skipped when nothing changes), then clears the preview. */
   commit(patch: Record<string, unknown>): void;
+  /** Drops what was input and clears the preview: the gesture was given up, nothing is sent. */
+  cancel(): void;
   /** Puts paths back to their defaults as one undo step. Missing when the subject can't. */
   reset?(paths: readonly string[]): void;
 }

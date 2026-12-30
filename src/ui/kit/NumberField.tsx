@@ -52,6 +52,7 @@ export function NumberField({
     setText(String(next));
     if (next !== value) onChange(next);
   };
+  const scrubbed = useRef(false);
   const scrubBounds = { min, max, step };
   return (
     <label
@@ -68,10 +69,17 @@ export function NumberField({
           bounds={scrubBounds}
           resetTo={resetTo}
           onStep={(next) => {
+            scrubbed.current = true;
             if (input.current) input.current.value = String(next);
             onInput?.(next);
           }}
-          onEnd={(next) => commit(String(next))}
+          onEnd={(next) => {
+            const moved = scrubbed.current;
+            scrubbed.current = false;
+            // A scrub back to where it began still ends what `onInput` started.
+            if (moved && onInput && next === value) return onChange(next);
+            commit(String(next));
+          }}
         />
       )}
       {prefix !== undefined && disabled && (

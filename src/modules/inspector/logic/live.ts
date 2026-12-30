@@ -49,6 +49,7 @@ export function createPropsLive(deps: PropsLiveDeps): PropsLive & { dispose(): v
         deps.preview(Object.keys(pending).length > 0 ? pending : null);
       });
     },
+    cancel: clear,
     dispose: clear,
   };
 }

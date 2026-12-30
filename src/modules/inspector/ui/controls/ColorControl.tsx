@@ -9,7 +9,7 @@ import { FieldRow } from "./FieldRow";
 
 /**
  * A color (and its sibling opacity, when the spec names one): drags show live; a release, typed
- * hex or swatch commits once, and a changed color is remembered in the recent colors.
+ * hex or swatch commits once and is remembered in the recent colors.
  */
 export function ColorControl({
   path,
@@ -23,21 +23,21 @@ export function ColorControl({
   const recents = useModule(inspectorRef).recents;
   const colors = useStore(recents.store, (s) => s.colors);
   const { opacity, patch } = withOpacity(path, spec, values);
-  const shown = typeof value === "string" ? value : "#000000";
   return (
     <FieldRow label={label}>
       <ColorField
         bare
         label={label}
-        color={shown}
+        color={typeof value === "string" ? value : "#000000"}
         opacity={opacity}
         disabled={disabled}
         swatches={inspectorConfig.swatches}
         recents={colors}
         onChange={(color, alpha, info) => {
+          if (info.dropped) return live.cancel();
           if (!info.done) return live.input(patch(color, alpha));
           live.commit(patch(color, alpha));
-          if (color !== shown) recents.push(color);
+          recents.push(color);
         }}
       />
     </FieldRow>

@@ -49,6 +49,10 @@ export function TransitionOptionsControl({
         pending.current = {};
         live.commit(optionsPatch(stored, input, patch));
       },
+      cancel() {
+        pending.current = {};
+        live.cancel();
+      },
     }),
     [live, stored],
   );

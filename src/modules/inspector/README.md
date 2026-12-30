@@ -88,7 +88,8 @@ bare?, component }`, for what isn't a property of an element, so any module can 
     pending patch and only redraws (`PreviewApi.previewProps`); `commit(patch)` sends one
     `element.setProps` with everything input so far, skipped when `livePatchChanged` says nothing
     differs from the resolved values (or the clip is gone), then clears the preview (input made
-    while that command runs stays in the preview and goes with the next commit); `dispose`
+    while that command runs stays in the preview and goes with the next commit); `cancel()` drops
+    the pending patch and clears the preview, sending nothing (a color drag given up with Escape); `dispose`
     clears without committing (clip deleted or deselected mid-drag). `ui/props.live.hook.ts`:
     `usePropsLive(clip)` wraps it per clip and disposes on unmount.
   - `ui/clip.values.hook.ts`: `useClipAtPlayhead(clip)`, the clip with its animated values at the playhead (`animatedClip` at `clampToClip`), which `ClipSection` resolves for its fields. A clip with no `animation` is returned as is and subscribes to nothing; otherwise it follows `playback.onTime` at most every 100 ms while playing and sets state only when a value differs. `usePropsLive` commits `element.setProps` with `at` (the playhead), and reads the values at the playhead, so an animated field writes a key.
@@ -177,7 +178,7 @@ ui/
     ButtonControl.tsx  # A button that runs its command on the clip.
     ChoiceControl.tsx  # One of a few values as a segmented row (the `segmented` control), committed at once.
     ChoicesControl.tsx  # One button per value of the command's enum field (e.g. presets); a click runs it with that value.
-    ColorControl.tsx  # A color (and its sibling opacity, when the spec names one): drags show live; a release, typed hex or swatch commits once, and a changed color is reme…
+    ColorControl.tsx  # A color (and its sibling opacity, when the spec names one): drags show live; a release, typed hex or swatch commits once and is remembered in the rec…
     ControlIcon.tsx  # The icon a control names (`icon: "Italic"`), or nothing when the name is unknown.
     FieldLabel.tsx  # The name column of a row: right-aligned, so names sit against their values.
     FieldRow.tsx  # A field's name on the left and its control filling the rest of the row.

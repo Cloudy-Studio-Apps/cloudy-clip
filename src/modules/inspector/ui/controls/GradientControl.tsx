@@ -24,6 +24,7 @@ export function GradientControl({ path, value, label, live, disabled }: FieldCon
         swatches={inspectorConfig.swatches}
         recents={colors}
         onChange={(next, info) => {
+          if (info.dropped) return live.cancel();
           const patch = pathPatch(path, next);
           if (!info.done) return live.input(patch);
           live.commit(patch);
