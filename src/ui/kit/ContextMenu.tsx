@@ -17,12 +17,17 @@ interface ContextMenuProps {
 /** Space kept between the menu and the window's edges. */
 const EDGE = 6;
 
-/** A menu at the pointer, opened by a right click on its child. It stays inside the window. */
+/**
+ * A menu at the pointer, opened by a right click on its child. It stays inside the window. Tab goes into it,
+ * and closing it gives the focus back.
+ */
 export function ContextMenu({ items, onPressOutside, gap = 0, children }: ContextMenuProps) {
   const [open, setOpen] = useState<{ x: number; y: number; items: readonly MenuItem[] } | null>(
     null,
   );
   const panel = useRef<HTMLDivElement>(null);
+  /** What had the focus when Tab took it into the menu. */
+  const before = useRef<Element | null>(null);
 
   useLayoutEffect(() => {
     const box = panel.current;
@@ -43,6 +48,12 @@ export function ContextMenu({ items, onPressOutside, gap = 0, children }: Contex
       setOpen(null);
     };
     const onKey = (event: KeyboardEvent) => {
+      const box = panel.current;
+      if (event.key === "Tab" && box && !box.contains(document.activeElement)) {
+        before.current ??= document.activeElement;
+        // The browser's own Tab goes on from here, to the first entry.
+        box.focus();
+      }
       if (event.key !== "Escape") return;
       // The menu's own Escape: it doesn't also reach what listens on `window`.
       event.stopPropagation();
@@ -55,6 +66,18 @@ export function ContextMenu({ items, onPressOutside, gap = 0, children }: Contex
       document.removeEventListener("keydown", onKey);
     };
   }, [open, onPressOutside]);
+
+  // Focus left with the menu goes back to what had it.
+  useLayoutEffect(() => {
+    if (!open) return;
+    return () => {
+      const { current } = before;
+      before.current = null;
+      if (document.activeElement === document.body && current instanceof HTMLElement) {
+        current.focus();
+      }
+    };
+  }, [open]);
 
   return (
     <>
@@ -75,7 +98,8 @@ export function ContextMenu({ items, onPressOutside, gap = 0, children }: Contex
           <div
             ref={panel}
             role="menu"
-            className="fixed z-50 min-w-40 rounded-sm border border-border-strong bg-popover p-1 shadow-popover"
+            tabIndex={-1}
+            className="fixed z-50 min-w-40 outline-none rounded-sm border border-border-strong bg-popover p-1 shadow-popover"
             style={{ left: open.x, top: open.y }}
           >
             <MenuList items={open.items} onClose={() => setOpen(null)} />

@@ -40,7 +40,7 @@ export function MenuList({ items, onClose }: MenuListProps) {
     // 28px: the window's edges, and the padding and border of the floating panel around the list.
     <div
       role="menu"
-      className="flex max-h-[calc(100vh-28px)] min-w-44 flex-col overflow-y-auto overscroll-contain [&_button]:-outline-offset-2"
+      className="flex max-h-[calc(100vh-28px)] min-w-44 flex-col overflow-y-auto overscroll-contain [&_[role=menuitem]]:-outline-offset-2"
       // An open submenu doesn't follow its entry, so it closes.
       onScroll={() => setOpen(null)}
     >

@@ -10,6 +10,8 @@ export interface DragOptions {
   onMove(dx: number, dy: number, event: PointerEvent): void;
   /** The release. `dragged` is false for a press that never passed the threshold. */
   onEnd(dragged: boolean, event: PointerEvent): void;
-  /** Escape, or the system took the pointer. */
+  /** Another key press that cancels as Escape does, and goes no further either. */
+  cancelsOn?(event: KeyboardEvent): boolean;
+  /** Escape, a key of `cancelsOn`, or the system took the pointer. */
   onCancel?(): void;
 }

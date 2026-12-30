@@ -4,6 +4,10 @@ The shell: it starts the kernel, loads the modules and lays out what they contri
 only (`layoutPanels`, `appPages`, `topBarItems`, `appMenuItems`, `keybindings`, `appOverlays`) and
 imports no module's UI. `bootstrap.ts` is the one file that lists modules: a new one is added there.
 
+Shortcuts run in `app.keybindings.ts`. Space is a focused button's, not playback's, when Tab was used since
+the last press, or when a popover or menu gave the button the focus. A button that was only clicked leaves
+Space to playback, though it has the focus.
+
 ## File tree
 
 <!-- file-tree:start (pnpm docs:tree) -->

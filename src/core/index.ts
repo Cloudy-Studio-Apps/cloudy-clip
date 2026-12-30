@@ -23,7 +23,7 @@ export type {
 } from "./command/command.types";
 
 // History
-export { historyRef } from "./history/history.module";
+export { historyRef, undoShortcut } from "./history/history.module";
 export type { History, HistoryEntry, HistorySnapshot } from "./history/history.types";
 
 // Document stores

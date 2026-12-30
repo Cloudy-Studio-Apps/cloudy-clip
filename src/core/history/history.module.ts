@@ -3,8 +3,12 @@ import { commandTool, defineMcpTool, textResult } from "../mcp/mcp.tool";
 import { defineModule, defineModuleRef } from "../module/module.define";
 import type { ModuleDefinition } from "../module/module.types";
 import { appMenuItems, keybindings } from "../shell/shell.points";
+import type { KeyShortcut } from "../shell/shell.types";
 import { createHistoryCommands } from "./history.commands";
 import type { History } from "./history.types";
+
+/** The keys of undo, for what gives them another meaning for a moment, as a drag that they cancel. */
+export const undoShortcut: KeyShortcut = { key: "z", mod: true };
 
 /** Handle of the built-in history module. */
 export const historyRef = defineModuleRef("history");
@@ -46,7 +50,7 @@ export function createHistoryModule(history: History): ModuleDefinition {
       const run = (command: string) => () => ({ command, input: {} });
       ctx.contribute(
         keybindings,
-        { id: "history.undo", key: "z", mod: true, resolve: run(undo.id) },
+        { id: "history.undo", ...undoShortcut, resolve: run(undo.id) },
         { id: "history.redo", key: "z", mod: true, shift: true, resolve: run(redo.id) },
         { id: "history.redo-y", key: "y", mod: true, resolve: run(redo.id) },
       );

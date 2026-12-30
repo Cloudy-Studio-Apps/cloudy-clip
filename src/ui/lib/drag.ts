@@ -4,7 +4,7 @@ import type { DragOptions } from "./drag.types";
 export const DRAG_PX = 3;
 
 /**
- * Follows a press on `window` until release or cancel; Escape cancels and goes no further. Until the
+ * Follows a press on `window` until release or cancel; Escape (and `cancelsOn`) cancels and goes no further. Until the
  * button is let go, also after Escape, the press selects no text and starts no drag of the webview's
  * own, which would keep the release to itself.
  */
@@ -14,6 +14,7 @@ export function startDrag({
   perFrame,
   onMove,
   onEnd,
+  cancelsOn,
   onCancel,
 }: DragOptions): void {
   const startX = event.clientX;
@@ -54,7 +55,7 @@ export function startDrag({
     onCancel?.();
   }
   function key(e: KeyboardEvent) {
-    if (e.key !== "Escape") return;
+    if (e.key !== "Escape" && !cancelsOn?.(e)) return;
     e.stopPropagation();
     cancel();
   }
