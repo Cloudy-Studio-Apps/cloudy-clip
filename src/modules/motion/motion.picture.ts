@@ -1,0 +1,122 @@
+import type { Micros } from "@/core";
+import { canvasTextMeasure } from "@/modules/element";
+import type { FontsApi } from "@/modules/fonts";
+import {
+  clipPlacement,
+  clipShownAt,
+  formatOf,
+  IDENTITY_TRANSFORM,
+  type Clip,
+  type PictureSize,
+  type ProjectState,
+} from "@/modules/project";
+import { motionConfig } from "./motion.config";
+import type { PictureDeps } from "./motion.types";
+
+const { size: longest, poll, limit } = motionConfig.picture;
+
+/** The moment a clip's picture is taken at: its middle, away from how it enters and leaves. */
+export const pictureTime = (clip: Clip): Micros => clip.start + Math.floor(clip.duration / 2);
+
+/** A canvas for a picture of this size, its longest side `picture.size`, and its px per px of the picture. */
+function canvasFor({ width, height }: PictureSize) {
+  const scale = longest / Math.max(width, height, 1);
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.max(1, Math.round(width * scale));
+  canvas.height = Math.max(1, Math.round(height * scale));
+  return { canvas, scale };
+}
+
+/** A clip that draws itself (text, a sticker, a solid): its own `draw` on a small transparent canvas. */
+async function drawn(
+  { elements, fonts }: PictureDeps,
+  state: ProjectState,
+  clip: Clip,
+): Promise<HTMLCanvasElement | undefined> {
+  const picture = elements.get(clip.kind)?.definition.picture;
+  if (!picture?.size || !picture.draw) return undefined;
+  const format = formatOf(state, clip);
+  const at = pictureTime(clip);
+  const props = elements.resolve(clipShownAt(clip, at), format);
+  const measure = canvasTextMeasure(document.createElement("canvas").getContext("2d"));
+  const time = at - clip.start;
+  const deadline = performance.now() + limit;
+  for (;;) {
+    const size = picture.size(props, { format, measure });
+    const { canvas, scale } = canvasFor(size);
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return undefined;
+    let loading = picture.ready?.(props, { time }) === false;
+    picture.draw(ctx, props, {
+      format,
+      placement: {
+        cx: size.width / 2,
+        cy: size.height / 2,
+        ...size,
+        rotation: 0,
+        flipX: false,
+        flipY: false,
+      },
+      time,
+      kx: scale,
+      ky: scale,
+      measure,
+      ensureFont(request) {
+        const ready = fonts.ensure(request as Parameters<FontsApi["ensure"]>[0]);
+        if (!ready) loading = true;
+        return ready;
+      },
+    });
+    if (!loading || performance.now() > deadline) return canvas;
+    await new Promise((resolve) => setTimeout(resolve, poll));
+  }
+}
+
+/** A file's or a composition's: one capture of the clip alone, cut to where it lands in the frame. */
+async function captured(
+  { media, preview }: PictureDeps,
+  state: ProjectState,
+  clip: Clip,
+): Promise<HTMLCanvasElement | undefined> {
+  const probe = clip.mediaId ? media.getProbe(clip.mediaId) : undefined;
+  const inner = clip.compositionRef && state.compositions[clip.compositionRef]?.format;
+  const { width, height } = inner || (probe ?? {});
+  const compositionId = state.tracks[clip.trackId]?.compositionId;
+  if (!width || !height || compositionId === undefined) return undefined;
+  const data = await preview.captureAt(pictureTime(clip), compositionId, {
+    only: clip.id,
+    bare: true,
+  });
+  const frame = new Image();
+  frame.src = `data:image/png;base64,${data}`;
+  await frame.decode();
+  const place = clipPlacement(formatOf(state, clip), { width, height }, IDENTITY_TRANSFORM);
+  const { canvas } = canvasFor(place);
+  canvas
+    .getContext("2d")
+    ?.drawImage(
+      frame,
+      place.cx - place.width / 2,
+      place.cy - place.height / 2,
+      place.width,
+      place.height,
+      0,
+      0,
+      canvas.width,
+      canvas.height,
+    );
+  return canvas;
+}
+
+/**
+ * A small picture of a clip as it is without its motion, its place and its turn: drawn by the clip itself
+ * where it can, else from one captured frame. Undefined when there is none to take. Rejects like
+ * `captureAt`.
+ */
+export async function takePicture(
+  deps: PictureDeps,
+  state: ProjectState,
+  clip: Clip,
+): Promise<HTMLCanvasElement | undefined> {
+  return (await drawn(deps, state, clip)) ?? captured(deps, state, clip);
+}

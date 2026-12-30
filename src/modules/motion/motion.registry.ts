@@ -3,11 +3,11 @@ import { patchSchema, propTypes, type ElementApi } from "@/modules/element";
 import { changedMotion } from "./motion.change";
 import { motionConfig } from "./motion.config";
 import { motionPresets } from "./motion.points";
-import type { MotionApi } from "./motion.types";
+import type { MotionPresets } from "./motion.types";
 
-/** The motion API of one kernel: presets from the `motionPresets` point. */
-export function createMotionApi(points: PointReader, elements: ElementApi): MotionApi {
-  const api: MotionApi = {
+/** The presets of one kernel, from the `motionPresets` point, and what they make of a clip. */
+export function createMotionApi(points: PointReader, elements: ElementApi): MotionPresets {
+  const api: MotionPresets = {
     list(part) {
       const presets = points.get(motionPresets);
       return part ? presets.filter(({ parts }) => parts.includes(part)) : presets;

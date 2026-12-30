@@ -77,15 +77,16 @@ const fixtures = defineModule({
   },
 });
 
-/** Only the curves: the real module needs the whole editor. */
-const keyframes = defineModule({
-  ref: defineModuleRef<object>("keyframe"),
-  name: "keyframe",
-  tier: "feature",
-  commands: [],
-  mcpTools: [],
-  setup: () => ({ api: { curves: { ease: presetEase } } }),
-});
+/** What the commands don't use of a module: the real ones need the whole editor. */
+const stub = (id: string, api: object = {}) =>
+  defineModule({
+    ref: defineModuleRef<object>(id),
+    name: id,
+    tier: "feature",
+    commands: [],
+    mcpTools: [],
+    setup: () => ({ api }),
+  });
 
 const clip = (id: string, trackId: string, start: number, more: Partial<Clip> = {}): Clip => ({
   id,
@@ -136,7 +137,8 @@ beforeEach(async () => {
     animationModule,
     elementModule,
     fixtures,
-    keyframes,
+    stub("keyframe", { curves: { ease: presetEase } }),
+    ...["fonts", "media", "preview", "timeline", "inspector"].map((id) => stub(id)),
     motionModule,
   ]);
 });

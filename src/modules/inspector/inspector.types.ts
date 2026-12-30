@@ -71,6 +71,12 @@ export type PanelEntry =
     }
   | { type: "section"; key: string; order: number; item: InspectorSectionItem };
 
+/** One section of the panel of several clips: its tab, and the clip it is given. */
+export type SeveralEntry = Extract<PanelEntry, { type: "section" }> & {
+  tab: string;
+  context: InspectorContext;
+};
+
 /** A clip's panel: the strip, the open tab and that tab's sections in order. */
 export interface ClipPanel {
   tabs: TabState[];
@@ -99,6 +105,11 @@ export interface InspectorSectionItem {
   order: number;
   /** Whether it shows for this clip; without it, always. */
   appliesTo?(context: InspectorContext, project: ProjectState): boolean;
+  /**
+   * Shows with several clips selected too. Its `context` is then the first of them it applies to, and it
+   * reads the others from the timeline's selection.
+   */
+  several?: boolean;
   /** Draws its own bands instead of being wrapped in one. */
   bare?: boolean;
   component: ComponentType<{ context: InspectorContext }>;
@@ -161,6 +172,11 @@ export interface OptionFieldsProps {
   /** Gets the whole options object, not a patch of it. With `reset` (by option name) its rows have one. */
   live: PropsLive;
   disabled: boolean;
+  /**
+   * For several subjects at once, `stored` being one of them: whether they differ in an option, which its
+   * row says. `live` then gets only what is changed, so the others keep the rest of theirs.
+   */
+  mixed?(name: string): boolean;
 }
 
 /** One option as `OptionFields` shows it. */

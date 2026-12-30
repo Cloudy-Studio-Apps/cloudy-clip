@@ -20,6 +20,7 @@ export function OptionFields({
   defaults,
   live,
   disabled,
+  mixed,
 }: OptionFieldsProps) {
   const controls = usePoint(propertyControls);
   const types = usePoint(propTypes);
@@ -30,24 +31,25 @@ export function OptionFields({
   const resolved = useMemo(() => ({ ...defaults, ...stored }), [defaults, stored]);
   // Changes input while dragging, so the commit still carries them.
   const pending = useRef<Record<string, unknown>>({});
-  const optionsLive = useMemo<PropsLive>(
-    () => ({
+  const several = mixed !== undefined;
+  const optionsLive = useMemo<PropsLive>(() => {
+    const base = several ? {} : stored;
+    return {
       input(patch) {
         pending.current = { ...pending.current, ...patch };
-        live.input({ ...stored, ...pending.current });
+        live.input({ ...base, ...pending.current });
       },
       commit(patch) {
         const input = pending.current;
         pending.current = {};
-        live.commit({ ...stored, ...input, ...patch });
+        live.commit({ ...base, ...input, ...patch });
       },
       cancel() {
         pending.current = {};
         live.cancel();
       },
-    }),
-    [live, stored],
-  );
+    };
+  }, [live, several, stored]);
   if (fields.length === 0) return null;
   return (
     <div className="flex min-w-0 flex-1 flex-col gap-1.5">
@@ -73,6 +75,7 @@ export function OptionFields({
           <ResetRow
             key={name}
             changed={differs([name], resolved, defaults)}
+            mixed={mixed?.(name)}
             disabled={off}
             onReset={() => live.reset?.([name])}
           >

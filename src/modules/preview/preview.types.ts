@@ -854,6 +854,11 @@ export interface CaptureOptions {
    */
   only?: ClipId;
   /**
+   * With `only`: the clip as it is without its motion, fitted and centered in the frame, unturned and
+   * fully opaque.
+   */
+  bare?: boolean;
+  /**
    * Values for filters, for this capture only, keyed `<module>.<name>` and handed to every
    * picture and frame filter as `FilterInfo.options`. Never shared with another capture, the
    * live preview or an export. A filter ignores keys it doesn't know.

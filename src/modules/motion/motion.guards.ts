@@ -7,11 +7,11 @@ import type {
   MotionPart,
   ProjectState,
 } from "@/modules/project";
-import type { MotionApi, MotionChange, MotionPresetDefinition } from "./motion.types";
+import type { MotionChange, MotionPresetDefinition, MotionPresets } from "./motion.types";
 
 /** The clips with these ids, each once, or `motion.clip_not_found` or `motion.unsupported`. */
 export function requireClips(
-  api: MotionApi,
+  api: MotionPresets,
   state: ProjectState,
   clipIds: readonly ClipId[],
 ): Clip[] {
@@ -51,7 +51,7 @@ export function requireBlock(clip: Clip, part: MotionPart): EdgeBlock | LoopBloc
 
 /** The preset with this id, for this part, or `motion.unknown_preset` or `motion.wrong_part`. */
 export function requirePreset(
-  api: MotionApi,
+  api: MotionPresets,
   id: string,
   part: MotionPart,
 ): MotionPresetDefinition {

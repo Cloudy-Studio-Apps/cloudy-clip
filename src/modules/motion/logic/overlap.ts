@@ -1,7 +1,8 @@
 /** The keys of a clip that sit where a part of its motion plays, and the clip without them. */
 import type { Micros } from "@/core";
-import type { KeyEdit, KeyOwner } from "@/modules/animation";
+import type { AnimationApi, KeyEdit, KeyOwner } from "@/modules/animation";
 import {
+  isJoined,
   kindOf,
   motionSpans,
   trackValue,
@@ -11,6 +12,7 @@ import {
   type KeyTrack,
   type MotionPart,
   type MotionSpan,
+  type ProjectState,
 } from "@/modules/project";
 import { motionConfig } from "../motion.config";
 import type { KeptReason } from "../motion.types";
@@ -38,18 +40,40 @@ const STILL: Record<MotionPart, { ease: KeyEase; inner(low: Micros, high: Micros
 };
 
 /** The stretch a part the clip has plays in, in its keys' time: from `low` up to `high`, not included. */
-export function stretchOf(owner: KeyOwner, clip: Clip, part: MotionPart) {
-  const { from, to } = STRETCHES[part](clip);
-  return { low: owner.toKeyTime(clip.start + from), high: owner.toKeyTime(clip.start + to) };
+function stretchOf(owner: KeyOwner, clip: Clip, part: MotionPart) {
+  return keyTimes(owner, clip, STRETCHES[part](clip));
 }
+
+const keyTimes = (owner: KeyOwner, clip: Clip, { from, to }: MotionSpan) => ({
+  low: owner.toKeyTime(clip.start + from),
+  high: owner.toKeyTime(clip.start + to),
+});
 
 type Stretch = ReturnType<typeof stretchOf>;
 
 /** The fields with keys in a stretch that move what motion moves. */
-export function keysIn(owner: KeyOwner, { low, high }: Stretch): string[] {
+function keysIn(owner: KeyOwner, { low, high }: Stretch): string[] {
   return motionConfig.keyPaths.filter((path) =>
     owner.animation[path]?.keys.some(({ t }) => t >= low && t < high),
   );
+}
+
+/**
+ * The keys a part the clip has meets: whose, where it plays, and the fields. Undefined without the part or
+ * any key there, and where a transition plays instead of it.
+ */
+export function meeting(
+  animation: AnimationApi,
+  state: ProjectState,
+  clip: Clip,
+  part: MotionPart,
+): { owner: KeyOwner; stretch: Stretch; paths: string[] } | undefined {
+  if (!clip.motion?.[part] || (part !== "loop" && isJoined(state, clip, part))) return undefined;
+  const owner = animation.owner(state, clip.id);
+  if (!owner) return undefined;
+  const stretch = stretchOf(owner, clip, part);
+  const paths = keysIn(owner, stretch);
+  return paths.length > 0 ? { owner, stretch, paths } : undefined;
 }
 
 /** Whether a key can go at `t` and leave the motion around it as it is. */

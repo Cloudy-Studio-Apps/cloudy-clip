@@ -27,6 +27,8 @@ interface SliderFieldProps {
    * `onCommit`, and a drag that changed nothing commits nothing.
    */
   onCancel?(): void;
+  /** A word at each end of the line, for a value whose number doesn't say which way it goes. */
+  ends?: readonly [string, string];
 }
 
 /**
@@ -49,6 +51,7 @@ export function SliderField({
   resetTo,
   most = max,
   onCancel,
+  ends,
 }: SliderFieldProps) {
   const log = scale === "log";
   const toLine = (next: number) => (log ? Math.log10(next) : next);
@@ -143,6 +146,7 @@ export function SliderField({
           {label}
         </span>
       )}
+      {ends && <span className="shrink-0 text-2xs text-muted-foreground">{ends[0]}</span>}
       <input
         ref={range}
         type="range"
@@ -167,6 +171,7 @@ export function SliderField({
         onBlur={lose}
         className="min-w-0 flex-1 cursor-pointer disabled:cursor-default disabled:opacity-50"
       />
+      {ends && <span className="shrink-0 text-2xs text-muted-foreground">{ends[1]}</span>}
       <div ref={box} className="contents">
         <NumberField
           label={`${label} value`}

@@ -1,20 +1,16 @@
 import { z } from "zod";
-import { clamp, deepEqual, defineCommand } from "@/core";
-import { animationRef, requireOwner, type KeyEdit } from "@/modules/animation";
+import { deepEqual, defineCommand } from "@/core";
+import { animationRef, type KeyEdit } from "@/modules/animation";
 import { askedEase, presetOrEase } from "@/modules/keyframe";
 import {
-  formatOf,
-  frameDuration,
-  isJoined,
   projectConfig,
   projectRef,
   type ClipId,
   type ClipMotion,
   type MotionPart,
 } from "@/modules/project";
-import { inOrder, ORDERS } from "./logic/order";
-import { clearing, keysIn, stretchOf } from "./logic/overlap";
-import { longestDelay, withPart } from "./logic/sides";
+import { ORDERS, staggered } from "./logic/order";
+import { clearing, meeting } from "./logic/overlap";
 import { motionConfig } from "./motion.config";
 import { requireClips, requirePart } from "./motion.guards";
 import { motionRef } from "./motion.ref";
@@ -110,11 +106,9 @@ export const setMotion = defineCommand({
     for (const clip of clips) {
       const motion = api.changed(state, clip, asked);
       if (!deepEqual(clip.motion, motion)) next.set(clip.id, motion);
-      if (!motion?.[part] || (part !== "loop" && isJoined(state, clip, part))) continue;
-      const owner = requireOwner(animation, state, clip.id);
-      const stretch = stretchOf(owner, { ...clip, motion }, part);
-      const paths = keysIn(owner, stretch);
-      if (paths.length === 0) continue;
+      const met = meeting(animation, state, { ...clip, motion }, part);
+      if (!met) continue;
+      const { owner, stretch, paths } = met;
       overlaps[clip.id] = paths;
       if (keys === "keep") continue;
       const cleared = clearing(owner, paths, stretch, part);
@@ -153,16 +147,7 @@ export const staggerMotion = defineCommand({
     const { store } = ctx.require(projectRef);
     const state = store.getState();
     const picked = requireClips(ctx.require(motionRef), state, ids);
-    const clips = inOrder(state, requirePart(picked, part));
-    const places = ORDERS[order](clips);
-    const next = clips.map((clip, i) => {
-      const block = clip.motion![part]!;
-      // Whole first: what fits is measured without what a split cut off on its side.
-      const whole = { duration: clip.duration, motion: withPart(clip, part, block) };
-      const longest = longestDelay(whole, part, frameDuration(formatOf(state, clip)));
-      const delay = clamp(gap * places[i]!, 0, longest);
-      return { clip, motion: withPart(clip, part, { ...block, delay })! };
-    });
+    const next = staggered(state, requirePart(picked, part), part, gap, order);
     ctx.mutate(store, (draft) => {
       for (const { clip, motion } of next) {
         if (!deepEqual(clip.motion, motion)) draft.clips[clip.id]!.motion = motion;

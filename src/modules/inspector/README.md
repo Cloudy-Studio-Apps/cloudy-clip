@@ -5,7 +5,7 @@ bands with a switch and a reset, rows with a name column and an end column. With
 shows the project (resolution, frame rate, clip count), how to connect an agent over MCP, and a tip
 from the seal; with one clip, that clip's tabs (a linked picture + sound counts as one clip: the one
 clicked, via the timeline's `selectionSubject`, with the partner's sections in the same tabs); with
-several, which ones. With one junction selected (the timeline's `junctionSelection`), the junction's
+several, which ones, under the sections that take several clips (`several` in `inspectorSections`), in the same tabs. With one junction selected (the timeline's `junctionSelection`), the junction's
 panel, without tabs.
 
 - **Tier:** feature
@@ -31,8 +31,8 @@ panel, without tabs.
     `contextual` (Text, Sticker, from their modules). `logic/tabs.ts`: `sectionTab`, `tabStates`,
     `pickTab` (the remembered tab while available, else the first available).
   - `inspectorSections` (keyed by `id`): `{ id, tab, title, order, appliesTo?(context, project),
-bare?, component }`, for what isn't a property of an element, so any module can add to any clip's
-    panel. Drawn in the standard band unless `bare`. The component gets an `InspectorContext`
+several?, bare?, component }`, for what isn't a property of an element, so any module can add to any clip's
+    panel. Drawn in the standard band unless `bare`. With `several` it shows for a selection of several clips too (`ui/several.panel.hook.ts`), given the first it applies to; it reads the rest from the selection. The component gets an `InspectorContext`
     (`clip`, `track`, `partner?`).
   - `fieldActions` (keyed by `id`): `{ id, order, appliesTo?(spec), component }`, the end of a row.
     Gets `FieldActionProps` (`clip`: a `PanelSubject`, also a junction; `paths`, `values`, `defaults?`, `live`, `disabled`). Keyframes (`keyframe` module) go here. A row's wrapper has `data-field-row`; an action may set `data-key-state` on it (`off`, `animated`, `on-key`) and the row's inputs take `text-on` / `text-mark`.
@@ -45,7 +45,7 @@ bare?, component }`, for what isn't a property of an element, so any module can 
   in history (`inspector.view.store.ts`). `InspectorApi.recents`: the recent colors of every color field (`store` of `{ colors }`,
   `push(color)`), per kernel, saved in `localStorage` key `cloudy-clip.colors.recent` (`inspectorConfig.recents`, max 12;
   `inspector.recents.store.ts`, `logic/recents.ts`). Of a gradient only a color picked for a stop enters (`pickedColor`). Exported for custom controls:
-  `PanelSubject` (a clip or a junction, what a panel is about), `ClipTabSections({ tab, noClip?, noSections? })` (the selected clip's sections of one tab, drawn as here, for a page without the inspector: the Sound page's Clip tab), `usePropsLive(clip)`, `useClipAtPlayhead(clip)` (the clip with its keyed values at the playhead), `FieldRow`, `InspectorSection`, `pathPatch`, `OptionFields({ subject, properties, stored, defaults, live, disabled })` (the values of a `PropertyTree` that aren't a clip's props, such as a preset's options: the fields `logic/options.ts` picks, each by its control; `live.input`/`commit` get the whole options object; with `live.reset` each row ends with its reset and marks a value that isn't the default), `ResetRow` (a field's row with that same end, for a value that can't be keyed).
+  `PanelSubject` (a clip or a junction, what a panel is about), `ClipTabSections({ tab, noClip?, noSections? })` (the selected clip's sections of one tab, drawn as here, for a page without the inspector: the Sound page's Clip tab), `usePropsLive(clip)`, `useClipAtPlayhead(clip)` (the clip with its keyed values at the playhead), `FieldRow`, `InspectorSection`, `pathPatch`, `OptionFields({ subject, properties, stored, defaults, live, disabled })` (the values of a `PropertyTree` that aren't a clip's props, such as a preset's options: the fields `logic/options.ts` picks, each by its control; `live.input`/`commit` get the whole options object; with `live.reset` each row ends with its reset and marks a value that isn't the default), `ResetRow` (a field's row with that same end, for a value that can't be keyed). Both can be about several subjects at once: with `mixed`, a row says "mixed" where they differ, and `live` gets only what changed.
 - **Files:** `ui/InspectorPanel.tsx` picks the view (`ProjectView`, `ClipView`, `MultiView`);
   `InspectorHeader` (project, junction and multi-select views; a clip shows no title) and `InspectorSection` (the band: `foldKey`, `leading` slot for a switch,
   `actions`, its fold state in `InspectorApi.view`) are shared by them; `InfoList` comes from `@/ui`.
@@ -104,7 +104,7 @@ bare?, component }`, for what isn't a property of an element, so any module can 
     `junction.set { junctionIds, patch }`. `logic/junction.ts`: `junctionSetInput`;
     `logic/source.ts`: `layoutSourceOf` (a kind's properties as a `LayoutSource`). `PropertyPanel`,
     `createPropsLive` and `layoutSourceOf` are exported for other panels.
-- **Not yet:** a real dial; editing several selected clips at once; an Effects tab; a switch on
+- **Not yet:** a real dial; editing the properties of several selected clips at once; an Effects tab; a switch on
   Transform (it needs an `enabled` value `clipPlacement` and the canvas tools honor).
 
 No commands or MCP tools of its own: agents read the same data with `project_get_state` and
@@ -123,7 +123,7 @@ inspector.module.ts  # The right column: the project, or the selected clip's pan
 inspector.points.ts  # propertyControls: Controls that edit a value or run a command in an element's panel, by id (`slider`, `color`, `font-picker`, …). Also sectionLayouts, inspectorTabs, inspectorSections, fieldActions.
 inspector.recents.store.ts  # Creates the recent colors of one kernel, read from `localStorage` (failures are ignored).
 inspector.ref.ts  # Handle of the inspector module: pass it to `require` / `useModule`.
-inspector.types.ts  # Types: RecentColors, InspectorViewState, InspectorView, InspectorApi, InspectorTab, TabState, PanelEntry, ClipPanel, +17.
+inspector.types.ts  # Types: RecentColors, InspectorViewState, InspectorView, InspectorApi, InspectorTab, TabState, PanelEntry, SeveralEntry, +18.
 inspector.view.store.ts  # Creates the panel's view state of one kernel.
 logic/
   conditions.ts  # isVisible: Whether a field shows, from its `visibleWhen`. Also isEnabled.
@@ -151,12 +151,12 @@ ui/
   InspectorHeader.tsx  # What the inspector is showing: a badge, a name and a short description.
   InspectorPanel.tsx  # The inspector: the project when nothing is selected, a selected junction, else the selected clip(s).
   InspectorSection.tsx  # A folding section of the inspector; which ones are folded lives in the inspector's view store.
-  InspectorTabs.tsx  # The strip of icon tabs.
+  InspectorTabs.tsx  # The strip of icon tabs, each as wide as its name needs.
   InspectorTip.tsx  # A friendly hint from the seal at the bottom of the project view.
   JunctionBody.tsx  # A junction's bands: its duration and a way to remove it, then its kind's values.
   JunctionView.tsx  # Details of one junction selected on the timeline.
   JunctionsSection.tsx  # JunctionsSection: What sits on a clip's cuts: "In" on its start, "Out" on its end. Also clipJunctions.
-  MultiView.tsx  # Several clips selected: which ones.
+  MultiView.tsx  # Several clips selected: what can be done with all of them at once, and which ones they are.
   OptionFields.tsx  # The values of a `PropertyTree` that aren't a clip's props (a preset's options), each drawn by the inspector control its spec names.
   PanelSection.tsx  # The built-in `section` layout: a band with its group's toggle on the left and a reset on the right.
   ProjectView.tsx  # Shown when nothing is selected: the project's canvas and how agents can join.
@@ -178,6 +178,7 @@ ui/
   panel.warn.hook.ts  # Logs a declaration problem once per kernel (after render, not during it).
   props.live.hook.ts  # Live editing of a clip's values for the inspector's fields: drag steps redraw the preview only (no React state), the release runs one `element.setPro…
   sections.ts  # The sections the inspector adds to a clip's panel, the same way a plugin would.
+  several.panel.hook.ts  # useSeveralPanel: What the panel of several clips shows: the contributed sections that take several (`several`) and apply to one of them, by tab. Also SEVERAL.
   controls/
     ButtonControl.tsx  # A button that runs its command on the clip.
     ChoiceControl.tsx  # One of a few values as a segmented row (the `segmented` control), committed at once.

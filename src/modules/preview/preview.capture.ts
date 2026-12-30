@@ -1,6 +1,13 @@
 import type { Micros } from "@/core";
 import type { FontRequest } from "@/modules/fonts";
-import type { Composition, CompositionId, ProjectState } from "@/modules/project";
+import {
+  IDENTITY_COMPOSITE,
+  IDENTITY_TRANSFORM,
+  type ClipId,
+  type Composition,
+  type CompositionId,
+  type ProjectState,
+} from "@/modules/project";
 import type {
   CaptureOptions,
   FrameRenderer,
@@ -21,7 +28,7 @@ const RENDER_SETTLE_LIMIT_MS = 30_000;
 /** Going through frames, every wasted pause adds up over the whole video. */
 const RENDER_POLL_MS = 4;
 
-/** Draws one moment on `engine` until every layer is in, or fails past `limitMs`. */
+/** Draws one moment on `engine` until every layer is in, or fails past `limitMs`. `bare` as in `CaptureOptions`. */
 async function settle(
   engine: PreviewEngine,
   project: ProjectState,
@@ -31,11 +38,14 @@ async function settle(
   pollMs: number,
   fontsPending: () => boolean,
   resetFonts: () => void,
+  bare?: ClipId,
 ): Promise<void> {
   const deadline = performance.now() + limitMs;
+  const transforms = bare ? new Map([[bare, IDENTITY_TRANSFORM]]) : undefined;
+  const live = bare ? new Map([[bare, { motion: {}, composite: IDENTITY_COMPOSITE }]]) : undefined;
   for (;;) {
     resetFonts();
-    engine.render(project, composition, time, false);
+    engine.render(project, composition, time, false, transforms, live);
     const settled = engine.isSettled();
     if (settled && !fontsPending()) return;
     if (performance.now() > deadline) {
@@ -75,7 +85,7 @@ export function createCapture(deps: PreviewCaptureDeps): PreviewCapture {
   async function capture(
     time: Micros,
     compositionId: CompositionId,
-    { bypassFilters = false, only, filters }: CaptureOptions,
+    { bypassFilters = false, only, bare = false, filters }: CaptureOptions,
   ): Promise<string> {
     clearTimeout(idleTimer);
     await deps.levelsSettled();
@@ -106,6 +116,7 @@ export function createCapture(deps: PreviewCaptureDeps): PreviewCapture {
       () => {
         waitingForFont = false;
       },
+      bare ? only : undefined,
     );
     const data = await engine.captureFrame();
     idleTimer = setTimeout(drop, IDLE_DISPOSE_MS);

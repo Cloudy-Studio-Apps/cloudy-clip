@@ -8,6 +8,7 @@ type Direction = keyof typeof directions;
 /** Where the clip comes from, or goes to. */
 export const direction = prop.enum(Object.keys(directions) as [Direction, ...Direction[]], {
   label: "Direction",
+  control: "motion-direction",
   labels: Object.fromEntries(Object.entries(directions).map(([id, { label }]) => [id, label])),
 });
 
@@ -23,4 +24,4 @@ const factor = (name: keyof typeof factors, label: string) =>
 export const distance = factor("distance", "Distance");
 
 /** How strong it is: 1 is the preset's own size. */
-export const amount = factor("amount", "Amount");
+export const amount = factor("amount", "Strength");

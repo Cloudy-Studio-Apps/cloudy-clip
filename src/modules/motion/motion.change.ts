@@ -10,14 +10,19 @@ import {
   type EdgeBlock,
   type LoopBlock,
   type MotionPart,
+  type ProjectFormat,
   type ProjectState,
 } from "@/modules/project";
 import { channelsOf } from "./logic/block";
 import { withPart } from "./logic/sides";
 import { checkFields, invalidOptions, requireBlock, requirePreset } from "./motion.guards";
-import type { Changes, MotionApi, MotionChange, MotionPresetDefinition } from "./motion.types";
-
-type Block = EdgeBlock | LoopBlock;
+import type {
+  Block,
+  Changes,
+  MotionChange,
+  MotionPresetDefinition,
+  MotionPresets,
+} from "./motion.types";
 
 /** `base` with the values given; null takes one away. */
 function patched<T extends object>(base: T, changes: Changes<T>): T {
@@ -28,27 +33,27 @@ function patched<T extends object>(base: T, changes: Changes<T>): T {
 const definedOnly = (values: object) =>
   Object.fromEntries(Object.entries(values).filter(([, value]) => value !== undefined));
 
-/** A part as a preset starts it. */
-function fresh(
+/** A part as a preset starts it, with no wait. */
+export function freshBlock(
   preset: MotionPresetDefinition,
   part: MotionPart,
-  state: ProjectState,
-  clip: Clip,
+  format: ProjectFormat,
 ): Block {
+  const options = preset.defaults(format);
   const block = {
     preset: preset.id,
     duration: preset.duration,
-    // Under 0 it is the right half of a cut Loop, whose turns are the old preset's.
-    delay: Math.max(0, clip.motion?.[part]?.delay ?? 0),
-    options: preset.defaults(formatOf(state, clip)),
-    channels: [],
+    delay: 0,
+    options,
+    channels: channelsOf(preset, part, options),
   };
-  if (part === "loop") return block;
-  return { ...block, ease: preset.ease?.[part] ?? presetEase(projectConfig.ease.first)! };
+  if (part === "loop") return block as LoopBlock;
+  const ease = preset.ease?.[part] ?? presetEase(projectConfig.ease.first)!;
+  return { ...block, ease } as EdgeBlock;
 }
 
 /** The block with other options and other things added, its channels written again. */
-function rewritten(api: MotionApi, block: Block, change: MotionChange): Block {
+function rewritten(api: MotionPresets, block: Block, change: MotionChange): Block {
   const { part } = change;
   const preset = requirePreset(api, block.preset, part);
   const given = api.optionsSchema(preset).safeParse(change.options ?? {});
@@ -78,9 +83,9 @@ function carriedDelay(before: LoopBlock, after: LoopBlock, counted: boolean): Mi
   return (-into >= after.duration ? into + turn : into) || 0;
 }
 
-/** The clip's motion after a change, or undefined for none; see `MotionApi.changed`. */
+/** The clip's motion after a change, or undefined for none; see `MotionPresets.changed`. */
 export function changedMotion(
-  api: MotionApi,
+  api: MotionPresets,
   state: ProjectState,
   clip: Clip,
   change: MotionChange,
@@ -91,7 +96,11 @@ export function changedMotion(
   const base =
     preset === undefined
       ? requireBlock(clip, part)
-      : fresh(requirePreset(api, preset, part), part, state, clip);
+      : {
+          ...freshBlock(requirePreset(api, preset, part), part, formatOf(state, clip)),
+          // Under 0 it is the right half of a cut Loop, whose turns are the old preset's.
+          delay: Math.max(0, clip.motion?.[part]?.delay ?? 0),
+        };
   let block = patched(base as EdgeBlock & LoopBlock, {
     duration,
     delay,

@@ -26,6 +26,7 @@ const pulse = defineMotionPreset({
   id: "pulse",
   name: "Pulse",
   duration: loops.pulse.duration,
+  still: loops.pulse.still,
   loop: (o) => [
     {
       field: "scale",
@@ -62,6 +63,7 @@ const turn = defineMotionPreset({
   id: "turn",
   name: "Turn",
   duration: loops.turn.duration,
+  still: loops.turn.still,
   loop: () => [
     {
       field: "rotation",
@@ -79,6 +81,7 @@ const shake = defineMotionPreset({
   id: "shake",
   name: "Shake",
   duration: loops.shake.duration,
+  still: loops.shake.still,
   loop: (o) => [
     swing("x", loops.shake.x * o.amount, loops.shake.cycles),
     swing("rotation", loops.shake.rotation * o.amount),
@@ -91,6 +94,7 @@ const blink = defineMotionPreset({
   id: "blink",
   name: "Blink",
   duration: loops.blink.duration,
+  still: loops.blink.still,
   loop: () => [
     {
       field: "opacity",

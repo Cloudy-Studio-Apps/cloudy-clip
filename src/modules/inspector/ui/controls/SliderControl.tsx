@@ -22,6 +22,7 @@ export function SliderControl({ path, spec, value, label, live, disabled }: Fiel
         unit={range.unit}
         onInput={(shown) => live.input(patch(shown))}
         onCommit={(shown) => live.commit(patch(shown))}
+        onCancel={live.cancel}
       />
     </FieldRow>
   );

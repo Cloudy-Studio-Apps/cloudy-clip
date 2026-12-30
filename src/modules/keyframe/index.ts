@@ -6,6 +6,10 @@
 export { clearKeys } from "./keyframe.commands";
 /** Curves, easing into and out of keys, and what happens before the first key and after the last. */
 export { easeKeys, setEase, setLoop } from "./keyframe.ease.commands";
+/** Shows the timeline as Normal, Keyframes or Curves; which keys are picked there is `KeyframeApi.view`. */
+export { toggleMode } from "./keyframe.view.commands";
+/** A value as a row of the panel shows it, by what its field says: "240 px", "85 %", "90°". */
+export { formatValue } from "./logic/format";
 /** One side of keys: its handle, its hold and its speed. */
 export { setSide } from "./keyframe.side.command";
 /** Stretches keys around a time, or flips them. */
