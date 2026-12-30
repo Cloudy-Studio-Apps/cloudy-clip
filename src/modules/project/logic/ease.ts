@@ -1,4 +1,4 @@
-import { clamp01, lerp, roundTo } from "@/core";
+import { clamp01, lerp, roundTo, type Micros } from "@/core";
 import type { EasePresetId, KeyEase, KeyTrack } from "../project.types";
 import type { EaseKind } from "./ease/ease.types";
 import { projectConfig } from "../project.config";
@@ -52,9 +52,13 @@ export function kindOf(ease: KeyEase): EaseKind<KeyEase> {
   return EASE_KINDS[ease.kind] as EaseKind<KeyEase>;
 }
 
-/** Where a curve jumps or turns a corner between its ends (0 to 1, in order). */
-export function easeJumps(ease: KeyEase | undefined): readonly number[] {
-  return (ease && kindOf(ease).jumps?.(ease)) ?? [];
+/**
+ * Where a curve jumps or turns a corner between its ends, as times into a segment `length` long, in
+ * order. Rounded up: at that microsecond the value is already past the jump.
+ */
+export function jumpTimes(ease: KeyEase | undefined, length: Micros): Micros[] {
+  const jumps = (ease && kindOf(ease).jumps?.(ease)) ?? [];
+  return jumps.map((jump) => Math.ceil(jump * length - projectConfig.keys.jumpSlack));
 }
 
 /**

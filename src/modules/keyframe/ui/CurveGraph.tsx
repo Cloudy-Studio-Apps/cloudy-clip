@@ -27,7 +27,7 @@ interface CurveGraphProps {
 /**
  * The Curves view: one canvas with every shown curve. It redraws in an animation frame when the
  * project, the view, the zoom, the scroll, the size or the theme change, never per playback frame (the
- * playhead is DOM over it). With nothing shown it draws the primary row (or the first number row).
+ * playhead is DOM over it). With nothing shown it draws one row (`curveSources`).
  */
 export function CurveGraph({ rows, menus }: CurveGraphProps) {
   const { view } = useModule(keyframeRef);

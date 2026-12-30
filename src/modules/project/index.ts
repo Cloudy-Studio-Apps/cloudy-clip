@@ -304,15 +304,15 @@ export { denoiseNeeds, heardDenoise } from "./logic/denoise";
 
 /**
  * Key curves: the ease presets, the one a track's first key starts with (`firstEase`), how far
- * along an ease a segment is and its number there (`easeValue`), where it jumps (`easeJumps`), the same ease played backwards (`mirrorEase`), the preset an ease is
+ * along an ease a segment is and its number there (`easeValue`), when it jumps in a segment (`jumpTimes`), the same ease played backwards (`mirrorEase`), the preset an ease is
  * (`presetOf`) and the curve of a preset's id (`presetEase`).
  */
 export {
   EASE_PRESETS,
-  easeJumps,
   easeProgress,
   easeValue,
   firstEase,
+  jumpTimes,
   mirrorEase,
   presetEase,
   presetOf,
@@ -324,7 +324,7 @@ export { projectConfig } from "./project.config";
 /**
  * A key track's value at a time, the times its keys and jumps fall on in a stretch (loops
  * included), whether it stays the same from one key to the next (`isStill`), a clip with every
- * keyed value written in, the time between the keys whose value shows at a time (`timeInKeys`), and points thinned to those off a straight line (`simplify`: export
+ * keyed value written in, the time between the keys whose value shows at a time (`timeInKeys`), the key and the progress on from it there (`keyProgress`), and points thinned to those off a straight line (`simplify`: export
  * envelopes, drawn strokes and fader passes).
  */
 export {
@@ -332,6 +332,7 @@ export {
   clipShownAt,
   isStill,
   keyMoments,
+  keyProgress,
   simplify,
   timeInKeys,
   trackValue,

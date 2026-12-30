@@ -1,5 +1,5 @@
 import { clamp, clamp01, isPlainObject, lerp } from "@/core";
-import type { BlendKind, KeyTrack, KeyValue } from "../project.types";
+import type { BlendKind, KeyEase, KeyTrack, KeyValue } from "../project.types";
 import { easeProgress, easeValue } from "./ease";
 
 function channels(hex: string): [number, number, number] | null {
@@ -39,6 +39,12 @@ function mixed(a: KeyValue, b: KeyValue, p: number): KeyValue {
   return a;
 }
 
+/** The progress of an ease at the share `u` of a segment's time, held to 0..1 on a `bounded` track. */
+export function blendProgress(track: KeyTrack, ease: KeyEase | undefined, u: number): number {
+  const p = easeProgress(ease, u);
+  return track.bounded ? clamp01(p) : p;
+}
+
 /**
  * Every way values blend between two keys. Closed on purpose, like `EASE_KINDS`: a project plays
  * without any addon, whose values blend as plain data (`mix`).
@@ -58,10 +64,7 @@ export const BLENDS: { [K in KeyTrack["blend"]]: BlendKind } = {
   },
   step: { between: (_, a) => a.value },
   mix: {
-    between(track, a, b, u) {
-      const p = easeProgress(a.ease, u);
-      return mixed(a.value, b.value, track.bounded ? clamp01(p) : p);
-    },
+    between: (track, a, b, u) => mixed(a.value, b.value, blendProgress(track, a.ease, u)),
   },
 };
 

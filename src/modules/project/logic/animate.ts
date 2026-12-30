@@ -1,11 +1,10 @@
 import { clamp, deepEqual, type Micros } from "@/core";
 import type { Clip, KeyLoop, KeyTrack, KeyValue, Keyframe } from "../project.types";
-import { BLENDS, inRange } from "./blend";
+import { blendProgress, BLENDS, inRange } from "./blend";
 import { contentTime, clampToClip } from "./content";
-import { easeJumps, kindOf } from "./ease";
+import { jumpTimes, kindOf } from "./ease";
 import { LOOPS, repeatTimes } from "./loops";
 import { applyPlan, planOf } from "./plan";
-import { projectConfig } from "../project.config";
 
 /** Where a time outside the keys falls once the track repeats on that side, and the laps it adds up. */
 function folded(track: KeyTrack, first: Keyframe, last: Keyframe, t: Micros) {
@@ -40,6 +39,29 @@ function leftKeyAt(keys: readonly Keyframe[], at: Micros): number {
   return low;
 }
 
+/** How much of the time from key `a` to key `b` has passed at `at`, 0 to 1. */
+const shareBetween = (a: Keyframe, b: Keyframe, at: Micros) => (at - a.t) / (b.t - a.t);
+
+/**
+ * Where a time falls on a track, repeats folded: the key at or before it and how far along the way
+ * to the next one its curve is (`blendProgress`). Before the first key it is that key, and from the
+ * last one on the last, both at 0.
+ */
+export function keyProgress(track: KeyTrack, t: Micros): { index: number; progress: number } {
+  const keys = track.keys;
+  const first = keys[0]!;
+  const last = keys[keys.length - 1]!;
+  const { at } = folded(track, first, last, t);
+  if (at <= first.t) return { index: 0, progress: 0 };
+  if (at >= last.t) return { index: keys.length - 1, progress: 0 };
+  const index = leftKeyAt(keys, at);
+  const a = keys[index]!;
+  return {
+    index,
+    progress: blendProgress(track, a.ease, shareBetween(a, keys[index + 1]!, at)),
+  };
+}
+
 /**
  * The value of a track at a time on the clip's content. Before the first key and after the last
  * the nearest key's value holds, unless the track repeats there (`before`, `after`). Between two
@@ -60,7 +82,7 @@ export function trackValue(track: KeyTrack, t: Micros): KeyValue {
     const i = leftKeyAt(keys, at);
     const a = keys[i]!;
     const b = keys[i + 1]!;
-    value = BLENDS[track.blend].between(track, a, b, (at - a.t) / (b.t - a.t));
+    value = BLENDS[track.blend].between(track, a, b, shareBetween(a, b, at));
   }
   if (track.blend !== "number" || typeof value !== "number") return value;
   if (laps !== 0 && typeof first.value === "number" && typeof last.value === "number") {
@@ -99,10 +121,7 @@ function jumpOffsets(keys: readonly Keyframe[]): Micros[] {
   const origin = keys[0]!.t;
   return keys.flatMap(({ t, ease }, i) => {
     const next = keys[i + 1];
-    // Rounded up: at that microsecond the value is already past the jump.
-    return (next ? easeJumps(ease) : []).map(
-      (jump) => t - origin + Math.ceil(jump * (next!.t - t) - projectConfig.keys.jumpSlack),
-    );
+    return next ? jumpTimes(ease, next.t - t).map((jump) => t - origin + jump) : [];
   });
 }
 

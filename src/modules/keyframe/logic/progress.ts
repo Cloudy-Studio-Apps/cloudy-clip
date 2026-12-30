@@ -1,6 +1,6 @@
 // What the graph draws for a track: a number as it is, any other value as how far along its keys it is.
-import { clamp01, type Micros } from "@/core";
-import { easeProgress, timeInKeys, trackValue, type KeyTrack } from "@/modules/project";
+import type { Micros } from "@/core";
+import { keyProgress, trackValue, type KeyTrack } from "@/modules/project";
 
 /** The number a key sits at on the graph: its value, or its place in the track where values aren't numbers. */
 export const graphNumber = (track: KeyTrack, i: number): number =>
@@ -17,12 +17,6 @@ export function graphValue(track: KeyTrack, t: Micros): number | undefined {
     const value = trackValue(track, t);
     return typeof value === "number" && Number.isFinite(value) ? value : undefined;
   }
-  const at = timeInKeys(track, t);
-  const after = track.keys.findIndex((key) => key.t > at);
-  const i = after < 0 ? track.keys.length - 1 : Math.max(0, after - 1);
-  const from = track.keys[i]!;
-  const to = track.keys[i + 1];
-  if (!to || at <= from.t) return i;
-  const p = easeProgress(from.ease, (at - from.t) / (to.t - from.t));
-  return i + (track.bounded ? clamp01(p) : p);
+  const { index, progress } = keyProgress(track, t);
+  return index + progress;
 }

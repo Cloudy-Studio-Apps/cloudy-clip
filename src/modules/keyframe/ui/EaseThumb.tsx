@@ -1,5 +1,5 @@
 import { MICROS_PER_SECOND } from "@/core";
-import { easeJumps, easeProgress, projectConfig, type KeyEase } from "@/modules/project";
+import { easeProgress, jumpTimes, type KeyEase } from "@/modules/project";
 import { keyframeConfig } from "../keyframe.config";
 import { sampled } from "../logic/sampling";
 
@@ -8,9 +8,10 @@ function thumbPath(ease: KeyEase | undefined): string {
   const { samples, width, baseline, rise } = keyframeConfig.thumb;
   // The move's length, long enough for `sampled`'s whole units.
   const end = MICROS_PER_SECOND;
-  const cuts = easeJumps(ease).map((u) => Math.ceil(u * end - projectConfig.keys.jumpSlack));
   // The end is a cut too: a curve that hasn't arrived by then (Hold) jumps there.
-  const runs = sampled(0, end, end / samples, [...cuts, end], (t) => easeProgress(ease, t / end));
+  const runs = sampled(0, end, end / samples, [...jumpTimes(ease, end), end], (t) =>
+    easeProgress(ease, t / end),
+  );
   return runs
     .flat()
     .map(({ t, v }, i) => {
