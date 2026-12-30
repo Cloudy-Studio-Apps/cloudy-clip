@@ -177,7 +177,7 @@ ui/
     ButtonControl.tsx  # A button that runs its command on the clip.
     ChoiceControl.tsx  # One of a few values as a segmented row (the `segmented` control), committed at once.
     ChoicesControl.tsx  # One button per value of the command's enum field (e.g. presets); a click runs it with that value.
-    ColorControl.tsx  # A color (and its sibling opacity, when the spec names one): drags show live; a release, typed hex or swatch commits once and is remembered in the rec…
+    ColorControl.tsx  # A color (and its sibling opacity, when the spec names one): drags show live; a release, typed hex or swatch commits once, and a changed color is reme…
     ControlIcon.tsx  # The icon a control names (`icon: "Italic"`), or nothing when the name is unknown.
     FieldLabel.tsx  # The name column of a row: right-aligned, so names sit against their values.
     FieldRow.tsx  # A field's name on the left and its control filling the rest of the row.

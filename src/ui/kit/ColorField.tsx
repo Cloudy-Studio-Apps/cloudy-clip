@@ -23,7 +23,7 @@ interface ColorFieldProps {
 
 /**
  * A labelled row: a swatch that opens the picker, the hex text and the opacity %. A picker closed
- * in the middle of a drag reports what the drag started from, with `done: false`.
+ * in the middle of a drag reports what the drag started from, with `done` and `dropped`.
  */
 export function ColorField({
   label,
@@ -46,7 +46,7 @@ export function ColorField({
   const toggle = (open: boolean) => {
     const from = dragFrom.current;
     dragFrom.current = null;
-    if (!open && from) onChange(from.color, from.alpha, { done: false });
+    if (!open && from) onChange(from.color, from.alpha, { done: true, dropped: true });
   };
   const shown = `${color}${Math.round(alpha * 255)
     .toString(16)

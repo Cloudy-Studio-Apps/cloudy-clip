@@ -24,6 +24,8 @@ export interface Hsv {
 /** Tells a change handler whether a gesture is over: drag steps are `done: false`, the release, a typed hex or a swatch pick are `done: true`. */
 export interface ColorChangeInfo {
   done: boolean;
+  /** The gesture was given up: the value is the one it started from. */
+  dropped?: true;
 }
 
 /** One color of a `GradientField`: `at` and `opacity` are 0–1, `color` is `#rrggbb`. */

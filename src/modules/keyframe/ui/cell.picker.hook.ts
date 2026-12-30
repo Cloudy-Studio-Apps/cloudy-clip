@@ -23,7 +23,7 @@ export function usePickerCell<T extends PaintValue>(
   /** A drag in the picker isn't finished. */
   const dragging = useRef(false);
 
-  const pick = (next: T, { done }: ColorChangeInfo) => {
+  const pick = (next: T, { done, dropped }: ColorChangeInfo) => {
     // `Gradient` is an interface, so TypeScript won't see it as plain data.
     const stored = next as unknown as KeyValue;
     dragging.current = !done;
@@ -34,7 +34,8 @@ export function usePickerCell<T extends PaintValue>(
     }
     setPicked(() => next);
     shown.release();
-    if (deepEqual(stored, shown.read())) onCancel?.();
+    // A dropped drag saves nothing, even where keys differ and there is no value to compare with.
+    if (dropped || deepEqual(stored, shown.read())) onCancel?.();
     else onCommit(stored);
   };
   const toggle = (open: boolean) => {
