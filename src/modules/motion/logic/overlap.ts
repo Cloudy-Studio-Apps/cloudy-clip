@@ -13,6 +13,7 @@ import {
   type MotionSpan,
 } from "@/modules/project";
 import { motionConfig } from "../motion.config";
+import type { KeptReason } from "../motion.types";
 
 /** Where each part plays, its wait included, in time from the clip's start. */
 const STRETCHES: Record<MotionPart, (clip: Clip) => MotionSpan> = {
@@ -59,22 +60,29 @@ function cuts({ keys }: KeyTrack, t: Micros): boolean {
   return !(ease && kindOf(ease).uncuttable);
 }
 
+/** Why the keys of a track can't go from a stretch without changing it outside, or undefined when they can. */
+function reasonToKeep(
+  track: KeyTrack,
+  { low, high }: Stretch,
+  part: MotionPart,
+): KeptReason | undefined {
+  if (track.before !== undefined || track.after !== undefined) {
+    const inside = track.keys.every(({ t }) => t >= low && t < high);
+    return inside && part === "loop" ? undefined : "repeats";
+  }
+  return cuts(track, low - 1) && cuts(track, high) ? undefined : "curve";
+}
+
 /**
  * A track without its keys in the stretch, standing still there and playing as before outside it. With
- * no keys outside there is no track, and `value` is the static one. Undefined when that can't be done:
- * keys that make laps outside it, or a curve over its edge that can't be cut (Bounce, Spring…).
+ * no keys outside there is no track, and `value` is the static one.
  */
 function without(track: KeyTrack, { low, high }: Stretch, part: MotionPart) {
   const before = track.keys.some(({ t }) => t < low);
   const after = track.keys.some(({ t }) => t >= high);
   const { ease, inner } = STILL[part];
-  const repeats = track.before !== undefined || track.after !== undefined;
-  const alone = !before && !after;
-  if (repeats ? !(alone && part === "loop") : !(cuts(track, low - 1) && cuts(track, high))) {
-    return undefined;
-  }
   const value = trackValue(track, inner(low, high));
-  if (alone) return { track: undefined, value };
+  if (!before && !after) return { track: undefined, value };
   const cleared = writeSpan(track, low, high - 1, [], value);
   // On the outer side nothing is seen: no key is added where there was none.
   const keys = cleared.keys.filter(({ t }) =>
@@ -87,19 +95,25 @@ function without(track: KeyTrack, { low, high }: Stretch, part: MotionPart) {
   };
 }
 
-/** The edit that deletes the keys of these fields in a stretch. A field where it can't be done keeps them. */
+/** The edit that deletes the keys of these fields in a stretch, and the fields that keep them, with why. */
 export function clearing(
   owner: KeyOwner,
   paths: readonly string[],
   stretch: Stretch,
   part: MotionPart,
-): KeyEdit {
+): { edit: KeyEdit; kept: Record<string, KeptReason> } {
   const edit = { ownerId: owner.id, tracks: {}, statics: {} } as Required<KeyEdit>;
+  const kept: Record<string, KeptReason> = {};
   for (const path of paths) {
-    const cleared = without(owner.animation[path]!, stretch, part);
-    if (!cleared) continue;
+    const track = owner.animation[path]!;
+    const reason = reasonToKeep(track, stretch, part);
+    if (reason) {
+      kept[path] = reason;
+      continue;
+    }
+    const cleared = without(track, stretch, part);
     edit.tracks[path] = cleared.track;
     if (!cleared.track) edit.statics[path] = cleared.value;
   }
-  return edit;
+  return { edit, kept };
 }

@@ -4,10 +4,10 @@ import { motionConfig } from "../motion.config";
 import { defineMotionPreset } from "../motion.points";
 import { amount } from "./options";
 
-const { loops, wave } = motionConfig;
+const { defaults, loops, wave } = motionConfig;
 
 const loop = { category: "move", parts: ["loop"] as const };
-const sized = { properties: { amount }, defaults: () => ({ amount: 1 }) };
+const sized = { properties: { amount }, defaults: () => ({ amount: defaults.amount }) };
 const plain = { properties: {}, defaults: () => ({}) };
 
 /** From rest to `size`, to the other side and back, `cycles` times a turn: a sine wave. */

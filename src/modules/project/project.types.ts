@@ -706,7 +706,7 @@ export interface MotionPose extends Record<MotionField, number> {
   hidden?: true;
 }
 
-/** Unsaved values over a clip while it is edited, for `placedClip`. A part in `motion` replaces that part. */
+/** Unsaved values over a clip while it is edited, for `placedClip`. `motion` replaces the whole of it: `{}` is none. */
 export interface PlacedLive extends FollowLive {
   composite?: Partial<ClipComposite>;
   motion?: ClipMotion;

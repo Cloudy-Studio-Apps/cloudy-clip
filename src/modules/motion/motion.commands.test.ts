@@ -155,6 +155,50 @@ it("a preset on three clips and staggering them are two undo steps, and undoing 
   expect(kernel.history.undo()).toBeFalsy();
 });
 
+it("a counted Loop on the right half of a cut plays its turns from there", async () => {
+  const loop = { clipIds: ["a"], part: "loop" as const };
+  /** The right half of a clip cut 3.5 s in: three turns of its Loop are past, and half of one. */
+  const cut = async () => {
+    await set({ ...loop, preset: "pulse" });
+    const { motion, duration } = clipOf("a");
+    change("a", { motion: splitMotion(doc(), { ...clipOf("a"), duration: 8 * S }, 3.5 * S).right });
+    expect([motion!.loop!.delay, duration]).toEqual([0, 4 * S]);
+  };
+  const moves = (at: number) =>
+    placedClip(doc(), clipOf("a"), at * S).transform!.scale > IDENTITY_TRANSFORM.scale;
+  await cut();
+  await set({ ...loop, times: 2 });
+  expect([0.2, 1.3, 1.7].map(moves)).toEqual([true, true, false]);
+  // Slower turns are still the same ones.
+  await set({ ...loop, duration: 2 * S });
+  expect([0.2, 2.6, 3.2].map(moves)).toEqual([true, true, false]);
+  await cut();
+  await set({ ...loop, preset: "pulse", times: 2 });
+  expect([0.2, 1.3, 2.2].map(moves)).toEqual([true, true, false]);
+});
+
+it("staggers a Loop as long as its clips", async () => {
+  const clipIds = ["a", "b", "c"];
+  await set({ clipIds, part: "loop", preset: "turn" });
+  await kernel.bus.run(staggerMotion, { clipIds, part: "loop", gap: 0.2 * S });
+  expect(["b", "a", "c"].map((id) => clipOf(id).motion!.loop!.delay)).toEqual([
+    0,
+    0.2 * S,
+    0.4 * S,
+  ]);
+});
+
+it("a length set on a piece of In makes it whole, and only that", async () => {
+  await set({ clipIds: ["a"], part: "in", preset: "slide", duration: 2 * S });
+  const { right } = splitMotion(doc(), clipOf("a"), S);
+  change("a", { motion: right });
+  await set({ clipIds: ["a"], part: "in", blur: 0.5 });
+  expect(clipOf("a").motion!.cut).toEqual(right!.cut);
+  await set({ clipIds: ["a"], part: "in", duration: S });
+  expect(clipOf("a").motion!.cut).toBeUndefined();
+  expect(placedClip(doc(), clipOf("a"), 0).transform!.x).toBe(-doc().compositions.c1!.format.width);
+});
+
 it("a change of options keeps what was added, and the other way round", async () => {
   const slide = { clipIds: ["a"], part: "in" as const };
   await set({ ...slide, preset: "slide", add: { fade: true, turn: 20 } });
@@ -266,7 +310,32 @@ describe("keys: replace", () => {
     change("a", { animation });
     const result = await set({ clipIds: ["a"], part: "in", preset: "slide", keys: "replace" });
     expect(result.overlaps).toEqual({ a: [KEY_PATHS.x, KEY_PATHS.y] });
+    expect(result.kept).toEqual({ a: { [KEY_PATHS.x]: "curve", [KEY_PATHS.y]: "repeats" } });
     expect(clipOf("a").animation).toEqual(animation);
+    // Nothing is different the second time.
+    const again = await set({ clipIds: ["a"], part: "in", preset: "slide", keys: "replace" });
+    expect(again.clips).toEqual([]);
+  });
+
+  it("leaves the keys where a transition plays instead", async () => {
+    const animation = { [KEY_PATHS.x]: track([0.1, 0], [3, 80]) };
+    change("c", { animation });
+    store().api.setState(() => ({
+      junctions: {
+        j: {
+          id: "j",
+          kind: "transition",
+          trackId: "v1",
+          leftClipId: "a",
+          rightClipId: "c",
+          duration: S,
+          props: {},
+        },
+      },
+    }));
+    const result = await set({ clipIds: ["c"], part: "in", preset: "slide", keys: "replace" });
+    expect(result.overlaps).toEqual({});
+    expect(clipOf("c").animation).toEqual(animation);
   });
 });
 

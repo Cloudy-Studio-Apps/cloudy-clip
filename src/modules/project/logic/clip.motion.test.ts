@@ -75,6 +75,11 @@ describe("motionAt", () => {
     });
   });
 
+  it("shows a live motion alone: a part it doesn't have is gone", () => {
+    const saved = clip({ in: edge([{ field: "x", away: -1 }]) });
+    expect(motionAt(state, saved, 2 * S, {})).toBeUndefined();
+  });
+
   it("plays nothing on an edge with a junction, and the other edge", () => {
     const motion = {
       in: edge([{ field: "x", away: -1 }], { delay: S }),

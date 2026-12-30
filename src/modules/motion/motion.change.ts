@@ -1,4 +1,5 @@
 /** Works out a clip's motion after a change, for `motion.set` and for a view that shows it live. */
+import type { Micros } from "@/core";
 import {
   clipMotionSchema,
   formatOf,
@@ -37,7 +38,8 @@ function fresh(
   const block = {
     preset: preset.id,
     duration: preset.duration,
-    delay: clip.motion?.[part]?.delay ?? 0,
+    // Under 0 it is the right half of a cut Loop, whose turns are the old preset's.
+    delay: Math.max(0, clip.motion?.[part]?.delay ?? 0),
     options: preset.defaults(formatOf(state, clip)),
     channels: [],
   };
@@ -59,6 +61,18 @@ function rewritten(api: MotionApi, block: Block, change: MotionChange): Block {
     add: Object.keys(add).length > 0 ? add : null,
     channels: channelsOf(preset, part, options, add) as EdgeBlock["channels"],
   });
+}
+
+/**
+ * The delay of a Loop that started before its clip (the right half of a cut), after a change: the clip
+ * starts as far into the same turn, and with a new count of turns that one is the first.
+ */
+function carriedDelay(before: LoopBlock, after: LoopBlock, counted: boolean): Micros {
+  if (after.delay >= 0) return after.delay;
+  const turn = after.duration + (after.rest ?? 0);
+  const delay = Math.round((after.delay * turn) / (before.duration + (before.rest ?? 0)));
+  // `|| 0`: of a negative number it can be -0.
+  return (counted ? delay % turn : delay) || 0;
 }
 
 /** The clip's motion after a change, or undefined for none; see `MotionApi.changed`. */
@@ -84,9 +98,15 @@ export function changedMotion(
     rest,
     times,
   }) as Block;
+  if (part === "loop") {
+    const delayed = carriedDelay(base as LoopBlock, block as LoopBlock, typeof times === "number");
+    block = { ...block, delay: delayed };
+  }
   if (preset !== undefined || options || add !== undefined) block = rewritten(api, block, change);
   // What an addon's preset makes, or a curve that needs two keys, is refused like a wrong option.
   const checked = clipMotionSchema.safeParse({ [part]: block });
   if (!checked.success) throw invalidOptions(block.preset, checked.error.issues[0]!);
-  return preset === undefined ? { ...clip.motion, [part]: block } : withPart(clip, part, block);
+  // A new preset, length or wait is about the whole part: a piece of a cut one is whole again.
+  const whole = preset !== undefined || duration !== undefined || delay !== undefined;
+  return whole ? withPart(clip, part, block) : { ...clip.motion, [part]: block };
 }

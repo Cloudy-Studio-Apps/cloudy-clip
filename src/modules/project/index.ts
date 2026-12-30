@@ -431,12 +431,12 @@ export {
 } from "./logic/follow";
 /**
  * A clip's motion (In, Out and Loop): when In and Out play (`motionSpans`), what it adds at a time
- * (`motionAt`), the clip as its picture is placed, motion included (`placedClip`), and what each half of
+ * (`motionAt`), whether a transition plays instead of In or Out (`isJoined`), the clip as its picture is placed, motion included (`placedClip`), and what each half of
  * a split keeps (`splitMotion`) and what two clips made one keep (`joinMotion`). `MOTION_FIELDS` says what
  * each value is at rest and how two movements of it join.
  */
 export { motionAt, MOTION_FIELDS, placedClip } from "./logic/clip.motion";
-export { joinMotion, motionSpans, splitMotion } from "./logic/clip.motion.spans";
+export { isJoined, joinMotion, motionSpans, splitMotion } from "./logic/clip.motion.spans";
 /** The schema of a clip's motion, shared by every command that sets it and by opening a file. */
 export { clipMotionSchema } from "./logic/clip.motion.schema";
 /** A curve between two keys made of keys instead (`withPoints`): Bounce and Elastic. */

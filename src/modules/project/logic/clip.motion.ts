@@ -83,8 +83,8 @@ function loopValue({ points }: LoopChannel, share: number | undefined): number {
 
 /**
  * What motion adds to a clip at a timeline time: its In or Out, if one plays there, and its Loop.
- * `hidden` before In starts and after Out ends. Undefined when nothing plays. The parts in `live` (an
- * unsaved edit) replace the clip's own.
+ * `hidden` before In starts and after Out ends. Undefined when nothing plays. `live` (an unsaved edit)
+ * replaces the clip's whole motion.
  */
 export function motionAt(
   state: ProjectState,
@@ -92,7 +92,7 @@ export function motionAt(
   time: Micros,
   live?: ClipMotion,
 ): MotionPose | undefined {
-  const clip = live ? { ...saved, motion: { ...saved.motion, ...live } } : saved;
+  const clip = live ? { ...saved, motion: live } : saved;
   const { motion } = clip;
   if (!motion) return undefined;
   const t = time - clip.start;

@@ -1,8 +1,11 @@
 import { z } from "zod";
 import { clamp, deepEqual, defineCommand } from "@/core";
 import { animationRef, requireOwner, type KeyEdit } from "@/modules/animation";
-import { askedEase, EASE_HELP, presetOrEase } from "@/modules/keyframe";
+import { askedEase, presetOrEase } from "@/modules/keyframe";
 import {
+  formatOf,
+  frameDuration,
+  isJoined,
   projectConfig,
   projectRef,
   type ClipId,
@@ -11,11 +14,11 @@ import {
 } from "@/modules/project";
 import { inOrder, ORDERS } from "./logic/order";
 import { clearing, keysIn, stretchOf } from "./logic/overlap";
-import { longestDelay } from "./logic/sides";
+import { longestDelay, withPart } from "./logic/sides";
 import { motionConfig } from "./motion.config";
 import { requireClips, requirePart } from "./motion.guards";
 import { motionRef } from "./motion.ref";
-import type { StaggerOrder } from "./motion.types";
+import type { KeptReason, StaggerOrder } from "./motion.types";
 
 const { size, turn } = motionConfig.add;
 const { reach } = projectConfig.motion;
@@ -43,7 +46,11 @@ const setInput = z.object({
     .describe(
       "In: the wait before it starts. Out: how long before the clip's end it is over. Loop: the wait before its turns. Microseconds",
     ),
-  ease: presetOrEase.optional().describe("In and Out: its curve"),
+  ease: presetOrEase
+    .optional()
+    .describe(
+      'In and Out: its curve, as keyframe_set_ease takes it (an id from keyframe_list_eases, or a curve), but not a "value" one',
+    ),
   options: z.record(z.string(), z.unknown()).optional().describe("Some of the preset's options"),
   add: z
     .strictObject({
@@ -54,17 +61,26 @@ const setInput = z.object({
     .nullable()
     .optional()
     .describe(
-      "In and Out: mixed into the preset at the far end: fade, size (a factor), turn (degrees)",
+      "In and Out: mixed into the preset at the far end: fade, size (a factor), turn (degrees); null takes one, or all, away",
     ),
-  blur: z.number().min(0).max(1).nullable().optional().describe("In and Out: blur at the far end"),
+  blur: z
+    .number()
+    .min(0)
+    .max(1)
+    .nullable()
+    .optional()
+    .describe("In and Out: blur at the far end; null is none"),
   origin: z
     .strictObject({ x: fromCenter, y: fromCenter })
     .nullable()
     .optional()
     .describe(
-      "In and Out: the point that stays in place, as shares of the picture from its center",
+      "In and Out: the point that stays in place, as shares of the picture from its center; null is the clip's own pivot",
     ),
-  rest: wait.nullable().optional().describe("Loop: stillness between turns, microseconds"),
+  rest: wait
+    .nullable()
+    .optional()
+    .describe("Loop: stillness between turns, microseconds; null is none"),
   times: length.nullable().optional().describe("Loop: how many turns; null is always"),
   keys: z.enum(["keep", "replace"]).default("keep"),
 });
@@ -73,7 +89,8 @@ const setInput = z.object({
 export const setMotion = defineCommand({
   id: "motion.set",
   label: "Animate clip",
-  description: `Makes picture clips enter ("in"), leave ("out") or keep moving ("loop"), in one step. With "preset" the part starts over with that preset's defaults and only keeps its delay; null removes it. Without "preset" what you give changes the part that is there and the rest stays (clips without it are left out); null takes an add, blur, origin, rest or times away. "ease" is ${EASE_HELP}, but not a "value" curve. In and Out that don't fit in the clip shrink in proportion, and on an edge with a transition that plays, the transition plays instead. The movement adds up with the clip's keyframes: both play. "keys" says what happens to keys on position, scale, stretch, rotation and opacity in the stretch the part plays in (its delay included; a loop: the whole clip): "keep" (the default) leaves them, "replace" deletes them, the value outside the stretch staying as it was, but not on a field whose keys repeat past the stretch or whose Bounce, Elastic, Spring or Steps curve crosses its edge: that one keeps its keys. Fails with motion.clip_not_found, motion.unsupported, motion.unknown_preset, motion.wrong_part (the preset or a value isn't for that part), motion.no_part (no preset given and no clip has the part), motion.invalid_options or keyframe.unknown_curve, changing nothing. Returns { clips, overlaps }: the ids of the clips it was applied to, and by clip id the fields that had keys in the stretch, kept or not.`,
+  description:
+    'Makes picture clips enter ("in"), leave ("out") or keep moving ("loop"), in one step. "preset" starts the part over with that preset\'s defaults, keeping only its delay; null removes it. Without "preset", what you give changes the part that is there, the rest stays, and clips without the part are left out. In and Out too long for the clip shrink in proportion; where a transition plays, it plays instead of them. On a piece of a split In or Out, a new preset, duration or delay makes the part whole again. The movement adds up with the clip\'s keyframes. "keys" is about those on position, scale, stretch, rotation and opacity while the part plays (its delay included; a loop: the whole clip): "keep" (the default), or "replace", which deletes them and leaves the values at any other time as they were. Fails with motion.clip_not_found, motion.unsupported, motion.unknown_preset, motion.wrong_part (the preset or a value isn\'t for that part), motion.no_part (no preset given and no clip has the part), motion.invalid_options or keyframe.unknown_curve, changing nothing. Returns { clips, overlaps, kept }: the ids of the clips that changed; by clip id, the fields that had keys while the part plays; and by clip id, the fields whose keys "replace" had to leave, each with why: "repeats" (they repeat at other times too) or "curve" (a Bounce, Elastic, Spring or Steps curve goes on past that time).',
   undoable: true,
   input: setInput,
   async run(ctx, { clipIds: ids, keys, ease, ...change }) {
@@ -88,17 +105,21 @@ export const setMotion = defineCommand({
 
     const next = new Map<ClipId, ClipMotion | undefined>();
     const overlaps: Record<ClipId, string[]> = {};
+    const kept: Record<ClipId, Record<string, KeptReason>> = {};
     const edits: KeyEdit[] = [];
     for (const clip of clips) {
       const motion = api.changed(state, clip, asked);
       if (!deepEqual(clip.motion, motion)) next.set(clip.id, motion);
-      if (!motion?.[part]) continue;
+      if (!motion?.[part] || (part !== "loop" && isJoined(state, clip, part))) continue;
       const owner = requireOwner(animation, state, clip.id);
       const stretch = stretchOf(owner, { ...clip, motion }, part);
       const paths = keysIn(owner, stretch);
       if (paths.length === 0) continue;
       overlaps[clip.id] = paths;
-      if (keys === "replace") edits.push(clearing(owner, paths, stretch, part));
+      if (keys === "keep") continue;
+      const cleared = clearing(owner, paths, stretch, part);
+      if (Object.keys(cleared.edit.tracks).length > 0) edits.push(cleared.edit);
+      if (Object.keys(cleared.kept).length > 0) kept[clip.id] = cleared.kept;
     }
     // Stored as cut: settling would turn handles outside the stretch.
     await animation.write(ctx, edits, false);
@@ -110,7 +131,8 @@ export const setMotion = defineCommand({
         }
       });
     }
-    return { clips: clips.map(({ id }) => id), overlaps };
+    const changed = new Set([...next.keys(), ...edits.map(({ ownerId }) => ownerId)]);
+    return { clips: [...changed], overlaps, kept };
   },
 });
 
@@ -119,7 +141,7 @@ export const staggerMotion = defineCommand({
   id: "motion.stagger",
   label: "Animate one after another",
   description:
-    'Makes a part ("in", "out" or "loop") of several clips play one after another, in one step: each clip\'s delay becomes "gap" (microseconds) times its place in the "order": "forward" (by when the clips start, those that start together from the top track down), "backward", "middle" (from the middle out, two middle ones together) or "random" (always the same for the same clips). An Out\'s delay counts back from the clip\'s end. A gap of 0 puts them all together. A delay is held to what fits in its clip. Clips without the part are left out. Fails with motion.clip_not_found, motion.unsupported and motion.no_part (none has it), changing nothing. Returns { clips: [{ id, delay }] } in the order they start.',
+    'Makes a part ("in", "out" or "loop") of several clips play one after another, in one step: each clip\'s delay becomes "gap" (microseconds) times its place in the "order": "forward" (by when the clips start, those that start together from the top track down), "backward", "middle" (from the middle out, two middle ones together) or "random" (always the same for the same clips). An Out\'s delay counts back from the clip\'s end. A gap of 0 puts them all together. A delay is held to what fits in its clip (a loop still starts before the clip ends), and a piece of a split In or Out is whole again. Clips without the part are left out. Fails with motion.clip_not_found, motion.unsupported and motion.no_part (none has it), changing nothing. Returns { clips: [{ id, delay }] } in the order they start.',
   undoable: true,
   input: z.object({
     clipIds,
@@ -133,14 +155,20 @@ export const staggerMotion = defineCommand({
     const picked = requireClips(ctx.require(motionRef), state, ids);
     const clips = inOrder(state, requirePart(picked, part));
     const places = ORDERS[order](clips);
-    const delays = clips.map((clip, i) => ({
-      id: clip.id,
-      delay: clamp(gap * places[i]!, 0, longestDelay(clip, part)),
-    }));
-    ctx.mutate(store, (draft) => {
-      for (const { id, delay } of delays) draft.clips[id]!.motion![part]!.delay = delay;
+    const next = clips.map((clip, i) => {
+      const block = clip.motion![part]!;
+      // Whole first: what fits is measured without what a split cut off on its side.
+      const whole = { duration: clip.duration, motion: withPart(clip, part, block) };
+      const longest = longestDelay(whole, part, frameDuration(formatOf(state, clip)));
+      const delay = clamp(gap * places[i]!, 0, longest);
+      return { clip, motion: withPart(clip, part, { ...block, delay })! };
     });
-    return { clips: delays };
+    ctx.mutate(store, (draft) => {
+      for (const { clip, motion } of next) {
+        if (!deepEqual(clip.motion, motion)) draft.clips[clip.id]!.motion = motion;
+      }
+    });
+    return { clips: next.map(({ clip, motion }) => ({ id: clip.id, delay: motion[part]!.delay })) };
   },
 });
 

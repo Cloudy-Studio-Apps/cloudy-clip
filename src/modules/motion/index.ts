@@ -8,6 +8,7 @@ export { defineMotionPreset, motionPresets } from "./motion.points";
 export { setMotion, staggerMotion } from "./motion.commands";
 export type {
   Changes,
+  KeptReason,
   MotionApi,
   MotionChange,
   MotionPresetDefinition,

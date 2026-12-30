@@ -33,9 +33,9 @@ export { MovementLine } from "./ui";
 export { keyShapes } from "./logic/sides";
 /**
  * For commands that take a curve as these do: its input, a curve's id or a curve (`presetOrEase`), the
- * curve asked for, or `keyframe.unknown_curve` (`askedEase`), and what it can be, in words (`EASE_HELP`).
+ * curve asked for, or `keyframe.unknown_curve` (`askedEase`).
  */
-export { askedEase, EASE_HELP, presetOrEase } from "./keyframe.guards";
+export { askedEase, presetOrEase } from "./keyframe.guards";
 export type {
   CopiedKey,
   CopiedKeys,

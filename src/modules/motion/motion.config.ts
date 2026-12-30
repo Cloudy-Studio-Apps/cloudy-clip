@@ -16,11 +16,15 @@ export const motionConfig = {
     downLeft: { x: -1, y: 1, label: "Bottom left" },
     downRight: { x: 1, y: 1, label: "Bottom right" },
   },
+  /** The shared groups a clip's element must take for it to have motion. */
+  needs: ["transform", "composite"],
   /** The options that are factors of a preset's own numbers. */
   factors: {
     distance: { min: 0.1, max: 1.5, step: 0.05 },
     amount: { min: 0.2, max: 3, step: 0.1 },
   },
+  /** What those are in a new part. */
+  defaults: { distance: 1, amount: 1 },
   /** What "Add to it" takes: size as a factor, turn in degrees. */
   add: { size: { min: 0, max: 3 }, turn: { min: -360, max: 360 } },
   /** An Out's curve by its In's, where it isn't `otherwise`: what swings on arrival winds up to leave. */
@@ -37,8 +41,8 @@ export const motionConfig = {
   moves: {
     fade: { duration: (0.5 * S) as Micros },
     /** A whole frame: whatever rests inside the frame is then all out of it. */
-    slide: { duration: (0.6 * S) as Micros, x: 1, y: 1 },
-    rise: { duration: (0.6 * S) as Micros, x: 0.086, y: 0.1375 },
+    slide: { duration: (0.6 * S) as Micros, direction: "left", x: 1, y: 1 },
+    rise: { duration: (0.6 * S) as Micros, direction: "down", x: 0.086, y: 0.1375 },
     pop: { duration: (0.45 * S) as Micros, shown: 0.25 },
     spring: { duration: S as Micros, shown: 0.25 },
     /** How much larger than its size, as a share of it. */

@@ -1,11 +1,9 @@
 import type { PointReader } from "@/core";
 import { patchSchema, propTypes, type ElementApi } from "@/modules/element";
 import { changedMotion } from "./motion.change";
+import { motionConfig } from "./motion.config";
 import { motionPresets } from "./motion.points";
 import type { MotionApi } from "./motion.types";
-
-/** The shared groups an element must take for its clips to have motion. */
-const NEEDED = ["transform", "composite"];
 
 /** The motion API of one kernel: presets from the `motionPresets` point. */
 export function createMotionApi(points: PointReader, elements: ElementApi): MotionApi {
@@ -24,7 +22,7 @@ export function createMotionApi(points: PointReader, elements: ElementApi): Moti
       const groups = elements.get(clip.kind ?? "media")?.groups ?? [];
       return (
         state.tracks[clip.trackId]?.kind === "video" &&
-        NEEDED.every((id) => groups.some((group) => group.id === id))
+        motionConfig.needs.every((id) => groups.some((group) => group.id === id))
       );
     },
     changed: (state, clip, change) => changedMotion(api, state, clip, change),

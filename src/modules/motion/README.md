@@ -16,7 +16,7 @@ and the commands that put them on clips; the movement itself is plain data on th
 - **API** (`ctx.require(motionRef)`, `MotionApi`): `list(part?)`, `find(id)`, `optionsSchema(preset)`,
   `supported(state, clip)` (on a video track, with an element that takes `transform` and `composite`),
   `changed(state, clip, change)` (the clip's motion as `motion.set` would store it, saving nothing: what
-  a slider passes to the preview while it moves)
+  a slider passes to the preview as live `motion` while it moves, `{}` for none)
 - **Not yet:** the Animation tab, the marks on the timeline, masks and effects, turning a part into
   keyframes; `blur` is stored but not drawn
 - **Left out on purpose:** options for Turn and Blink, which would no longer close their turn or would only
@@ -24,7 +24,7 @@ and the commands that put them on clips; the movement itself is plain data on th
 
 | Command          | MCP tool              | Notes                                                                                                                                                 |
 | ---------------- | --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `motion.set`     | `motion_set`          | Adds, changes or removes one part on several clips. Returns `{ clips, overlaps }`                                                                     |
+| `motion.set`     | `motion_set`          | Adds, changes or removes one part on several clips. Returns `{ clips, overlaps, kept }`, `clips` being those that changed                             |
 | `motion.stagger` | `motion_stagger`      | Writes only `delay`: `gap` × place in the `order` (`forward`, `backward`, `middle`, `random`), held to what fits. Clips without the part are left out |
 |                  | `motion_list_presets` | Presets with the JSON schema of their options, defaults, length and curves                                                                            |
 
@@ -32,7 +32,9 @@ and the commands that put them on clips; the movement itself is plain data on th
 preset's defaults and keeps only its `delay`; without it, what is given changes the part that is there.
 null takes `add`, one thing in it, `blur`, `origin`, `rest` or `times` away. `ease`, `add`, `blur` and
 `origin` are for In and Out, `rest` and `times` for a Loop (`motion.wrong_part`). Options are stored whole,
-defaults included, so they always match the stored `channels`. A clip whose motion comes out the same isn't
+defaults included, so they always match the stored `channels`. The right half of a cut Loop has a `delay` under
+0 and counts the turns that are past: a new preset starts it at 0, a new `times` counts from the turn the clip
+starts in, and another length or rest keeps it in the same turn (`carriedDelay`). A clip whose motion comes out the same isn't
 written.
 
 **Channels** (`logic/block.ts`, `channelsOf`) are written from the preset, its options and `add` together,
@@ -40,19 +42,21 @@ so changing one keeps the others. Channels of one field become one: scale and op
 adds up, inside `projectConfig.motion.ranges`. A preset that is opaque early (`by`: Pop, Spring, Spin) fades
 all the way with Fade added: of the two, the slower one counts.
 
-**A new part on a cut clip** (`logic/sides.ts`, `withPart`). A new preset, or removing the part, forgets
-what a split had cut off on that side; changing the part that is there doesn't. When the other part is
+**A new part on a cut clip** (`logic/sides.ts`, `withPart`). A new preset, length or wait
+(`motion.stagger` too), or removing the part, forgets what a split had cut off on that side; the other changes
+keep the piece. When the other part is
 a piece, it plays on exactly as before: its length is written as it played, and the new part is made shorter
 to fit the room beside it. Where the piece takes the whole clip there is no room, so the new part is stored but
 doesn't show.
 
 **Keys that are there** (`logic/overlap.ts`). Motion adds up with keys. `overlaps` names the fields of
 `motionConfig.keyPaths` with keys in the stretch the part plays in (In: from the clip's start to its end,
-the wait included; Out: the same from the end; Loop: the whole clip). `keys: "replace"` deletes those: the
+the wait included; Out: the same from the end; Loop: the whole clip), none on an edge where a transition plays instead. `keys: "replace"` deletes those: the
 value stands still there at the one it has at the stretch's inner end (a Loop: the clip's end), and plays as
 before outside it, with a key at that end where the curve is cut. With no keys left that value becomes the
-static one. Two kinds of field keep their keys, since the rest would change: one whose keys repeat outside the
-stretch, and one with a curve that can't be cut (Bounce, Elastic, Spring, Steps) over its edge.
+static one. Two kinds of field keep their keys, since the rest would change, and `kept` names them with why: one whose keys
+repeat outside the stretch (`repeats`), and one with a curve that can't be cut (Bounce, Elastic, Spring, Steps)
+over its edge (`curve`).
 
 **Presets** (`presets/`, numbers in `motion.config.ts`). x and y are shares of the frame. Slide goes one
 whole frame at a distance of 100 %, so a clip that rests inside the frame, turned or not, is all out of it, in
@@ -76,7 +80,7 @@ motion.module.ts  # In, Out and Loop: the `motionPresets` point, the built-in mo
 motion.points.ts  # motionPresets: Every In, Out and Loop preset (built-in and a plugin's). Also defineMotionPreset.
 motion.ref.ts  # Handle of the motion module: pass it to `require` / `useModule`.
 motion.registry.ts  # The motion API of one kernel: presets from the `motionPresets` point.
-motion.types.ts  # Types: MotionPresetDefinition, Changes, MotionChange, StaggerOrder, MotionApi.
+motion.types.ts  # Types: MotionPresetDefinition, Changes, MotionChange, StaggerOrder, KeptReason, MotionApi.
 logic/
   block.ts  # The values a part moves, from its preset, its options and what is added to it.
   order.ts  # The orders clips start in, one after another.

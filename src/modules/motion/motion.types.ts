@@ -51,6 +51,7 @@ export interface MotionChange {
   part: MotionPart;
   /** Starts the part over with this preset's defaults, keeping only its `delay`; null removes the part. */
   preset?: string | null;
+  /** This or `delay` makes a piece of a cut In or Out whole again, as a new preset does. */
   duration?: Micros;
   delay?: Micros;
   /** In and Out. */
@@ -72,6 +73,9 @@ export interface MotionChange {
 /** An order for clips to start one after another. */
 export type StaggerOrder = "forward" | "backward" | "middle" | "random";
 
+/** Why a field kept its keys: they repeat outside the time asked for, or a curve over its edge can't be cut. */
+export type KeptReason = "repeats" | "curve";
+
 /** The motion module's API. */
 export interface MotionApi {
   /** Every preset, or only those of a part, in contribution order. */
@@ -84,7 +88,7 @@ export interface MotionApi {
   supported(state: ProjectState, clip: Clip): boolean;
   /**
    * The clip's motion with a change made, as `motion.set` would store it, or undefined for none.
-   * Nothing is saved: a slider shows it live. Throws the command's failures (`motion.*`).
+   * Nothing is saved: a slider passes it to the preview as live `motion` (`{}` for none). Throws the command's failures (`motion.*`).
    */
   changed(state: ProjectState, clip: Clip, change: MotionChange): ClipMotion | undefined;
 }

@@ -77,12 +77,19 @@ export function withPart(
   return Object.keys(next).length > 0 ? next : undefined;
 }
 
-/** The longest a part the clip has can wait and still play whole, with the other one whole too. */
-export function longestDelay({ duration, motion }: Moving, part: MotionPart): Micros {
-  const block = motion![part]!;
-  if (part === "loop") return Math.max(0, duration - block.duration);
-  const { before = 0, after = 0 } = motion!.cut ?? {};
-  const other = motion![SIDES[part].other];
-  const taken = block.duration + (other ? lengthOf(other) : 0);
-  return Math.max(0, before + duration + after - taken);
+/**
+ * The longest a part the clip has can wait: an In or Out still plays whole, with the other one whole
+ * too, and a Loop still starts, a `frame` before the clip ends.
+ */
+export function longestDelay(
+  { duration, motion }: Moving,
+  part: MotionPart,
+  frame: Micros,
+): Micros {
+  if (part === "loop") return Math.max(0, duration - frame);
+  const { other } = SIDES[part];
+  const beside = motion![other];
+  // What was cut off on the other side is more room for the other part only.
+  const taken = beside ? lengthOf(beside) - (motion!.cut?.[SIDES[other].cut] ?? 0) : 0;
+  return Math.max(0, duration - taken - motion![part]!.duration);
 }

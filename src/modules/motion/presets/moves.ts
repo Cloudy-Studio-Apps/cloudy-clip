@@ -4,7 +4,7 @@ import { motionConfig } from "../motion.config";
 import { defineMotionPreset } from "../motion.points";
 import { amount, direction, distance } from "./options";
 
-const { directions, leaves, moves } = motionConfig;
+const { defaults, directions, leaves, moves } = motionConfig;
 
 /** What every move is, with the curve it arrives with; it leaves with that one's pair. */
 const move = (ease: EasePresetId) => {
@@ -41,7 +41,7 @@ const slide = defineMotionPreset({
   name: "Slide",
   duration: moves.slide.duration,
   properties: { direction, distance },
-  defaults: () => ({ direction: "left" as const, distance: 1 }),
+  defaults: () => ({ direction: moves.slide.direction, distance: defaults.distance }),
   edge: (o) => toward(o.direction, moves.slide, o.distance),
 });
 
@@ -51,7 +51,7 @@ const rise = defineMotionPreset({
   name: "Rise",
   duration: moves.rise.duration,
   properties: { direction, distance },
-  defaults: () => ({ direction: "down" as const, distance: 1 }),
+  defaults: () => ({ direction: moves.rise.direction, distance: defaults.distance }),
   edge: (o) => [...toward(o.direction, moves.rise, o.distance), faded()],
 });
 
@@ -81,7 +81,7 @@ const zoom = defineMotionPreset({
   name: "Zoom",
   duration: moves.zoom.duration,
   properties: { amount },
-  defaults: () => ({ amount: 1 }),
+  defaults: () => ({ amount: defaults.amount }),
   edge: (o) => [{ field: "scale", away: 1 + moves.zoom.grow * o.amount }, faded()],
 });
 
@@ -91,7 +91,7 @@ const drop = defineMotionPreset({
   name: "Drop",
   duration: moves.drop.duration,
   properties: { distance },
-  defaults: () => ({ distance: 1 }),
+  defaults: () => ({ distance: defaults.distance }),
   edge: (o) => [{ field: "y", away: moves.drop.y * o.distance }],
 });
 
@@ -101,7 +101,7 @@ const spin = defineMotionPreset({
   name: "Spin",
   duration: moves.spin.duration,
   properties: { amount },
-  defaults: () => ({ amount: 1 }),
+  defaults: () => ({ amount: defaults.amount }),
   edge: (o) => [
     { field: "rotation", away: moves.spin.rotation * o.amount },
     { field: "scale", away: 0 },
