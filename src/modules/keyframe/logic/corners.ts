@@ -1,13 +1,12 @@
 // The corners of a curve that waits and then jumps (Hold): where they show, which level a press is
 // on, and what pulling one gives.
 import { cornerOf, nearestFrame, withCorner, type KeyEase } from "@/modules/project";
-import { keyframeConfig } from "../keyframe.config";
 import type { ShownCurve } from "../keyframe.graph.types";
 import type { CornerSpot, GraphEdit, GripMove, GripScene, LineSpot } from "../keyframe.grips.types";
 import { pullKeys } from "./edits";
 import { curveRef, timeAt } from "./graph";
 import { shareAt } from "./handles";
-import { partSpots, shareX } from "./knobs";
+import { knobMove, partSpots, shareX } from "./knobs";
 import { refId } from "./picking";
 
 /**
@@ -59,13 +58,9 @@ export const pullLevel = (
 ): GraphEdit =>
   pullKeys({ ...scene, selection: new Set([refId(curveRef(curve, level))]) }, { ...move, dx: 0 });
 
-/** How much of a pull one way counts: what is past the dead zone, so it starts from nothing. */
-const pastDeadZone = (pulled: number) =>
-  Math.sign(pulled) * Math.max(0, Math.abs(pulled) - keyframeConfig.graph.cornerDeadZone);
-
 /**
  * What a pull of a corner gives: sideways when the curve jumps, on whole frames and between its two keys;
- * up and down the level it is on. Each way has a dead zone, and Shift keeps the larger of the two.
+ * up and down the level it is on (`knobMove`).
  */
 export function pullCorner(
   { x, ref, curve, index, level }: CornerSpot,
@@ -73,10 +68,7 @@ export function pullCorner(
   move: GripMove,
 ): GraphEdit {
   const { owner, track } = curve;
-  const { shift } = move;
-  const sideways = Math.abs(move.dx) >= Math.abs(move.dy);
-  const dx = shift && !sideways ? 0 : pastDeadZone(move.dx);
-  const dy = shift && sideways ? 0 : pastDeadZone(move.dy);
+  const { dx, dy } = knobMove(move);
   const eases = new Map<string, KeyEase>();
   if (dx !== 0) {
     const { ease } = track.keys[index]!;

@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import type { NumberKeyField } from "@/modules/animation";
 import type { KeyValue } from "@/modules/project";
-import { startDrag, TypedField } from "@/ui";
+import { dropClick, startDrag, TypedField } from "@/ui";
 import { keyframeConfig } from "../keyframe.config";
 import type { ValueCellProps } from "../keyframe.cell.types";
 import { draggedNumber, limitSteps, numberText, typedNumber } from "../logic/value";
@@ -11,19 +11,6 @@ import { useLeaveBox } from "./leave.hook";
 
 const { pxPerStep, shiftSteps } = keyframeConfig.cell;
 
-/** Keeps the click that ends a drag from what is under it, which would take it as a press of its own. */
-function dropClick() {
-  const done = new AbortController();
-  const options = { capture: true, signal: done.signal };
-  const drop = (event: Event) => {
-    event.stopPropagation();
-    done.abort();
-  };
-  window.addEventListener("click", drop, options);
-  // Let go outside the window there is no click: the next press has its own.
-  window.addEventListener("pointerdown", () => done.abort(), options);
-}
-
 /** A number: dragged sideways it changes by steps (Shift: ten at a time), pressed it opens a box to type in. */
 export function NumberCell(props: ValueCellProps<NumberKeyField>) {
   const { field, onStart, onLive, onCommit, onCancel, disabled } = props;
@@ -32,7 +19,8 @@ export function NumberCell(props: ValueCellProps<NumberKeyField>) {
   const isTyping = typing !== null;
   const { text, shown } = useCellText<HTMLButtonElement>(props);
 
-  useLeaveBox(isTyping);
+  const box = useRef<HTMLSpanElement>(null);
+  useLeaveBox(box, isTyping);
 
   // Left with Enter or Escape, the box gives the focus back to the button; a press elsewhere or Tab
   // takes it where it goes.
@@ -96,7 +84,7 @@ export function NumberCell(props: ValueCellProps<NumberKeyField>) {
   return (
     <>
       {isTyping && (
-        <span className="flex min-w-0" onKeyDownCapture={onBoxKey}>
+        <span ref={box} className="flex min-w-0" onKeyDownCapture={onBoxKey}>
           <TypedField
             label={field.label}
             value={typing}

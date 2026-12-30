@@ -43,6 +43,17 @@ export function partSpots<S extends Spot>(
   });
 }
 
+/**
+ * How far a pull takes a knob each way: what is past the dead zone, so it starts from nothing and a drift of
+ * the hand is none. Shift keeps the larger of the two.
+ */
+export function knobMove({ dx, dy, shift }: GripMove): Pick<GripMove, "dx" | "dy"> {
+  const past = (pulled: number) =>
+    Math.sign(pulled) * Math.max(0, Math.abs(pulled) - keyframeConfig.graph.knobDeadZone);
+  const sideways = Math.abs(dx) >= Math.abs(dy);
+  return { dx: shift && !sideways ? 0 : past(dx), dy: shift && sideways ? 0 : past(dy) };
+}
+
 /** The knob of each part whose curve has one, on the line as it is drawn there. None in Speed. */
 export function knobSpots(scene: GripScene): KnobSpot[] {
   return partSpots(scene, (part, ease): KnobSpot[] => {
@@ -60,15 +71,16 @@ export function knobSpots(scene: GripScene): KnobSpot[] {
 }
 
 /**
- * What a pull of a knob gives: its curve with the knob brought near the pointer. Up and down counts only
+ * What a pull of a knob gives: its curve with the knob brought near the pointer (`knobMove`). Up and down counts only
  * where the value is a number that changes. It is measured from the curve's own height, which a field's
  * limit can keep the line under.
  */
 export function pullKnob(
   { x, y, ref, curve, index }: KnobSpot,
   scene: GripScene,
-  { dx, dy }: GripMove,
+  move: GripMove,
 ): GraphEdit | undefined {
+  const { dx, dy } = knobMove(move);
   const { owner, track, scale } = curve;
   const { ease } = track.keys[index]!;
   const knob = ease && kindOf(ease).knob;
@@ -76,7 +88,8 @@ export function pullKnob(
   if (!at) return undefined;
   const change =
     track.blend === "number" ? graphNumber(track, index + 1) - graphNumber(track, index) : 0;
-  const u = shareAt(owner, track, index, timeAt(scene, x + dx));
+  // Not pulled that way it is exactly where it was, and so is its number.
+  const u = dx === 0 ? at.u : shareAt(owner, track, index, timeAt(scene, x + dx));
   const p = change === 0 ? undefined : at.p + (scale.toValue(y + dy) - scale.toValue(y)) / change;
   return easeEdit(new Map([[refId(ref), knob!.pull(ease!, { u, p })]]));
 }

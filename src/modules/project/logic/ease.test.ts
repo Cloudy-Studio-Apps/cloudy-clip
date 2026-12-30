@@ -209,7 +209,10 @@ describe("ease", () => {
     for (const id of ["spring", "steps"]) {
       const ease = presetEase(id)!;
       const knob = kindOf(ease).knob!;
-      expect(knob.pull(ease, knob.at(ease)!)).toEqual(ease);
+      const { u: time, p: height } = knob.at(ease)!;
+      expect(knob.pull(ease, { u: time, p: height })).toEqual(ease);
+      // Worked out again from the point, not only kept.
+      expect(knob.pull(ease, { u: time + 1e-9, p: height + 1e-9 })).toEqual(ease);
       for (const u of [-1, 0, 0.001, 0.3, 1, 2]) {
         for (const p of [-3, 0, 1, 1.4, 50, undefined]) {
           const pulled = knob.pull(ease, { u, p });
@@ -218,5 +221,9 @@ describe("ease", () => {
         }
       }
     }
+    // Numbers between two steps, as an agent can write them.
+    const fine: KeyEase = { kind: "spring", bounces: 3.3, decay: 3.1416 };
+    const knob = kindOf(fine).knob!;
+    expect(knob.pull(fine, knob.at(fine)!)).toEqual(fine);
   });
 });

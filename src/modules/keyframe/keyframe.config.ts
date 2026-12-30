@@ -92,9 +92,9 @@ export const keyframeConfig = {
     handleRadius: 5,
     /** How far past a grip a press still takes it, in px. */
     slack: { key: 3, handle: 7, line: 7 },
-    /** How far a corner is pulled sideways, or up or down, before it goes that way, in px: more than a hand
+    /** How far a corner or a knob is pulled sideways, or up or down, before it goes that way, in px: more than a hand
      * drifts while it pulls the other way. */
-    cornerDeadZone: 6,
+    knobDeadZone: 6,
     /** How much the knob under the pointer grows, in px. */
     hoverGrow: 2,
     /**

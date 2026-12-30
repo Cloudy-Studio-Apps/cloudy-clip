@@ -29,8 +29,12 @@ export const spring: EaseKind<Extract<KeyEase, { kind: "spring" }>> = {
       return { u, p: spring.progress(ease, u) };
     },
     pull(ease, { u, p }) {
-      const bounces = Math.max(1, onStep(params.bounces, 1 / Math.max(0, u) / 2));
-      if (p === undefined) return { ...ease, bounces };
+      // Left where it is one way, its number stays, also one between two steps.
+      const was = spring.knob!.at(ease);
+      const bounces =
+        u === was?.u ? ease.bounces : Math.max(1, onStep(params.bounces, 1 / Math.max(0, u) / 2));
+      const level = bounces === ease.bounces && p === was?.p;
+      if (p === undefined || level) return { ...ease, bounces };
       const at = 1 / (2 * bounces);
       // `progress` solved for the decay. At the value or under it there is no swing left: the most.
       const decay = -Math.log(Math.max(0, p - 1) / (1 - at)) / at;

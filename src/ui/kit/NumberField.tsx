@@ -19,6 +19,8 @@ interface NumberFieldProps {
   prefix?: string;
   /** How far the prefix is dragged for one step, in px (1 when missing). */
   pxPerStep?: number;
+  /** A key press that drops a drag of the prefix: `onInput`, then `onChange`, get the number it began with. */
+  cancelsOn?(event: KeyboardEvent): boolean;
   /** A double click on the prefix puts the number back to this (the default value). */
   resetTo?: number;
   /** Fires on every step of a scrub (live preview). */
@@ -40,6 +42,7 @@ export function NumberField({
   stepped,
   prefix,
   pxPerStep,
+  cancelsOn,
   resetTo,
   onInput,
   className,
@@ -79,6 +82,7 @@ export function NumberField({
           read={() => Number(input.current?.value ?? value)}
           bounds={scrubBounds}
           pxPerStep={pxPerStep}
+          cancelsOn={cancelsOn}
           resetTo={resetTo}
           onStep={(next) => {
             scrubbed.current = true;

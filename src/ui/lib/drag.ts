@@ -4,6 +4,23 @@ import type { DragOptions } from "./drag.types";
 export const DRAG_PX = 3;
 
 /**
+ * Keeps the click that ends a drag from what is under it, which would take it as a press of its own: a
+ * button would run, a label focus its box.
+ */
+export function dropClick(): void {
+  const done = new AbortController();
+  const options = { capture: true, signal: done.signal };
+  const drop = (event: Event) => {
+    event.stopPropagation();
+    event.preventDefault();
+    done.abort();
+  };
+  window.addEventListener("click", drop, options);
+  // Let go outside the window there is no click: the next press has its own.
+  window.addEventListener("pointerdown", () => done.abort(), options);
+}
+
+/**
  * Follows a press on `window` until release or cancel; Escape (and `cancelsOn`) cancels and goes no further. Until the
  * button is let go, also after Escape, the press selects no text and starts no drag of the webview's
  * own, which would keep the release to itself.

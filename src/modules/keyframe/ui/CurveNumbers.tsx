@@ -8,7 +8,7 @@ import type { NumbersHandle, ShowEdit } from "../keyframe.grips.types";
 import { easeEdit } from "../logic/edits";
 import { refId } from "../logic/picking";
 import { easeNumbers } from "../logic/value";
-import { saveEdit } from "./grip.drag";
+import { cancelsDrag, saveEdit } from "./grip.drag";
 import { useLeaveBox } from "./leave.hook";
 import { useCurrentOwnerOf } from "./owner.hook";
 
@@ -33,7 +33,7 @@ export function CurveNumbers({ ref, segment, ease, startPreview }: CurveNumbersP
   const preview = useRef<ShowEdit>(undefined);
   /** Whether the boxes show numbers that aren't saved. */
   const unsaved = useRef(false);
-  useLeaveBox();
+  useLeaveBox(box);
 
   useImperativeHandle(
     ref,
@@ -59,12 +59,19 @@ export function CurveNumbers({ ref, segment, ease, startPreview }: CurveNumbersP
   // Its part can go in the middle of a drag (an agent, an undo).
   useEffect(() => clear, []);
 
-  const edit = (name: string, value: number) =>
-    easeEdit(new Map([[refId(segment), { ...ease, [name]: value } as KeyEase]]));
+  const numbers = easeNumbers(ease);
+  /** The curve with another number. One that is as shown stays as stored, which can have more decimals. */
+  const edit = (name: string, next: number) => {
+    const same = numbers.some(({ name: own, value }) => own === name && value === next);
+    return easeEdit(
+      new Map([[refId(segment), same ? ease : ({ ...ease, [name]: next } as KeyEase)]]),
+    );
+  };
 
   return (
-    <div ref={box} className="flex gap-1">
-      {easeNumbers(ease).map(({ name, label, min, max, step, value }) => (
+    // No box of its own: a press between two numbers is the graph's.
+    <div ref={box} className="contents">
+      {numbers.map(({ name, label, min, max, step, value }) => (
         <div
           key={name}
           className="flex rounded-sm border border-border-strong bg-muted px-1 focus-within:border-ring"
@@ -78,6 +85,7 @@ export function CurveNumbers({ ref, segment, ease, startPreview }: CurveNumbersP
             step={step}
             stepped
             pxPerStep={keyframeConfig.graph.tag.pxPerStep}
+            cancelsOn={cancelsDrag}
             // Always as wide, whatever the number: the tag is measured once for each curve.
             className="!h-full !border-b-0 [&_input]:w-9 [&_input]:!flex-none"
             onInput={(next) => {

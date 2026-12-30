@@ -8,6 +8,10 @@ import type { OwnerOf } from "../keyframe.types";
 import { previewEdit } from "../logic/edits";
 import { findKey, findKeys, parseRef, refId } from "../logic/picking";
 
+/** The key presses that drop a drag on the graph: Escape, and undo, which then undoes nothing. */
+export const cancelsDrag = (event: KeyboardEvent): boolean =>
+  event.key === "Escape" || matchKeybinding([undoShortcut], event) !== undefined;
+
 /** Begins to show edits on the graph, on the scales and over the curves it has now. */
 export function startPreview({
   scene,
@@ -67,7 +71,7 @@ export function startGripDrag({
       if (!dragged) grip.click?.(spot, panel);
       else if (edit) void save(edit).then(clear);
     },
-    cancelsOn: (e) => matchKeybinding([undoShortcut], e) !== undefined,
+    cancelsOn: cancelsDrag,
     onCancel: clear,
   });
 }
