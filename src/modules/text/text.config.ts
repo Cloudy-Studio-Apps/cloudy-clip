@@ -88,8 +88,10 @@ export const textConfig = {
     kept: 32,
     /** Moments of an animation looked at to tell how far it takes a piece. Quarters of a turn are among them. */
     reachSteps: 60,
-    /** Where a shadow alone is cast from, in widths and heights of the canvas: far enough that the piece isn't seen. */
-    offCanvas: 4,
+    /** How far a band goes to each side of the text, in widths and heights of the canvas: past anything seen. */
+    bandWide: 4,
+    /** How many times larger the scratch canvas gets when it is too small, so a text that grows doesn't remake it. */
+    scratchGrowth: 1.5,
     /** How far letters can be drawn past their width and line (a swash, a tail), in sizes. */
     overhang: 0.5,
   },

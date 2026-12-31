@@ -8,24 +8,22 @@ import { readAnimations } from "./animations.schema";
 /** Whether it plays as the clip ends. */
 const leaves = ({ when }: TextAnimation) => MOMENTS[when].side === "after";
 
-/** The animations of two texts made one: how the first comes in and loops, and how the last goes. */
-function joined(first: unknown, last: unknown): TextAnimation[] {
+/** Animations without what a split cut off them. */
+const uncut = (list: readonly TextAnimation[]) =>
+  list.map((animation) =>
+    animation.when === "loop" ? animation : patched(animation, { cut: null }),
+  );
+
+/** The animations of a text for each part of its words, cut in two: all play whole in both. */
+export const wholeAnimations = (list: unknown): TextAnimation[] => uncut(readAnimations(list));
+
+/** The animations of two texts whose words become one: how the first comes in and loops, and how the last goes. */
+export function joinedAnimations(first: unknown, last: unknown): TextAnimation[] {
   const kept = readAnimations(first).filter((animation) => !leaves(animation));
   const ids = new Set(kept.map(({ id }) => id));
   // Clips an animation was added to together share its id, and one list can't have it twice.
   const ends = readAnimations(last)
     .filter(leaves)
     .map((end) => (ids.has(end.id) ? { ...end, id: createId("textanim") } : end));
-  return [...kept, ...ends].slice(0, textConfig.animations.most);
-}
-
-/**
- * The animations of words that come from two texts, or from one (`first` and `last` the same list): all
- * play whole, so none has a `cut`.
- */
-export function wholeAnimations(first: unknown, last: unknown): TextAnimation[] {
-  const all = first === last ? readAnimations(first) : joined(first, last);
-  return all.map((animation) =>
-    animation.when === "loop" ? animation : patched(animation, { cut: null }),
-  );
+  return uncut([...kept, ...ends].slice(0, textConfig.animations.most));
 }

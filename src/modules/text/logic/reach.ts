@@ -60,8 +60,8 @@ function movedReach(plan: PiecePlan, list: readonly TextAnimation[], inner: numb
 }
 
 /**
- * How far a text paints past its box: from the words, a padding inside it, the outline, what `moving` does
- * to the pieces, then the shadow.
+ * How far a text paints past its box: from the words, a padding inside it, the outline or the cursor, what
+ * `moving` does to the pieces, then the shadow.
  */
 export function textOverflow(
   style: TextStyle,
@@ -69,7 +69,9 @@ export function textOverflow(
 ): number {
   const { shadow, outline } = style;
   const words = outline.enabled ? outline.width / 2 : 0;
-  const reach = moving ? movedReach(moving.plan, moving.list, words) : words;
+  const typed = moving?.list.some((animation) => "cursor" in animation && animation.cursor);
+  const bar = typed ? textConfig.animations.cursor.width * style.size : 0;
+  const reach = moving ? movedReach(moving.plan, moving.list, Math.max(words, bar)) : words;
   const cast = shadow.enabled ? shadow.distance + shadow.blur * textConfig.defaults.blurReach : 0;
   return Math.max(0, reach + cast - textPadding(style));
 }

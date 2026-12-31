@@ -21,7 +21,7 @@ text element: Content, Font, Fill, Outline, Background, Shadow, then Transform.
   paint. Exports `textProperties`, `textPanelLayout`, `applyTextPreset`, `presetStyle`,
   `presetTransform`, `textLayout`, `isTextClip`, `normalizeTextStyle`, `defaultTextStyle`,
   `textStyleOf` (without the animations, so a subtitle style never picks them up); for text animations
-  `playable`, `animationSpans`, `placesOf`, `displayText`, `wholeAnimations`, `textConfig`, the schemas
+  `playable`, `animationSpans`, `placesOf`, `displayText`, `wholeAnimations`, `joinedAnimations`, `textConfig`, the schemas
   (`textAnimationsSchema`, `textUnit`, `textOrder`, `textWhen`) and the types.
 - **Keys:** the in-place editor places its box with `placedClip(state, clip, time)` at the playhead as the editor opens (on a path and in the middle of its motion too), so it sits on the text as drawn.
 - **Fill:** `fill.paint` is a `#rrggbb` color or a gradient (`Paint`), one value that can be keyed. A gradient spans the text box. `fill.opacity` multiplies either one, and the fill's control shows it for both; in-place editing hides the canvas text with `fill: { opacity: 0 }`. Presets set a color and full opacity. The editor shows the gradient with `background-clip: text`.
@@ -109,20 +109,26 @@ so a text plays without `kinetic`. An entry that isn't as `textAnimationsSchema`
   letter.
 - **Time** (`MOMENTS`, `animationSpans`): the last piece ends exactly at `duration`, whatever the words. Starts
   and ends that don't fit in the clip shrink alike.
-- **Split:** each half looks as before; `cut` holds what is on the other side. `wholeAnimations` is for words cut
-  in two or joined (subtitle cues): both play whole, without `cut`.
+- **Split:** each half looks as before; `cut` holds what is on the other side. A start with a cursor stays in the
+  right half until its cursor is gone. Known limit: a text whose only entry by letter is a start that is over
+  drops it from the right half, so joined letters ("fi") come back there.
+- **Words cut or joined** (subtitle cues): `wholeAnimations` for a text cut in two, `joinedAnimations` for two made
+  one. All play whole, without `cut`.
 - **Nesting** (`planOf`, `posesAt`): the text is cut at the smallest unit any entry uses. Moves nest: all, line,
   word, letter, each about its unit's pivot. Entries with one unit and one pivot join into one move; with other
   pivots the first in the list is the outer one. `scale` and `opacity` multiply, the rest adds.
-- **Places** (`piecesOf`, `leftEdges`): each piece lies where the whole line puts it, measured with all that comes
+- **Places** (`piecesOf`, `placesIn`): each piece lies where the whole line puts it, measured with all that comes
   before it, so nothing jumps at rest. Stretches read from the right run backwards in their place, and the numbers
-  in them forwards. A word with a sign on the edge of such a stretch (`שלום!`) is placed whole, which can differ
-  from the line at rest.
+  in them forwards; a piece from inside one is painted with `ctx.direction = "rtl"`, so its signs are on the side
+  they have in the line. Known limit: by word, a sign that ends or starts such a stretch (`שלום עולם!`) stays with
+  its word while pieces move, and goes to the other end of the stretch at rest, where the canvas puts it.
 - **Reveal:** `y` is in heights of the line's band (the line, at least 1.25 sizes). A piece is cut to it only while
-  that entry moves it, and isn't drawn a whole band away.
+  that entry moves it, and isn't drawn a whole band away. The band nests as moves do: it goes along with the units
+  outside the revealing one.
 - **Cursor** (`cursorAt`): stands after the last piece that is in, or in the first one's place. A start's shows
   from the clip's start to 1 s after its last letter, an end's from when it begins. It blinks every 0.53 s, steady
-  while letters come or go; of those that show, the first in the list does.
+  while letters come or go; of those that show, the first in the list does. It goes along with the units around its
+  letters, not with a letter that grows or turns.
 
 ## Drawing
 
@@ -130,12 +136,14 @@ so a text plays without `kinetic`. An entry that isn't as `textAnimationsSchema`
 
 - **At rest** (nothing to play, `env.still`, or every piece at rest and none by letter): the background box, then
   per line the outline and the fill; only the first pass casts the shadow.
-- **In pieces** (`text.draw.pieces.ts`): per line all shadows, then all outlines, then all fills, so a letter never
-  covers its neighbour. A shadow alone is cast by painting the piece off the canvas. A see-through piece with an
-  outline is blended on a scratch canvas first. Pieces at rest side by side are drawn as one.
+- **In pieces** (`text.draw.pieces.ts`): per line one shadow, then all outlines, then all fills, so a letter never
+  covers its neighbour. What casts the shadow (the outlines, else the fills) is painted on a scratch canvas with its
+  moves and bands, and that picture is drawn off the canvas with its shadow sent back, so it is the shadow of the
+  line at rest. A see-through piece with an outline is blended on the same scratch canvas. Pieces at rest side by
+  side are drawn as one.
 - **A text with an entry by letter is drawn by letter for the whole clip:** fonts join some letters ("fi"), and
   switching when it comes to rest would show. Such a text has no joined shapes.
-- The box is as opaque as the most opaque piece.
+- The box is as opaque as the most arrived piece: by its opacity, and by its share of the way in while revealed.
 - **Place:** at `env.placement`, scaled on each axis by the placed size over the natural one (so Stretch squashes
   letters, box and outline too) and mirrored by its flip; nothing at a width or height of 0. A font not loaded yet
   is drawn in Inter at the clip's scale.

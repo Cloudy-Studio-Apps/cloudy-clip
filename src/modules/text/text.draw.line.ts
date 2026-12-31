@@ -71,18 +71,21 @@ export function clearShadow(ctx: CanvasRenderingContext2D): void {
 function writeWords(
   ctx: CanvasRenderingContext2D,
   { native, letterSpacing }: LinePaint,
-  { text, x, y }: PaintedWords,
+  { text, x, y, fromRight }: PaintedWords,
   write: "strokeText" | "fillText",
 ): void {
+  const direction = fromRight ? ctx.direction : undefined;
+  if (direction) ctx.direction = "rtl";
   if (native) {
     ctx[write](text, x, y);
-    return;
+  } else {
+    let at = x;
+    for (const letter of text) {
+      ctx[write](letter, at, y);
+      at += ctx.measureText(letter).width + letterSpacing;
+    }
   }
-  let at = x;
-  for (const letter of text) {
-    ctx[write](letter, at, y);
-    at += ctx.measureText(letter).width + letterSpacing;
-  }
+  if (direction) ctx.direction = direction;
 }
 
 /** Paints the outline of words, when their text has one. */

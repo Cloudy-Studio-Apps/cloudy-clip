@@ -1,19 +1,23 @@
 /** Draws a text whose pieces move: per line all shadows, then all outlines, then all fills. */
-import { AT_REST } from "./logic/animations.pose";
+import { AT_REST, movesOutside } from "./logic/animations.pose";
 import { moved } from "./logic/matrix";
 import { textConfig } from "./text.config";
 import type { TextPiece } from "./text.animation.types";
 import { drawCursor } from "./text.draw.cursor";
-import { castingWords, castShadow, clearShadow, fillWords, strokeWords } from "./text.draw.line";
-import { blendWords } from "./text.draw.scratch";
+import { fillWords, strokeWords } from "./text.draw.line";
+import { putWords } from "./text.draw.put";
+import { blendWords, shadowWords } from "./text.draw.scratch";
 import type { DrawnWords, LinePaint, Matrix, PieceFrame, Scratch } from "./text.draw.types";
 
 /** Whether two pieces that follow each other in the words are side by side on the line too. */
 const besides = ({ letters: a }: TextPiece, { letters: b }: TextPiece) =>
   b.from === a.from + a.count || a.from === b.from + b.count;
 
-/** What there is to paint of each line: pieces that are seen, those at rest next to each other as one. */
-function drawnLines({ plan, poses }: PieceFrame, base: Matrix): DrawnWords[][] {
+/**
+ * What there is to paint of each line: pieces that are seen, those at rest next to each other as one. `wide` is
+ * how far, in canvas px, a band has to go.
+ */
+function drawnLines({ plan, poses }: PieceFrame, base: Matrix, wide: number): DrawnWords[][] {
   const { layout, pieces, spots, joins } = plan;
   const lines = layout.lines.map((): DrawnWords[] => []);
   /** Where the words being joined start, and the last piece that joined them. */
@@ -22,7 +26,11 @@ function drawnLines({ plan, poses }: PieceFrame, base: Matrix): DrawnWords[][] {
     const pose = poses.get(piece)!;
     const { from, to } = spots[i]!;
     const rests = joins && pose === AT_REST;
-    if (rests && run && run.last.line === piece.line && besides(run.last, piece)) {
+    const goesOn =
+      run?.last.line === piece.line &&
+      run.last.fromRight === piece.fromRight &&
+      besides(run.last, piece);
+    if (rests && run && goesOn) {
       const { words } = run;
       const right = Math.max(words.x + words.width, piece.x + piece.width);
       words.x = Math.min(words.x, piece.x);
@@ -33,10 +41,15 @@ function drawnLines({ plan, poses }: PieceFrame, base: Matrix): DrawnWords[][] {
     }
     run = undefined;
     if (pose.opacity === 0) return;
-    const { text, x, y, width } = piece;
-    const { opacity, band } = pose;
+    const { text, x, y, width, fromRight } = piece;
+    const { opacity } = pose;
+    const bands = (pose.bands ?? []).map(({ top, bottom, depth }) => {
+      const at = moved(base, movesOutside(pose, depth));
+      return { matrix: at, top, bottom, wide: wide / Math.hypot(at[0], at[1]) };
+    });
     const matrix = pose.moves.length > 0 ? moved(base, pose.moves) : base;
-    const words: DrawnWords = { text, x, y, width, matrix, opacity, ...(band && { band }) };
+    const words: DrawnWords = { text, x, y, width, matrix, opacity, bands };
+    if (fromRight) words.fromRight = true;
     lines[piece.line]!.push(words);
     if (rests) run = { words, from, last: piece };
   });
@@ -45,7 +58,7 @@ function drawnLines({ plan, poses }: PieceFrame, base: Matrix): DrawnWords[][] {
 
 /**
  * Draws the pieces of a frame on a canvas that is ready for the text at rest, whose transform `base` is.
- * A letter never covers its neighbour, and no shadow falls on one: each is cast from off the canvas.
+ * A letter never covers its neighbour, and no shadow falls on one: a line casts one, before any of it is painted.
  */
 export function drawPieces(
   ctx: CanvasRenderingContext2D,
@@ -56,41 +69,18 @@ export function drawPieces(
   const { a, b, c, d, e, f } = ctx.getTransform();
   const base: Matrix = [a, b, c, d, e, f];
   const { canvas } = ctx;
-  const away = textConfig.animations.offCanvas * (canvas.width + canvas.height);
-  /** The same in px of the text: as wide as a band has to be. */
-  const wide = away / Math.hypot(a, b);
-
-  const each = (line: DrawnWords[], put: (words: DrawnWords) => void, shift = 0) => {
-    for (const words of line) {
-      const { band, matrix } = words;
-      if (band) {
-        ctx.save();
-        ctx.setTransform(...base);
-        ctx.beginPath();
-        ctx.rect(-wide, band.top, 2 * wide, band.bottom - band.top);
-        ctx.clip();
-      }
-      ctx.setTransform(matrix[0], matrix[1], matrix[2], matrix[3], matrix[4] - shift, matrix[5]);
-      put(words);
-      if (band) ctx.restore();
-    }
-  };
-  const cast = castingWords(paint);
+  const wide = textConfig.animations.bandWide * (canvas.width + canvas.height);
   const blended = ({ opacity }: DrawnWords) => paint.outline !== undefined && opacity < 1;
 
-  for (const line of drawnLines(frame, base)) {
-    if (paint.shadow) {
-      castShadow(ctx, paint.shadow, away);
-      each(line, (words) => cast(ctx, paint, words, words.opacity), away);
-      clearShadow(ctx);
-    }
+  for (const line of drawnLines(frame, base, wide)) {
+    shadowWords(ctx, paint, line, scratch);
     if (paint.outline) {
-      each(line, (words) =>
+      putWords(ctx, line, (words) =>
         blended(words) ? blendWords(ctx, paint, words, scratch) : strokeWords(ctx, paint, words),
       );
     }
     const filled = line.filter((words) => !blended(words));
-    each(filled, (words) => fillWords(ctx, paint, words, words.opacity));
+    putWords(ctx, filled, (words) => fillWords(ctx, paint, words, words.opacity));
   }
   drawCursor(ctx, paint, frame, base);
 }

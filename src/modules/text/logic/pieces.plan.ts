@@ -27,7 +27,7 @@ function partsAt(starts: readonly number[], parts: readonly UnitPart[]): number[
 function placed(
   pieces: readonly TextPiece[],
   lineLetters: readonly number[],
-  { layout, align, pivot }: { layout: TextLayout; align: TextAlign; pivot: TextAnimation["pivot"] },
+  { layout, align, animation }: { layout: TextLayout; align: TextAlign; animation: TextAnimation },
 ): PlacedUnit {
   const left = Math.min(...pieces.map(({ x }) => x));
   const right = Math.max(...pieces.map(({ x, width }) => x + width));
@@ -40,10 +40,12 @@ function placed(
   const last = Math.max(...pieces.map(({ letters: { from, count } }) => from + count - 1));
   const lineLast = Math.max(...pieces.map(({ line }) => lineLetters[line]!)) - 1;
   const anchor = ANCHORS[align];
+  const { by, pivot } = animation;
   return {
     center,
     width,
     height,
+    depth: UNITS[by].depth,
     about: { x: center.x + (pivot?.x ?? 0) * width, y: center.y + (pivot?.y ?? 0) * height },
     spread: first + anchor * (last - first) - anchor * lineLast,
   };
@@ -65,7 +67,8 @@ export function planOf(
   for (const { line, letters } of pieces) lineLetters[line]! += letters.count;
 
   const groups = new Map<string, UnitGroup>();
-  list.forEach(({ id, by: unit, order, pivot }, index) => {
+  list.forEach((animation, index) => {
+    const { id, by: unit, order, pivot } = animation;
     const key = `${unit} ${pivot?.x ?? 0} ${pivot?.y ?? 0}`;
     let group = groups.get(key);
     if (!group) {
@@ -73,7 +76,7 @@ export function planOf(
       const inUnit: TextPiece[][] = [];
       unitOf.forEach((u, i) => (inUnit[u] ??= []).push(pieces[i]!));
       const units = inUnit.map((of) =>
-        placed(of, lineLetters, { layout, align: style.align, pivot }),
+        placed(of, lineLetters, { layout, align: style.align, animation }),
       );
       groups.set(key, (group = { by: unit, units, unitOf, movers: [] }));
     }

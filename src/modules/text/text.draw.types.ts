@@ -1,5 +1,5 @@
 /** What drawing a text works with, inside this module. */
-import type { Vec2 } from "@/modules/project";
+import type { PictureSize, Vec2 } from "@/modules/project";
 import type { PiecePose, TextPiece, TextUnit, UnitMove } from "./text.animation.types";
 import type { TextLayout } from "./text.types";
 
@@ -11,6 +11,8 @@ export interface PlacedUnit {
   center: Vec2;
   width: number;
   height: number;
+  /** How deep it nests, from 0, the whole text. */
+  depth: number;
   /** The point it grows and turns about. */
   about: Vec2;
   /** How many letters away it is from where extra room between letters starts. */
@@ -56,6 +58,8 @@ export interface UnitPose {
   /** Missing while it stands still. */
   move?: UnitMove;
   opacity: number;
+  /** The share of it that is revealed: 1 when nothing cuts it. */
+  revealed: number;
   /** Cut to the band of its line. */
   cut: boolean;
 }
@@ -64,6 +68,8 @@ export interface UnitPose {
 export interface CursorPlace {
   piece: TextPiece;
   after: boolean;
+  /** How deep the unit nests that the cursor follows. */
+  depth: number;
 }
 
 /** A text at a moment: its pieces, what became of each, and the cursor when it shows. */
@@ -74,14 +80,22 @@ export interface PieceFrame {
 }
 
 /** Words to paint with their left edge at `x` and their middle at `y`. */
-export type PaintedWords = Pick<TextPiece, "text" | "x" | "y">;
+export type PaintedWords = Pick<TextPiece, "text" | "x" | "y" | "fromRight">;
+
+/** A band where it moved to, which cuts all outside it; `wide` is how far it goes to each side. */
+export interface DrawnBand {
+  matrix: Matrix;
+  top: number;
+  bottom: number;
+  wide: number;
+}
 
 /** Words with where they moved to, ready to paint. */
 export interface DrawnWords extends PaintedWords {
   width: number;
   matrix: Matrix;
   opacity: number;
-  band?: PiecePose["band"];
+  bands: readonly DrawnBand[];
 }
 
 /** A shadow in canvas px. */
@@ -105,8 +119,19 @@ export interface LinePaint {
   fill: { style: string | CanvasGradient; opacity: number };
 }
 
-/** An empty canvas of at least this size, in px; undefined where none can be made. */
-export type Scratch = (width: number, height: number) => CanvasRenderingContext2D | undefined;
+/** A part of a canvas, in px. */
+export interface CanvasBox {
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+}
+
+/** An empty canvas of at least `size`, in px, grown no larger than `most`; undefined where none can be made. */
+export type Scratch = (
+  size: PictureSize,
+  most: PictureSize,
+) => CanvasRenderingContext2D | undefined;
 
 /** Keeps the last things made, by a key of all they are made from. */
 export type Kept<T> = (key: string, make: () => T) => T;

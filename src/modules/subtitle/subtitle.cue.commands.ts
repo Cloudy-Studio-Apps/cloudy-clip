@@ -2,7 +2,7 @@ import { z } from "zod";
 import { CommandFailure, defineCommand } from "@/core";
 import { setProps } from "@/modules/element";
 import { formatOf, frameDuration, joinMotion, projectRef } from "@/modules/project";
-import { wholeAnimations } from "@/modules/text";
+import { joinedAnimations, wholeAnimations } from "@/modules/text";
 import {
   addElement,
   addTrack,
@@ -103,7 +103,7 @@ export const splitCue = defineCommand({
     const { created } = await ctx.execute(splitAt, { at: time, clipIds: [clipId] });
     const right = created[0]!;
     // Two lines now, not two halves of one: each comes in and goes by itself.
-    const animations = wholeAnimations(clip.props.animations, clip.props.animations);
+    const animations = wholeAnimations(clip.props.animations);
     await ctx.execute(setProps, { clipIds: [clipId], patch: { text: first, animations } });
     await ctx.execute(setProps, { clipIds: [right], patch: { text: second, animations } });
     return { clipIds: [clipId, right] as [string, string] };
@@ -140,7 +140,7 @@ export const mergeCues = defineCommand({
       edge: "end",
       time: second.start + second.duration,
     });
-    const animations = wholeAnimations(first.props.animations, second.props.animations);
+    const animations = joinedAnimations(first.props.animations, second.props.animations);
     await ctx.execute(setProps, { clipIds: [firstId], patch: { text: joined, animations } });
     const motion = joinMotion(first.motion, second.motion);
     ctx.mutate(ctx.require(projectRef).store, (draft) => {

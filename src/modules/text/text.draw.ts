@@ -113,8 +113,8 @@ export function createTextDrawer(): TextDrawer {
       ctx.rotate(radians(place.rotation));
       ctx.scale(place.flipX ? -sx : sx, place.flipY ? -sy : sy);
 
-      // As opaque as the most opaque piece, so it comes and goes with the words.
-      const shown = frame ? Math.max(...Array.from(frame.poses.values(), (p) => p.opacity)) : 1;
+      // As opaque as the most arrived piece, so it comes and goes with the words.
+      const shown = frame ? Math.max(...Array.from(frame.poses.values(), (p) => p.arrived)) : 1;
       paintBox(ctx, layout, used, shown);
       // A stretched shadow blurs by the smaller axis, so a squashed text doesn't smear.
       const scale = { x: kx * sx, y: ky * sy, blur: kx * Math.min(sx, sy) };

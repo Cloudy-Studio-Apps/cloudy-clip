@@ -10,9 +10,14 @@ import type {
 } from "../text.animation.types";
 import type { PiecePlan, PlacedUnit, UnitGroup, UnitPose } from "../text.draw.types";
 import { MOMENTS, TEXT_FIELDS } from "./animations.moments";
+import { UNITS } from "./units";
 
 /** The pose of every piece that nothing moves, hides or cuts. */
-export const AT_REST: PiecePose = { moves: [], opacity: 1 };
+export const AT_REST: PiecePose = { moves: [], opacity: 1, arrived: 1 };
+
+/** The moves of a pose that carry a unit of this depth along: those of the units outside it. */
+export const movesOutside = ({ moves }: PiecePose, depth: number): UnitMove[] =>
+  moves.filter((move) => move.depth < depth);
 
 /**
  * What the animations of one unit and pivot make of a unit `t` after the clip's start. With `reveal`, `y` is
@@ -20,7 +25,7 @@ export const AT_REST: PiecePose = { moves: [], opacity: 1 };
  */
 export function unitPose(
   { size, bands }: Pick<PiecePlan, "size" | "bands">,
-  { about, spread }: PlacedUnit,
+  { about, spread, depth }: PlacedUnit,
   movers: readonly { animation: TextAnimation; span: MotionSpan; places: number; place: number }[],
   t: Micros,
 ): UnitPose {
@@ -34,6 +39,7 @@ export function unitPose(
   };
   const band = bands.length > 0 ? (bands[0]!.bottom - bands[0]!.top) / size : 1;
   let cut = false;
+  let revealed = 1;
   for (const { animation, span, places, place } of movers) {
     const reveal = "reveal" in animation && animation.reveal === true;
     for (const channel of animation.channels) {
@@ -43,7 +49,11 @@ export function unitPose(
       if (value === rest) continue;
       cut ||= reveal;
       const inBands = reveal && field === "y";
-      if (inBands && Math.abs(value) >= 1) sums.opacity = 0;
+      if (inBands) {
+        if (Math.abs(value) >= 1) sums.opacity = 0;
+        // Past its place on the other side (a curve that overshoots) it is all the way in.
+        revealed *= 1 - clamp01(value * Math.sign("away" in channel ? channel.away : value));
+      }
       // A curve that overshoots would brighten a piece past what it is, or turn it negative.
       const held = field === "opacity" ? clamp01(value) : value;
       sums[field] = join(sums[field], inBands ? held * band : held);
@@ -53,7 +63,12 @@ export function unitPose(
   const y = sums.y * size;
   const { scale, rotation, opacity } = sums;
   const still = x === 0 && y === 0 && scale === 1 && rotation === 0;
-  return { opacity, cut, ...(!still && { move: { x, y, scale, rotation, about } }) };
+  return {
+    opacity,
+    revealed,
+    cut,
+    ...(!still && { move: { x, y, scale, rotation, about, depth } }),
+  };
 }
 
 /** The pose of each unit of a group. */
@@ -86,21 +101,25 @@ export function posesAt(
 ): Map<TextPiece, PiecePose> {
   const groups = plan.groups.map((group) => ({
     unitOf: group.unitOf,
+    depth: UNITS[group.by].depth,
     poses: groupPoses(plan, group, list, spans, t),
   }));
   return new Map(
     plan.pieces.map((piece, i) => {
       const moves: UnitMove[] = [];
       let opacity = 1;
-      let cut = false;
-      for (const { unitOf, poses } of groups) {
+      let revealed = 1;
+      const bands: NonNullable<PiecePose["bands"]>[number][] = [];
+      for (const { unitOf, poses, depth } of groups) {
         const pose = poses[unitOf[i]!]!;
         if (pose.move) moves.push(pose.move);
         opacity *= pose.opacity;
-        cut ||= pose.cut;
+        revealed *= pose.revealed;
+        if (pose.cut) bands.push({ ...plan.bands[piece.line]!, depth });
       }
-      if (moves.length === 0 && opacity === 1 && !cut) return [piece, AT_REST];
-      return [piece, { moves, opacity, ...(cut && { band: plan.bands[piece.line]! }) }];
+      if (moves.length === 0 && opacity === 1 && bands.length === 0) return [piece, AT_REST];
+      const arrived = opacity * revealed;
+      return [piece, { moves, opacity, arrived, ...(bands.length > 0 && { bands }) }];
     }),
   );
 }

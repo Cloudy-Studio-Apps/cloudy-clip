@@ -5,6 +5,7 @@ import type { TextAnimation, TextEdgeAnimation } from "../text.animation.types";
 import { textConfig } from "../text.config";
 import type { CursorPlace, PiecePlan } from "../text.draw.types";
 import { pieceSpan } from "./animations.pace";
+import { UNITS } from "./units";
 
 const { blink, after } = textConfig.animations.cursor;
 
@@ -38,10 +39,11 @@ export function cursorAt(
   const group = groups.find(({ movers }) => movers.some((mover) => mover.index === index))!;
   const { places, placeOf } = group.movers.find((mover) => mover.index === index)!;
   const { isIn } = CURSORS[animation.when];
+  const { depth } = UNITS[animation.by];
   const last = placeOf
     .map((place) => isIn(t, pieceSpan(span, places, place, animation.overlap)))
     .lastIndexOf(true);
   return last < 0
-    ? { piece: pieces[0]!, after: false }
-    : { piece: pieces[group.unitOf.lastIndexOf(last)]!, after: true };
+    ? { piece: pieces[0]!, after: false, depth }
+    : { piece: pieces[group.unitOf.lastIndexOf(last)]!, after: true, depth };
 }

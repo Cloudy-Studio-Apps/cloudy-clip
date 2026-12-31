@@ -18,6 +18,7 @@ import type {
   TextLoopChannel,
   TextWhen,
 } from "../text.animation.types";
+import { textConfig } from "../text.config";
 import { loopShare, pieceSpan } from "./animations.pace";
 
 const { x, y, scale, rotation, opacity } = MOTION_FIELDS;
@@ -69,7 +70,11 @@ const start: Moment<TextEdgeAnimation, TextChannel> = {
     const { delay, duration } = animation;
     return { from: fit(delay) - before, to: fit(delay + duration) - before };
   },
-  stay: (animation, { to }) => ({ from: -cutOf(animation).before, to }),
+  // Its cursor stays a moment after the last letter.
+  stay: (animation, { to }) => ({
+    from: -cutOf(animation).before,
+    to: animation.cursor ? to + textConfig.animations.cursor.after : to,
+  }),
   left(animation, { span, at }) {
     const { before } = cutOf(animation);
     const after = Math.max(0, span.to - at);

@@ -140,6 +140,8 @@ export interface TextPiece {
   width: number;
   /** Its letters among those of its line, counted from the left as they are drawn. */
   letters: { from: number; count: number };
+  /** Cut from inside words read from the right, so its signs go the way they go there. */
+  fromRight?: true;
 }
 
 /** One unit's movement: lengths in px, rotation in degrees, about a point from the box center. */
@@ -149,13 +151,18 @@ export interface UnitMove {
   scale: number;
   rotation: number;
   about: Vec2;
+  /** How deep its unit nests, from 0, the whole text. */
+  depth: number;
 }
 
-/** What the animations make of a piece: its moves from the outermost unit to the letter, and the band it shows in. */
+/** What the animations make of a piece: its moves from the outermost unit to the letter, and the bands it shows in. */
 export interface PiecePose {
   moves: readonly UnitMove[];
   opacity: number;
-  band?: { top: number; bottom: number };
+  /** How much of it there is for the box behind: its opacity, by the share of it that is revealed. */
+  arrived: number;
+  /** Missing while nothing cuts it. Each goes along with the moves of the units outside its own, of `depth`. */
+  bands?: readonly { top: number; bottom: number; depth: number }[];
 }
 
 /** Draws texts, keeping what it laid out: one per kernel. */

@@ -16,7 +16,8 @@ const JOINING = new RegExp(
   "u",
 );
 
-const matches = (words: string, pattern: RegExp): UnitPart[] =>
+/** The parts of some words a pattern finds. */
+export const matches = (words: string, pattern: RegExp): UnitPart[] =>
   Array.from(words.matchAll(pattern), ({ 0: text, index }) => ({ text, from: index }));
 
 const wordsOf = (words: string) => matches(words, /\S+/g);

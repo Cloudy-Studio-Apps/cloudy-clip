@@ -29,8 +29,8 @@ export { animationSpans } from "./logic/animations.time";
 export { textAnimationsSchema, textOrder, textUnit, textWhen } from "./logic/animations.schema";
 /** The animations of a stored list that can be played. */
 export { playable } from "./logic/animations.schema";
-/** The animations of texts cut in two or joined by their words: each plays whole. */
-export { wholeAnimations } from "./logic/animations.whole";
+/** The animations of a text cut in two by its words, and of two made one: each plays whole. */
+export { joinedAnimations, wholeAnimations } from "./logic/animations.whole";
 /** The numbers and defaults of texts: the ranges of an animation's values and how many a text can have. */
 export { textConfig } from "./text.config";
 /** The preset's style fields for a frame format. */
