@@ -1,8 +1,17 @@
-import type { GpuPass, GpuTexture } from "@/modules/junction";
-import type { PictureSize } from "@/modules/project";
+import type { GpuPass, GpuTexture, PictureBox } from "@/modules/junction";
+import type { Matrix3, PictureSize } from "@/modules/project";
 
 /** The pass types live in `junction`, so a transition's mix can name them; re-exported here. */
 export type { GpuInt, GpuPass, GpuTexture, GpuUniform } from "@/modules/junction";
+
+/** How a run takes its sources. */
+export interface GpuRunOptions {
+  /**
+   * Uploads them with color multiplied by alpha, for passes that filter them at other places than their texels:
+   * mixed with a clear texel, plain color turns dark. What the last pass gives is never multiplied.
+   */
+  premultiplied?: boolean;
+}
 
 /** Runs picture passes on one WebGL2 context. The only owner of WebGL in the app. */
 export interface GpuRunner {
@@ -23,9 +32,23 @@ export interface GpuRunner {
     source: TexImageSource | readonly TexImageSource[],
     size: PictureSize,
     passes: readonly GpuPass[],
+    options?: GpuRunOptions,
   ): HTMLCanvasElement;
   /** Frees the context and everything on it. */
   dispose(): void;
+}
+
+/** What `cardPass` draws, and where. */
+export interface CardPassOptions {
+  /** From the screen to the flat frame, both in output px (`SpacePlace.toFlat`). */
+  toFlat: Matrix3;
+  /** The part of the flat frame the picture covers, in output px. */
+  surface: PictureBox;
+  /** The part of the canvas the run covers, in canvas px. */
+  bounds: PictureBox;
+  /** Canvas px per output px. */
+  kx: number;
+  ky: number;
 }
 
 /** A framebuffer with its color texture. */
@@ -57,6 +80,18 @@ export interface GpuProgram {
 export interface GpuPrograms {
   get(pass: GpuPass): GpuProgram;
   dispose(): void;
+}
+
+/** Things kept by key, the least recently used let go past a cap. */
+export interface Kept<T> {
+  /** The item at `key`, now the most recently used. */
+  get(key: string): T | undefined;
+  /** Keeps `item` as the most recently used; one it replaces isn't dropped. */
+  set(key: string, item: T): void;
+  /** Lets go of the least recently used past the cap. */
+  trim(): void;
+  /** Lets go of them all. */
+  clear(): void;
 }
 
 /** Data textures by key, uploaded again only when their version changes. */

@@ -132,6 +132,7 @@ export const previewModule = defineModule({
           filterFailed: filters.failed,
           maskFailed: filters.maskFailed,
           mixWithoutGpu: filters.mixWithoutGpu,
+          cardFailed: filters.cardFailed,
           gpu: createGpuRunner(),
           capPasses: true,
         }),

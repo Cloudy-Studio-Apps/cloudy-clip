@@ -20,6 +20,7 @@ import {
   followsFileTime,
   formatOf,
   projectRef,
+  sharedValues,
   sourceTimeAt,
   splitMotion,
   withPartners,
@@ -60,10 +61,8 @@ export function splitClips(
         trackId: left.trackId,
         start: at,
         duration: left.duration - offset,
-        ...(left.transform && { transform: { ...left.transform } }),
-        ...(left.composite && { composite: { ...left.composite } }),
         // Both halves stay on the motion path, with the Progress keys copied below.
-        ...(left.follow && { follow: { ...left.follow } }),
+        ...sharedValues(target),
         ...(left.speed && { speed: { ...left.speed } }),
         // The grade, its stored versions and its shot group go with both halves.
         ...(left.grade && { grade: structuredClone(target.grade!) }),

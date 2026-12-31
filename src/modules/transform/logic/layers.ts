@@ -2,10 +2,12 @@ import type { Micros } from "@/core";
 import type { ElementApi, TextMeasure } from "@/modules/element";
 import {
   animatedClip,
+  clipSpace,
   clipTransform,
   matteTracks,
   motionAt,
   placedClip,
+  spacePlace,
   type ClipTransform,
   type Composition,
   type MediaId,
@@ -33,7 +35,7 @@ function shiftOf(placed: ClipTransform, own: ClipTransform, scale = 1): CanvasSh
  * Pictures on screen at `time` (media clips and elements that draw themselves), top-most first (the order to hit-test
  * in). Video clips whose picture size isn't known yet are left out; text is measured. Elements
  * without the transform group can't be moved on the canvas, so they are left out too, and so are clips
- * their motion hides or shrinks to nothing.
+ * their motion hides or shrinks to nothing. With `flat`, as the preview draws then, none has a `place`.
  */
 export function visibleLayers(
   state: ProjectState,
@@ -43,6 +45,7 @@ export function visibleLayers(
   time: Micros,
   measure: TextMeasure,
   liveProps: (clipId: string) => Record<string, unknown> | undefined = () => undefined,
+  flat = false,
 ): VisibleLayer[] {
   const layers: VisibleLayer[] = [];
   const mattes = matteTracks(state, composition);
@@ -81,6 +84,9 @@ export function visibleLayers(
         layer.shift = shiftOf(transform, own, pose?.scale);
       }
       if (pose) layer.still = unshift(transform, pose);
+      const space = clip.space && !flat ? clipSpace(clip) : undefined;
+      const place = space && spacePlace(composition.format, space, transform);
+      if (place) Object.assign(layer, { place, space });
       if (mattes.has(trackId)) layer.matte = true;
       layers.push(layer);
     }

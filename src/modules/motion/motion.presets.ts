@@ -9,11 +9,12 @@ import { effectPresets } from "./presets/effects";
 import { loopPresets } from "./presets/loops";
 import { movePresets } from "./presets/moves";
 import { pairOf } from "./presets/options";
+import { turnPresets } from "./presets/turns";
 
 const { duration, still, categories, curve } = motionConfig.transitions;
 
 /** The presets this module contributes. */
-export const builtInPresets = [...movePresets, ...loopPresets, ...effectPresets];
+export const builtInPresets = [...movePresets, ...loopPresets, ...turnPresets, ...effectPresets];
 
 /** Without the option that is the part's curve here. */
 const withoutCurve = <T>(values: Record<string, T>): Record<string, T> =>

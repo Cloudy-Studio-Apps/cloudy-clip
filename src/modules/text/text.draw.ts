@@ -1,3 +1,4 @@
+import { radians } from "@/core";
 import { paintStyle, rgbaColor, type DrawEnv } from "@/modules/element";
 import { textLayout } from "./logic/layout";
 import { textConfig } from "./text.config";
@@ -56,7 +57,7 @@ export function drawText(ctx: CanvasRenderingContext2D, props: TextProps, env: D
   ctx.save();
   ctx.setTransform(kx, 0, 0, ky, 0, 0);
   ctx.translate(place.cx, place.cy);
-  ctx.rotate((place.rotation * Math.PI) / 180);
+  ctx.rotate(radians(place.rotation));
   ctx.scale(place.flipX ? -sx : sx, place.flipY ? -sy : sy);
 
   const native = "letterSpacing" in ctx;
@@ -81,7 +82,7 @@ export function drawText(ctx: CanvasRenderingContext2D, props: TextProps, env: D
   ctx.textBaseline = "middle";
   ctx.lineJoin = "round";
   // Shadow sizes are in canvas pixels, not affected by the transform.
-  const angle = (shadow.angle * Math.PI) / 180;
+  const angle = radians(shadow.angle);
   const shadowPass = () => {
     ctx.shadowColor = rgbaColor(shadow);
     // A stretched shadow blurs by the smaller axis, so a squashed text doesn't smear.

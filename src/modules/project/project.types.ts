@@ -10,6 +10,7 @@ import type {
   Still,
   StoredGradeVersion,
 } from "./project.grade.types";
+import type { ClipSpace } from "./project.space.types";
 
 export * from "./project.grade.types";
 
@@ -496,6 +497,7 @@ export interface SharedGroupValues {
   transform: ClipTransform;
   composite: ClipComposite;
   follow: ClipFollow;
+  space: ClipSpace;
 }
 
 /** Id of a motion path, unique in the project. */
@@ -592,11 +594,11 @@ export interface FollowLive {
 export type MotionPart = "in" | "out" | "loop";
 
 /** A value of the clip that motion moves. */
-export type MotionField = "x" | "y" | "scale" | "rotation" | "opacity";
+export type MotionField = "x" | "y" | "scale" | "rotation" | "opacity" | keyof ClipSpace;
 
 /**
- * One value an In or Out moves. `x` and `y` are shares of the frame, `rotation` degrees, all three
- * added to the clip's own; `scale` and `opacity` are factors.
+ * One value an In or Out moves. `x` and `y` are shares of the frame, `depth` of its height, `rotation`,
+ * `turn` and `tilt` degrees, all added to the clip's own; `scale` and `opacity` are factors.
  */
 export interface EdgeChannel {
   field: MotionField;
@@ -701,8 +703,8 @@ export interface MotionAbout extends Vec2 {
 }
 
 /**
- * What motion adds to a clip at a moment: `x`, `y` (output px) and `rotation` are added, `scale` and
- * `opacity` multiply.
+ * What motion adds to a clip at a moment: `scale` and `opacity` multiply, the rest is added (`x`, `y`
+ * and `depth` in output px).
  */
 export interface MotionPose extends Record<MotionField, number> {
   /** The scale and rotation of a part with an `origin`, which are then not in the plain ones. */
@@ -730,6 +732,7 @@ export interface MotionPlaying {
 /** Unsaved values over a clip while it is edited, for `placedClip`. `motion` replaces the whole of it: `{}` is none. */
 export interface PlacedLive extends FollowLive {
   composite?: Partial<ClipComposite>;
+  space?: Partial<ClipSpace>;
   motion?: ClipMotion;
 }
 

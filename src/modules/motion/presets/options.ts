@@ -1,9 +1,15 @@
-/** What presets share: a direction, factors shown in %, and the curves of an In and its Out. */
+/** What presets share: a direction, factors shown in %, the shapes of a move and a loop, and the curves of an In and its Out. */
 import { prop } from "@/modules/element";
-import { presetEase, type EasePresetId, type EdgeChannel } from "@/modules/project";
+import {
+  presetEase,
+  type EasePresetId,
+  type EdgeChannel,
+  type LoopChannel,
+  type MotionField,
+} from "@/modules/project";
 import { motionConfig } from "../motion.config";
 
-const { directions, factors, leaves } = motionConfig;
+const { defaults, directions, factors, leaves, wave } = motionConfig;
 type Direction = keyof typeof directions;
 
 /** Where the clip comes from, or goes to. */
@@ -39,3 +45,27 @@ export const faded = (by?: number): EdgeChannel => ({
   away: 0,
   ...(by && { by }),
 });
+
+/** What every move is, with the curve it arrives with; it leaves with that one's pair. */
+export const move = (ease: EasePresetId) => ({
+  category: "move",
+  parts: ["in", "out"] as const,
+  ease: pairOf(ease),
+});
+
+export const loop = { category: "move", parts: ["loop"] as const };
+export const sized = {
+  properties: { amount },
+  defaults: () => ({ amount: defaults.amount }),
+};
+export const plain = { properties: {}, defaults: () => ({}) };
+
+/** From rest to `size`, to the other side and back, `cycles` times a turn: a sine wave. */
+export function swing(field: MotionField, size: number, cycles = 1): LoopChannel {
+  const tops = Array.from({ length: cycles * 2 }, (_, i) => ({
+    at: (i * 2 + 1) / (cycles * 4),
+    value: i % 2 === 0 ? size : -size,
+    ease: i === cycles * 2 - 1 ? wave.arrive : wave.between,
+  }));
+  return { field, points: [{ at: 0, value: 0, ease: wave.leave }, ...tops, { at: 1, value: 0 }] };
+}

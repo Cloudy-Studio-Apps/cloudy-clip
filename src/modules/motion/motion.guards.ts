@@ -32,6 +32,14 @@ export function requireClips(
   });
 }
 
+/** A 3D preset on a clip that can't turn in space. */
+export const notInSpace = (clipId: ClipId) =>
+  new CommandFailure(
+    "motion.unsupported",
+    `Clip "${clipId}" can't turn in space, so it can't have a 3D preset`,
+    { clipId },
+  );
+
 const noPart = (part: MotionPart) =>
   new CommandFailure(
     "motion.no_part",

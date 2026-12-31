@@ -12,14 +12,20 @@ import {
   scalePath,
 } from "@/modules/project";
 import { checkFormat, checkLength, compositionId, settings } from "./composition.guards";
-import { scaleKeys, scaleTransform } from "./logic/resize";
+import {
+  depthFactors,
+  pictureFactors,
+  scaleKeys,
+  scaleSpace,
+  scaleTransform,
+} from "./logic/resize";
 
 /** Changes a composition's name, format, background or length. */
 export const setSettings = defineCommand({
   id: "composition.setSettings",
   label: "Composition settings",
   description:
-    "Changes a composition's settings: name, format ({ width, height, fps }), background, duration (microseconds) and extendToFit. A duration without extendToFit turns Extend to fit off, so the length you set holds. When the size changes clips keep their positions, unless resize is scale, which keeps each in the same proportion of the frame; a picture that follows the frame (a solid with no size of its own) is left alone, since it already fits. Returns the composition.",
+    "Changes a composition's settings: name, format ({ width, height, fps }), background, duration (microseconds) and extendToFit. A duration without extendToFit turns Extend to fit off, so the length you set holds. When the size changes clips keep their positions, unless resize is scale, which keeps each in the same proportion of the frame; a picture that follows the frame (a solid with no size of its own) is left alone, since it already fits. A clip's 3D depth (space.depth) and its keys scale by the height's ratio, so a card shows as large as before at any aspect. Returns the composition.",
   undoable: true,
   input: z.object({
     compositionId,
@@ -39,32 +45,38 @@ export const setSettings = defineCommand({
     const clips = input.format && resize === "scale" ? compositionClips(state, id) : [];
     ctx.mutate(store, (draft) => {
       for (const clip of clips) {
-        const { id: clipId, kind, transform } = clip;
+        const { id: clipId, kind, transform, space } = clip;
         const definition = elements.get(kind)?.definition;
         const fit = definition?.picture?.fit;
-        if (!fit || !definition.supports?.transform) continue;
-        const follows = definition.picture?.followsFrame?.(clip) === true;
-        // A fitted picture refits to the new frame, so its masks scale with it; a natural-size one
-        // (text, stickers) is scaled by its transform below, which carries its masks already.
-        // shortcut: a fit that isn't uniform keeps masks round, upgrade if masks must stretch.
-        if (fit !== "none" || follows) {
-          Object.assign(
-            draft.clips[clipId]!,
-            scaleMasks(
-              clip,
-              Math.min(input.format!.width / before.width, input.format!.height / before.height),
-            ),
-          );
+        // Every card moves in depth with the frame, whatever its picture does.
+        if (space?.depth) draft.clips[clipId]!.space = scaleSpace(space, before, input.format!);
+        let factors: Record<string, number> = depthFactors(before, input.format!);
+        if (fit && definition.supports?.transform) {
+          const follows = definition.picture?.followsFrame?.(clip) === true;
+          // A fitted picture refits to the new frame, so its masks scale with it; a natural-size one
+          // (text, stickers) is scaled by its transform below, which carries its masks already.
+          // shortcut: a fit that isn't uniform keeps masks round, upgrade if masks must stretch.
+          if (fit !== "none" || follows) {
+            Object.assign(
+              draft.clips[clipId]!,
+              scaleMasks(
+                clip,
+                Math.min(input.format!.width / before.width, input.format!.height / before.height),
+              ),
+            );
+          }
+          // The transform and its keys already track the frame for a picture that follows it.
+          if (!follows) {
+            draft.clips[clipId]!.transform = scaleTransform(
+              transform ?? IDENTITY_TRANSFORM,
+              fit,
+              before,
+              input.format!,
+            );
+            factors = pictureFactors(fit, before, input.format!);
+          }
         }
-        // The transform and its keys already track the frame for such a picture.
-        if (follows) continue;
-        draft.clips[clipId]!.transform = scaleTransform(
-          transform ?? IDENTITY_TRANSFORM,
-          fit,
-          before,
-          input.format!,
-        );
-        const keys = scaleKeys(draft.clips[clipId]!.animation, fit, before, input.format!);
+        const keys = scaleKeys(draft.clips[clipId]!.animation, factors);
         if (keys) draft.clips[clipId]!.animation = keys;
       }
       if (input.format && resize === "scale") {

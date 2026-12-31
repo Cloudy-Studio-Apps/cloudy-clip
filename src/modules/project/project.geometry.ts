@@ -1,3 +1,4 @@
+import { radians } from "@/core";
 import type {
   Clip,
   ClipFit,
@@ -61,8 +62,8 @@ export function normalizeRotation(degrees: number): number {
 }
 
 /** A vector turned clockwise, in degrees. */
-function turned(x: number, y: number, degrees: number): Vec2 {
-  const turn = (degrees * Math.PI) / 180;
+export function turned(x: number, y: number, degrees: number): Vec2 {
+  const turn = radians(degrees);
   const cos = Math.cos(turn);
   const sin = Math.sin(turn);
   return { x: x * cos - y * sin, y: x * sin + y * cos };

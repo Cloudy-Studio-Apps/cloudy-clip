@@ -2,6 +2,7 @@ import type { Micros } from "@/core";
 import type { FontRequest } from "@/modules/fonts";
 import {
   IDENTITY_COMPOSITE,
+  IDENTITY_SPACE,
   IDENTITY_TRANSFORM,
   type ClipId,
   type Composition,
@@ -42,7 +43,8 @@ async function settle(
 ): Promise<void> {
   const deadline = performance.now() + limitMs;
   const transforms = bare ? new Map([[bare, IDENTITY_TRANSFORM]]) : undefined;
-  const live = bare ? new Map([[bare, { motion: {}, composite: IDENTITY_COMPOSITE }]]) : undefined;
+  const still = { motion: {}, composite: IDENTITY_COMPOSITE, space: IDENTITY_SPACE };
+  const live = bare ? new Map([[bare, still]]) : undefined;
   for (;;) {
     resetFonts();
     engine.render(project, composition, time, false, transforms, live);
@@ -85,7 +87,7 @@ export function createCapture(deps: PreviewCaptureDeps): PreviewCapture {
   async function capture(
     time: Micros,
     compositionId: CompositionId,
-    { bypassFilters = false, only, bare = false, filters }: CaptureOptions,
+    { bypassFilters = false, only, bare = false, flat = false, filters }: CaptureOptions,
   ): Promise<string> {
     clearTimeout(idleTimer);
     await deps.levelsSettled();
@@ -102,6 +104,7 @@ export function createCapture(deps: PreviewCaptureDeps): PreviewCapture {
       compare: null,
       viewer: [],
       only: only ?? null,
+      flat,
       filters,
     });
 

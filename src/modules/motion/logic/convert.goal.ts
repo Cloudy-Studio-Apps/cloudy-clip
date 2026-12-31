@@ -2,6 +2,7 @@
 import {
   animatedClip,
   clipComposite,
+  clipSpace,
   clipTransform,
   formatOf,
   motionAt,
@@ -47,7 +48,14 @@ export function goalOf(
   return (time) => {
     const at = animatedClip(clip, time);
     const { x, y, scale, rotation } = clipTransform(at);
-    const own: MotionValues = { x, y, scale, rotation, opacity: clipComposite(at).opacity };
+    const own: MotionValues = {
+      x,
+      y,
+      scale,
+      rotation,
+      opacity: clipComposite(at).opacity,
+      ...clipSpace(at),
+    };
     const pose = plays(time - clip.start) ? motionAt(state, clip, time, alone) : undefined;
     if (!pose) return { own, moved: own };
     const moved = { ...own };

@@ -7,13 +7,12 @@ import {
   animatedClip,
   applyMoves,
   canChangeSpeed,
-  clipComposite,
   clipName,
-  clipTransform,
   heldMotion,
   partnersOf,
   projectRef,
   rippleMoves,
+  sharedValues,
   sourceSpan,
   sourceTimeAt,
   speedOf,
@@ -188,12 +187,10 @@ export const freezeFrame = defineCommand({
       props: structuredClone(baked.props),
       speed: { ...DEFAULT_SPEED, rate: 0 },
       ...(clip.mediaId !== undefined && { mediaId: clip.mediaId }),
-      ...(baked.transform && { transform: { ...clipTransform(baked) } }),
-      ...(baked.composite && { composite: { ...clipComposite(baked) } }),
       // Standing at that moment, with what it draws.
       ...(motion && { motion: structuredClone(motion) }),
-      // Held on its motion path where Progress is at that moment (keyed into `baked`).
-      ...(baked.follow && { follow: { ...baked.follow } }),
+      // Keyed ones are baked in too: its place on a motion path is where Progress is at that moment.
+      ...sharedValues(baked),
       // Keyed grade values are already written into `baked.grade`, so the hold is a still grade.
       ...(baked.grade && { grade: structuredClone(baked.grade) }),
       // Masks at the frozen moment (keyed values are baked into `baked.masks`), and the matte.

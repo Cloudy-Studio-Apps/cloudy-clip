@@ -123,7 +123,7 @@ export const textElement = defineElement<typeof textProperties, TextProps>({
   name: "Text",
   source: "none",
   tracks: ["video"],
-  supports: { transform: true, composite: true, follow: true },
+  supports: { transform: true, composite: true, follow: true, space: true },
   properties: textProperties,
   layout: textPanelLayout,
   defaults: (format) => ({ text: defaults.words, ...defaultTextStyle(format) }),
@@ -157,5 +157,6 @@ export const textElement = defineElement<typeof textProperties, TextProps>({
     size: (props, env) => textLayout(props.text, props, env.measure).box,
     overflow: textOverflow,
     draw: drawText,
+    constant: () => true,
   },
 });

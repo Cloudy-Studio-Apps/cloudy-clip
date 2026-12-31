@@ -24,6 +24,8 @@ export type PropCondition = string | ((props: Record<string, unknown>) => boolea
 export interface PropUi {
   /** Label in the panel; defaults to the field name ("letterSpacing" → "Letter spacing"). */
   label?: string;
+  /** What the value means, for agents reading element_describe; the panel doesn't show it. */
+  description?: string;
   /** The field's full name where it stands without its row or section, such as a keyframe row. */
   name?: string;
   /** Control id from the inspector's `propertyControls`; defaults by value type. */
@@ -207,6 +209,10 @@ export interface PictureDefinition<P> {
    * the frame while it says no, so it must say yes once loading has failed. Absent means ready.
    */
   ready?(props: P, env: { time: Micros }): boolean;
+  /**
+   * Whether the picture stays the same as time passes with these values. Missing means it may move.
+   */
+  constant?(props: P): boolean;
   /**
    * Whether this clip's picture takes its size from the frame. Resizing a composition with `scale`
    * leaves such a clip alone, since it already grows with the frame.

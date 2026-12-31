@@ -1,17 +1,10 @@
 /** The In and Out moves. */
-import type { EasePresetId, EdgeChannel } from "@/modules/project";
+import type { EdgeChannel } from "@/modules/project";
 import { motionConfig } from "../motion.config";
 import { defineMotionPreset } from "../motion.points";
-import { amount, direction, distance, faded, pairOf } from "./options";
+import { amount, direction, distance, faded, move } from "./options";
 
 const { defaults, directions, moves } = motionConfig;
-
-/** What every move is, with the curve it arrives with; it leaves with that one's pair. */
-const move = (ease: EasePresetId) => ({
-  category: "move",
-  parts: ["in", "out"] as const,
-  ease: pairOf(ease),
-});
 
 /** Off to a side, `far` of the frame times `factor`. */
 const toward = (side: keyof typeof directions, far: { x: number; y: number }, factor: number) =>

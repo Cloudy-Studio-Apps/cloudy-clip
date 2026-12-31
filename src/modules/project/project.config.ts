@@ -4,7 +4,7 @@ import type { EasePresetId, Gradient, MotionField, ProjectFormat } from "./proje
 /** Named here because `ease.maxHeight` is its inverse. */
 const FLAT_CHANGE = 0.0001;
 
-/** The numbers the project module works with: curves, keys, speed ramps, sound sampling, motion paths, and In, Out and Loop. */
+/** The numbers the project module works with: curves, keys, speed ramps, sound sampling, motion paths, clips in space, and In, Out and Loop. */
 export const projectConfig = {
   /** Format of what has no composition to take one from: vertical full HD, for short-form video. */
   format: { width: 1080, height: 1920, fps: 30 } as ProjectFormat,
@@ -141,15 +141,31 @@ export const projectConfig = {
     /** A fitted handle shorter than this share of the segment's chord is taken as a third of it. */
     fitMinHandle: 1e-6,
   },
+  /** Clips in space: how they are seen, and when they count as flat. */
+  space: {
+    /** The viewer's field of view from the frame's top to its bottom, in degrees. */
+    lens: 40,
+    /** The least distance from the viewer at which a point shows, in output px. */
+    near: 1,
+    /** The farthest point of a card the screen is brought back to, in output px: past it is its horizon. */
+    far: 1_000_000,
+    /** Under this a value is 0. */
+    flat: 1e-6,
+    /** Under this, the cosine of the angle a card is seen at counts as seen from its edge. */
+    edge: 1e-4,
+  },
   motion: {
     /** The range of what a part makes of each value, stored or played: x and y are shares of the frame,
-     * scale and opacity factors, rotation degrees. A curve that swings past it stops at it. */
+     * depth of its height, scale and opacity factors, rotation, turn and tilt degrees. A curve that swings past it stops at it. */
     ranges: {
       x: { min: -10, max: 10 },
       y: { min: -10, max: 10 },
       scale: { min: 0, max: 20 },
       rotation: { min: -3600, max: 3600 },
       opacity: { min: 0, max: 1 },
+      turn: { min: -3600, max: 3600 },
+      tilt: { min: -3600, max: 3600 },
+      depth: { min: -10, max: 10 },
     } satisfies Record<MotionField, { min: number; max: number }>,
     /** The farthest an `origin` is from the picture's center, as a share of it: its edge. */
     reach: 0.5,

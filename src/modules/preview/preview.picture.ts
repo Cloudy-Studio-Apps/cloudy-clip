@@ -1,16 +1,21 @@
 import { createStore } from "zustand/vanilla";
+import { createOwners } from "@/core";
 import type { PictureControl, PictureOptions, PictureViewState } from "./preview.types";
 
 /**
- * The live preview's picture state of one kernel: bypass, compare and the viewer's passes, the
- * listeners told after each live draw, and frame reads from `canvas()` (the canvas drawn on now).
+ * The live preview's picture state of one kernel: bypass, compare, the viewer's passes and who wants
+ * it flat, the listeners told after each live draw, and frame reads from `canvas()` (the canvas drawn
+ * on now).
  */
 export function createPicture(canvas: () => HTMLCanvasElement | null): PictureControl {
+  const flat = createOwners();
   const view = createStore<PictureViewState>()(() => ({
     bypass: false,
     compare: null,
     viewer: {},
+    flat: flat.store.getState().owners,
   }));
+  flat.store.subscribe(({ owners }) => view.setState({ flat: owners }));
   const listeners = new Set<() => void>();
   let options: PictureOptions | null = null;
   let seen: PictureViewState | null = null;
@@ -33,6 +38,7 @@ export function createPicture(canvas: () => HTMLCanvasElement | null): PictureCo
       else return;
       view.setState({ viewer });
     },
+    setFlat: flat.set,
     onFrame(listener) {
       listeners.add(listener);
       return () => void listeners.delete(listener);
@@ -54,7 +60,13 @@ export function createPicture(canvas: () => HTMLCanvasElement | null): PictureCo
       if (state !== seen || !options) {
         seen = state;
         const viewer = Object.entries(state.viewer).map(([id, passes]) => ({ id, passes }));
-        options = { bypass: state.bypass, compare: state.compare, viewer, only: null };
+        options = {
+          bypass: state.bypass,
+          compare: state.compare,
+          viewer,
+          only: null,
+          flat: state.flat.length > 0,
+        };
       }
       return options;
     },

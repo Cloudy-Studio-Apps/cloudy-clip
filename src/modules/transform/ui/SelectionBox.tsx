@@ -1,28 +1,31 @@
 import { forwardRef } from "react";
-import type { ClipPlacement, ClipTransform, ProjectFormat } from "@/modules/project";
+import type { ClipPlacement, ClipTransform, ProjectFormat, SpacePlace } from "@/modules/project";
 import type { BoxSide } from "../transform.types";
-import { boxStyle, pivotStyle } from "./box.style";
+import { boxLook } from "./box.style";
 import { transformConfig } from "../transform.config";
 
-const HANDLE = "absolute size-2 border border-primary bg-white";
-/** Where each handle sits, by its side. */
-const CORNERS = {
-  lt: "-left-1 -top-1",
-  rt: "-right-1 -top-1",
-  lb: "-bottom-1 -left-1",
-  rb: "-bottom-1 -right-1",
-} satisfies Partial<Record<BoxSide, string>>;
-const SIDES_X = {
-  l: "-left-1 top-1/2 -translate-y-1/2",
-  r: "-right-1 top-1/2 -translate-y-1/2",
-} satisfies Partial<Record<BoxSide, string>>;
-const SIDES_Y = {
-  t: "-top-1 left-1/2 -translate-x-1/2",
-  b: "-bottom-1 left-1/2 -translate-x-1/2",
-} satisfies Partial<Record<BoxSide, string>>;
+const CURSORS = {
+  scale: "cursor-nwse-resize",
+  stretchX: "cursor-ew-resize",
+  stretchY: "cursor-ns-resize",
+} as const;
+
+/** What the handle on each side does. */
+const SIDES = {
+  lt: "scale",
+  rt: "scale",
+  lb: "scale",
+  rb: "scale",
+  l: "stretchX",
+  r: "stretchX",
+  t: "stretchY",
+  b: "stretchY",
+} satisfies Record<BoxSide, keyof typeof CURSORS>;
 
 interface SelectionBoxProps {
   placement: ClipPlacement;
+  /** Where the picture's card lands on the screen; missing when it is flat. */
+  place?: SpacePlace;
   /** Where the pivot is; only for a box that shows it. */
   transform?: ClipTransform;
   format: ProjectFormat;
@@ -37,71 +40,68 @@ interface SelectionBoxProps {
 }
 
 /**
- * The outline of the selected picture (or of anything placed like one): drag inside to move, a corner to
- * scale, a side to stretch (past the pivot flips), the handle on top to rotate (Shift snaps to 15°),
- * Alt+drag the crosshair to move the pivot (a plain drag on it moves the picture). Handles are found by
+ * The outline of the selected picture (or of anything placed like one), a layer over the whole frame: drag
+ * inside to move, a corner to scale, a side to stretch (past the pivot flips), the handle on top to rotate
+ * (Shift snaps to 15°), Alt+drag the crosshair to move the pivot (a plain drag on it moves the picture).
+ * Around a card in space it has the card's shape, with handles of the same size. Handles are found by
  * their `data-handle` attribute, those on a corner or a side also by `data-side` (`BoxSide`); a handle
- * whose field the element doesn't support isn't shown.
+ * whose field the element doesn't support isn't shown. It takes presses where its parent does.
  */
 export const SelectionBox = forwardRef<HTMLDivElement, SelectionBoxProps>(function SelectionBox(
-  { placement, transform, format, handles },
+  { placement, place, transform, format, handles },
   ref,
 ) {
+  const { outline, outlineStyle, parts } = boxLook(placement, format, place, transform);
   return (
-    <div
-      ref={ref}
-      data-handle="move"
-      className="absolute cursor-move outline outline-1 outline-primary"
-      style={boxStyle(placement, format)}
-    >
+    <div ref={ref} data-selection-box className="absolute inset-0">
+      <svg
+        className="absolute inset-0 size-full overflow-visible"
+        viewBox="0 0 100 100"
+        preserveAspectRatio="none"
+      >
+        <polygon
+          data-handle="move"
+          points={outline}
+          fill="transparent"
+          vectorEffect="non-scaling-stroke"
+          className="cursor-move stroke-primary"
+          style={outlineStyle}
+        />
+      </svg>
       {/* First, so a handle sitting on the pivot stays on top of it. */}
       {handles.pivot && transform && (
         <i
           data-handle="pivot"
           title="Pivot (Alt+drag to move it)"
-          className="absolute size-3.5 -translate-x-1/2 -translate-y-1/2 cursor-move rounded-xs border border-primary"
-          style={pivotStyle(transform)}
+          className="absolute size-3.5 cursor-move rounded-xs border border-primary"
+          style={parts.pivot}
         >
           <span className="pointer-events-none absolute inset-x-0 top-1/2 h-px bg-primary" />
           <span className="pointer-events-none absolute inset-y-0 left-1/2 w-px bg-primary" />
         </i>
       )}
-      {handles.scale &&
-        Object.entries(CORNERS).map(([side, place]) => (
-          <i
-            key={side}
-            data-handle="scale"
-            data-side={side}
-            className={`${HANDLE} cursor-nwse-resize ${place}`}
-          />
-        ))}
-      {handles.stretchX &&
-        Object.entries(SIDES_X).map(([side, place]) => (
-          <i
-            key={side}
-            data-handle="stretchX"
-            data-side={side}
-            className={`${HANDLE} cursor-ew-resize ${place}`}
-          />
-        ))}
-      {handles.stretchY &&
-        Object.entries(SIDES_Y).map(([side, place]) => (
-          <i
-            key={side}
-            data-handle="stretchY"
-            data-side={side}
-            className={`${HANDLE} cursor-ns-resize ${place}`}
-          />
-        ))}
+      {Object.entries(SIDES).map(
+        ([side, handle]) =>
+          handles[handle] && (
+            <i
+              key={side}
+              data-handle={handle}
+              data-side={side}
+              className={`absolute size-2 border border-primary bg-white ${CURSORS[handle]}`}
+              style={parts[side]}
+            />
+          ),
+      )}
       {handles.rotate && (
-        <>
-          <span className="pointer-events-none absolute -top-5 left-1/2 h-4 w-px bg-primary" />
-          <i
-            data-handle="rotate"
-            title={`Rotate (Shift snaps to ${transformConfig.rotation.shiftStep}°)`}
-            className="absolute -top-7 left-1/2 size-2.5 -translate-x-1/2 cursor-grab border border-primary bg-white"
-          />
-        </>
+        <i
+          data-handle="rotate"
+          title={`Rotate (Shift snaps to ${transformConfig.rotation.shiftStep}°)`}
+          className="absolute size-2.5 cursor-grab border border-primary bg-white"
+          style={parts.rotate}
+        >
+          {/* Its stem: what `box.rotateGap` leaves between it and the handle on the top side. */}
+          <span className="pointer-events-none absolute left-1/2 top-full h-3.75 w-px bg-primary" />
+        </i>
       )}
     </div>
   );

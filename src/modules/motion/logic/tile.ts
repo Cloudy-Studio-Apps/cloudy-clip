@@ -1,14 +1,16 @@
 /** How a part shows in a tile: the clip's picture moved by `project`'s own functions, on a tile for a frame. */
-import { clamp } from "@/core";
+import { clamp, radians } from "@/core";
 import { ClipMixer } from "@/modules/preview";
 import {
   clipComposite,
   clipPlacement,
+  clipSpace,
   clipTransform,
   createEmptyProject,
   formatOf,
   placedClip,
   projectConfig,
+  spacePlace,
   transformScale,
   type Clip,
   type ClipMotion,
@@ -26,7 +28,7 @@ import type {
   TileScene,
   TileStep,
 } from "../motion.types";
-import { drawMixed, drawPlaced } from "./draw";
+import { drawCard, drawMixed, drawPlaced } from "./draw";
 
 const { tile } = motionConfig;
 /** The tile as the frame a picture is placed in. */
@@ -102,7 +104,7 @@ function resting({ image, transform }: ClipPicture) {
   const place = (scale: number) =>
     clipPlacement(FRAME, image, { ...transform, x: 0, y: 0, scale, about: undefined });
   const { width, height, rotation } = place(1);
-  const turn = (rotation * Math.PI) / 180;
+  const turn = radians(rotation);
   const [cos, sin] = [Math.abs(Math.cos(turn)), Math.abs(Math.sin(turn))];
   const scale = Math.min(
     (tile.fill * tile.width) / (cos * width + sin * height),
@@ -175,16 +177,26 @@ export function tileScene(
         const alpha = opacity * (solid ? 1 : clipComposite(placed).opacity);
         if (alpha <= 0) continue;
         const moved = clipTransform(placed);
-        const at = clipPlacement(FRAME, image, {
+        const inTile = {
           ...moved,
           x: (moved.x / format.width) * tile.width * closer,
           y: (moved.y / format.height) * tile.height * closer,
-        });
+        };
+        const at = clipPlacement(FRAME, image, inTile);
         const place = { ...at, cx: at.cx + dx, cy: at.cy + dy };
         const grown = transformScale(moved) / transformScale(transform);
         const redraws = mixer.steps(mixes, placed, time, project);
-        if (redraws.length === 0) drawPlaced(ctx, image, place, alpha);
-        else drawMixed(ctx, mixer, redraws, format, image, place, grown, alpha);
+        const space = clipSpace(placed);
+        const card = spacePlace(
+          FRAME,
+          { ...space, depth: (space.depth / format.height) * tile.height },
+          { ...inTile, x: inTile.x + dx, y: inTile.y + dy },
+        );
+        // No preset both redraws the picture and turns it.
+        if (redraws.length > 0) {
+          drawMixed(ctx, mixer, redraws, format, image, place, grown, alpha);
+        } else if (card) drawCard(ctx, image, place, alpha, card, space);
+        else drawPlaced(ctx, image, place, alpha);
       }
     },
   };

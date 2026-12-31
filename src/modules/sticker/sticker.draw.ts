@@ -1,4 +1,4 @@
-import { microsToSeconds } from "@/core";
+import { microsToSeconds, radians } from "@/core";
 import type { DrawEnv } from "@/modules/element";
 import type { StickerArt, StickerArtCache } from "./sticker.types";
 
@@ -24,7 +24,7 @@ export function drawSticker(
   ctx.save();
   ctx.setTransform(kx, 0, 0, ky, 0, 0);
   ctx.translate(place.cx, place.cy);
-  ctx.rotate((place.rotation * Math.PI) / 180);
+  ctx.rotate(radians(place.rotation));
   ctx.scale(place.flipX ? -1 : 1, place.flipY ? -1 : 1);
   const box = { width: place.width, height: place.height };
   const seconds = microsToSeconds(env.time);

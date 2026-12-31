@@ -1,16 +1,18 @@
 /** Runs one mix, a junction's or a clip's, and how it reaches the GPU. */
 import { createLogger } from "@/core";
 import type { MixEnv, MixGpu } from "@/modules/junction";
-import { GpuUnavailable } from "../gpu/gpu.errors";
+import { gpuFailure, GpuUnavailable } from "../gpu/gpu.errors";
 import type { GpuRunner } from "../gpu/gpu.types";
 import { seededRandom } from "../logic/random";
 import type { MixCall, MixGpuHost } from "./engine.types";
 
 const log = createLogger("preview.mix");
+/** What an error says needed the GPU. */
+const WHAT = "A transition or an animation";
 
 /** `MixEnv.withoutGpu` in a capture or an export, which never writes a mix's plainer look. */
 const unavailable = (): never => {
-  throw new GpuUnavailable();
+  throw gpuFailure(WHAT, new GpuUnavailable());
 };
 
 /**
@@ -31,14 +33,7 @@ export function createMixGpuHost(
     try {
       return runner.run(pictures, size, passes);
     } catch (error) {
-      if (error instanceof GpuUnavailable) throw error;
-      const reason = error instanceof Error ? error.message : String(error);
-      throw new GpuUnavailable(
-        `A transition or an animation failed on the graphics card: ${reason}`,
-        {
-          cause: error,
-        },
-      );
+      throw gpuFailure(WHAT, error);
     }
   };
   return {

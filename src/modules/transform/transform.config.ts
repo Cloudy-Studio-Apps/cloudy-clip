@@ -1,4 +1,4 @@
-/** The numbers of the canvas gestures and of the transform properties' ranges, and how to find the overlay. */
+/** The numbers of the canvas gestures and of the transform properties' ranges, and how to find the overlay and its box. */
 export const transformConfig = {
   offset: {
     /** The farthest `x` and `y` take a picture from the frame's center, either way, in output px. */
@@ -15,6 +15,8 @@ export const transformConfig = {
   box: {
     /** A picture at a smaller scale than this, by its own, its keys or its motion, has no box. */
     leastScale: 0.01,
+    /** From the middle of its top side to the middle of the rotate handle, in screen px. */
+    rotateGap: 23,
   },
   stretch: {
     /** Largest Width or Height either way: a side drag and the property accept the same. */
@@ -51,5 +53,7 @@ export const transformConfig = {
   selectors: {
     /** The canvas tools' root, which covers the frame. */
     overlay: "[data-transform-overlay]",
+    /** A `SelectionBox`, for `applyBox`. */
+    box: "[data-selection-box]",
   },
 } as const;

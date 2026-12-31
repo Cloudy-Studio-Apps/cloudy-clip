@@ -1,10 +1,8 @@
-import { microsToSeconds, type Micros } from "@/core";
+import { microsToSeconds, type Micros, radians } from "@/core";
 import { canvasTextMeasure, mergeProps, type PictureDefinition } from "@/modules/element";
 import {
-  clipComposite,
   clipPlacement,
   clipTransform,
-  transformScale,
   type PlacedLive,
   formatOf,
   type Clip,
@@ -34,7 +32,6 @@ import {
   rampOf,
   rateAt,
   sourceTimeAt,
-  usableMatte,
 } from "@/modules/project";
 import { cappedPassSize } from "../logic/capping";
 import { resolveFrame } from "../logic/frame";
@@ -53,8 +50,9 @@ import type {
 import { elementUrl, quietSlot, voiceSlot } from "./engine.audio";
 import { PITCH_LEAD_SECONDS } from "./engine.soundchain";
 import { ImageCache } from "./engine.images";
+import { CardPainter } from "./engine.cards";
 import { ClipMixer } from "./engine.clipmix";
-import { cutLayer, landLayer } from "./engine.composite";
+import { ClipPainter, onSurface } from "./engine.clips";
 import { EngineFilters } from "./engine.filters";
 import { createLineLists, NO_LINES } from "./engine.line";
 import { MaskMattes } from "./engine.mattes";
@@ -67,11 +65,9 @@ import { MediaSlotPool } from "./engine.slots";
 import { RAMP_RATE_STEP, syncSlot } from "./engine.sync";
 import type {
   CachedPicture,
-  ClipDrawer,
-  ClipSurface,
+  ClipDrawing,
   EngineOptions,
   FilterSubject,
-  MatteFrame,
   MixGpuHost,
   Nesting,
   PictureSurface,
@@ -93,18 +89,10 @@ const PRELOAD_FRAMES: Micros = 1_000_000;
 
 /** No gesture or live patch: what clips inside a placement are drawn with. */
 const NOTHING = new Map();
-const NO_MATTES: ReadonlyMap<MaskId, MatteFrame> = new Map();
 const NO_MIXES: readonly ClipMix[] = [];
 
 /** Every clip, with its filters, and nothing over the frame. */
-const PLAIN: PictureOptions = { bypass: false, compare: null, viewer: [], only: null };
-
-/** A place in the frame as one on a surface that starts at another corner. */
-const onSurface = <P extends { cx: number; cy: number }>(place: P, on: PictureSurface): P => ({
-  ...place,
-  cx: place.cx - on.left / on.kx,
-  cy: place.cy - on.top / on.ky,
-});
+const PLAIN: PictureOptions = { bypass: false, compare: null, viewer: [], only: null, flat: false };
 
 /**
  * Draws a picture at its placement, mirrored by its flip, and leaves the canvas as it was: a
@@ -116,7 +104,7 @@ function land(on: PictureSurface, source: CanvasImageSource, placed: ClipPlaceme
   target.save();
   target.setTransform(kx, 0, 0, ky, 0, 0);
   target.translate(place.cx, place.cy);
-  target.rotate((place.rotation * Math.PI) / 180);
+  target.rotate(radians(place.rotation));
   target.scale(place.flipX ? -1 : 1, place.flipY ? -1 : 1);
   target.drawImage(source, -place.width / 2, -place.height / 2, place.width, place.height);
   target.restore();
@@ -172,10 +160,12 @@ export class HtmlMediaEngine implements PreviewEngine {
   private readonly maskPainter: MaskPainter;
   /** Matte files of masks whose kind has one (an auto mask's). */
   private readonly mattes: MaskMattes;
-  /** Clips' pictures redrawn at a time (`clipMixes`), on canvases of their own. */
+  /** Clips' pictures redrawn at a time (`clipMixes`) or in space, on canvases of their own. */
   private readonly clipMixer = new ClipMixer();
   /** The GPU for mixes; a capture or an export fails its frame when a mix lacks it. */
   private readonly mixGpu: MixGpuHost;
+  /** Draws each clip of a frame with its masks, matte, mixes, blend and opacity. */
+  private readonly clips: ClipPainter;
 
   constructor(
     private canvas: HTMLCanvasElement,
@@ -200,6 +190,13 @@ export class HtmlMediaEngine implements PreviewEngine {
       onFailure: (error) => options.maskFailed?.(error),
     });
     this.mixGpu = createMixGpuHost(options.gpu, strict, () => options.mixWithoutGpu?.());
+    const cards = new CardPainter({
+      gpu: options.gpu,
+      strict,
+      onFailure: (error) => options.cardFailed?.(error),
+    });
+    const { mattes, maskPainter, clipMixer, mixGpu } = this;
+    this.clips = new ClipPainter({ mattes, maskPainter, clipMixer, mixGpu, cards });
   }
 
   setPicture(options: PictureOptions): void {
@@ -584,8 +581,6 @@ export class HtmlMediaEngine implements PreviewEngine {
     for (const { clips } of tracks) {
       for (const { clip, inner } of clips) if (inner) inners.set(clip.id, inner);
     }
-    const mixes = this.options.clipMixes?.() ?? NO_MIXES;
-    const whole = (ctx: CanvasRenderingContext2D) => ({ ctx, kx, ky, left: 0, top: 0 });
     /**
      * Paints a clip on what `open` gives for its place; where its mask space sits in the frame, or null when
      * nothing was drawn.
@@ -609,65 +604,25 @@ export class HtmlMediaEngine implements PreviewEngine {
     // its opacity.
     const only = prefix === "" ? this.picture.only : null;
     const matteCanvases = new Map<TrackId, HTMLCanvasElement>();
-    // `blend` is false under a junction: the picture has no backdrop there (see `drawTrack`).
-    // `matted` is false on a matte track, whose clips' own mattes are ignored (no chains).
-    const drawWith =
-      (matted: boolean): ClipDrawer =>
-      (on, clip, blend = true) => {
-        const composite = clipComposite(clip);
-        // Nothing to see: faded out, or hidden by its motion.
-        if (composite.opacity === 0) return;
-        const live = propsOverrides.get(clip.id);
-        const mode = blend ? composite.mode : "normal";
-        const all =
-          only === null
-            ? liveMasks(clip, live?.masks as Record<MaskId, Partial<ClipMask>> | undefined)
-            : [];
-        // A mask drawn from a matte file is off while it has none.
-        const files = all.length > 0 ? this.mattes.frames(pathOf(clip), format) : NO_MATTES;
-        const masks = all.filter((mask) => files.has(mask.id) || !this.mattes.sourced(mask));
-        const matteTrack = matted && only === null ? usableMatte(clip, mattes) : null;
-        const matte = matteTrack ? matteCanvases.get(matteTrack) : undefined;
-        const steps = this.clipMixer.steps(mixes, clip, time, project);
-        const plain = mode === "normal" && composite.opacity === 1;
-        if (plain && masks.length === 0 && !matte && steps.length === 0) {
-          paint(() => whole(on), clip);
-          return;
-        }
-        const landing = { mode, opacity: composite.opacity };
-        const cut = (surface: PictureSurface, mapping: MaskMapping, shrink: number) => {
-          const { ctx: layer, kx: x, ky: y } = surface;
-          const at = onSurface(mapping, surface);
-          const alpha = this.maskPainter.masks(layer.canvas, masks, at, x, y, files);
-          if (alpha) cutLayer(layer, alpha, "destination-in");
-          if (matte && clip.matte) {
-            const { canvas, op } = this.maskPainter.matte(matte, clip.matte);
-            cutLayer(layer, canvas, op, { x: -surface.left, y: -surface.top, scale: shrink });
-          }
-        };
-        if (steps.length === 0) {
-          const layer = whole(mix.layer());
-          const mapping = paint(() => layer, clip);
-          if (mapping) cut(layer, mapping, 1);
-          landLayer(on, layer.ctx.canvas, landing);
-          return;
-        }
-        const path = pathOf(clip);
-        const scale = transformScale(transforms.get(clip.id) ?? clipTransform(clip));
-        let box: ClipSurface | undefined;
-        const mapping = paint(
-          (place, overflow) =>
-            (box = this.clipMixer.open(path, steps, place, kx, ky, scale, overflow)),
-          clip,
-        );
-        if (!box || !mapping) return;
-        cut(box, mapping, box.shrink);
-        const mixed = this.clipMixer.run(path, box, format, this.mixGpu);
-        const { left, top, shrink } = mixed;
-        const at = { x: left / shrink, y: top / shrink, scale: 1 / shrink };
-        landLayer(on, mixed.ctx.canvas, landing, at);
-      };
-    const drawClip = drawWith(true);
+    const drawing: ClipDrawing = {
+      project,
+      format,
+      time,
+      kx,
+      ky,
+      mix,
+      mixes: this.options.clipMixes?.() ?? NO_MIXES,
+      mattes,
+      matteCanvases,
+      alone: only !== null,
+      flat: this.picture.flat,
+      transforms,
+      propsOverrides,
+      pathOf,
+      paint,
+    };
+    const drawClip = this.clips.drawer(drawing, true);
+    const drawMatte = this.clips.drawer(drawing, false);
 
     // Matte tracks first, each into its own canvas (never a `MixCanvases` slot, which a junction
     // being mixed may hold), drawn as any track but with its clips' own mattes ignored.
@@ -677,7 +632,7 @@ export class HtmlMediaEngine implements PreviewEngine {
         const ctx = this.maskPainter.track(prefix, track.id, target.canvas);
         const shown = clips.map(({ clip }) => clip);
         const frame = { project, format, track, clips: shown, time };
-        drawTrack(ctx, frame, mix, this.junctions, drawWith(false), this.mixGpu);
+        drawTrack(ctx, frame, mix, this.junctions, drawMatte, this.mixGpu);
         matteCanvases.set(track.id, ctx.canvas);
       }
     }

@@ -10,7 +10,7 @@ const byOrder = <F extends { order: number }>(list: readonly F[]) =>
 /**
  * The filters of one kernel for its engines: the contributions to `pictureFilters` and
  * `frameFilters`, sorted again only when they change, and a filter (or a mask's GPU part) failing
- * in the live preview, or a transition or an animation drawing without the GPU there, told to the
+ * in the live preview, or a transition, an animation or a clip in space drawing without the GPU there, told to the
  * user once per kernel.
  */
 export function createFilters(points: PointReader, log: Logger): PreviewFilters {
@@ -18,8 +18,13 @@ export function createFilters(points: PointReader, log: Logger): PreviewFilters 
   let frame = points.get(frameFilters);
   let set: FilterSet = { picture: byOrder(picture), frame: byOrder(frame) };
   const told = new Set<string>();
-  let maskTold = false;
-  let mixTold = false;
+  /** Logs and tells the user, the first time only. */
+  function tellOnce(id: string, logIt: () => void, message: string) {
+    if (told.has(id)) return;
+    told.add(id);
+    logIt();
+    notify("info", message);
+  }
   /** Sorts again when a contribution came or went; whether one did. */
   function refresh(): boolean {
     const nextPicture = points.get(pictureFilters);
@@ -48,18 +53,24 @@ export function createFilters(points: PointReader, log: Logger): PreviewFilters 
       notify("error", `The preview shows the picture without ${id}, which failed: ${reason}`);
     },
     maskFailed(error) {
-      if (maskTold) return;
-      maskTold = true;
-      log.warn("Mask feather or luma matte failed in the preview", error);
-      notify("info", "Soft mask edges need the graphics card; masks show hard edges for now.");
+      tellOnce(
+        "preview.mask",
+        () => log.warn("Mask feather or luma matte failed in the preview", error),
+        "Soft mask edges need the graphics card; masks show hard edges for now.",
+      );
     },
     mixWithoutGpu() {
-      if (mixTold) return;
-      mixTold = true;
-      log.warn("A mix drew without the GPU in the preview (no WebGL2)");
-      notify(
-        "info",
+      tellOnce(
+        "preview.mix",
+        () => log.warn("A mix drew without the GPU in the preview (no WebGL2)"),
         "Some transitions and animations need the graphics card; they show a simpler look for now.",
+      );
+    },
+    cardFailed(error) {
+      tellOnce(
+        "preview.card",
+        () => log.warn("A clip in space failed in the preview", error),
+        "3D needs the graphics card; clips show flat for now.",
       );
     },
   };

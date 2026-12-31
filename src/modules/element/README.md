@@ -26,7 +26,9 @@ declaration, and one command changes any element's values.
     number, boolean → toggle, color → color, paint → paint, enum → segmented up to 4 values else select, custom →
     its type's control; a spec's own `control` wins).
   - `logic/schema.ts`: `patchSchema`: every field optional, groups partial, unknown keys refused,
-    colors `#rrggbb` lowercased, `trim` strings trimmed before `min`; shared groups under their key.
+    colors `#rrggbb` lowercased, `trim` strings trimmed before `min`; shared groups under their key. A
+    property's `description` (what the value means; the panel doesn't show it) goes on its schema, so
+    `element_describe` shows it.
   - `logic/paint.ts`: the `paint` kind of value (`prop.paint({ opacity })`, a `#rrggbb` color or a gradient): `paintStyle` (a canvas fill style for a box centered on the origin; an angle runs clockwise from left to right, its ends reaching the corners), `paintCss` (a CSS background), `rgbaColor` (a color and an opacity as CSS `rgba()`, for `text`'s shadow). Its schema is `project`'s `paintSchema` (a gradient is always written whole). It can be keyed.
   - `logic/names.ts` (`fieldNames`): every field's full name and section, following the panel's
     layout ("Position X", "Outline color"; `Font` + `Size` only if two fields were both "Size"; a
@@ -75,6 +77,7 @@ declaration, and one command changes any element's values.
     ("value type … is not registered"), so no value is accepted, and the registry logs once
     `element "<kind>": value type "<name>" for "<path>" is not registered (is its module loaded?)`.
   - `picture.overflow(props)` (optional): how far past its `size` it can paint, in output px before its transform; what redraws a clip keeps that much around it.
+  - `picture.constant(props)` (optional): whether the picture stays the same as time passes with these values; missing means it may move.
   - `picture.followsFrame(clip)` (optional): whether the picture takes its size from the frame; resizing a composition with `scale` skips such a clip.
   - `picture.ready(props, { time })` (optional): whether `draw` can paint now. The engine holds the
     frame while it says no, as for a video frame still decoding (rule 22); asking may start loading,

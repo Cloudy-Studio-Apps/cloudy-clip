@@ -4,16 +4,12 @@ import { glitchPreset } from "@/modules/transition";
 import { blurRoom, drawBlurred } from "../logic/blur";
 import { motionConfig } from "../motion.config";
 import { defineMotionPreset } from "../motion.points";
-import { amount, faded, pairOf } from "./options";
+import { faded, pairOf, sized } from "./options";
 
-const { defaults, effects } = motionConfig;
+const { effects } = motionConfig;
 
-const sized = {
-  category: "effect",
-  properties: { amount },
-  defaults: () => ({ amount: defaults.amount }),
-};
-const edge = { ...sized, parts: ["in", "out"] as const, ease: pairOf("out") };
+const effect = { category: "effect", ...sized };
+const edge = { ...effect, parts: ["in", "out"] as const, ease: pairOf("out") };
 
 const blur = defineMotionPreset({
   ...edge,
@@ -46,7 +42,7 @@ const flash = defineMotionPreset({
 });
 
 const glitch = defineMotionPreset({
-  ...sized,
+  ...effect,
   id: "glitch-loop",
   name: "Glitch",
   parts: ["loop"],

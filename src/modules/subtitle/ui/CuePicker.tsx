@@ -1,8 +1,8 @@
 import { useStore } from "zustand";
 import { useModule } from "@/core";
-import { clipPlacement, projectRef, useOpenFormat, type ClipId } from "@/modules/project";
+import { projectRef, useOpenFormat, type ClipId } from "@/modules/project";
 import { timelineRef } from "@/modules/timeline";
-import { toFramePoint, topmostAt, useVisibleLayers } from "@/modules/transform";
+import { pickLayer, toFramePoint, useVisibleLayers } from "@/modules/transform";
 import { subtitleRef } from "../subtitle.ref";
 
 /** The layer over the frame that finds the cue under a click. */
@@ -16,9 +16,8 @@ export function CuePicker() {
 
   const cueAt = (e: React.MouseEvent<HTMLDivElement>): ClipId | undefined => {
     const cues = layers.filter((l) => !l.matte && clips[l.clipId]?.subtitle);
-    const placements = cues.map((l) => clipPlacement(format, l.source, l.transform, l.fit));
     const point = toFramePoint(e.currentTarget, format, e.clientX, e.clientY);
-    return cues[topmostAt(placements, point)]?.clipId;
+    return pickLayer(cues, format, point)?.clipId;
   };
 
   return (

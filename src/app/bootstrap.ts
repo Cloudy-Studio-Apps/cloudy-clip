@@ -28,6 +28,7 @@ import { motionModule } from "@/modules/motion";
 import { pathModule } from "@/modules/path";
 import { solidModule } from "@/modules/solid";
 import { soundModule } from "@/modules/sound";
+import { spaceModule } from "@/modules/space";
 import { speedModule } from "@/modules/speed";
 import { stickerModule } from "@/modules/sticker";
 import { storageModule } from "@/modules/storage";
@@ -58,6 +59,7 @@ const MODULES: AnyModuleDefinition[] = [
   compositionModule,
   inspectorModule,
   transformModule,
+  spaceModule,
   textModule,
   transitionModule,
   stickerModule,

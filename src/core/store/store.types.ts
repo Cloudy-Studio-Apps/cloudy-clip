@@ -84,3 +84,8 @@ export interface PatchableStoreInternal<T extends object> extends PatchableStore
   /** Replaces the whole state if the policy accepts it, or returns why not. */
   load(state: T): string | null;
 }
+
+/** Who asks for the same thing at once, by the names they gave. */
+export interface Owners {
+  owners: readonly string[];
+}

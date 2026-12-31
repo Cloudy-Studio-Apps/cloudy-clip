@@ -1,4 +1,10 @@
-import { normalizeRotation, type ClipPlacement, type ClipTransform } from "@/modules/project";
+import { radians } from "@/core";
+import {
+  normalizeRotation,
+  turned,
+  type ClipPlacement,
+  type ClipTransform,
+} from "@/modules/project";
 import type { FramePoint } from "../transform.types";
 import { transformConfig } from "../transform.config";
 
@@ -77,7 +83,7 @@ export function stretchTransform(
   from: FramePoint,
   to: FramePoint,
 ): ClipTransform {
-  const turn = ((start.rotation + (start.about?.rotation ?? 0)) * Math.PI) / 180;
+  const turn = radians(start.rotation + (start.about?.rotation ?? 0));
   const along =
     axis === "x"
       ? { x: Math.cos(turn), y: Math.sin(turn) }
@@ -104,11 +110,9 @@ export function pivotTransform(
   delta: FramePoint,
 ): ClipTransform {
   if (placement.width === 0 || placement.height === 0) return start;
-  const turn = (placement.rotation * Math.PI) / 180;
-  const localX = delta.x * Math.cos(turn) + delta.y * Math.sin(turn);
-  const localY = -delta.x * Math.sin(turn) + delta.y * Math.cos(turn);
-  const pivotX = start.pivotX + localX / (placement.width * (placement.flipX ? -1 : 1));
-  const pivotY = start.pivotY + localY / (placement.height * (placement.flipY ? -1 : 1));
+  const local = turned(delta.x, delta.y, -placement.rotation);
+  const pivotX = start.pivotX + local.x / (placement.width * (placement.flipX ? -1 : 1));
+  const pivotY = start.pivotY + local.y / (placement.height * (placement.flipY ? -1 : 1));
   return {
     ...start,
     x: start.x + delta.x,

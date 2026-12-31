@@ -15,3 +15,7 @@ export function roundTo(value: number, decimals: number): number {
   const factor = 10 ** decimals;
   return Math.round(value * factor) / factor;
 }
+
+export function radians(degrees: number): number {
+  return (degrees * Math.PI) / 180;
+}

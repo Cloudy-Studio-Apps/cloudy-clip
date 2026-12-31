@@ -7,6 +7,9 @@ export const KEY_PATHS = {
   y: "transform.y",
   scale: "transform.scale",
   rotation: "transform.rotation",
+  turn: "space.turn",
+  tilt: "space.tilt",
+  depth: "space.depth",
   progress: "follow.progress",
 } as const;
 

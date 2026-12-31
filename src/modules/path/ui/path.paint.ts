@@ -1,5 +1,5 @@
 import { pathData, type MotionPath, type PathPoint, type ProjectFormat } from "@/modules/project";
-import { applyBox, toFramePoint } from "@/modules/transform";
+import { applyBox, toFramePoint, transformConfig } from "@/modules/transform";
 import { boxPlacement } from "../logic/box";
 import { dotsData } from "../logic/dots";
 
@@ -64,7 +64,7 @@ export function paintShown(
     const { x, y } = points.at(Number(el.dataset.tripEnd))!;
     Object.assign(el.style, spot(x, y, format));
   });
-  const box = root.querySelector<HTMLElement>('[data-handle="move"]');
+  const box = root.querySelector<HTMLElement>(transformConfig.selectors.box);
   if (box) applyBox(box, boxPlacement(points, closed, format), format);
 }
 

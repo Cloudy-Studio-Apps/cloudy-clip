@@ -14,7 +14,7 @@ export function createStickerElement(library: StickerLibrary, art: StickerArtCac
     name: "Sticker",
     source: "none",
     tracks: ["video"],
-    supports: { transform: true, composite: true, follow: true },
+    supports: { transform: true, composite: true, follow: true, space: true },
     properties: {
       pack: prop.string({ hidden: true }),
       sticker: prop.string({ hidden: true }),
@@ -40,6 +40,8 @@ export function createStickerElement(library: StickerLibrary, art: StickerArtCac
       size: (props, { format }) =>
         stickerSize(format, library.find(props.pack, props.sticker)?.aspect ?? 1),
       draw: (ctx, props, env) => drawSticker(ctx, artOf(props), art, env),
+      // Art that isn't known yet may turn out to move.
+      constant: (props) => artOf(props)?.type === "image",
       ready(props) {
         if (!library.isLoaded(props.pack)) {
           if (library.hasFailed(props.pack)) return true;

@@ -4,6 +4,7 @@ import {
   clipPlacement,
   clipTransform,
   formatOf,
+  IDENTITY_SPACE,
   motionSpans,
   placedClip,
   type Clip,
@@ -77,9 +78,9 @@ export function trailOf(
   };
 }
 
-/** Whether a part moves, grows or turns the clip; one that only fades has no steps to show. */
+/** Whether a part moves, grows or turns the clip in the frame; one that only fades or turns in space has no steps to show. */
 export const leavesTrail = ({ channels }: Block) =>
-  channels.some(({ field }) => field !== "opacity");
+  channels.some(({ field }) => field !== "opacity" && !(field in IDENTITY_SPACE));
 
 /** The option of a preset that says where a clip comes from or goes to, by its control; undefined without one. */
 export function directionOption({ properties }: MotionPresetDefinition): string | undefined {

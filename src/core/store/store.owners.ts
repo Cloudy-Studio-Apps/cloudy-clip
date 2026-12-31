@@ -1,9 +1,9 @@
 import { createStore } from "zustand/vanilla";
-import type { CanvasOwners } from "./transform.types";
+import type { Owners } from "./store.types";
 
-/** Who asks for something at the same time (hiding the box, having the canvas): it holds while anyone does. */
+/** Who asks for something at the same time (hiding a box, having the canvas): it holds while anyone does. */
 export function createOwners() {
-  const store = createStore<CanvasOwners>(() => ({ owners: [] }));
+  const store = createStore<Owners>(() => ({ owners: [] }));
   return {
     store,
     set(owner: string, on: boolean) {

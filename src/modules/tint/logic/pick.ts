@@ -1,5 +1,19 @@
-import type { ClipGrade, ClipPlacement, GradeNodeId } from "@/modules/project";
-import type { FramePoint, LutLookup, PickFrame, PixelAt, Rgb, SourceSample } from "../tint.types";
+import {
+  flatPoint,
+  turned,
+  type ClipGrade,
+  type ClipPlacement,
+  type GradeNodeId,
+} from "@/modules/project";
+import type {
+  FramePoint,
+  LutLookup,
+  PickFrame,
+  PicturePlacement,
+  PixelAt,
+  Rgb,
+  SourceSample,
+} from "../tint.types";
 import { evaluatePixel } from "./color/evaluate";
 
 /** The color around pixel `(x, y)` of a frame: the mean of up to 3 × 3 pixels, 0…1. */
@@ -27,13 +41,9 @@ export function meanAround(frame: PickFrame, x: number, y: number): Rgb {
  * rotation and its flip, with the picture's aspect. Outside 0…1 when the point is off the picture.
  */
 export function pictureAt(placement: ClipPlacement, x: number, y: number): PixelAt {
-  const turn = (placement.rotation * Math.PI) / 180;
-  const dx = x - placement.cx;
-  const dy = y - placement.cy;
-  const lx = dx * Math.cos(turn) + dy * Math.sin(turn);
-  const ly = -dx * Math.sin(turn) + dy * Math.cos(turn);
-  const u = lx / placement.width + 0.5;
-  const v = 0.5 - ly / placement.height;
+  const local = turned(x - placement.cx, y - placement.cy, -placement.rotation);
+  const u = local.x / placement.width + 0.5;
+  const v = 0.5 - local.y / placement.height;
   return {
     u: placement.flipX ? 1 - u : u,
     v: placement.flipY ? 1 - v : v,
@@ -55,7 +65,7 @@ export function pickAt(
   point: FramePoint,
   grade: ClipGrade | null,
   nodeId: GradeNodeId | null,
-  placement: ClipPlacement | null,
+  placement: PicturePlacement | null,
   videoRange = true,
   lutOf?: LutLookup,
 ): Rgb | null {
@@ -67,19 +77,24 @@ export function pickAt(
 
 /**
  * The clip's own ungraded color around a point of the frame (`meanAround`) and where that is in its
- * picture (`pictureAt`). With a placement, a point off the picture gives null; without one, `at`
- * is the frame's own.
+ * picture (`pictureAt`), brought back through its place when it is in space: the color is read where it shows.
+ * With a placement, a point off the picture gives null, as does any on a card seen from its edge; without
+ * one, `at` is the frame's own.
  */
 export function sourceAt(
   frame: PickFrame,
   point: FramePoint,
-  placement: ClipPlacement | null,
+  placement: PicturePlacement | null,
 ): SourceSample | null {
   const x = Math.min(frame.width - 1, Math.max(0, Math.floor(point.u * frame.width)));
   const y = Math.min(frame.height - 1, Math.max(0, Math.floor(point.v * frame.height)));
   let at: PixelAt = { u: point.u, v: 1 - point.v, aspect: frame.width / frame.height };
   if (placement) {
-    at = pictureAt(placement, point.u * frame.width, point.v * frame.height);
+    const { place } = placement;
+    const shown = { x: point.u * frame.width, y: point.v * frame.height };
+    const flat = flatPoint(place, shown);
+    if (!flat) return null;
+    at = pictureAt(placement, flat.x, flat.y);
     if (at.u < 0 || at.u > 1 || at.v < 0 || at.v > 1) return null;
   }
   return { rgb: meanAround(frame, x, y), at };
@@ -92,7 +107,7 @@ export function sourceAt(
  */
 export function frameSamples(
   frame: PickFrame,
-  placement: ClipPlacement | null,
+  placement: PicturePlacement | null,
   most = 2400,
 ): SourceSample[] {
   const step = Math.max(1, Math.sqrt((frame.width * frame.height) / most));

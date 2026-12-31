@@ -11,7 +11,7 @@ import {
   projectRef,
   type FollowLive,
 } from "@/modules/project";
-import type { CanvasMove } from "@/modules/transform";
+import { slideDelta, toFramePoint, type CanvasMove } from "@/modules/transform";
 import { startDrag } from "@/ui";
 import { placeAlong } from "../logic/along";
 import { markPath } from "../path.mark.commands";
@@ -26,13 +26,14 @@ import { markPath } from "../path.mark.commands";
 export function alongMove(ctx: ModuleContext): CanvasMove {
   return {
     id: "path.along",
-    start({ clipId, down, frame, format, show }) {
+    start({ clipId, down, frame, format, place: card, show }) {
       const state = ctx.require(projectRef).store.getState();
       const clip = state.clips[clipId];
       const path = state.paths?.[clip?.follow?.pathId ?? ""];
       if (!clip || !path) return false;
       const { playback } = ctx.require(previewRef);
-      const box = frame.getBoundingClientRect();
+      const at = (e: PointerEvent) => toFramePoint(frame, format, e.clientX, e.clientY);
+      const from = at(down);
       const now = () => {
         const time = playback.getTime();
         const follow = animatedClip(clip, time).follow!;
@@ -47,15 +48,13 @@ export function alongMove(ctx: ModuleContext): CanvasMove {
       startDrag({
         event: down,
         perFrame: true,
-        onMove(dx, dy) {
+        onMove(_dx, _dy, e) {
           if (!held && playback.isPlaying()) void ctx.bus.run(pause, {});
           held ??= now();
           const { time, follow, lap, spot } = held;
-          const at = {
-            x: spot.x + (dx / box.width) * format.width,
-            y: spot.y + (dy / box.height) * format.height,
-          };
-          held.place = placeAlong(path, at, held.place);
+          const by = slideDelta(format, card, from, at(e));
+          const near = { x: spot.x + by.x, y: spot.y + by.y };
+          held.place = placeAlong(path, near, held.place);
           draw(time, { follow: { progress: progressAt(follow, lap, clamp01(held.place)) } });
         },
         onEnd() {

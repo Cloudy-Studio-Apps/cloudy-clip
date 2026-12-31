@@ -12,7 +12,7 @@ import {
 import { selectionSubject, timelineRef } from "@/modules/timeline";
 import { canvasMoves } from "../transform.points";
 import { transformRef } from "../transform.ref";
-import { topmostAt } from "../logic/picking";
+import { pickLayer } from "../logic/picking";
 import type { TransformGestureMode } from "../transform.types";
 import { toFramePoint } from "../logic/frame";
 import { boxPicture } from "./box.style";
@@ -85,12 +85,8 @@ export function TransformOverlay() {
     if (!target) {
       const point = toFramePoint(frame, format, e.clientX, e.clientY);
       const pickable = placed.filter((layer) => !layer.matte);
-      const index = topmostAt(
-        pickable.map((layer) => layer.placement),
-        point,
-      );
       // Keep dragging the selected picture when it is under the pointer, even if covered.
-      target = selected && handle === "move" ? selected : pickable[index];
+      target = selected && handle === "move" ? selected : pickLayer(pickable, format, point);
       mode = "move";
       if (!target) {
         timeline.selectClip(null);
@@ -102,14 +98,14 @@ export function TransformOverlay() {
     e.preventDefault();
     e.stopPropagation();
     if (mode === "move" && !e.shiftKey) {
-      const { clipId, source, fit } = target;
+      const { clipId, source, fit, place, space } = target;
       const show = (transform: ClipTransform | null) => {
         showLive(clipId, transform);
         // Read now: a clip selected by this press gets its box after it.
         if (!transform || !boxRef.current) return;
-        boxPicture(boxRef.current, { source, transform, fit }, format);
+        boxPicture(boxRef.current, { source, transform, fit, space }, format);
       };
-      const drag = { clipId, down: e.nativeEvent, frame, format, show };
+      const drag = { clipId, down: e.nativeEvent, frame, format, place, show };
       if (moves.some((move) => move.start(drag))) return;
     }
     // A click still selects; a picture that can't move isn't dragged.
@@ -124,6 +120,7 @@ export function TransformOverlay() {
       fields: target.fields,
       shift: target.shift,
       still: target.still,
+      space: target.space,
       format,
       frame,
       box: target === selected ? boxRef.current : null,
@@ -157,6 +154,7 @@ export function TransformOverlay() {
           key={selected.clipId}
           ref={boxRef}
           placement={selected.placement}
+          place={selected.place}
           transform={selected.transform}
           format={format}
           handles={{
