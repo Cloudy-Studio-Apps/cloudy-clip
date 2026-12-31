@@ -1,4 +1,7 @@
 import type { ElementApi } from "@/modules/element";
+import type { ClipMixer } from "./engine.clipmix";
+import type { MaskPainter } from "./engine.masks";
+import type { MaskMattes } from "./engine.mattes";
 import type { MixCanvases } from "./engine.mix";
 import type { FontRequest } from "@/modules/fonts";
 import type { JunctionApi, MixClip, MixFn, MixGpu } from "@/modules/junction";
@@ -29,8 +32,10 @@ import type {
   ClipPlacement,
   ClipSound,
   ClipSpeed,
+  ClipTransform,
   Composition,
   KeyTrack,
+  MaskMapping,
   MasterMix,
   MediaId,
   PictureSize,
@@ -512,6 +517,42 @@ export interface TrackFrame extends ActiveTrack {
  * its opacity and, unless `blend` is false, its blend mode.
  */
 export type ClipDrawer = (target: CanvasRenderingContext2D, clip: Clip, blend?: boolean) => void;
+
+/** What draws the clips of one engine's frames (`ClipPainter`). */
+export interface ClipPainterOptions {
+  mattes: MaskMattes;
+  maskPainter: MaskPainter;
+  clipMixer: ClipMixer;
+  mixGpu: MixGpuHost;
+}
+
+/** The frame whose clips are drawn: the open composition, or one inside a placement. */
+export interface ClipDrawing {
+  project: ProjectState;
+  /** Format of the composition being drawn. */
+  format: ProjectFormat;
+  time: Micros;
+  /** Canvas pixels per output pixel. */
+  kx: number;
+  ky: number;
+  mix: MixCanvases;
+  mixes: readonly ClipMix[];
+  /** Its matte tracks, and the canvas of each once it is drawn. */
+  mattes: ReadonlySet<TrackId>;
+  matteCanvases: ReadonlyMap<TrackId, HTMLCanvasElement>;
+  /** One clip alone (a capture's `only`): without its masks and its matte. */
+  alone: boolean;
+  /** Unsaved transforms and values of its clips. */
+  transforms: ReadonlyMap<ClipId, ClipTransform>;
+  propsOverrides: ReadonlyMap<ClipId, Record<string, unknown>>;
+  /** The clip's path (see `ResolvedClip`). */
+  pathOf(clip: Clip): string;
+  /**
+   * Paints the clip's picture on what `open` gives for its place; where its mask space sits in the frame,
+   * or null when nothing was drawn.
+   */
+  paint(open: PlacementTarget["open"], clip: Clip): MaskMapping | null;
+}
 
 /** One placement's offscreen picture, and the canvases for the transitions inside it. */
 export interface NestedCanvas {
