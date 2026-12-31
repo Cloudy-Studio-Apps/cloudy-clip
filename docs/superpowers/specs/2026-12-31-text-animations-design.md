@@ -94,7 +94,7 @@ a piece at place r plays from delay + r · step, for `piece`
 - The last piece ends exactly at `duration`, whatever the words. Changing the words changes how fast letters follow each other, never when the title is done.
 - **End** plays the same order, moving away: the first piece leaves first.
 - **Loop:** each place runs `(1 − overlap) · duration / m` behind the one before, so at 0 one wave spans the text. Turns wrap before time 0 too, so it is already moving when the clip starts.
-- **A clip too short** for its longest start plus its longest end: all of them, waits included, shrink in proportion, as the clip's In and Out do.
+- **A clip too short** for its longest start plus its longest end: all of them, waits included, shrink in proportion, as the clip's In and Out do. What a split cut off is room only for the animation it was cut from.
 - **Before a start animation** a piece stands at its far values; **after an end animation** too.
 - **A split** looks the same on every frame: each half keeps the animations that still play or wait in it, at the length they played, with `cut` for the time that is on the other half, waits included. A loop goes on where it was. Splitting a caption is different: it makes two lines, so each cue plays the whole animations. Merging two takes the starts and loops of the first and the ends of the second, as the clip's own motion does.
 - **Random** is the same on every frame, export and split: it comes from the animation's id and the piece's place.
