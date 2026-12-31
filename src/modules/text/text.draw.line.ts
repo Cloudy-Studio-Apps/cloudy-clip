@@ -121,17 +121,14 @@ export function fillWords(
 /** What a shadow falls from: the outline, which is the outermost, else the fill. */
 export const castingWords = ({ outline }: LinePaint) => (outline ? strokeWords : fillWords);
 
-/** Paints a line at rest: only its first pass casts the shadow. */
+/** Paints a line at rest: its fill casts the shadow. An outline's is cast before, by `shadowWords`. */
 export function paintLine(
   ctx: CanvasRenderingContext2D,
   paint: LinePaint,
   line: PaintedWords,
 ): void {
-  if (paint.shadow) castShadow(ctx, paint.shadow);
-  if (paint.outline) {
-    strokeWords(ctx, paint, line);
-    clearShadow(ctx);
-  }
+  if (paint.outline) strokeWords(ctx, paint, line);
+  else if (paint.shadow) castShadow(ctx, paint.shadow);
   fillWords(ctx, paint, line);
   clearShadow(ctx);
 }

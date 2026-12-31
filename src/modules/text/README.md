@@ -140,7 +140,8 @@ so a text plays without `kinetic`. An entry that isn't as `textAnimationsSchema`
 `createTextDrawer` (`text.draw.ts`) makes the one drawer of a kernel, in `setup`.
 
 - **At rest** (nothing to play, `env.still`, or every piece at rest and none by letter): the background box, then
-  per line the outline and the fill; only the first pass casts the shadow.
+  per line the shadow, the outline and the fill. The fill casts the shadow itself; an outline's is cast from a
+  picture, as in pieces, because WebKitGTK casts none from `strokeText`.
 - **In pieces** (`text.draw.pieces.ts`): per line one shadow, then all outlines, then all fills, so a letter never
   covers its neighbour. What casts the shadow (the outlines, else the fills) is painted on a scratch canvas with its
   moves and bands, and that picture is drawn off the canvas with its shadow sent back, so it is the shadow of the

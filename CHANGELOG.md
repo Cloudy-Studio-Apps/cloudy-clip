@@ -200,6 +200,7 @@ Leer en [español](CHANGELOG.es.md).
 
 ### Fixed
 
+- A text with an outline and a shadow shows its shadow on Linux too.
 - Escape puts back the value of any slider in the inspector while you drag it.
 - Dragging a clip's box in the preview while it plays no longer leaves the box behind the pointer.
 - **Escape** in the middle of a color drag puts the color back and writes nothing.

@@ -13,8 +13,8 @@ import type { TextAnimation, TextDrawer } from "./text.animation.types";
 import { textConfig } from "./text.config";
 import { linePaint, paintLine } from "./text.draw.line";
 import { drawPieces } from "./text.draw.pieces";
-import { createScratch } from "./text.draw.scratch";
-import type { PieceFrame, PiecePlan } from "./text.draw.types";
+import { createScratch, shadowWords } from "./text.draw.scratch";
+import type { LinePaint, PieceFrame, PiecePlan, Scratch } from "./text.draw.types";
 import type { TextLayout, TextStyle } from "./text.types";
 
 /** The style to draw with: the font is swapped for Inter until its face is ready. */
@@ -46,6 +46,26 @@ function paintBox(
   ctx.beginPath();
   ctx.roundRect(-box.width / 2, -box.height / 2, box.width, box.height, background.radius);
   ctx.fill();
+}
+
+/** Draws the lines at rest. An outline's shadow is cast from a picture: WebKitGTK casts none from `strokeText`. */
+function drawAtRest(
+  ctx: CanvasRenderingContext2D,
+  paint: LinePaint,
+  { lines }: TextLayout,
+  scratch: Scratch,
+): void {
+  const base = ctx.getTransform();
+  const { a, b, c, d, e, f } = base;
+  for (const line of lines) {
+    if (line.text === "") continue;
+    if (paint.outline && paint.shadow) {
+      const words = { ...line, matrix: [a, b, c, d, e, f] as const, opacity: 1, bands: [] };
+      shadowWords(ctx, paint, [words], scratch);
+      ctx.setTransform(base);
+    }
+    paintLine(ctx, paint, line);
+  }
 }
 
 /**
@@ -125,7 +145,7 @@ export function createTextDrawer(): TextDrawer {
       const scale = { x: kx * sx, y: ky * sy, blur: kx * Math.min(sx, sy) };
       const paint = linePaint(ctx, layout, used, scale);
       if (frame) drawPieces(ctx, paint, frame, scratch);
-      else for (const line of layout.lines) if (line.text !== "") paintLine(ctx, paint, line);
+      else drawAtRest(ctx, paint, layout, scratch);
       ctx.restore();
     },
 

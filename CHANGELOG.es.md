@@ -228,6 +228,7 @@ value }] }`, y devuelve los ids de las claves que escribió.
 
 ### Corregido
 
+- Un texto con contorno y sombra también muestra su sombra en Linux.
 - Escape devuelve el valor de cualquier control deslizante del inspector mientras lo arrastras.
 - Arrastrar el recuadro de un clip en la vista previa mientras se reproduce ya no deja el recuadro
   atrás del puntero.
