@@ -97,7 +97,7 @@ tint.shot.commands.ts  # setShotGroup: Puts clips in a shot group (a new one or 
 tint.still.commands.ts  # grabStill: Saves the grade of the clip under a time, with a small picture of it, as a still in the project: a look to apply again (`tint.applyLook`). Also removeStill.
 tint.store.ts  # createTintView: The page's view state for one kernel: Baby Seal on Basics, no layer selected. Also createTintLive, createTintClipboard.
 tint.thumb.ts  # Layer and look thumbnails: a capture of one clip alone (at every level, the whole timeline's too) with the grade of a level cut at a node, or drawn a…
-tint.types.ts  # Types: LookDef, TintMode, ToolId, WheelsMode, GradeLevel, ScopeKind, CurveKind, CurveShape, +84.
+tint.types.ts  # Types: LookDef, TintMode, ToolId, WheelsMode, GradeLevel, ScopeKind, CurveKind, CurveShape, +85.
 tint.view.commands.ts  # tintViewCommands: The view commands, for the module. Also setMode, pinClip, selectNode, setTool, setLevel, setBypass, clearViewing.
 tint.viewer.commands.ts  # The clean viewer: only the picture, full screen.
 tint.viewer.ts  # FALSE_COLOR_PASS: Owner ids of the viewer passes (`PreviewPictureApi.setViewerPasses`). Also WARNING_PASS, followViewerPasses.

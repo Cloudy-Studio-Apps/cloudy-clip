@@ -74,7 +74,7 @@ a clip that turns, tilts or moves in depth (a card, see Cards).
 index.ts  # Transform module: canvas tools to move, scale, stretch, rotate and pivot clips in the preview.
 transform.commands.ts  # transformCommands: Commands of the transform module. Also resetTransform, flipTransform.
 transform.composite.group.ts  # How a picture lands on what's under it: a blend mode and an opacity.
-transform.config.ts  # The numbers of the canvas gestures and of the transform properties' ranges, and how to find the overlay.
+transform.config.ts  # The numbers of the canvas gestures and of the transform properties' ranges, and how to find the overlay and its box.
 transform.group.ts  # Where a picture sits in the frame, the After Effects way: its pivot sits at `x`, `y` from the frame's center (output px, y down); scale (1 = fitted),…
 transform.mcp.ts  # Agents reset and flip pictures with the same commands as the inspector.
 transform.menu.ts  # Flip and Reset transform in a clip's menu: for pictures, which are what the transform places.
@@ -82,19 +82,22 @@ transform.module.ts  # Placing pictures in the frame: the `transform` shared gro
 transform.points.ts  # Who takes over a plain drag of a picture on the canvas (a clip on a path).
 transform.props.ts  # The declarations of angles and offsets, shared by the groups that place a clip.
 transform.ref.ts  # Handle of the transform module: pass it to `require` / `useModule`.
-transform.types.ts  # Types: TransformApi, FramePoint, ScreenRect, CanvasShift, VisibleLayer, FlipAxis, TransformField, TransformGestureMode, +4.
+transform.types.ts  # Types: TransformApi, FramePoint, ScreenRect, CanvasShift, VisibleLayer, TakeCanvasOptions, FlipAxis, TransformField, +7.
 logic/
+  box.ts  # Where the parts of the box around a picture show in the frame, also around a card in space.
   commit.ts  # TRANSFORM_KEYS: Every field of a clip's transform, in the identity's order. Also transformPatch, unshift.
   frame.ts  # screenToFrame: A screen point as a point in the frame, in output pixels. Also toFramePoint.
   gestures.ts  # moveTransform: Moves by a frame-pixel delta; an axis within `snap` px of the frame's center snaps to it. Also clampScale, scaleTransform, rotateTransform, stretchTransform, pivotTransform.
   layers.ts  # Pictures on screen at `time` (media clips and elements that draw themselves), top-most first (the order to hit-test in).
-  picking.ts  # containsPoint: Whether a frame point falls inside a (possibly rotated) placed picture. Also topmostAt.
+  picking.ts  # Finding the picture under a point of the frame, also of a card that turns, tilts or moves in depth.
+  slide.ts  # A drag on the screen as a move of a clip, which may be a card in space.
   source.ts  # The size of a clip's picture before its transform, the clip being as it is at the moment (`animatedClip`), with `live` values over it.
 ui/
-  SelectionBox.tsx  # The outline of the selected picture (or of anything placed like one): drag inside to move, a corner to scale, a side to stretch (past the pivot flips…
+  FlatNote.tsx  # Says over the frame that a clip in space on screen is shown flat, while a tool has the preview do so.
+  SelectionBox.tsx  # The outline of the selected picture (or of anything placed like one), a layer over the whole frame: drag inside to move, a corner to scale, a side to…
   TransformOverlay.tsx  # Canvas tools over the preview frame: click a picture to select its clip, then move, scale, stretch or rotate it, or move its pivot.
   box.press.ts  # pressBox: Hands a press on something drawn over the selected picture's box to the part of the box under the pointer, as if nothing covered it. Also pressHandle, pressPicture.
-  box.style.ts  # boxStyle: CSS that puts an element over a placed picture, in % of the frame (zoom-independent). Also applyBox, pivotStyle, boxPicture.
+  box.style.ts  # The box around a picture as CSS, and written straight to the DOM.
   drag.watch.ts  # Watches the drags that start inside `root`: whether one runs (`running`), from the pointer's first move until it is let go or cancelled, or Escape en…
   index.ts  # What this folder exports.
   layers.hook.ts  # useVisibleLayers: Pictures (video and text) on screen at the playhead, top-most first. Also useLayerReader, useLayerMoves.

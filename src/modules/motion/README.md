@@ -228,7 +228,7 @@ motion.commands.ts  # motionPart: Which part of a clip's motion, as the commands
 motion.config.ts  # The numbers and words of the motion module: the presets, the ranges of their options, the keys a part can meet, the Animation tab.
 motion.convert.command.ts  # Turns a part of clips into keyframes that play the same.
 motion.convert.types.ts  # Types: ConvertReason, Conversion, MotionConverter, PictureNow, MotionValues, Goal, Stop, Move, +4.
-motion.guards.ts  # requireClips: The clips with these ids, each once, or `motion.clip_not_found` or `motion.unsupported`. Also requirePart, requireBlock, requirePreset, checkFields, invalidOptions, notConvertible, aboutClip.
+motion.guards.ts  # requireClips: The clips with these ids, each once, or `motion.clip_not_found` or `motion.unsupported`. Also notInSpace, requirePart, requireBlock, requirePreset, checkFields, invalidOptions, notConvertible, aboutClip.
 motion.marks.types.ts  # Types: EdgeDepth, EdgeSide, LoopWave, Way, Trail.
 motion.mcp.ts  # Agents animate clips with the same commands as the Animation tab.
 motion.mix.ts  # What redraws a clip for its motion: the mixes of its presets and the blur added to them, for `clipMixes`.
@@ -253,7 +253,7 @@ logic/
   convert.loop.ts  # A Loop as a few keys that repeat, where every turn it shows is the same.
   convert.track.ts  # A field's course as a key track: the keys it had outside the part, and new ones where the part plays.
   convert.ts  # A part of a clip's motion as keys on the clip that play the same.
-  draw.ts  # drawPlaced: Draws a clip's picture where `clipPlacement` puts it, this opaque. Also drawMixed.
+  draw.ts  # drawPlaced: Draws a clip's picture where `clipPlacement` puts it, this opaque. Also drawCard, drawMixed.
   held.ts  # A clip without a motion that only stands still (a Freeze frame's): there is no part of it to show or change, and a new one starts fresh.
   keyed.ts  # A part a clip doesn't have, whose place in the clip has keyframes: what the keys card shows.
   marks.ts  # Where the marks of a clip's motion sit on the timeline, and what they draw.
@@ -269,7 +269,8 @@ presets/
   effects.ts  # What redraws the clip in ways no transition does: Blur and Flash to enter and leave, Glitch while it stays.
   loops.ts  # The loops: moves a clip repeats while it is there.
   moves.ts  # The In and Out moves.
-  options.ts  # What presets share: a direction, factors shown in %, and the curves of an In and its Out.
+  options.ts  # What presets share: a direction, factors shown in %, the shapes of a move and a loop, and the curves of an In and its Out.
+  turns.ts  # The 3D presets: a clip turns, leans or goes round like a card.
 ui/
   AddSection.tsx  # What is mixed into the movement: a switch each, with a slider while it is on.
   ClipStill.tsx  # What stands for the clip's picture while there is none: its element's icon on its color.

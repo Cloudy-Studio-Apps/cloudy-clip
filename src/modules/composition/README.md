@@ -58,7 +58,7 @@ index.ts  # Composition module: what a timeline is.
 logic/
   clone.ts  # cloneComposition: Copies a composition with its tracks, clips, junctions, markers, motion paths and subtitle styles under new ids. Also copyName.
   group.ts  # What grouping `clipIds` (and their linked clips) means: the span they cover, the top tracks the placement goes on, and the junctions that cross the e…
-  resize.ts  # scaleTransform: Keeps a picture in the same proportion of the frame when the frame changes size. Also scaleKeys.
+  resize.ts  # depthFactors: What a resize multiplies every card's depth by: the height's ratio, since the viewer's distance is a share of the height. Also pictureFactors, scaleTransform, scaleSpace, scaleKeys.
   timecode.ts  # formatLength: A length as `mm:ss:ff`, in frames of `fps`. Also parseLength.
 ui/
   CompositionDialog.tsx  # Shows the dialog the module's UI state asks for.

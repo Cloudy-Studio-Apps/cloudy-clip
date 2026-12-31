@@ -36,6 +36,13 @@ export function MotionPath() {
     const [only] = animated;
     // A clip on a motion path shows that path (the path module's overlay), not its X/Y offsets.
     if (only?.follow?.pathId) return undefined;
+    // Turn and tilt leave the pivot where it is on screen; depth moves it off this flat path.
+    const { in: enter, loop, out } = only?.motion ?? {};
+    const hasDepth =
+      only?.space?.depth ||
+      only?.animation?.[KEY_PATHS.depth] ||
+      [enter, loop, out].some((block) => block?.channels.some(({ field }) => field === "depth"));
+    if (hasDepth) return undefined;
     return animated.length === 1 && only
       ? motionPath(only, format, keyframeConfig.motionPath.samples)
       : undefined;
