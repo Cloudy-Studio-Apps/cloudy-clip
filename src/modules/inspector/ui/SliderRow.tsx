@@ -19,7 +19,7 @@ interface SliderRowProps extends Pick<
   onReset(): void;
 }
 
-/** A number of the part: its name, a slider with its box, and its reset. */
+/** A number of its own: its name, a slider with its box, and its reset. */
 export function SliderRow({ label, value, changed, mixed, onReset, ...slider }: SliderRowProps) {
   return (
     <ResetRow changed={changed} mixed={mixed} onReset={onReset}>

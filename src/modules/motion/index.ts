@@ -9,8 +9,6 @@ export { setMotion, staggerMotion } from "./motion.commands";
 /** Turns a part into keyframes that play the same. */
 export { convertMotion } from "./motion.convert.command";
 export type { Conversion, ConvertReason, MotionConverter } from "./motion.convert.types";
-/** The values of `T` a change gives; `@/core`'s. */
-export type { Changes } from "@/core";
 export type {
   KeptReason,
   MotionApi,
