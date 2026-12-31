@@ -157,5 +157,6 @@ export const textElement = defineElement<typeof textProperties, TextProps>({
     size: (props, env) => textLayout(props.text, props, env.measure).box,
     overflow: textOverflow,
     draw: drawText,
+    constant: () => true,
   },
 });

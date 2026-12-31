@@ -18,6 +18,7 @@ import type {
 import { isJoined, motionSpans } from "./clip.motion.spans";
 import { easeProgress, easeValue } from "./ease";
 import { followedClip } from "./follow";
+import { clipSpace } from "./space";
 
 const ADDED = { rest: 0, join: (a: number, b: number) => a + b };
 const MULTIPLIED = { rest: 1, join: (a: number, b: number) => a * b };
@@ -29,6 +30,9 @@ export const MOTION_FIELDS: Record<MotionField, typeof ADDED> = {
   scale: MULTIPLIED,
   rotation: ADDED,
   opacity: MULTIPLIED,
+  turn: ADDED,
+  tilt: ADDED,
+  depth: ADDED,
 };
 
 /** How far from rest an In or Out has the clip, by its progress (1 is far away). */
@@ -125,7 +129,16 @@ export function motionAt(
   const edge = edgeAt(state, clip, t);
   if (!edge && !motion.loop) return undefined;
 
-  const pose: MotionPose = { x: 0, y: 0, scale: 1, rotation: 0, opacity: 1 };
+  const pose: MotionPose = {
+    x: 0,
+    y: 0,
+    scale: 1,
+    rotation: 0,
+    opacity: 1,
+    turn: 0,
+    tilt: 0,
+    depth: 0,
+  };
   const add = (field: MotionField, value: number) => {
     const { min, max } = projectConfig.motion.ranges[field];
     pose[field] = MOTION_FIELDS[field].join(pose[field], clamp(value, min, max));
@@ -151,24 +164,27 @@ export function motionAt(
   const { width, height } = formatOf(state, clip);
   pose.x *= width;
   pose.y *= height;
+  pose.depth *= height;
   return pose;
 }
 
 /**
  * The clip as its picture is placed at a timeline time: `followedClip` (its keys, `live` values and
- * its path), then the live blend and opacity, then what motion adds. Its `motion` is the live one, when there
- * is one. The saved clip is untouched.
+ * its path), then the live blend, opacity and place in space, then what motion adds. It has no `space`
+ * when nothing gives it one. Its `motion` is the live one, when there is one. The saved clip is untouched.
  */
 export function placedClip(state: ProjectState, clip: Clip, time: Micros, live?: PlacedLive): Clip {
   let placed = followedClip(clip, time, state.paths, live);
   // Most clips: nothing more to work out, on every frame.
   if (!live && !clip.motion) return placed;
   if (live?.composite) placed = { ...placed, composite: clipComposite(placed, live.composite) };
+  if (live?.space) placed = { ...placed, space: clipSpace(placed, live.space) };
   if (live?.motion) placed = { ...placed, motion: live.motion };
   const pose = motionAt(state, clip, time, live?.motion);
   if (!pose) return placed;
   const own = clipTransform(placed);
   const composite = clipComposite(placed);
+  const space = clipSpace(placed);
   return {
     ...placed,
     transform: {
@@ -180,5 +196,12 @@ export function placedClip(state: ProjectState, clip: Clip, time: Micros, live?:
       ...(pose.about && { about: pose.about }),
     },
     composite: { ...composite, opacity: composite.opacity * pose.opacity },
+    ...((pose.turn !== 0 || pose.tilt !== 0 || pose.depth !== 0) && {
+      space: {
+        turn: space.turn + pose.turn,
+        tilt: space.tilt + pose.tilt,
+        depth: space.depth + pose.depth,
+      },
+    }),
   };
 }

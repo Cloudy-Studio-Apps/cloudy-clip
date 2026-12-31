@@ -48,6 +48,7 @@ export const solidElement = defineElement({
     fit: "none",
     size: (props) => ({ width: Number(props.width), height: Number(props.height) }),
     draw: (ctx, props, env) => drawSolid(ctx, props.fill, env),
+    constant: () => true,
     followsFrame: (clip) => clip.props.width === undefined && clip.props.height === undefined,
   },
 });

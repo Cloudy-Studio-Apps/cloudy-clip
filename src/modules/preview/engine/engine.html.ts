@@ -97,7 +97,7 @@ const NO_MATTES: ReadonlyMap<MaskId, MatteFrame> = new Map();
 const NO_MIXES: readonly ClipMix[] = [];
 
 /** Every clip, with its filters, and nothing over the frame. */
-const PLAIN: PictureOptions = { bypass: false, compare: null, viewer: [], only: null };
+const PLAIN: PictureOptions = { bypass: false, compare: null, viewer: [], only: null, flat: false };
 
 /** A place in the frame as one on a surface that starts at another corner. */
 const onSurface = <P extends { cx: number; cy: number }>(place: P, on: PictureSurface): P => ({

@@ -205,6 +205,7 @@ export function createPreviewController(deps: PreviewControllerDeps): PreviewCon
       setBypass: picture.setBypass,
       setCompare: picture.setCompare,
       setViewerPasses: picture.setViewerPasses,
+      setFlat: picture.setFlat,
       onFrame: picture.onFrame,
       readFrame: picture.readFrame,
     },

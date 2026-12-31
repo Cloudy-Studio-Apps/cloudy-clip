@@ -85,7 +85,7 @@ export function createCapture(deps: PreviewCaptureDeps): PreviewCapture {
   async function capture(
     time: Micros,
     compositionId: CompositionId,
-    { bypassFilters = false, only, bare = false, filters }: CaptureOptions,
+    { bypassFilters = false, only, bare = false, flat = false, filters }: CaptureOptions,
   ): Promise<string> {
     clearTimeout(idleTimer);
     await deps.levelsSettled();
@@ -102,6 +102,7 @@ export function createCapture(deps: PreviewCaptureDeps): PreviewCapture {
       compare: null,
       viewer: [],
       only: only ?? null,
+      flat,
       filters,
     });
 

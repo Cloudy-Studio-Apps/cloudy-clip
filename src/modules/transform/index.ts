@@ -10,6 +10,8 @@ export { flipTransform } from "./transform.commands";
 export { compositeGroup } from "./transform.composite.group";
 /** The `transform` shared group (x, y, scale, scaleX, scaleY, rotation, pivotX, pivotY), edited with `element.setProps`. */
 export { transformGroup } from "./transform.group";
+/** An angle in degrees and an offset in output pixels, declared as the `transform` group's are, for another group's. */
+export { angleProp, offsetProp } from "./transform.props";
 /**
  * Pictures on screen at the playhead, top-most first; clips on a matte track carry `matte: true`. While it
  * plays `useVisibleLayers` renders only when other pictures are shown: `useLayerMoves` moves by hand what

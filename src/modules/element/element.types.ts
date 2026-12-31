@@ -208,6 +208,10 @@ export interface PictureDefinition<P> {
    */
   ready?(props: P, env: { time: Micros }): boolean;
   /**
+   * Whether the picture stays the same as time passes with these values. Missing means it may move.
+   */
+  constant?(props: P): boolean;
+  /**
    * Whether this clip's picture takes its size from the frame. Resizing a composition with `scale`
    * leaves such a clip alone, since it already grows with the frame.
    */

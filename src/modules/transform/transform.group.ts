@@ -1,10 +1,10 @@
 import { defineSharedGroup, prop } from "@/modules/element";
 import { IDENTITY_TRANSFORM, normalizeRotation } from "@/modules/project";
 import { transformConfig } from "./transform.config";
+import { angleProp, offsetProp } from "./transform.props";
 
-const { offset, scale, stretch, pivot, rotation } = transformConfig;
+const { scale, stretch, pivot } = transformConfig;
 const percent = { scale: 100, unit: "%" } as const;
-const pixels = { min: -offset.max, max: offset.max, unit: "px" } as const;
 const stretchRange = {
   min: -stretch.max,
   max: stretch.max,
@@ -27,8 +27,8 @@ export const transformGroup = defineSharedGroup({
   label: "Transform",
   order: 900,
   properties: {
-    x: prop.number({ ...pixels, label: "X" }),
-    y: prop.number({ ...pixels, label: "Y" }),
+    x: offsetProp("X"),
+    y: offsetProp("Y"),
     scale: prop.number({
       // A drag stops before; keys go down to nothing, as motion does.
       min: 0,
@@ -39,14 +39,7 @@ export const transformGroup = defineSharedGroup({
     }),
     scaleX: prop.number({ ...stretchRange, label: "Width" }),
     scaleY: prop.number({ ...stretchRange, label: "Height" }),
-    rotation: prop.number({
-      min: -rotation.max,
-      max: rotation.max,
-      wrap: rotation.fullTurn,
-      unit: "°",
-      control: "slider",
-      ui: { min: -rotation.slider, max: rotation.slider, step: rotation.sliderStep },
-    }),
+    rotation: angleProp(),
     pivotX: prop.number({ ...pivotRange, label: "X" }),
     pivotY: prop.number({ ...pivotRange, label: "Y" }),
   },

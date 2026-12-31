@@ -128,6 +128,9 @@ export const motionConfig = {
     "transform.scaleY",
     KEY_PATHS.rotation,
     "composite.opacity",
+    KEY_PATHS.turn,
+    KEY_PATHS.tilt,
+    KEY_PATHS.depth,
   ],
   /** The keys card: how much of the clip's ends count as entering and leaving while no part says so. */
   keys: { ends: (0.5 * S) as Micros },
@@ -145,6 +148,9 @@ export const motionConfig = {
       scale: KEY_PATHS.scale,
       rotation: KEY_PATHS.rotation,
       opacity: "composite.opacity",
+      turn: KEY_PATHS.turn,
+      tilt: KEY_PATHS.tilt,
+      depth: KEY_PATHS.depth,
     } satisfies Record<MotionField, string>,
     /** The most the keys may be off, in output px, factors and degrees: less than is seen. */
     tolerance: {
@@ -153,6 +159,9 @@ export const motionConfig = {
       scale: 0.0005,
       rotation: 0.02,
       opacity: 0.002,
+      turn: 0.02,
+      tilt: 0.02,
+      depth: 0.15,
     } satisfies Record<MotionField, number>,
     /** Two values this close are one. */
     level: 1e-9,

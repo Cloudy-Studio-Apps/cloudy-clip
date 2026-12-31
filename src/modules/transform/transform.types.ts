@@ -8,6 +8,7 @@ import type {
   FollowShift,
   PictureSize,
   ProjectFormat,
+  SpacePlace,
 } from "@/modules/project";
 
 /** The transform module's API: lets another canvas tool take the selection box's place. */
@@ -58,6 +59,8 @@ export interface VisibleLayer {
   still?: ClipTransform;
   /** Its track is used as a matte: not picked by a click on the canvas, but boxed when selected. */
   matte?: true;
+  /** Where its card lands on the screen; missing on a flat clip. */
+  place?: SpacePlace;
 }
 
 /** Which way `transform.flip` mirrors: left to right (`scaleX`) or upside down (`scaleY`). */

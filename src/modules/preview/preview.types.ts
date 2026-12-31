@@ -884,6 +884,8 @@ export interface PictureOptions {
   viewer: readonly FilterPasses[];
   /** Draws this top-level clip alone, or every clip when null. */
   only: ClipId | null;
+  /** Draws clips in space flat, where they are without turn, tilt and depth. */
+  flat: boolean;
   /** `CaptureOptions.filters` of the capture being drawn. */
   filters?: Readonly<Record<string, unknown>>;
 }
@@ -903,6 +905,8 @@ export interface CaptureOptions {
    * fully opaque.
    */
   bare?: boolean;
+  /** Clips in space are drawn flat, where they are without turn, tilt and depth. */
+  flat?: boolean;
   /**
    * Values for filters, for this capture only, keyed `<module>.<name>` and handed to every
    * picture and frame filter as `FilterInfo.options`. Never shared with another capture, the
@@ -919,6 +923,8 @@ export interface PictureViewState {
   compare: number | null;
   /** Passes over the whole live canvas, by owner id (a false-color view, a highlight). */
   viewer: Readonly<Record<string, readonly GpuPass[]>>;
+  /** Who asked for clips in space to be drawn flat; they are while anyone does. */
+  flat: readonly string[];
 }
 
 /** The live preview's picture: bypass, compare, viewer passes, and reading the drawn frame. */
@@ -937,6 +943,11 @@ export interface PreviewPictureApi {
    * them (null). They never reach captures or exports. A failure is reported once by `id`.
    */
   setViewerPasses(id: string, passes: readonly GpuPass[] | null): void;
+  /**
+   * Draws clips in space flat while `on` for any `owner`: a tool that works on a clip's own flat
+   * picture. Live preview only.
+   */
+  setFlat(owner: string, on: boolean): void;
   /** Calls `listener` after each frame drawn on the live canvas. Returns the unsubscribe. */
   onFrame(listener: () => void): () => void;
   /**
