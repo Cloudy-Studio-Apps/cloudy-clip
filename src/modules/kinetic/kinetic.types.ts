@@ -1,7 +1,14 @@
 /** Text animation presets, the module's API and what a change of a text's animations asks for. */
 import type { Micros } from "@/core";
-import type { ClipId, Clip, KeyEase, Vec2 } from "@/modules/project";
-import type { TextChannel, TextLoopChannel, TextOrder, TextUnit, TextWhen } from "@/modules/text";
+import type { ClipId, Clip, KeyEase, MotionSpan, Vec2 } from "@/modules/project";
+import type {
+  TextAnimation,
+  TextChannel,
+  TextLoopChannel,
+  TextOrder,
+  TextUnit,
+  TextWhen,
+} from "@/modules/text";
 
 /** A ready-made text animation: what a new one on a clip is filled in with. */
 export interface TextAnimationPreset {
@@ -59,3 +66,24 @@ export type AnimationChange =
       rest?: Micros | null;
     } & AnimationValues)
   | { op: "remove"; ids?: readonly string[] };
+
+/** What working out a change needs of the API. */
+export type PresetFinder = Pick<KineticApi, "find">;
+
+/** The change of one kind. */
+export type ChangeOf<Op extends AnimationChange["op"]> = Extract<AnimationChange, { op: Op }>;
+
+/** The values a change can set on an animation. */
+export type ChangedValues = Omit<ChangeOf<"change">, "op" | "id" | "preset" | "when">;
+
+/** One clip's part in playing an animation once. */
+export interface PlayedClip {
+  clip: Clip;
+  animation: TextAnimation;
+  span: MotionSpan;
+  /** The last moment before the text starts to leave. */
+  last: Micros;
+}
+
+/** What a preset is made of besides its id, numbers and movement. */
+export type PresetBasics = Omit<TextAnimationPreset, "id" | "overlap" | "each" | "edge" | "loop">;

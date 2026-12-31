@@ -1,21 +1,13 @@
 /** What to play to see one animation of some clips once. */
-import type { Micros } from "@/core";
-import { motionConfig, type PartRun } from "@/modules/motion";
-import type { Clip, MotionSpan } from "@/modules/project";
-import { animationSpans, playable, type TextAnimation, type TextWhen } from "@/modules/text";
+import { joinRuns, motionConfig, type PartRun } from "@/modules/motion";
+import type { Clip } from "@/modules/project";
+import { animationSpans, playable, type TextWhen } from "@/modules/text";
+import type { PlayedClip } from "../kinetic.types";
 
 const { lead, after, loop: loopLength } = motionConfig.play;
 
-interface Played {
-  clip: Clip;
-  animation: TextAnimation;
-  span: MotionSpan;
-  /** The last moment before the text starts to leave. */
-  last: Micros;
-}
-
 /** The stretch of one clip that shows an animation it has, and where it rests, on the timeline. */
-const RUNS: Record<TextWhen, (played: Played) => PartRun> = {
+const RUNS: Record<TextWhen, (played: PlayedClip) => PartRun> = {
   start({ clip, span, last }) {
     const to = clip.start + Math.max(0, Math.min(span.to + after, last));
     return { from: clip.start + Math.max(0, span.from) - lead, to, rest: to };
@@ -49,12 +41,5 @@ export function animationRun(clips: readonly Clip[], animationId: string): PartR
     const last = Math.min(clip.duration, ...ends) - 1;
     return [RUNS[animation.when]({ clip, animation, span: spans.get(animationId)!, last })];
   });
-  if (runs.length === 0) return undefined;
-  const least = (times: Micros[]) => Math.max(0, Math.min(...times));
-  const to = Math.max(...runs.map((run) => run.to));
-  return {
-    from: least(runs.map(({ from }) => from)),
-    to,
-    rest: leaving ? least(runs.map(({ rest }) => rest)) : to,
-  };
+  return joinRuns(runs, leaving);
 }

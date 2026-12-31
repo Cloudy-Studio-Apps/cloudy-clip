@@ -18,8 +18,10 @@ export type {
   StaggerOrder,
 } from "./motion.types";
 
-/** The curve of an In with that of its Out, and the waves of a loop: what another kind of animation shares. */
-export { bump, pairOf, swing } from "./presets/options";
+/** The curve of an In with that of its Out, the waves of a loop and fading: what another kind of animation shares. */
+export { bump, faded, pairOf, swing } from "./presets/options";
+/** Joins what several clips play once into one stretch. */
+export { joinRuns } from "./logic/run";
 /** The motion module's numbers; its `wave`, `play` and `tab` are what others need. */
 export { motionConfig } from "./motion.config";
 /** Module definition, loaded by the app shell. */

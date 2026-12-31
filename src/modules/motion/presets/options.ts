@@ -39,7 +39,7 @@ export function pairOf(ease: EasePresetId) {
 }
 
 /** Fading, opaque already at `by` of the way. */
-export const faded = (by?: number): EdgeChannel => ({
+export const faded = (by?: number): EdgeChannel<"opacity"> => ({
   field: "opacity",
   away: 0,
   ...(by && { by }),

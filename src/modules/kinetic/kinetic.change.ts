@@ -10,12 +10,8 @@ import {
   requireWhen,
 } from "./kinetic.guards";
 import { kineticConfig } from "./kinetic.config";
-import type { AnimationChange, KineticApi } from "./kinetic.types";
+import type { AnimationChange, ChangedValues, ChangeOf, PresetFinder } from "./kinetic.types";
 import { animationFrom, lengthOf, wordsOf } from "./logic/make";
-
-type Presets = Pick<KineticApi, "find">;
-type Change<Op extends AnimationChange["op"]> = Extract<AnimationChange, { op: Op }>;
-type Values = Omit<Change<"change">, "op" | "id" | "preset" | "when">;
 
 /** A clip's stored animations; a missing list is empty. */
 export const animationsOf = (clip: Clip): readonly TextAnimation[] =>
@@ -26,14 +22,19 @@ export const animationsOf = (clip: Clip): readonly TextAnimation[] =>
  * length follows the unit, order and overlap asked for.
  */
 function withValues(
-  api: Presets,
+  api: PresetFinder,
   clip: Clip,
   base: TextAnimation,
-  { by, order, overlap, duration, delay, ease, on, rest }: Values,
+  { by, order, overlap, duration, delay, ease, on, rest }: ChangedValues,
   fresh: boolean,
 ): TextAnimation {
   checkValues(base.when, { ease, rest });
-  const own = () => requirePreset(api, base.preset);
+  // A stored entry can name a preset that doesn't play at its time.
+  const own = () => {
+    const preset = requirePreset(api, base.preset);
+    requireWhen(preset, base.when);
+    return preset;
+  };
   let block = patched(base as TextAnimation & { rest?: number }, {
     by,
     order,
@@ -53,7 +54,7 @@ function withValues(
   return block;
 }
 
-function added(api: Presets, clip: Clip, { id, preset, when, ...values }: Change<"add">) {
+function added(api: PresetFinder, clip: Clip, { id, preset, when, ...values }: ChangeOf<"add">) {
   const found = requirePreset(api, preset);
   requireWhen(found, when);
   const base = animationFrom(found, when, id, wordsOf(clip));
@@ -62,38 +63,42 @@ function added(api: Presets, clip: Clip, { id, preset, when, ...values }: Change
   return list;
 }
 
-function changed(api: Presets, clip: Clip, { id, preset, when, ...values }: Change<"change">) {
+function changed(
+  api: PresetFinder,
+  clip: Clip,
+  { id, preset, when, ...values }: ChangeOf<"change">,
+) {
   const list = animationsOf(clip);
   const current = list.find((animation) => animation.id === id);
   if (!current) return list;
   const presetId = preset ?? current.preset;
   const time = when ?? current.when;
-  // Another preset or time to play at starts it over; only its id and wait stay.
+  // Another preset or time to play at starts it over; only its id and wait stay. The same one does not.
   const over = presetId !== current.preset || time !== current.when;
   let base = current;
   if (over) {
     const found = requirePreset(api, presetId);
     requireWhen(found, time);
-    base = { ...animationFrom(found, time, id, wordsOf(clip)), delay: Math.max(0, current.delay) };
-  } else if (preset !== undefined) {
-    requirePreset(api, preset);
+    // Only a loop's wait can be under 0: the right half of a split.
+    const delay = time === "loop" ? current.delay : Math.max(0, current.delay);
+    base = { ...animationFrom(found, time, id, wordsOf(clip)), delay };
   }
   let next = withValues(api, clip, base, values, over);
   // These are about the whole animation: a piece of a cut one is whole again.
-  const whole = [preset, when, values.duration, values.delay].some((v) => v !== undefined);
+  const whole = over || values.duration !== undefined || values.delay !== undefined;
   if (whole && next.when !== "loop") next = patched(next, { cut: null });
   return list.map((animation) => (animation === current ? next : animation));
 }
 
-function removed(_api: Presets, clip: Clip, { ids }: Change<"remove">) {
+function removed(_api: PresetFinder, clip: Clip, { ids }: ChangeOf<"remove">) {
   return ids ? animationsOf(clip).filter(({ id }) => !ids.includes(id)) : [];
 }
 
 const CHANGES: {
   [Op in AnimationChange["op"]]: (
-    api: Presets,
+    api: PresetFinder,
     clip: Clip,
-    change: Change<Op>,
+    change: ChangeOf<Op>,
   ) => readonly TextAnimation[];
 } = { add: added, change: changed, remove: removed };
 
@@ -103,9 +108,9 @@ const CHANGES: {
  * failure for what can't be done.
  */
 export function changedAnimations<Op extends AnimationChange["op"]>(
-  api: Presets,
+  api: PresetFinder,
   clip: Clip,
-  change: Change<Op> & { op: Op },
+  change: ChangeOf<Op> & { op: Op },
 ): readonly TextAnimation[] {
   return CHANGES[change.op](api, clip, change);
 }

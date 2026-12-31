@@ -44,6 +44,21 @@ const RUNS: Record<MotionPart, (clip: Clip) => PartRun> = {
   },
 };
 
+/**
+ * One stretch for what several clips play, from the first to the last; undefined for none. `leaving`
+ * rests before the first starts to leave, not at the end.
+ */
+export function joinRuns(runs: readonly PartRun[], leaving: boolean): PartRun | undefined {
+  if (runs.length === 0) return undefined;
+  const least = (times: Micros[]) => Math.max(0, Math.min(...times));
+  const to = Math.max(...runs.map((run) => run.to));
+  return {
+    from: least(runs.map(({ from }) => from)),
+    to,
+    rest: leaving ? least(runs.map(({ rest }) => rest)) : to,
+  };
+}
+
 /** What to play for a part of several clips, from the first to the last; undefined when none of them shows it. */
 export function partRun(
   state: ProjectState,
@@ -53,12 +68,5 @@ export function partRun(
   const runs = clips
     .filter((clip) => clip.motion?.[part] && (part === "loop" || !isJoined(state, clip, part)))
     .map(RUNS[part]);
-  if (runs.length === 0) return undefined;
-  const least = (times: Micros[]) => Math.max(0, Math.min(...times));
-  const to = Math.max(...runs.map((run) => run.to));
-  return {
-    from: least(runs.map(({ from }) => from)),
-    to,
-    rest: part === "out" ? least(runs.map(({ rest }) => rest)) : to,
-  };
+  return joinRuns(runs, part === "out");
 }

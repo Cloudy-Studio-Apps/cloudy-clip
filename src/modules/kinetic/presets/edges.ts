@@ -1,5 +1,6 @@
 /** The ready-made starts and ends. */
-import { edgePreset, faded } from "./options";
+import { faded } from "@/modules/motion";
+import { edgePreset } from "./options";
 import { kineticConfig } from "../kinetic.config";
 
 const { typewriter, rise, reveal, slide, pop, drop, spin, zoom, tracking } = kineticConfig.edges;

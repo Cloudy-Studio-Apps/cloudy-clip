@@ -22,7 +22,7 @@ person does it.
   picture shows, by part), `mix` (redraws the picture, as a transition's does: `b` is the clip, `a` nothing, or
   the clip in a Loop), `reach(options, clip)` (how far it paints past the clip's bounds, in px of `clip`) and
   `idle(turn)` (when a Loop's leaves the clip as it is, so nothing is redrawn)
-- **Shared with other animations** (`index.ts`): `pairOf` (an In's curve with its Out's), `swing` and `bump` (the waves of a loop, over any field) and `motionConfig` (its `wave`, `play` and `tab`).
+- **Shared with other animations** (`index.ts`): `pairOf` (an In's curve with its Out's), `swing` and `bump` (the waves of a loop, over any field), `faded` (the channel that fades), `joinRuns` (several clips' stretches to play once as one) and `motionConfig` (its `wave`, `play` and `tab`).
 - **API** (`ctx.require(motionRef)`, `MotionApi`): `list(part?)`, `find(id)`, `optionsSchema(preset)`,
   `supported(state, clip)` (on a video track, with an element that takes `transform` and `composite`; a preset that turns, tilts or moves in depth also needs `space`, else `motion.unsupported`),
   `changed(state, clip, change)` (the clip's motion as `motion.set` would store it, saving nothing: what

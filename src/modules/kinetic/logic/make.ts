@@ -13,7 +13,11 @@ import {
 import { kineticConfig } from "../kinetic.config";
 import type { TextAnimationPreset } from "../kinetic.types";
 
-const { length, sides } = kineticConfig;
+const { length, sides, movements } = kineticConfig;
+
+/** Whether a preset can play then. */
+export const playsAt = (preset: TextAnimationPreset, when: TextWhen): boolean =>
+  preset[movements[when]] !== undefined;
 
 /** A text clip's words as they are drawn, and its length. */
 export function wordsOf(clip: Clip): { text: string; duration: Micros } {

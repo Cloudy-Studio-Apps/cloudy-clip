@@ -3,6 +3,7 @@ import { CommandFailure } from "@/core";
 import type { Clip, ClipId, ProjectState } from "@/modules/project";
 import { textConfig, type TextWhen } from "@/modules/text";
 import type { KineticApi, TextAnimationPreset } from "./kinetic.types";
+import { playsAt } from "./logic/make";
 
 const { most } = textConfig.animations;
 
@@ -42,7 +43,7 @@ const wrongWhen = (message: string) => new CommandFailure("kinetic.wrong_when", 
 
 /** Fails with `kinetic.wrong_when` when a preset can't play then. */
 export function requireWhen(preset: TextAnimationPreset, when: TextWhen): void {
-  if (when === "loop" ? preset.loop : preset.edge) return;
+  if (playsAt(preset, when)) return;
   throw wrongWhen(`"${preset.id}" can't be a ${when} animation`);
 }
 

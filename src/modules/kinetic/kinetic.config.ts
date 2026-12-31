@@ -5,6 +5,11 @@ import type { TextOrder, TextUnit, TextWhen } from "@/modules/text";
 export const kineticConfig = {
   /** A new start or end: at least `least`, at most the share `most` of its clip. */
   length: { least: secondsToMicros(0.2), most: 0.4 },
+  /** Which movement of a preset each time to play at takes. */
+  movements: { start: "edge", end: "edge", loop: "loop" } satisfies Record<
+    TextWhen,
+    "edge" | "loop"
+  >,
   /** The curve of an edge preset each time to play at takes. */
   sides: { start: "in", end: "out" },
   /**

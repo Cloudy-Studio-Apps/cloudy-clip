@@ -5,6 +5,7 @@ import type { KeyEase } from "@/modules/project";
 import { textWhen } from "@/modules/text";
 import { addAnimation, changeAnimation, removeAnimations } from "./kinetic.commands";
 import { kineticRef } from "./kinetic.ref";
+import { playsAt } from "./logic/make";
 
 /** Lists the presets, so an agent knows what `kinetic_add` accepts. */
 const listPresets = defineMcpTool({
@@ -20,13 +21,16 @@ const listPresets = defineMcpTool({
       ctx
         .require(kineticRef)
         .list(when)
-        .map(({ id, name, by, order, overlap, each, edge, loop }) => ({
-          id,
-          name,
-          whens: [...(edge ? ["start", "end"] : []), ...(loop ? ["loop"] : [])],
-          defaults: { by, order, endOrder: edge?.endOrder, overlap, each },
-          ...(edge && { curves: { in: nameOf(edge.ease.in), out: nameOf(edge.ease.out) } }),
-        })),
+        .map((preset) => {
+          const { id, name, by, order, overlap, each, edge } = preset;
+          return {
+            id,
+            name,
+            whens: textWhen.options.filter((time) => playsAt(preset, time)),
+            defaults: { by, order, endOrder: edge?.endOrder, overlap, each },
+            ...(edge && { curves: { in: nameOf(edge.ease.in), out: nameOf(edge.ease.out) } }),
+          };
+        }),
     );
   },
 });

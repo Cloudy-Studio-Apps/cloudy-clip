@@ -2,6 +2,7 @@ import type { PointReader } from "@/core";
 import type { MotionApi } from "@/modules/motion";
 import type { ProjectApi } from "@/modules/project";
 import { isTextClip } from "@/modules/text";
+import { playsAt } from "./logic/make";
 import { animationRun } from "./logic/run";
 import { textAnimationPresets } from "./kinetic.points";
 import type { KineticApi } from "./kinetic.types";
@@ -14,8 +15,7 @@ export function createKineticApi(
 ): KineticApi {
   const all = () => points.get(textAnimationPresets);
   return {
-    list: (when) =>
-      when ? all().filter((preset) => (when === "loop" ? preset.loop : preset.edge)) : all(),
+    list: (when) => (when ? all().filter((preset) => playsAt(preset, when)) : all()),
     find: (id) => all().find((preset) => preset.id === id),
     supported: isTextClip,
     playOnce(clipIds, animationId) {
