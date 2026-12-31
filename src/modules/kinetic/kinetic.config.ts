@@ -3,6 +3,69 @@ import { secondsToMicros } from "@/core";
 import type { TextOrder, TextUnit, TextWhen } from "@/modules/text";
 
 export const kineticConfig = {
+  /** The section of the Animation tab: before the clip's own In, Loop and Out. */
+  section: { id: "kinetic.section", order: -1 },
+  /** The words of the section. */
+  panel: {
+    title: "Text animations",
+    add: "Add",
+    pick: "When it plays",
+    empty: "Make the words move by letter, word or line",
+    others: "Other animations differ between these clips",
+    play: (name: string) => `Play ${name}`,
+    remove: (name: string) => `Remove ${name}`,
+  },
+  /** What a row of the list says it moves by. */
+  summaries: {
+    letter: "By letter",
+    word: "By word",
+    line: "By line",
+    all: "All together",
+  } satisfies Record<TextUnit, string>,
+  /**
+   * The rows of an animation: their names, and for a slider what it covers and what can be typed
+   * (`most`), as shown.
+   */
+  rows: {
+    when: { label: "When" },
+    by: { label: "By" },
+    order: { label: "Order" },
+    overlap: { label: "Overlap", min: 0, max: 100, step: 1, unit: "%" },
+    duration: {
+      label: "Length",
+      turn: "One turn",
+      min: 0.1,
+      max: 5,
+      step: 0.05,
+      most: 60,
+      unit: "s",
+    },
+    delay: {
+      label: "Waits",
+      early: "Leaves early",
+      min: 0,
+      max: 3,
+      step: 0.05,
+      most: 60,
+      unit: "s",
+    },
+    ease: { label: "Feel" },
+    rest: { label: "Rest", min: 0, max: 3, step: 0.1, most: 60, unit: "s" },
+  },
+  /** The tiles of Add. */
+  tile: {
+    words: "Abc",
+    /** The clip the sample is made for: long, so nothing is shortened. */
+    clip: secondsToMicros(10),
+    /** Where the still picture stands, as a share of the animation. */
+    still: 0.45,
+    /** Seconds a start or an end rests before and after it plays. */
+    hold: 0.7,
+    /** The share of the canvas the words are fitted in. */
+    fill: 0.6,
+    /** What `usePreviewTile` is asked for: the movement goes by the seconds played; under 0 is still. */
+    times: { loopSeconds: 1, hold: 0, still: -1 },
+  },
   /** A new start or end: at least `least`, at most the share `most` of its clip. */
   length: { least: secondsToMicros(0.2), most: 0.4 },
   /** Which movement of a preset each time to play at takes. */
@@ -58,8 +121,8 @@ export const kineticConfig = {
   orders: {
     forward: "Forward",
     backward: "Backward",
-    middle: "From middle",
-    edges: "From edges",
+    middle: "From the middle",
+    edges: "From the edges",
     random: "Random",
   } satisfies Record<TextOrder, string>,
   whens: { start: "Start", end: "End", loop: "Loop" } satisfies Record<TextWhen, string>,
