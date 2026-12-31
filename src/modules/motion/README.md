@@ -240,7 +240,7 @@ motion.points.ts  # motionPresets: Every In, Out and Loop preset (built-in and a
 motion.presets.ts  # Every preset: the module's own and an addon's, and the transitions that work on one clip alone.
 motion.ref.ts  # Handle of the motion module: pass it to `require` / `useModule`.
 motion.registry.ts  # The presets of one kernel, from the `motionPresets` point and the transitions, and what they make of a clip.
-motion.tab.types.ts  # Types: MotionSubject, MotionRowProps, MotionSectionProps, MotionEdit, MotionSection, KeyedField, KeysAnswers, KeysAsked, +1.
+motion.tab.types.ts  # Types: PartChange, MotionSubject, MotionRowProps, MotionSectionProps, MotionEdit, MotionSection, KeyedField, KeysAnswers, +2.
 motion.testing.ts  # A kernel with the motion module and clips to move, for its tests.
 motion.types.ts  # Types: MotionPresetDefinition, MotionChange, StaggerOrder, KeptReason, MotionPresets, MotionApi, PlayingEdge, Block, +10.
 motion.view.store.ts  # What the Animation tab shows, per kernel and never in history.

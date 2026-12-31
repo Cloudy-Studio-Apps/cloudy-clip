@@ -1,6 +1,7 @@
+import { luma } from "@/core";
 import type { CorrectionValues } from "@/modules/project";
 import type { PixelAt, Rgb, SplitParams, VignetteParams } from "../../tint.types";
-import { luma, smoothstep } from "./basics";
+import { smoothstep } from "./basics";
 import { wheelChannels } from "./wheels";
 
 // Creative, the last step of a correction before its LUT, as the CPU reference

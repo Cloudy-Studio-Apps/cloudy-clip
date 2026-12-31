@@ -1,8 +1,9 @@
+import { LUMA } from "@/core";
 import type { ChannelStats, ScopeBinning, ScopeStats } from "../tint.types";
 
 /** Rec.709 luma of 8-bit channels, 0..255. */
 export function luma(r: number, g: number, b: number): number {
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  return LUMA[0] * r + LUMA[1] * g + LUMA[2] * b;
 }
 
 /** Histogram of each channel in `bins` buckets, as shares of the busiest bucket (0..1). */

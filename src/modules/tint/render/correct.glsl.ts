@@ -1,3 +1,4 @@
+import { LUMA } from "@/core";
 import type { GpuPass, GpuTexture, GpuUniform } from "@/modules/preview";
 import {
   BANDS,
@@ -8,7 +9,6 @@ import {
   LOG_K,
   LOG_SCALE,
   LOG_SLOPE,
-  LUMA,
   NO_HUE,
   REC709,
   SKIN_ANGLE,

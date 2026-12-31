@@ -62,9 +62,13 @@ export function planOf(
   const by = finestOf(list);
   const pieces = piecesOf(layout, style, by, measure);
   const words = layout.lines.map(({ text }) => text).join("\n");
-  const starts = cutAtStretches(words, UNITS[by].parts(words))
-    .flat()
-    .map(({ from }) => from);
+  let before = 0;
+  const lineStarts = layout.lines.map(({ text }) => {
+    const start = before;
+    before += text.length + 1;
+    return start;
+  });
+  const starts = pieces.map(({ line, from }) => lineStarts[line]! + from);
   const lineLetters = layout.lines.map(() => 0);
   for (const { line, letters } of pieces) lineLetters[line]! += letters.count;
 
@@ -98,21 +102,11 @@ export function planOf(
     group.movers.push({ index, placeOf, places: Math.max(1, new Set(placeOf).size) });
   });
 
-  let before = 0;
-  const lineStarts = layout.lines.map(({ text }) => {
-    const start = before;
-    before += text.length + 1;
-    return start;
-  });
   const half = Math.max(layout.lineHeight, textConfig.animations.band * style.size) / 2;
   return {
     layout,
     size: style.size,
     pieces,
-    spots: pieces.map(({ line, text }, i) => {
-      const from = starts[i]! - lineStarts[line]!;
-      return { from, to: from + text.length };
-    }),
     groups: [...groups.values()].sort((a, b) => UNITS[a.by].depth - UNITS[b.by].depth),
     bands: layout.lines.map(({ y }) => ({ top: y - half, bottom: y + half })),
     joins: by !== "letter",

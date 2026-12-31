@@ -94,7 +94,7 @@ export const textConfig = {
       /** Signs that hold two groups of digits together: . , : / ⁄ and the Arabic comma; and + - − save after Arabic letters. */
       betweenDigits: ".,:/\u2044\u060c",
       betweenPlainDigits: "+\\-\u2212",
-      /** The Arabic letter mark, not seen: put before words drawn apart, so their numbers go as after such letters. */
+      /** The Arabic letter mark, not seen: put before words with a number drawn apart, so it goes as after such letters. */
       arabicMark: "\u061c",
     },
     /** The least height of the band a line's pieces show in while they are revealed, in sizes. */

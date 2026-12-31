@@ -135,6 +135,8 @@ export interface Moment<
 export interface TextPiece {
   text: string;
   line: number;
+  /** Where it starts in its line, in UTF-16 units. */
+  from: number;
   x: number;
   y: number;
   width: number;

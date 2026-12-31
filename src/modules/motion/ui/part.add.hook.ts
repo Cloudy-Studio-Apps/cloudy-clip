@@ -8,8 +8,7 @@ import { meeting } from "../logic/overlap";
 import { setMotion } from "../motion.commands";
 import { motionConfig } from "../motion.config";
 import { motionRef } from "../motion.ref";
-import type { KeysAsked } from "../motion.tab.types";
-import type { MotionChange } from "../motion.types";
+import type { KeysAsked, PartChange } from "../motion.tab.types";
 
 /**
  * Puts a preset on clips as a part, or something that moves on the part they have, then plays it once. When a
@@ -25,12 +24,7 @@ export function useAddPart() {
   const [asked, setAsked] = useState<KeysAsked<"add"> | null>(null);
 
   const add = useCallback(
-    (
-      clips: readonly Clip[],
-      part: MotionPart,
-      change: Omit<MotionChange, "part">,
-      adding: string,
-    ) => {
+    (clips: readonly Clip[], part: MotionPart, change: PartChange, adding: string) => {
       const state = project.getState();
       const labels = new Map<string, string>();
       let met: Clip[];

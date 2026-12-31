@@ -1,7 +1,7 @@
 /** Works out a clip's animations after a change, for the commands and for a view that shows it live. */
 import { patched } from "@/core";
 import type { Clip } from "@/modules/project";
-import { textAnimationsSchema, type TextAnimation } from "@/modules/text";
+import { readAnimations, textAnimationsSchema, type TextAnimation } from "@/modules/text";
 import {
   checkCount,
   checkValues,
@@ -13,9 +13,9 @@ import { kineticConfig } from "./kinetic.config";
 import type { AnimationChange, ChangedValues, ChangeOf, PresetFinder } from "./kinetic.types";
 import { animationFrom, lengthOf, wordsOf } from "./logic/make";
 
-/** A clip's stored animations; a missing list is empty. */
+/** A clip's stored animations, without what can't be read, which the next change drops. */
 export const animationsOf = (clip: Clip): readonly TextAnimation[] =>
-  (clip.props.animations as TextAnimation[] | undefined) ?? [];
+  readAnimations(clip.props.animations);
 
 /**
  * The animation with the values given, checked. `fresh` says it was just made from its preset, so its

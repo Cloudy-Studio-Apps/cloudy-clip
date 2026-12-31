@@ -70,26 +70,30 @@ export const textAnimationsSchema: z.ZodType<TextAnimation[]> = z
     message: "Two animations have the same id",
   });
 
+const NONE: readonly TextAnimation[] = [];
+
+/** What `make` makes of a stored value, kept by list: a frame costs nothing, and a render gets the same one. */
+function byList(make: (list: readonly TextAnimation[]) => readonly TextAnimation[]) {
+  const kept = new WeakMap<object, readonly TextAnimation[]>();
+  return (list: unknown): readonly TextAnimation[] => {
+    if (!Array.isArray(list) || list.length === 0) return NONE;
+    const known = kept.get(list);
+    if (known) return known;
+    const made = make(list);
+    kept.set(list, made);
+    return made;
+  };
+}
+
 /** The entries of a stored value that are as the schema says, on or off; of two with one id, the first. */
-export function readAnimations(list: unknown): TextAnimation[] {
-  if (!Array.isArray(list)) return [];
+export const readAnimations = byList((list) => {
   const ids = new Set<string>();
-  return (list as TextAnimation[]).filter((entry) => {
+  return list.filter((entry) => {
     if (!animation.safeParse(entry).success || ids.has(entry.id)) return false;
     ids.add(entry.id);
     return true;
   });
-}
+});
 
-const NONE: readonly TextAnimation[] = [];
-const kept = new WeakMap<object, readonly TextAnimation[]>();
-
-/** The entries that can be played: on, and as the schema says. Kept by list, so a frame costs nothing. */
-export function playable(list: unknown): readonly TextAnimation[] {
-  if (!Array.isArray(list) || list.length === 0) return NONE;
-  const known = kept.get(list);
-  if (known) return known;
-  const played = readAnimations(list).filter(({ off }) => !off);
-  kept.set(list, played);
-  return played;
-}
+/** The entries that can be played: on, and as the schema says. */
+export const playable = byList((list) => readAnimations(list).filter(({ off }) => !off));

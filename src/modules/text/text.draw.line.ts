@@ -69,6 +69,7 @@ export function clearShadow(ctx: CanvasRenderingContext2D): void {
 }
 
 const { arabicMark } = textConfig.animations.rightToLeft;
+const HAS_NUMBER = /\p{Nd}/u;
 
 /** Writes words with `write`; letter by letter when the canvas has no letter spacing. */
 function writeWords(
@@ -80,7 +81,7 @@ function writeWords(
   const direction = fromRight ? ctx.direction : undefined;
   if (direction) ctx.direction = "rtl";
   if (native) {
-    ctx[write](afterArabic ? arabicMark + text : text, x, y);
+    ctx[write](afterArabic && HAS_NUMBER.test(text) ? arabicMark + text : text, x, y);
   } else {
     let at = x;
     for (const letter of text) {

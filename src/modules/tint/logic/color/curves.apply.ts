@@ -1,6 +1,7 @@
+import { LUMA, luma } from "@/core";
 import { DEFAULT_CORRECTION } from "@/modules/project";
 import type { Curves, MixCurves, Rgb } from "../../tint.types";
-import { CB, CHROMA_FULL, CR, HUE_ZERO, LUMA, NO_HUE, luma } from "./basics";
+import { CB, CHROMA_FULL, CR, HUE_ZERO, NO_HUE } from "./basics";
 import { monotoneCurve, periodicCurve } from "./curves";
 
 // The curves of a correction, as the CPU reference of the shader's curve step. Each curve is

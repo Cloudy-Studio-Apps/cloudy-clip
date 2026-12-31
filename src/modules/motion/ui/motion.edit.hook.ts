@@ -4,10 +4,7 @@ import { useClipsLive } from "@/modules/inspector";
 import { projectRef, type Clip, type ClipId, type MotionPart } from "@/modules/project";
 import { setMotion } from "../motion.commands";
 import { motionRef } from "../motion.ref";
-import type { MotionEdit } from "../motion.tab.types";
-import type { MotionChange } from "../motion.types";
-
-type Change = Omit<MotionChange, "part">;
+import type { MotionEdit, PartChange } from "../motion.tab.types";
 
 /**
  * Changes a part of the clips that have it: sliders draw it live on every one of them and send one
@@ -21,14 +18,14 @@ export function useMotionEdit(clips: readonly Clip[], part: MotionPart): MotionE
 
   const about = useCallback((clip: Clip) => clip.motion?.[part]?.preset, [part]);
   const shown = useCallback(
-    (id: ClipId, change: Change) => {
+    (id: ClipId, change: PartChange) => {
       const state = project.getState();
       return { motion: motion.changed(state, state.clips[id]!, { part, ...change }) ?? {} };
     },
     [motion, part, project],
   );
   const commit = useCallback(
-    async (clipIds: readonly ClipId[], change: Change) => {
+    async (clipIds: readonly ClipId[], change: PartChange) => {
       const result = await bus.run(setMotion, { clipIds: [...clipIds], part, ...change });
       if (result.ok) motion.playPart(clipIds, part);
     },

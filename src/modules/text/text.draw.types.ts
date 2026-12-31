@@ -45,8 +45,6 @@ export interface PiecePlan {
   size: number;
   /** In reading order, line by line. */
   pieces: readonly TextPiece[];
-  /** Where each piece starts and ends in its line, in UTF-16 units. */
-  spots: readonly { from: number; to: number }[];
   /** From the outermost unit to the letter. */
   groups: readonly UnitGroup[];
   /** The band of each line, which cuts its pieces while they are revealed. */

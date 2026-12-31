@@ -3,8 +3,11 @@ import type { TextAnimation, TextEdgeAnimation, TextPiece } from "../text.animat
 import type { PiecePlan } from "../text.draw.types";
 import { cursorAt } from "./animations.cursor";
 import { MOMENTS } from "./animations.moments";
+import { posesAt } from "./animations.pose";
 import { splitAnimations } from "./animations.split";
 import { animationSpans } from "./animations.time";
+import { defaultTextStyle, textLayout } from "./layout";
+import { planOf } from "./pieces.plan";
 
 const S = 1_000_000;
 const PIECES = 3;
@@ -99,4 +102,35 @@ it.each(Object.entries(CASES))("looks the same split, and split again: %s", (_na
     looksAsWhole(again.left, at, 0.1 * S);
     looksAsWhole(again.right, at + 0.1 * S, duration - at - 0.1 * S);
   }
+});
+
+/** How each line is moved `t` after the clip's start by what moves it whole: its move has the point it turns about. */
+function lineMoves(list: readonly TextAnimation[], duration: number, t: number) {
+  const style = defaultTextStyle({ width: 1000, height: 1000, fps: 30 });
+  const measure = (text: string) => 10 * text.length;
+  const layout = textLayout("  lead\n\n trail  ", style, measure);
+  const plan = planOf(layout, style, list, measure);
+  const poses = posesAt(plan, list, animationSpans(list, duration), t);
+  return layout.lines.map((_, line) => {
+    const piece = plan.pieces.find((one) => one.line === line);
+    return piece && poses.get(piece)!.moves[0];
+  });
+}
+
+// The letters are all in before the cut, so the right half is cut in lines and the whole clip in letters.
+it.each(["line", "all"] as const)("spaces at the edges don't shift a split zoom by %s", (by) => {
+  const zoom = edge("start", {
+    by,
+    duration: 3 * S,
+    overlap: 1,
+    // Off the center, so the width of what turns shows.
+    pivot: { x: 0.5, y: 0 },
+    channels: [{ field: "scale", away: 2.2 }],
+  });
+  const list = [zoom, edge("start", { id: "b", channels: [{ field: "opacity", away: 0 }] })];
+  const { right } = splitAnimations(list, { duration: 4 * S, at: 2 * S });
+  expect(right.map(({ id }) => id)).toEqual(["a"]);
+  const moves = lineMoves(right, 2 * S, 0.5 * S);
+  expect(moves[0]!.scale).toBeGreaterThan(1);
+  expect(moves).toEqual(lineMoves(list, 4 * S, 2.5 * S));
 });

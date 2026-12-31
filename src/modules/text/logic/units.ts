@@ -22,10 +22,13 @@ export const matches = (words: string, pattern: RegExp): UnitPart[] =>
 
 const wordsOf = (words: string) => matches(words, /\S+/g);
 
-/** Each unit of a text, from the whole of it down to the letter. */
+/**
+ * Each unit of a text, from the whole of it down to the letter. Spaces at the edges are in none, so the box
+ * of a unit doesn't depend on how finely the text is cut.
+ */
 export const UNITS: Record<TextUnit, UnitKind> = {
-  all: { depth: 0, parts: (words) => (words.trim() ? [{ text: words, from: 0 }] : []) },
-  line: { depth: 1, parts: (words) => matches(words, /[^\n]+/g).filter(({ text }) => text.trim()) },
+  all: { depth: 0, parts: (words) => matches(words, /\S(?:[^]*\S)?/g) },
+  line: { depth: 1, parts: (words) => matches(words, /\S(?:[^\n]*\S)?/g) },
   word: { depth: 2, parts: wordsOf },
   letter: {
     depth: 3,

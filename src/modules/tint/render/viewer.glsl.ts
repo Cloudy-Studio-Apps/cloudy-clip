@@ -1,5 +1,5 @@
+import { LUMA } from "@/core";
 import type { GpuPass } from "@/modules/preview";
-import { LUMA } from "../logic/color/basics";
 import { CLIP_LUMA, FALSE_COLOR_BANDS, WARNING_RGB, WARNING_STRENGTH } from "../logic/bands";
 import { glslFloat as f, glslVec3 as vec3 } from "./glsl.literals";
 

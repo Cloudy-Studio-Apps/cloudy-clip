@@ -1,5 +1,6 @@
+import { LUMA } from "@/core";
 import type { GpuPass, GpuUniform } from "@/modules/preview";
-import { CB, CHROMA_FULL, CR, HUE_ZERO, LUMA, NO_HUE } from "../logic/color/basics";
+import { CB, CHROMA_FULL, CR, HUE_ZERO, NO_HUE } from "../logic/color/basics";
 import type { LimitParams } from "../tint.types";
 import { glslFloat as f, glslVec3 as vec3 } from "./glsl.literals";
 

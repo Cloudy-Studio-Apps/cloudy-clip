@@ -1,6 +1,7 @@
+import { luma } from "@/core";
 import type { GradeLimit } from "@/modules/project";
 import type { Rgb } from "../../tint.types";
-import { CB, CHROMA_FULL, CR, NO_HUE, luma } from "./basics";
+import { CB, CHROMA_FULL, CR, NO_HUE } from "./basics";
 import { cbcrHue } from "./curves.apply";
 import { HUE_SOFT, RANGE_SOFT, keyOf } from "./limit";
 

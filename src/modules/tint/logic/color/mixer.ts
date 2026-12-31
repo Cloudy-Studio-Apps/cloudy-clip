@@ -1,6 +1,6 @@
+import { LUMA, luma } from "@/core";
 import type { CorrectionValues } from "@/modules/project";
 import type { MixerParams, Rgb } from "../../tint.types";
-import { LUMA, luma } from "./basics";
 
 // The RGB mixer, after skin pull and before Creative, as the CPU reference (the GLSL is in
 // `render/correct.tail.glsl.ts`). Each output channel is its row of the matrix times the input

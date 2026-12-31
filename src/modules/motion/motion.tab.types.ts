@@ -4,6 +4,9 @@ import type { PropsLive } from "@/modules/inspector";
 import type { Clip, MotionPart } from "@/modules/project";
 import type { Block, ClipPicture, MotionChange, MotionPresetDefinition } from "./motion.types";
 
+/** A change of a part, without saying which. */
+export type PartChange = Omit<MotionChange, "part">;
+
 /** A part of the selected clips, as the sections of the tab see it. */
 export interface MotionSubject {
   part: MotionPart;
@@ -33,7 +36,7 @@ export interface MotionRowProps {
 /** What a section of the tab gets. */
 export interface MotionSectionProps extends MotionRowProps {
   /** A change that can start to move the clips that have the part: it asks first when their keys would meet it. */
-  onAdd(change: Omit<MotionChange, "part">, adding: string): void;
+  onAdd(change: PartChange, adding: string): void;
 }
 
 /** How the tab changes the part of the selected clips. */
@@ -43,7 +46,7 @@ export interface MotionEdit {
   /** Changes given as those of `motion.set`: drawn live by `input`, one command by `commit`. */
   live: PropsLive;
   /** One `motion.set` on these clips, then the part once. */
-  set(change: Omit<MotionChange, "part">): void;
+  set(change: PartChange): void;
 }
 
 /** A section of the tab under the part's name. */

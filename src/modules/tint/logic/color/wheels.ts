@@ -1,6 +1,7 @@
+import { luma } from "@/core";
 import { ZONE_NAMES, type CorrectionValues, type Wheel } from "@/modules/project";
 import type { LogParams, Rgb, ZoneParams } from "../../tint.types";
-import { luma, smoothstep } from "./basics";
+import { smoothstep } from "./basics";
 
 // The primary wheels: lift, gamma, gain and offset, as the CPU reference (`render/correct.glsl.ts`
 // is the GLSL). Each wheel becomes one number per channel, worked out once per correction:

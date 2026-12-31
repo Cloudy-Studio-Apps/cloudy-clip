@@ -1,11 +1,16 @@
 import { z } from "zod";
-import { createId, deepEqual, defineCommand, type CommandContext } from "@/core";
+import { createId, deepEqual, defineCommand, microsToSeconds, type CommandContext } from "@/core";
 import { askedEase, presetOrEase } from "@/modules/keyframe";
 import { projectRef, type Clip, type ClipId } from "@/modules/project";
-import { textOrder, textUnit, textWhen, type TextAnimation } from "@/modules/text";
+import { textConfig, textOrder, textUnit, textWhen, type TextAnimation } from "@/modules/text";
 import { animationsOf, changedAnimations } from "./kinetic.change";
+import { kineticConfig } from "./kinetic.config";
 import { notFound, requireClips } from "./kinetic.guards";
 import { kineticRef } from "./kinetic.ref";
+
+const { most, ranges } = textConfig.animations;
+const { overlap } = ranges;
+const { length: newLength } = kineticConfig;
 
 const clipIds = z.array(z.string()).min(1);
 const wait = z.number().int().min(0);
@@ -18,10 +23,12 @@ const values = {
   order: textOrder.optional().describe("Which piece goes first"),
   overlap: z
     .number()
-    .min(0)
-    .max(1)
+    .min(overlap.min)
+    .max(overlap.max)
     .optional()
-    .describe("How much the pieces play at once: 0 one at a time, 1 all together"),
+    .describe(
+      `How much the pieces play at once: ${overlap.min} one at a time, ${overlap.max} all together`,
+    ),
   duration: length
     .nullable()
     .optional()
@@ -78,8 +85,7 @@ function requireAnimation(clips: readonly Clip[], ids: readonly string[]) {
 export const addAnimation = defineCommand({
   id: "kinetic.add",
   label: "Add text animation",
-  description:
-    'Puts a text animation on text clips, in one step: the words move by letter, word, line or whole ("by"; spaces don\'t count) as the clip starts ("start"), ends ("end") or all along ("loop"). "preset" is one of kinetic_list_presets; what you leave out is its own. "duration" is of the whole animation, however many pieces (a loop: one turn); left out, each piece of a start or end takes the preset\'s time, the whole at least 0.2 s and at most 40 % of each clip, and a loop turns once in the preset\'s own time, whatever the words and the clip. Times are microseconds. Animations stack (at most 12 on a text) and add up with each other, with motion_set (the clip\'s In, Out and Loop) and with keyframes. Fails with kinetic.clip_not_found, kinetic.not_text, kinetic.unknown_preset, kinetic.wrong_when (a loop preset as a start or end or the other way, or "ease" on a loop), kinetic.too_many, kinetic.invalid_value or keyframe.unknown_curve, changing nothing. Returns { animationId, clips }: the id is the same on all the clips.',
+  description: `Puts a text animation on text clips, in one step: the words move by letter, word, line or whole ("by"; spaces don't count) as the clip starts ("start"), ends ("end") or all along ("loop"). "preset" is one of kinetic_list_presets; what you leave out is its own. "duration" is of the whole animation, however many pieces (a loop: one turn); left out, each piece of a start or end takes the preset's time, the whole at least ${microsToSeconds(newLength.least)} s and at most ${newLength.most * 100} % of each clip, and a loop turns once in the preset's own time, whatever the words and the clip. Times are microseconds. Animations stack (at most ${most} on a text) and add up with each other, with motion_set (the clip's In, Out and Loop) and with keyframes. Fails with kinetic.clip_not_found, kinetic.not_text, kinetic.unknown_preset, kinetic.wrong_when (a loop preset as a start or end or the other way, or "ease" on a loop), kinetic.too_many, kinetic.invalid_value or keyframe.unknown_curve, changing nothing. Returns { animationId, clips }: the id is the same on all the clips.`,
   undoable: true,
   input: z.object({ clipIds, preset: z.string(), when: textWhen, ...values }),
   run(ctx, { clipIds: ids, ease, ...input }) {

@@ -26,29 +26,49 @@ const RIGHT = `(?:${ARABIC}|${OTHER})`;
 const LEFT = `(?!${RIGHT})\\p{L}`;
 const NO_LETTER = `(?:(?!${RIGHT}|${LEFT}).)*`;
 
-/** A number, given its digits, what can be between two of them and what belongs to it on either side. */
-const numberOf = (digit: string, between: string, beside?: string) =>
-  `${beside ? `${beside}*` : ""}${digit}(?:${digit}|(?<=${digit})[${between}](?=${digit})${beside ? `|${beside}` : ""})*`;
+/**
+ * A number, given its digits, what can be between two of them and what belongs to it on either side. None of
+ * these patterns looks behind: the webview of macOS before 13.3 can't, and the app wouldn't start.
+ */
+const numberOf = (digit: string, between: string, beside?: string) => {
+  const digits = `${digit}(?:[${between}](?=${digit}))?`;
+  return beside ? `${beside}*(?=${digit})(?:${digits}|${beside})+` : `(?:${digits})+`;
+};
 const ARABIC_DIGIT = `[${arabicDigits}]`;
 const PLAIN_DIGIT = `(?!${ARABIC_DIGIT}|${OTHER})\\p{Nd}`;
 const PLAIN = numberOf(PLAIN_DIGIT, betweenDigits + betweenPlainDigits, `[${besideDigits}]`);
-const ARABIC_NUMBER = numberOf(ARABIC_DIGIT, betweenDigits);
-const AFTER_ARABIC = numberOf(`(?:${ARABIC_DIGIT}|${PLAIN_DIGIT})`, betweenDigits);
 
 /** Numbers run forwards. After Arabic letters all are as Arabic ones, which signs beside them don't belong to. */
-const NUMBER = [
-  `(?<=${ARABIC}${NO_LETTER})${AFTER_ARABIC}`,
-  `(?<=${OTHER}${NO_LETTER})(?:${PLAIN}|${ARABIC_NUMBER})+`,
-  ARABIC_NUMBER,
-].join("|");
-const NUMBERS = new RegExp(NUMBER, "gu");
+const ARABIC_NUMBER = numberOf(ARABIC_DIGIT, betweenDigits);
+const AFTER_ARABIC = numberOf(`(?:${ARABIC_DIGIT}|${PLAIN_DIGIT})`, betweenDigits);
+const AFTER_OTHER = `(?:${PLAIN}|${ARABIC_NUMBER})+`;
+
+/** A letter with all up to the next one: what the letter is says which numbers follow it. */
+const RUNS = new RegExp(`(?:(${ARABIC})|(${OTHER})|${LEFT})?${NO_LETTER}`, "gu");
+const NUMBERS = {
+  arabic: new RegExp(AFTER_ARABIC, "gu"),
+  other: new RegExp(AFTER_OTHER, "gu"),
+  /** After a letter read from the left, or none. */
+  left: new RegExp(ARABIC_NUMBER, "gu"),
+};
+
+/** The numbers of a line that run forwards inside words read from the right. */
+const numbersIn = (line: string): UnitPart[] =>
+  Array.from(line.matchAll(RUNS)).flatMap(({ 0: run, 1: afterArabic, 2: afterOther, index }) =>
+    matches(run, NUMBERS[afterArabic ? "arabic" : afterOther ? "other" : "left"]).map(
+      ({ text, from }) => ({ text, from: index + from }),
+    ),
+  );
+
+/** A letter read from the right, to the last number before the next letter. */
+const TO_NUMBER = `(?:${ARABIC}(?:${NO_LETTER}${AFTER_ARABIC})?|${OTHER}(?:${NO_LETTER}${AFTER_OTHER})?)`;
 
 /**
  * From a letter read from the right, or an Arabic number, to the last one, or number, before a letter read
  * from the left; its accents too.
  */
 const STRETCH = new RegExp(
-  `(?:${RIGHT}|${ARABIC_DIGIT})(?:(?:(?!${LEFT}).)*(?:${RIGHT}|${NUMBER}))?\\p{M}*`,
+  `(?:${ARABIC_DIGIT}(?:${NO_LETTER}${ARABIC_NUMBER})?|${TO_NUMBER})(?:${NO_LETTER}${TO_NUMBER})*\\p{M}*`,
   "gu",
 );
 const STARTS_RIGHT = new RegExp(`^\\P{L}*${RIGHT}`, "u");
@@ -88,8 +108,8 @@ export const bodyOf = (cuts: readonly UnitPart[]): UnitPart =>
 
 /**
  * Where a part of `line` is, once cut at the stretches, by the widths `measure` gives: its left edge from the
- * line's own, and whether it is drawn as inside words read from the right, and after Arabic letters. Measured with all that comes
- * before it, so kerning is kept.
+ * line's own, and whether it is drawn as inside words read from the right, and after Arabic letters. Measured
+ * with all that comes before it, so kerning is kept.
  */
 export function placesIn(
   line: string,
@@ -98,7 +118,7 @@ export function placesIn(
   const end = (part: UnitPart) => measure(line.slice(0, endOf(part)));
   const start = (part: UnitPart) => end(part) - measure(part.text);
   const stretches = matches(line, STRETCH);
-  const numbers = stretches.length > 0 ? matches(line, NUMBERS) : [];
+  const numbers = stretches.length > 0 ? numbersIn(line) : [];
   return (part) => {
     const stretch = stretches.find((s) => holds(s, part));
     if (!stretch || holds(part, stretch)) {

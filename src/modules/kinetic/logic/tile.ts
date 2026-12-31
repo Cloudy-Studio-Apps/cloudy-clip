@@ -1,5 +1,5 @@
 /** What a tile of Add shows: the time of its animation, and whether its words are dark. */
-import { MICROS_PER_SECOND, type Micros } from "@/core";
+import { luma, MICROS_PER_SECOND, type Micros } from "@/core";
 import type { Paint } from "@/modules/project";
 import type { TextWhen } from "@/modules/text";
 import { normalizeHex } from "@/ui";
@@ -23,7 +23,7 @@ export const TILE_CLOCKS: Record<TextWhen, (played: number, duration: Micros) =>
 function lightness(color: string): number {
   const hex = normalizeHex(color) ?? "#ffffff";
   const [r, g, b] = [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16) / 255);
-  return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
+  return luma([r!, g!, b!]);
 }
 
 /** Whether words filled with this are dark: a gradient goes by the middle of its stops. */

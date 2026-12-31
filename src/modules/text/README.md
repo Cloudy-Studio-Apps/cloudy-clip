@@ -21,7 +21,7 @@ text element: Content, Font, Fill, Outline, Background, Shadow, then Transform.
   paint. Exports `textProperties`, `textPanelLayout`, `applyTextPreset`, `presetStyle`,
   `presetTransform`, `textLayout`, `isTextClip`, `normalizeTextStyle`, `defaultTextStyle`,
   `textStyleOf` (without the animations, so a subtitle style never picks them up); for text animations
-  `playable`, `animationSpans`, `placesOf`, `displayText`, `wholeAnimations`, `joinedAnimations`, `textConfig`, the schemas
+  `playable`, `readAnimations`, `animationSpans`, `placesOf`, `displayText`, `wholeAnimations`, `joinedAnimations`, `textConfig`, the schemas
   (`textAnimationsSchema`, `textUnit`, `textOrder`, `textWhen`) and the types.
 - **Keys:** the in-place editor places its box with `placedClip(state, clip, time)` at the playhead as the editor opens (on a path and in the middle of its motion too), so it sits on the text as drawn.
 - **Fill:** `fill.paint` is a `#rrggbb` color or a gradient (`Paint`), one value that can be keyed. A gradient spans the text box. `fill.opacity` multiplies either one, and the fill's control shows it for both; in-place editing hides the canvas text with `fill: { opacity: 0 }`. Presets set a color and full opacity. The editor shows the gradient with `background-clip: text`.
@@ -105,7 +105,8 @@ so a text plays without `kinetic`. An entry that isn't as `textAnimationsSchema`
 - **Entry:** `by` (letter, word, line, all), `when` (start, end, loop), `order`, `overlap`, `duration` (of the
   whole animation; a loop: one turn), `delay`, `channels`, optional `pivot`, `reveal`, `cursor`, `cut`. `x`, `y`
   and `spread` are in font sizes. Several play at once.
-- **Units** (`UNITS`): spaces never count, a letter is a grapheme, and a word of a joining script (Arabic) is one
+- **Units** (`UNITS`): spaces never count, nor those at the edges of a line or of the text, so the box a unit turns
+  about is the same however finely the text is cut; a letter is a grapheme, and a word of a joining script (Arabic) is one
   letter.
 - **Time** (`MOMENTS`, `animationSpans`): the last piece ends exactly at `duration`, whatever the words. Starts
   and ends that don't fit in the clip shrink alike.

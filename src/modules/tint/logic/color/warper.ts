@@ -1,5 +1,6 @@
+import { LUMA, luma } from "@/core";
 import type { Rgb, Warper, WarpOffset, WarpPlace } from "../../tint.types";
-import { CB, CHROMA_FULL, CR, LUMA, NO_HUE, luma } from "./basics";
+import { CB, CHROMA_FULL, CR, NO_HUE } from "./basics";
 import { cbcrHue, half } from "./curves.apply";
 
 // The warper, as the CPU reference of the shader's warp step (after the curves and Color mix,

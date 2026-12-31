@@ -31,6 +31,7 @@ export function piecesOf(
       return {
         text: part.text,
         line,
+        from: part.from,
         x: x + left,
         y,
         width: width(part.text),

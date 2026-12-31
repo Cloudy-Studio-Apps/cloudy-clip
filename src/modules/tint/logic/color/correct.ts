@@ -1,3 +1,4 @@
+import { luma } from "@/core";
 import type { CorrectionValues } from "@/modules/project";
 import type { CorrectionParams, PixelAt, Rgb } from "../../tint.types";
 import {
@@ -7,7 +8,6 @@ import {
   bandWeights,
   fromYcc,
   logish,
-  luma,
   pullSkin,
   rolloff,
   skinWeight,

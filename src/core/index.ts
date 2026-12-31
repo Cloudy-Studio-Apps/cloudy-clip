@@ -139,6 +139,8 @@ export { lerp } from "./math/math";
 export { roundTo } from "./math/math";
 /** An angle in degrees as radians. */
 export { radians } from "./math/math";
+/** How light a color looks, in the range its channels have, and what each channel counts for in it. */
+export { LUMA, luma } from "./math/color";
 /** The place of each thing in an order things start in. */
 export { PLACES } from "./math/places";
 export type { PlaceOrder } from "./math/math.types";

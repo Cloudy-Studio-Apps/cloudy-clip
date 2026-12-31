@@ -1,3 +1,4 @@
+import { LUMA, luma } from "@/core";
 import type { Rgb } from "../../tint.types";
 
 // The Basics of a correction, as the CPU reference. `render/correct.glsl.ts` is the same math in
@@ -27,8 +28,6 @@ import type { Rgb } from "../../tint.types";
 // - Skin pull (after saturation) turns the hue of the same colors (that weight) toward the skin line,
 //   by up to `SKIN_PULL_REACH` of the way at 100, chroma and luma kept.
 
-/** Rec.709 luma weights. */
-export const LUMA: Rgb = [0.2126, 0.7152, 0.0722];
 /** Cb and Cr scales of Rec.709: `Cb = (B - Y) / CB`, `Cr = (R - Y) / CR`. */
 export const CB = 1.8556;
 export const CR = 1.5748;
@@ -66,11 +65,6 @@ export const SKIN_CHROMA: readonly [number, number] = [0.02, 0.06];
 export function smoothstep(a: number, b: number, x: number): number {
   const t = Math.min(Math.max((x - a) / (b - a), 0), 1);
   return t * t * (3 - 2 * t);
-}
-
-/** Rec.709 luma. */
-export function luma(rgb: Rgb): number {
-  return LUMA[0] * rgb[0] + LUMA[1] * rgb[1] + LUMA[2] * rgb[2];
 }
 
 /** The BT.709 OETF: `4.5 L` below `toe / 4.5`, else `(1 + a) L^power - a`. */

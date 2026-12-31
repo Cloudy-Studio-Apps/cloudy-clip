@@ -18,13 +18,13 @@ const besides = ({ letters: a }: TextPiece, { letters: b }: TextPiece) =>
  * how far, in canvas px, a band has to go.
  */
 function drawnLines({ plan, poses }: PieceFrame, base: Matrix, wide: number): DrawnWords[][] {
-  const { layout, pieces, spots, joins } = plan;
+  const { layout, pieces, joins } = plan;
   const lines = layout.lines.map((): DrawnWords[] => []);
   /** Where the words being joined start, and the last piece that joined them. */
   let run: { words: DrawnWords; from: number; last: TextPiece } | undefined;
-  pieces.forEach((piece, i) => {
+  for (const piece of pieces) {
     const pose = poses.get(piece)!;
-    const { from, to } = spots[i]!;
+    const { from } = piece;
     const rests = joins && pose === AT_REST;
     const goesOn =
       run?.last.line === piece.line &&
@@ -35,12 +35,12 @@ function drawnLines({ plan, poses }: PieceFrame, base: Matrix, wide: number): Dr
       const right = Math.max(words.x + words.width, piece.x + piece.width);
       words.x = Math.min(words.x, piece.x);
       words.width = right - words.x;
-      words.text = layout.lines[piece.line]!.text.slice(run.from, to);
+      words.text = layout.lines[piece.line]!.text.slice(run.from, from + piece.text.length);
       run.last = piece;
-      return;
+      continue;
     }
     run = undefined;
-    if (pose.opacity === 0) return;
+    if (pose.opacity === 0) continue;
     const { text, x, y, width, fromRight, afterArabic } = piece;
     const { opacity } = pose;
     const bands = (pose.bands ?? []).map(({ top, bottom, depth }) => {
@@ -53,7 +53,7 @@ function drawnLines({ plan, poses }: PieceFrame, base: Matrix, wide: number): Dr
     if (afterArabic) words.afterArabic = true;
     lines[piece.line]!.push(words);
     if (rests) run = { words, from, last: piece };
-  });
+  }
   return lines;
 }
 

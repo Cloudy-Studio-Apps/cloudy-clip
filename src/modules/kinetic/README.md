@@ -21,7 +21,7 @@ draws, so it plays without this module too.
 - **API** (`ctx.require(kineticRef)`, `KineticApi`): `list(when?)`, `find(id)`, `supported(clip)` (a
   text clip), `playOnce(clipIds, animationId)`
 - **Files:** `kinetic.change.ts` is the one rule of what a change makes of a list, for the commands and
-  for a live preview; `logic/make.ts` fills a preset in for a clip; `logic/rows.ts` is the one table of
+  for a live preview (a stored entry that can't be read isn't listed, and the next change drops it); `logic/make.ts` fills a preset in for a clip; `logic/rows.ts` is the one table of
   the panel's rows, which `ui/AnimationRows.tsx` draws by their control
 
 | Command          | MCP tool               | Notes                                                                       |

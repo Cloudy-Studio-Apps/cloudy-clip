@@ -1,6 +1,7 @@
+import { luma } from "@/core";
 import type { GradeLimit } from "@/modules/project";
 import type { LimitParams, Rgb } from "../../tint.types";
-import { CB, CHROMA_FULL, CR, NO_HUE, luma, smoothstep } from "./basics";
+import { CB, CHROMA_FULL, CR, NO_HUE, smoothstep } from "./basics";
 import { cbcrHue } from "./curves.apply";
 
 // A limit as a key, 0 (the correction leaves the pixel as it was) to 1 (fully corrected), read
