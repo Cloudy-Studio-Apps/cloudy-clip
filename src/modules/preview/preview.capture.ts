@@ -51,7 +51,7 @@ async function settle(
     const settled = engine.isSettled();
     if (settled && !fontsPending()) return;
     if (performance.now() > deadline) {
-      // A font that won't load falls back to Inter; a frame that won't decode has no fallback.
+      // A font still loading is drawn with Inter; a frame that won't decode has no fallback.
       if (settled) return;
       throw new Error("The frame did not decode in time");
     }
@@ -73,7 +73,7 @@ export function createCapture(deps: PreviewCaptureDeps): PreviewCapture {
 
   function ensureFont(request: FontRequest): boolean {
     const ready = deps.ensureFont(request);
-    if (!ready) waitingForFont = true;
+    if (!ready && !deps.fontMissing(request)) waitingForFont = true;
     return ready;
   }
 
@@ -146,7 +146,7 @@ export function createFrameRenderer(
   let waitingForFont = false;
   const ensureFont = (request: FontRequest) => {
     const ready = deps.ensureFont(request);
-    if (!ready) waitingForFont = true;
+    if (!ready && !deps.fontMissing(request)) waitingForFont = true;
     return ready;
   };
   const canvas = document.createElement("canvas");

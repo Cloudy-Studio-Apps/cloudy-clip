@@ -24,6 +24,14 @@ Leer en [español](CHANGELOG.es.md).
     plays the whole animation.
 - Agents get `kinetic_list_presets`, `kinetic_add`, `kinetic_change` and `kinetic_remove`.
 - Addons can add their own text animations.
+- **Clips in 3D: turn, tilt and move them in depth.** The Video tab has a new **3D** section with
+  **Turn**, **Tilt** and **Depth**, for videos, photos, text, stickers, solids and compositions. All
+  three take keyframes.
+  - Drag the new **turn handle** under the clip: sideways turns it, up and down tilts it, and
+    **Shift** snaps to 15°. Moving, scaling and rotating work on a turned clip too.
+  - New animations: **Flip**, **Swing** and **Lean** to enter and leave, **Sway 3D** and
+    **Turntable** while the clip stays.
+  - Typing in a text or drawing a mask shows the picture flat while you do it.
 - **Animation: make a clip enter, leave or keep moving with one click.** The inspector's new
   **Animation** tab has three parts, **Enters**, **Stays** and **Leaves**. Each tile shows your own
   clip doing it.

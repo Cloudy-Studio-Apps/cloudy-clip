@@ -78,7 +78,7 @@ An estimate of how much of the feature a user has today, in five steps:
 | Linking (parenting)  | A clip follows another clip's movement            | No          | 0      | Everything                                                                             |
 | Control layer (null) | An invisible layer that moves several others      | No          | 0      | Everything. Needs linking                                                              |
 | Motion blur          | Fast moves smear as on a real camera              | No          | 0      | Blur on moving clips. Today only some transitions have it                              |
-| 3D layers and camera | Depth, perspective, camera moves                  | No          | 0      | Everything                                                                             |
+| 3D layers and camera | Depth, perspective, camera moves                  | Partly      | 25     | The camera, a 3D page, 3D objects. Clips turn, tilt and move in depth                  |
 
 ## Look
 
@@ -107,13 +107,14 @@ Each stage is useful on its own and gets its own design and plan. Keyframes came
 | ----- | ------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------- |
 | First | Keyframes: a new core, easing, the panel, the graph, saved curves and gradient keys (done) | Everything below moves with keys and curves, so they come first              |
 | 1     | In / Out / Loop presets, stagger (done)                                                    | Most visible gain, on top of keyframes and curves we already have            |
+| Now   | 3D: clips in space (done), then the camera, the 3D page and 3D objects                     | The owner asked for it ahead of its turn; HyperFrames was used for it        |
 | 2     | Text animators and text animation presets (begun)                                          | The core of motion graphics. Text moves by letter, word, line or all at once |
 | 3     | Shape clips, strokes, self-drawing lines                                                   | Opens logos, callouts, underlines and arrows                                 |
 | 4     | Linking, control layer, motion blur                                                        | Lets many parts move as one, and makes moves look finished                   |
 | 5     | Clip effects, adjustment layer                                                             | Glow, blur and shadow                                                        |
 | 6     | Templates, animated titles, Lottie, transparent export                                     | Reuses everything before it                                                  |
 | Later | Repeater, SVG as shapes, counters, captions word by word, align tools, tracking, brand kit | Pull any of these forward when a real video needs it                         |
-| Last  | 3D and camera, particles, sound-driven and data-driven motion                              | Big work, and few short videos need it                                       |
+| Last  | Particles, sound-driven and data-driven motion                                             | Big work, and few short videos need it                                       |
 
 Stage 2 is begun: the first of its three parts, ready-made animations that stack, is done ([design](superpowers/specs/2026-12-31-text-animations-design.md)).
 

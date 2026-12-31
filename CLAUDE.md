@@ -9,7 +9,7 @@ Two product ideas drive the architecture:
 1. **Agents are first-class editors.** An MCP server is built in and on by default. An agent can do anything a user can do, on the same live project, and the user can undo it. Neither side has powers the other lacks. The user's own app settings, like the theme, aren't part of the project: those stay the user's alone.
 2. **Plugins come later, but the API is designed now.** Built-in modules register through the same surface third-party plugins will use.
 
-**Scope of v1:** media import, timeline, timeline preview (plus the inspector, canvas transforms, linked picture/sound clips, clip sound controls, constant clip speed with Freeze frame and Reverse, text clips with full styling and fonts, solid colors and gradients, blend modes and opacity, junctions with transitions between clips, stickers in packs, keyframes on values and sound with curves, speed ramps, color grading on the Tint page, subtitles marked on text clips, with styles, the Subtitles page and `.srt` in and out, and a Settings window with themes). Projects save and reopen (workspace), and compositions export to files (export). No picture effects yet. The one AI feature is the auto mask (on-device SAM 2.1, in `automask`); no other. Do not scaffold modules beyond this unless asked.
+**Scope of v1:** media import, timeline, timeline preview (plus the inspector, canvas transforms, linked picture/sound clips, clip sound controls, constant clip speed with Freeze frame and Reverse, text clips with full styling and fonts, ready-made text animations by letter, word or line, ways for a clip to enter, leave and keep moving, solid colors and gradients, blend modes and opacity, junctions with transitions between clips, stickers in packs, turning clips in space (3D cards), keyframes on values and sound with curves, speed ramps, color grading on the Tint page, subtitles marked on text clips, with styles, the Subtitles page and `.srt` in and out, and a Settings window with themes). Projects save and reopen (workspace), and compositions export to files (export). No picture effects yet. The one AI feature is the auto mask (on-device SAM 2.1, in `automask`); no other. Do not scaffold modules beyond this unless asked.
 
 ## Commands
 
@@ -55,7 +55,7 @@ These are the rules, and they are strict. How things work is described in the `R
 10. A feature owns its whole surface: its commands, MCP tools, UI and contributions live in its folder, even when the data it edits lives in `project`. Don't add a feature's command to another module.
 11. `<name>.module.ts` is wiring only: `defineModule`, `ctx.contribute`, creating stores and services. No logic.
 12. **No module-level singletons** for state or services. `setup(ctx)` runs once per kernel and creates them (store factories in `<name>.store.ts`), registering each cleanup with `ctx.onDispose` right after acquiring it.
-13. A point lives in the module that reads it (`<name>.points.ts`). The shell reads `layoutPanels`, `keybindings`, `topBarItems`, `appOverlays`, `appPages`, `appPageGroups` and `appMenuItems`; the timeline reads `timelineOverlays`, `timelineTabs`, `timelineTools`, `timelineDocks`, `clipStrips` and `timelineSnapTargets`; `media` reads `librarySections` and `libraryKinds`; `mask` reads `maskTools` and `maskRowActions`; the preview reads `previewOverlays`, `pictureFilters`, `frameFilters` and `maskSources`; `element` reads `elements`, `sharedGroups` and `propTypes`; the inspector reads `propertyControls`, `sectionLayouts`, `inspectorTabs`, `inspectorSections` and `fieldActions`; `sticker` reads `stickerPacks` and `stickerStyles`; `settings` reads `settingsSections`; `theme` reads `themes`; `workspace` reads `relinkKinds` and `startScreenItems`; `transform` reads `canvasMoves`; `tint` reads `tintLooks`; `export` reads `loudnessMatchers`; `animation` reads `keyTargets` and `keyOwners`.
+13. A point lives in the module that reads it (`<name>.points.ts`). The shell reads `layoutPanels`, `keybindings`, `topBarItems`, `appOverlays`, `appPages`, `appPageGroups` and `appMenuItems`; the timeline reads `timelineOverlays`, `timelineTabs`, `timelineTools`, `timelineDocks`, `clipStrips` and `timelineSnapTargets`; `media` reads `librarySections` and `libraryKinds`; `mask` reads `maskTools` and `maskRowActions`; the preview reads `previewOverlays`, `pictureFilters`, `frameFilters` and `maskSources`; `element` reads `elements`, `sharedGroups` and `propTypes`; the inspector reads `propertyControls`, `sectionLayouts`, `inspectorTabs`, `inspectorSections` and `fieldActions`; `sticker` reads `stickerPacks` and `stickerStyles`; `settings` reads `settingsSections`; `theme` reads `themes`; `workspace` reads `relinkKinds` and `startScreenItems`; `transform` reads `canvasMoves`; `tint` reads `tintLooks`; `export` reads `loudnessMatchers`; `animation` reads `keyTargets` and `keyOwners`; `motion` reads `motionPresets`; `kinetic` reads `textAnimationPresets`.
 
 **Commands and state**
 
@@ -74,7 +74,7 @@ These are the rules, and they are strict. How things work is described in the `R
 20. Media is streamed by the loopback HTTP server, never a custom URI scheme (WebKitGTK's GStreamer can't read those). Media elements use `crossOrigin = "anonymous"`.
 21. Proxies contain one video and one audio stream with no timecode/data tracks (`-dn -write_tmcd 0 -map_metadata -1`), or WebKitGTK shows no frames. Bump `PROXY_RECIPE` whenever the recipe changes. FFmpeg is the external system binary. Export never draws from a proxy: a file with one gets a full-size master under the same rules.
 22. Never draw a video frame on `seeked`: wait for `requestVideoFrameCallback` (with the timeout fallback). The engine paints only when every visible layer has its frame.
-23. Where a clip's picture sits is computed only by `clipPlacement()` (`project`) with its element's picture size and fit, so the engine and the canvas tools always agree. Every kind of clip is an element (`defineElement`, see `docs/modules.md`); never branch on `clip.kind` outside the module that owns the element.
+23. Where a clip's picture sits is computed only by `clipPlacement()` (`project`) with its element's picture size and fit, and where a turned card lands only by `spacePlace()` beside it, so the engine and the canvas tools always agree. Every kind of clip is an element (`defineElement`, see `docs/modules.md`); never branch on `clip.kind` outside the module that owns the element.
 
 **Performance**
 
@@ -120,12 +120,15 @@ src/
     inspector/  the right column, panels generated from elements, controls (feature)
     transform/  the transform and composite shared groups, move/scale/rotate on the canvas (feature)
     text/       text clips: the Text tab, styling, in-place editing (feature)
+    kinetic/    text animations: ready-made ones by letter, word, line or whole, their commands and the section in the Animation tab (feature)
     transition/ the transition junction kind, the seven presets, the Transitions tab (feature)
     sticker/    packs, topics and variations, the Stickers tab, static and animated art (feature)
     keyframe/   keys on a clip's values and on volume lines over time: diamonds, the Keyframes and Curves panel, motion path (feature)
+    motion/     In, Out and Loop: how a clip enters, leaves and keeps moving, the presets and the Animation tab (feature)
     audio/      how a clip sounds: volume, pan, fades, EQ, pitch, the inspector's Audio tab (feature)
     speed/      how fast a clip plays: the box over the clip, the Speed section, Freeze frame, Reverse (feature)
     solid/      solid colors and gradients: the element, library items, the dialog (feature)
+    space/      clips as cards in 3D: the Turn, Tilt and Depth section, the turn handle (feature)
     settings/   the Settings window, filled by sections other modules contribute (feature)
     storage/    cache and render folders: the Storage section of Settings, sizes, clearing (feature)
     theme/      themes for the interface: colors, fonts, corners, the Appearance section (feature)

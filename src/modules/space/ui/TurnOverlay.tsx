@@ -16,7 +16,6 @@ import { TurnHandle } from "./TurnHandle";
  */
 export function TurnOverlay() {
   const project = useModule(projectRef).store;
-  const elements = useModule(elementRef);
   const { boxHidden, canvasTaken } = useModule(transformRef);
   const selection = useStore(useModule(timelineRef).view, (s) => s.selection);
   const hidden = useStore(boxHidden, (s) => s.owners.length > 0);
@@ -25,13 +24,17 @@ export function TurnOverlay() {
     s.owners.some((owner) => owner !== spaceConfig.handle.id),
   );
   const flat = useStore(useModule(previewRef).picture.view, (s) => s.flat.length > 0);
-  const layers = useVisibleLayers();
   // As the box: one clip, or one linked picture and sound.
   const hasSubject = useStore(project.api, (s) => selectionSubject(s, selection) !== undefined);
-  const layer =
-    hasSubject && !hidden && !taken && !flat
-      ? layers.find(({ clipId }) => selection.includes(clipId))
-      : undefined;
+  // Reading the layers costs on each tick of playback: only while the handle can show.
+  return hasSubject && !hidden && !taken && !flat ? <SelectedTurn selection={selection} /> : null;
+}
+
+/** The handle on the selected picture, if it is on screen and can turn. */
+function SelectedTurn({ selection }: { selection: readonly string[] }) {
+  const project = useModule(projectRef).store;
+  const elements = useModule(elementRef);
+  const layer = useVisibleLayers().find(({ clipId }) => selection.includes(clipId));
   const clip = useStore(project.api, (s) => (layer ? s.clips[layer.clipId] : undefined));
   const turns = elements.get(clip?.kind ?? "media")?.groups.some((g) => g.id === spaceGroup.id);
   if (!layer || !clip || !turns) return null;

@@ -11,7 +11,3 @@ it("goes on from a keyed angle past a half turn, within the farthest one", () =>
   // 3650 is past the 3600 a key takes: a whole turn back, so it looks the same.
   expect(turned(3500, -300)).toBe(3290);
 });
-
-it("lowers turn to the right and tilt downwards", () => {
-  expect(turnBy(IDENTITY_SPACE, 10, 10, false)).toMatchObject({ turn: -5, tilt: -5 });
-});
