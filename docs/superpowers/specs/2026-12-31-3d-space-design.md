@@ -1,6 +1,6 @@
 # 3D: clips in space, a camera, and 3D objects
 
-Status: **approved; stage 1 (cards) is built, stage 0's page of checks is still to be run.** Stages 2 to 5 are pending, each with its own plan. Written 2026-12-31.
+Status: **approved; stages 0 and 1 (checks, cards) are done on Linux; Windows is pending (`docs/checks/space-webgl.md`).** WebKitGTK has no WebGL2 in a worker, which goes to the owner before stage 4. Stages 2 to 5 are pending, each with its own plan. Written 2026-12-31.
 
 Prototype: [3D clips prototype](https://claude.ai/artifact/WNq3q6Uv3ETacePNUeyKQ7) (throwaway: none of its code is kept). It shows how this should feel. Where it and this document differ, this document wins.
 
