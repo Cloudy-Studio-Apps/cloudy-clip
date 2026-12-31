@@ -33,7 +33,8 @@ export function requireShown(state: ProjectState, clip: Clip, at: number): void 
 
 /**
  * The prompt for clicks and a box given in output px at timeline time `at`: the file's time (on
- * its frame grid) and the clicks as 0..1 of the picture. Fails with `automask.off_picture` when a
+ * its frame grid) and the clicks as 0..1 of the picture. A clip in space counts as flat, as it is shown while
+ * picking and in `automask_look`. Fails with `automask.off_picture` when a
  * click or the whole box misses the picture or the clip's motion hides it then, `automask.invalid`
  * for a time outside the clip or a transform that can't be undone. An empty prompt (no click, no
  * box) is `null`.

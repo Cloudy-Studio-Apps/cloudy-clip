@@ -75,7 +75,8 @@ textLayout(…).box, overflow: textOverflow, draw: drawText }` (a shadow can fal
     rotated with the clip (placed from `textLayout` + `clipPlacement`, straight on the DOM, no
     renders while typing or zooming). While open, the canvas text is hidden with a live patch
     (`PreviewApi.previewProps` with `EDIT_HIDDEN_STYLE`: no fill, shadow, outline or background;
-    same size, so the box does not move) and the typed words are previewed; a layer covers the
+    same size, so the box does not move) and the typed words are previewed; a clip in space is shown flat
+    (`useTakeCanvas` with `flatFor`); a layer covers the
     frame so the transform tools see no pointer (the overlay is contributed after transform's, so
     it sits on top). Enter adds a line. Escape, blur or a click outside end the edit through
     `logic/editing.ts` `editCommitAction`: unchanged does nothing, blank reverts to the old words,

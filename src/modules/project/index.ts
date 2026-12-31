@@ -50,12 +50,14 @@ export {
 } from "./project.geometry";
 /**
  * Clips in space: the one place that says where a card that turns, tilts or moves in depth lands.
- * `spacePlace` is undefined for a flat clip; `through` takes a point one way or the other, `distanceAt`
- * is how far from the viewer it is, and `isInSpace` whether a clip is in space at any time.
+ * `spacePlace` is undefined for a flat clip; `through` takes a point one way or the other, `flatPoint` a
+ * screen point to the clip's flat frame whether or not it is in space, `distanceAt` is how far from the
+ * viewer it is, and `isInSpace` whether a clip is in space at any time.
  */
 export {
   clipSpace,
   distanceAt,
+  flatPoint,
   IDENTITY_SPACE,
   isInSpace,
   spacePlace,

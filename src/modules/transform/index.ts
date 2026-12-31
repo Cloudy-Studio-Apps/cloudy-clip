@@ -19,11 +19,14 @@ export { angleProp, offsetProp } from "./transform.props";
  */
 export { useLayerMoves, useLayerReader, useVisibleLayers } from "./ui/layers.hook";
 /**
- * A screen point as a point in a frame element's output pixels, and the top-most of some placed
- * pictures containing a frame point (an index, -1 if none): a page's own picking in the frame.
+ * A page's own picking in the frame: a screen point as a point in a frame element's output pixels, and the
+ * top-most of some layers whose picture shows there, also of clips in space. `shownPoint` goes the other way,
+ * for marks drawn over a clip: where a point of its flat frame shows (null behind the viewer). `slideDelta` is
+ * how far a clip's `x` and `y` go for a drag on the screen.
  */
 export { toFramePoint } from "./logic/frame";
-export { topmostAt } from "./logic/picking";
+export { pickLayer, shownPoint } from "./logic/picking";
+export { slideDelta } from "./logic/slide";
 /** The size of a clip's picture before its transform, as the canvas tools and `motion` need it. */
 export { pictureSource } from "./logic/source";
 /** Who takes over a plain drag of a picture on the canvas. */
@@ -35,18 +38,29 @@ export { canvasMoves } from "./transform.points";
  */
 export { SelectionBox } from "./ui/SelectionBox";
 export { applyBox } from "./ui/box.style";
+/**
+ * To put one more handle on a clip's box: where its parts show (`boxPoints`, in % of the frame), which way is
+ * out at a side (`outwards`) and the CSS of an absolute element that far out (`handleStyle`).
+ */
+export { boxPoints, outwards } from "./logic/box";
+export { handleStyle } from "./ui/box.style";
 export { pressBox, pressHandle, pressPicture } from "./ui/box.press";
-/** Says that a tool works on the canvas while it is active, so what only informs there hides. */
+/**
+ * Says that a tool works on the canvas while it is active, so what only informs there hides; with
+ * `flatFor`, clips are drawn flat while that one is in space.
+ */
 export { useTakeCanvas } from "./ui/take.canvas.hook";
 /** The math of the box's handles, each about a point: scale both axes, stretch one, turn. */
 export { rotateTransform, scaleTransform, stretchTransform } from "./logic/gestures";
 /** The numbers of the canvas gestures and of the transform properties' ranges. */
 export { transformConfig } from "./transform.config";
 export type {
+  BoxPoints,
   BoxSide,
   CanvasMove,
   CanvasMoveStart,
   FlipAxis,
+  TakeCanvasOptions,
   TransformApi,
   VisibleLayer,
 } from "./transform.types";

@@ -22,8 +22,9 @@ const load = async (data: string) => {
 /**
  * The frame at `at` (the caller's playhead by default) as the picking view shows it: the picture
  * (`preview.captureAt`) with the auto mask's frame painted over it by the same code the canvas
- * uses, on an offscreen canvas. Returns the PNG (base64), the share of the picture the mask covers
- * (0..1) and the box around it in output px (null when the frame has no mask yet).
+ * uses, on an offscreen canvas. A clip in space is flat in it, which is where clicks are read. Returns the
+ * PNG (base64), the share of the picture the mask covers (0..1) and the box around it in output px (null when
+ * the frame has no mask yet).
  * Fails with `automask.clip_not_found`, `automask.not_found`, `automask.not_media`
  * and `automask.off_picture` (its motion hides the clip then).
  */
@@ -52,8 +53,11 @@ export async function lookAtMask(
   const time = at ?? preview.clockFor(ctx.caller.key).getTime();
   requireShown(state, clip, time);
   const base = await load(
-    // The clip alone, its masks off: the picture the clicks land on, as the picking view shows it.
-    await preview.captureAt(time, project.view.requireOpen(ctx.caller.key).id, { only: clipId }),
+    // The clip alone, its masks off and flat: the picture the clicks land on, as the picking view shows it.
+    await preview.captureAt(time, project.view.requireOpen(ctx.caller.key).id, {
+      only: clipId,
+      flat: true,
+    }),
   );
   const format = formatOf(state, clip);
   const layer = { source: picture, transform: clipTransform(placedClip(state, clip, time)) };

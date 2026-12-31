@@ -1,10 +1,10 @@
-import { clipPlacement, projectRef, type MotionPath, type ProjectFormat } from "@/modules/project";
+import { projectRef, type MotionPath, type ProjectFormat } from "@/modules/project";
 import { useModule } from "@/core";
 import {
+  pickLayer,
   pressBox,
   pressPicture,
   toFramePoint,
-  topmostAt,
   useVisibleLayers,
 } from "@/modules/transform";
 import { pathConfig } from "../path.config";
@@ -34,11 +34,7 @@ export function PathLine({ path, d, isSelected, format, onGrab, onDoubleClick }:
   const isOverFollower = (e: React.PointerEvent<SVGPathElement>) => {
     const at = toFramePoint(e.currentTarget.ownerSVGElement!, format, e.clientX, e.clientY);
     const pickable = layers.filter((layer) => !layer.matte);
-    const top = topmostAt(
-      pickable.map(({ source, transform, fit }) => clipPlacement(format, source, transform, fit)),
-      at,
-    );
-    const clip = project.getState().clips[pickable[top]?.clipId ?? ""];
+    const clip = project.getState().clips[pickLayer(pickable, format, at)?.clipId ?? ""];
     return clip?.follow?.pathId === path.id;
   };
   const press = (e: React.PointerEvent<SVGPathElement>) => {

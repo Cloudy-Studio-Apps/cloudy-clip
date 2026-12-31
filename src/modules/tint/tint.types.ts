@@ -22,6 +22,7 @@ import type {
   KeyJoin,
   NodeRef,
   ProjectApi,
+  SpacePlace,
 } from "@/modules/project";
 
 /**
@@ -269,11 +270,16 @@ export interface SourceSample {
   at: PixelAt;
 }
 
+/** Where a clip's picture sits in the frame, and where its card lands on the screen when it is in space. */
+export interface PicturePlacement extends ClipPlacement {
+  place?: SpacePlace;
+}
+
 /** A clip captured alone and ungraded, with what reading it through its grade needs (`TintApi.clipFrame`). */
 export interface ClipFrame {
   frame: PickFrame;
   /** Where the clip's picture sits in the frame, or null when its size isn't known here. */
-  placement: ClipPlacement | null;
+  placement: PicturePlacement | null;
   /** Whether its picture is video range (`tint.range.ts`). */
   videoRange: boolean;
   /** The LUTs that are read. */

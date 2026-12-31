@@ -106,7 +106,7 @@ Failures: `subtitle.clip_not_found`, `subtitle.not_text`, `subtitle.not_marked`,
   Alt+Left / Alt+Right move `view.edge` by one frame; with Shift the whole cue
   (`timeline.moveClip`). Clamped like the times.
 - **Stage:** `PreviewStage bare` with a layer over the frame (`CuePicker`): a click selects the
-  top-most cue under the pointer (`useVisibleLayers`, `clipPlacement`, `topmostAt`), a
+  top-most cue under the pointer (`useVisibleLayers`, `pickLayer`), a
   double-click puts the cursor at the end of its row.
 - **Context band** (`ContextBand`, sticky under the ruler in the `timelineConfig.rows.context` room the panel
   leaves): a Picture row (`pictureSpans`) and a Sound row (`SoundRow`: a canvas the width of the

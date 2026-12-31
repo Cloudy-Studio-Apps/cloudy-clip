@@ -111,6 +111,9 @@ function MaskCanvas({ clip, layer, selectedId }: MaskCanvasProps) {
     [format, layer.source, layer.transform],
   );
   const masks = orderedMasks(now);
+  // Outlines are drawn in the clip's own flat picture, so it is shown there. An auto mask has none.
+  const hasOutline = masks.some(({ shape }) => shape.kind !== "auto");
+  useTakeCanvas("mask", false, { flatFor: hasOutline ? clip.id : undefined });
   const root = useRef<HTMLDivElement>(null);
   useLayerMoves((layers) => {
     const at = layers.find(({ clipId }) => clipId === clip.id);

@@ -112,6 +112,14 @@ export function through(matrix: Matrix3, point: Vec2): Vec2 | null {
 }
 
 /**
+ * The point of a clip's flat frame that shows at a point of the screen: the same one on a flat clip (no
+ * `place`), null when the card is seen from its edge or the point is past its horizon.
+ */
+export function flatPoint(place: SpacePlace | undefined, point: Vec2): Vec2 | null {
+  return place ? place.toFlat && through(place.toFlat, point) : point;
+}
+
+/**
  * Whether a clip has values, keys or motion in space at any time, so what depends on it doesn't change
  * on the frames where it is flat. Reads the saved clip.
  */

@@ -23,7 +23,7 @@ export function useLayerReader(): () => VisibleLayer[] {
   const { store: project, view } = useModule(projectRef);
   const media = useModule(mediaRef);
   const elements = useModule(elementRef);
-  const { playback, propsOverride } = useModule(previewRef);
+  const { playback, propsOverride, picture } = useModule(previewRef);
   // Text is measured like the engine draws it (a 2D canvas with the same font).
   const [measure] = useState(() =>
     canvasTextMeasure(document.createElement("canvas").getContext("2d")),
@@ -47,23 +47,24 @@ export function useLayerReader(): () => VisibleLayer[] {
           playback.getTime(),
           measure,
           propsOverride,
+          picture.view.getState().flat.length > 0,
         )
       : [];
-  }, [elements, media, measure, playback, project, view, propsOverride]);
+  }, [elements, media, measure, picture, playback, project, view, propsOverride]);
 }
 
 /**
  * Pictures (video and text) on screen at the playhead, top-most first. It renders when the list changes
- * by an edit, a live value, a seek, a file read or a font; while it plays only at an edit and when other
- * pictures are shown (at cuts), never because one moves. What has to stay on a picture then is moved by hand
- * (`useLayerMoves`). The list is brought up to date on a pause and as a press starts, so a handler of
- * a press always has the pictures where they are.
+ * by an edit, a live value, a seek, a file read, a font or a tool that has clips drawn flat; while it plays
+ * only at an edit and when other pictures are shown (at cuts), never because one moves. What has to stay on a
+ * picture then is moved by hand (`useLayerMoves`). The list is brought up to date on a pause and as a press
+ * starts, so a handler of a press always has the pictures where they are.
  */
 export function useVisibleLayers(): VisibleLayer[] {
   const { store: project, view } = useModule(projectRef);
   const media = useModule(mediaRef);
   const fonts = useModule(fontsRef);
-  const { playback, onPropsOverride } = useModule(previewRef);
+  const { playback, onPropsOverride, picture } = useModule(previewRef);
   const read = useLayerReader();
   // Right on the first render: a tool mounted on demand (mask drawing) must see the layers at once.
   const [layers, setLayers] = useState(read);
@@ -89,12 +90,13 @@ export function useVisibleLayers(): VisibleLayer[] {
       project.subscribe(update),
       view.store.subscribe(update),
       onPropsOverride(follow),
+      picture.view.subscribe(({ flat }, before) => flat !== before.flat && update()),
       media.probes.subscribe(update),
       // A font that arrives changes the text's size: measure again so the box matches the picture.
       fonts.onLoaded(update),
     ];
     return () => stops.forEach((stop) => stop());
-  }, [fonts, media, playback, project, read, view, onPropsOverride]);
+  }, [fonts, media, picture, playback, project, read, view, onPropsOverride]);
 
   return layers;
 }

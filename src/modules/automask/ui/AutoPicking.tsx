@@ -3,8 +3,9 @@ import { useStore } from "zustand";
 import { useKernel, useModule } from "@/core";
 import { maskRef } from "@/modules/mask";
 import { previewRef } from "@/modules/preview";
-import { projectRef, useOpenFormat } from "@/modules/project";
+import { isInSpace, projectRef, useOpenFormat } from "@/modules/project";
 import { transformRef, useTakeCanvas, useVisibleLayers } from "@/modules/transform";
+import { cn } from "@/ui";
 import { addAutoMask, setAutoPrompt } from "../automask.commands";
 import { automaskRef } from "../automask.ref";
 import { FollowChip } from "./FollowChip";
@@ -22,7 +23,8 @@ const CANVAS_WIDTH = 960;
  * The picking layer over the preview, mounted only while picking (`ui.picking`) or while a mask
  * tracks. Picking: a click adds the thing under it, Alt+click (or Remove) takes it away, a drag a
  * box; the first click on a clip makes the mask (`automask.add`), later ones send the frame's whole
- * prompt (`automask.setPrompt`). Tracking shows the chip and each frame as it comes in.
+ * prompt (`automask.setPrompt`). Tracking shows the chip and each frame as it comes in; of a clip in space
+ * only the chip.
  */
 export function AutoPicking() {
   const { ui, status } = useModule(automaskRef);
@@ -64,7 +66,10 @@ function PickingLayer({ subject, picking }: { subject: PickingSubject; picking: 
   usePickingFrame({ canvas, root, clip, mask, layer, format, picking });
   usePickingFollow(clip, maskId && `${subject.clipId}/${maskId}`);
 
-  useTakeCanvas("automask", Boolean(picking));
+  // The clicks and the mask drawn here are those of the clip's flat picture.
+  useTakeCanvas("automask", picking, { flatFor: picking && layer ? subject.clipId : undefined });
+  // While it only tracks the clip stays as it is, and in space the mask wouldn't sit on it.
+  const isOffPicture = !picking && clip !== undefined && isInSpace(clip);
   useEffect(() => {
     if (!picking) return;
     transform.hideBox("automask", true);
@@ -117,7 +122,7 @@ function PickingLayer({ subject, picking }: { subject: PickingSubject; picking: 
           ref={canvas}
           width={CANVAS_WIDTH}
           height={Math.round((CANVAS_WIDTH * format.height) / format.width)}
-          className="pointer-events-none absolute inset-0 size-full"
+          className={cn("pointer-events-none absolute inset-0 size-full", isOffPicture && "hidden")}
         />
       )}
       {picking && (

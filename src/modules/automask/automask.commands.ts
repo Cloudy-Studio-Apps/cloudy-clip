@@ -15,7 +15,7 @@ import { autoBox, autoPoint, autoQuality, autoRefine, micros } from "./automask.
 import { snapWithin } from "./logic/frames";
 
 const SPACE =
-  "Clicks and boxes are in output px from the frame's top-left; they are mapped through the clip's picture at \"at\" (a timeline time) to 0..1 of the file's picture.";
+  "Clicks and boxes are in output px from the frame's top-left; they are mapped through the clip's picture at \"at\" (a timeline time) to 0..1 of the file's picture. A clip with turn, tilt or depth counts as flat there: give the points as if those three were 0, which is how automask_look shows it.";
 const FAILS =
   "automask.clip_not_found, automask.not_found, automask.not_media (sound, a clip with no file, an animated image), automask.off_picture and automask.invalid";
 

@@ -25,12 +25,13 @@ interface TextEditorProps {
  * A transparent textarea laid over a text clip, with its font, size, color, alignment and
  * spacing, scaled by the clip scale and the viewer zoom and rotated with the clip. It fills the
  * frame's coordinate space (output pixels) and is sized and placed straight on the DOM, so
- * typing, zoom and pan cause no React renders. Escape, blur or a click outside end the edit.
+ * typing, zoom and pan cause no React renders. A clip in space is shown flat meanwhile. Escape, blur or a
+ * click outside end the edit.
  */
 export function TextEditor({ clip, onDone }: TextEditorProps) {
   const { bus } = useKernel();
   const preview = useModule(previewRef);
-  useTakeCanvas("text.editor");
+  useTakeCanvas("text.editor", true, { flatFor: clip.id });
   const format = useOpenFormat();
   const style = useMemo(() => textStyleOf(clip, format), [clip, format]);
   const { paint } = style.fill;

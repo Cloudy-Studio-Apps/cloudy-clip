@@ -1,9 +1,11 @@
+import type { CSSProperties } from "react";
 import type { StoreApi } from "zustand/vanilla";
 import type { CommandBus, Owners } from "@/core";
 import type { PreviewApi } from "@/modules/preview";
 import type {
   ClipFit,
   ClipId,
+  ClipSpace,
   ClipTransform,
   FollowShift,
   PictureSize,
@@ -59,8 +61,19 @@ export interface VisibleLayer {
   still?: ClipTransform;
   /** Its track is used as a matte: not picked by a click on the canvas, but boxed when selected. */
   matte?: true;
-  /** Where its card lands on the screen; missing on a flat clip. */
+  /** Where its card lands on the screen; missing on a flat clip, and while the preview draws clips flat. */
   place?: SpacePlace;
+  /** Its turn, tilt and depth now, with `place`: what gives the place of the card moved somewhere else. */
+  space?: ClipSpace;
+}
+
+/** What a tool asks for with the canvas (`useTakeCanvas`). */
+export interface TakeCanvasOptions {
+  /**
+   * The clip whose own flat picture the tool shows or edits: while that clip is in space (`isInSpace`), the
+   * preview draws every clip flat, also while the canvas isn't taken.
+   */
+  flatFor?: ClipId | undefined;
 }
 
 /** Which way `transform.flip` mirrors: left to right (`scaleX`) or upside down (`scaleY`). */
@@ -78,6 +91,16 @@ export type TransformGestureMode = "move" | "scale" | "rotate" | "stretchX" | "s
 /** A handle of a box by where it is on it: `l`, `r`, `t` and `b` its sides, two of them a corner. */
 export type BoxSide = "l" | "r" | "t" | "b" | "lt" | "rt" | "lb" | "rb";
 
+/** Where the parts of a box show, in % of the frame; null for one behind the viewer. */
+export type BoxPoints = Record<BoxSide | "center", FramePoint | null>;
+
+/** How a `SelectionBox` looks: its outline as an SVG `points`, and the CSS of each handle by its side or name. */
+export interface BoxLook {
+  outline: string;
+  outlineStyle: CSSProperties;
+  parts: Record<string, CSSProperties>;
+}
+
 /** Who takes over a plain drag of a picture on the canvas (a clip on a path). The first that returns true has it. */
 export interface CanvasMove {
   id: string;
@@ -91,6 +114,8 @@ export interface CanvasMoveStart {
   /** An element that covers the frame exactly. */
   frame: HTMLElement;
   format: ProjectFormat;
+  /** Where the clip's card is as the drag starts, for `slideDelta`; missing on a flat clip. */
+  place?: SpacePlace;
   /**
    * Draws the picture with this transform, and its box around it, without changing the project. Null
    * goes back to the saved picture and leaves the box where it is, for the command to move it.
@@ -111,6 +136,8 @@ export interface TransformGestureOptions {
   shift?: CanvasShift;
   /** `start` without what the clip's motion adds, when it plays one: what a pivot drag keeps in place. */
   still?: ClipTransform;
+  /** Its turn, tilt and depth, when it isn't flat. */
+  space?: ClipSpace;
   format: ProjectFormat;
   /** The overlay, which covers the frame exactly. */
   frame: HTMLElement;

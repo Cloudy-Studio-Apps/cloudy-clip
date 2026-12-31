@@ -62,7 +62,7 @@ function DrawingLayer() {
   );
   const ready =
     drawing !== null && clip !== undefined && mapping !== undefined && invertible(mapping);
-  useTakeCanvas("mask.drawing");
+  useTakeCanvas("mask.drawing", true, { flatFor: clip?.id });
   const layersNow = useLayerReader();
   const line = useRef<SVGPathElement>(null);
   const pen = useRef<PathPoint[]>([]);

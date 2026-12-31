@@ -3,19 +3,15 @@ import { Check } from "lucide-react";
 import { useStore } from "zustand";
 import { useModule } from "@/core";
 import { elementRef } from "@/modules/element";
+import { clipPlacement, projectRef, useOpenFormat, type ProjectFormat } from "@/modules/project";
 import {
-  clipPlacement,
-  projectRef,
-  useOpenFormat,
-  type ClipPlacement,
-  type ProjectFormat,
-} from "@/modules/project";
-import {
+  pickLayer,
+  shownPoint,
   toFramePoint,
-  topmostAt,
   useLayerMoves,
   useTakeCanvas,
   useVisibleLayers,
+  type VisibleLayer,
 } from "@/modules/transform";
 import { Button } from "@/ui";
 import { canFollow } from "../logic/clips";
@@ -23,9 +19,14 @@ import { pathRef } from "../path.ref";
 import { spot } from "./path.paint";
 import { usePicking, usePickingEnd } from "./picking.hook";
 
-/** Where a picked picture's ✓ goes: its center. */
-const markAt = ({ cx, cy }: ClipPlacement, format: ProjectFormat) =>
-  spot(cx - format.width / 2, cy - format.height / 2, format);
+/** Where a picked picture's ✓ goes: its center, wherever its card has it; nowhere behind the viewer. */
+function markAt(layer: VisibleLayer, format: ProjectFormat) {
+  const { cx, cy } = clipPlacement(format, layer.source, layer.transform, layer.fit);
+  const at = shownPoint(layer, { x: cx, y: cy });
+  return at
+    ? { display: "", ...spot(at.x - format.width / 2, at.y - format.height / 2, format) }
+    : { display: "none" };
+}
 
 /**
  * Over the frame while clips are added to a path (`ui.picking`): a click on a picture picks its clip
@@ -50,21 +51,20 @@ function PickFrame() {
   const layers = useVisibleLayers();
   const root = useRef<HTMLDivElement>(null);
   useLayerMoves((now) => {
-    for (const { clipId, source, transform, fit } of now) {
-      const mark = root.current?.querySelector<SVGElement>(`[data-picked="${clipId}"]`);
-      if (mark)
-        Object.assign(mark.style, markAt(clipPlacement(format, source, transform, fit), format));
+    for (const layer of now) {
+      const mark = root.current?.querySelector<SVGElement>(`[data-picked="${layer.clipId}"]`);
+      if (mark) Object.assign(mark.style, markAt(layer, format));
     }
   });
   if (!picking || !format) return null;
 
   const pictures = layers
     .filter((layer) => !layer.matte && canFollow(elements, state, layer.clipId))
-    .map(({ clipId, source, transform, fit }) => ({
-      clipId,
-      placement: clipPlacement(format, source, transform, fit),
+    .map((layer) => ({
+      ...layer,
       picked:
-        picking.clipIds.includes(clipId) || state.clips[clipId]?.follow?.pathId === picking.pathId,
+        picking.clipIds.includes(layer.clipId) ||
+        state.clips[layer.clipId]?.follow?.pathId === picking.pathId,
     }));
 
   return (
@@ -76,26 +76,20 @@ function PickFrame() {
         e.stopPropagation();
         if (e.button !== 0) return;
         const point = toFramePoint(e.currentTarget, format, e.clientX, e.clientY);
-        const hit =
-          pictures[
-            topmostAt(
-              pictures.map(({ placement }) => placement),
-              point,
-            )
-          ];
+        const hit = pickLayer(pictures, format, point);
         if (hit) toggle(hit.clipId);
       }}
       onDoubleClick={(e) => e.stopPropagation()}
     >
       {pictures.map(
-        ({ clipId, placement, picked }) =>
-          picked && (
+        (layer) =>
+          layer.picked && (
             <Check
-              key={clipId}
+              key={layer.clipId}
               aria-hidden
-              data-picked={clipId}
+              data-picked={layer.clipId}
               className="pointer-events-none absolute size-6 -translate-x-1/2 -translate-y-1/2 rounded-xs bg-primary p-1 text-primary-foreground"
-              style={markAt(placement, format)}
+              style={markAt(layer, format)}
             />
           ),
       )}
