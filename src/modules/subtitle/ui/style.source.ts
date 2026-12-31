@@ -1,12 +1,12 @@
 import { prop, type LayoutSource, type PropertyTree } from "@/modules/element";
 import { layoutSourceOf } from "@/modules/inspector";
-import { textElement } from "@/modules/text";
+import { textPanelLayout, textProperties } from "@/modules/text";
 
-// The words are a cue's own, edited in the list; a style has everything else a text clip has.
+// The words are a cue's own, edited in the list, and so is how it moves; a style has the rest of a text clip.
 const look: PropertyTree = Object.fromEntries(
-  Object.entries(textElement.properties).filter(([key]) => key !== "text"),
+  Object.entries(textProperties).filter(([key]) => key !== "text" && key !== "animations"),
 );
-const sections = (textElement.layout ?? []).filter((section) => !section.items.includes("text"));
+const sections = textPanelLayout.filter((section) => !section.items.includes("text"));
 
 /** A cue's look in the text element's own sections, without its words. */
 export const cueSource: LayoutSource = {

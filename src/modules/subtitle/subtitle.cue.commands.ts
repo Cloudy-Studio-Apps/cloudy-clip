@@ -2,6 +2,7 @@ import { z } from "zod";
 import { CommandFailure, defineCommand } from "@/core";
 import { setProps } from "@/modules/element";
 import { formatOf, frameDuration, joinMotion, projectRef } from "@/modules/project";
+import { wholeAnimations } from "@/modules/text";
 import {
   addElement,
   addTrack,
@@ -78,7 +79,7 @@ export const splitCue = defineCommand({
   id: "subtitle.splitCue",
   label: "Split subtitle",
   description:
-    'Splits a cue into two at the character index "at" of its words (strictly inside them, else subtitle.split_outside). The cut falls at the same share of the cue\'s time, on a frame, and each half keeps its side of the words (trimmed at the cut) and the cue\'s look and mark. "text" gives the words as just typed, so typing and splitting are one undo step. Fails with subtitle.clip_not_found, subtitle.not_text, subtitle.not_marked and timeline failures. Returns { clipIds: [first, second] }.',
+    'Splits a cue into two at the character index "at" of its words (strictly inside them, else subtitle.split_outside). The cut falls at the same share of the cue\'s time, on a frame, and each half keeps its side of the words (trimmed at the cut) and the cue\'s look, mark and text animations, which play whole in both. "text" gives the words as just typed, so typing and splitting are one undo step. Fails with subtitle.clip_not_found, subtitle.not_text, subtitle.not_marked and timeline failures. Returns { clipIds: [first, second] }.',
   undoable: true,
   input: z.object({
     clipId: z.string(),
@@ -101,8 +102,10 @@ export const splitCue = defineCommand({
     const time = Math.min(Math.max(cut, clip.start + min), clip.start + clip.duration - min);
     const { created } = await ctx.execute(splitAt, { at: time, clipIds: [clipId] });
     const right = created[0]!;
-    await ctx.execute(setProps, { clipIds: [clipId], patch: { text: first } });
-    await ctx.execute(setProps, { clipIds: [right], patch: { text: second } });
+    // Two lines now, not two halves of one: each comes in and goes by itself.
+    const animations = wholeAnimations(clip.props.animations, clip.props.animations);
+    await ctx.execute(setProps, { clipIds: [clipId], patch: { text: first, animations } });
+    await ctx.execute(setProps, { clipIds: [right], patch: { text: second, animations } });
     return { clipIds: [clipId, right] as [string, string] };
   },
 });
@@ -112,7 +115,7 @@ export const mergeCues = defineCommand({
   id: "subtitle.mergeCues",
   label: "Merge subtitles",
   description:
-    'Merges two cues on one track, the second starting where the first ends (within a microsecond), into the first: it ends where the second did and its words are both joined with a space, or "text". It enters and loops as the first did and leaves as the second did. Fails with subtitle.not_adjacent, subtitle.clip_not_found, subtitle.not_text and subtitle.not_marked. Returns { clipId }.',
+    'Merges two cues on one track, the second starting where the first ends (within a microsecond), into the first: it ends where the second did and its words are both joined with a space, or "text". It enters and loops as the first did and leaves as the second did, its text animations too. Fails with subtitle.not_adjacent, subtitle.clip_not_found, subtitle.not_text and subtitle.not_marked. Returns { clipId }.',
   undoable: true,
   input: z.object({
     clipIds: z.tuple([z.string(), z.string()]),
@@ -137,7 +140,8 @@ export const mergeCues = defineCommand({
       edge: "end",
       time: second.start + second.duration,
     });
-    await ctx.execute(setProps, { clipIds: [firstId], patch: { text: joined } });
+    const animations = wholeAnimations(first.props.animations, second.props.animations);
+    await ctx.execute(setProps, { clipIds: [firstId], patch: { text: joined, animations } });
     const motion = joinMotion(first.motion, second.motion);
     ctx.mutate(ctx.require(projectRef).store, (draft) => {
       const clip = draft.clips[firstId]!;

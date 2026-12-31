@@ -1,6 +1,8 @@
 /** Text animations: what a clip stores of them, and the shapes their timing works with. */
 import type { Micros, PlaceOrder } from "@/core";
+import type { DrawEnv, PictureDefinition } from "@/modules/element";
 import type { EdgeChannel, KeyEase, LoopChannel, MotionSpan, Vec2 } from "@/modules/project";
+import type { TextProps } from "./text.types";
 
 /** What moves as one piece: a letter as a reader sees it, a word, a line, or the whole text. */
 export type TextUnit = "letter" | "word" | "line" | "all";
@@ -127,4 +129,49 @@ export interface Moment<
   right(animation: A, cut: SplitCut & { span: MotionSpan }): A;
   /** What a channel gives for a piece `t` after the clip's start. */
   value(animation: A, channel: C, piece: PieceTime): number;
+}
+
+/** A part of a line that moves by itself. `x` is its left edge and `y` its middle, from the box center. */
+export interface TextPiece {
+  text: string;
+  line: number;
+  x: number;
+  y: number;
+  width: number;
+  /** Its letters among those of its line, counted from the left as they are drawn. */
+  letters: { from: number; count: number };
+}
+
+/** One unit's movement: lengths in px, rotation in degrees, about a point from the box center. */
+export interface UnitMove {
+  x: number;
+  y: number;
+  scale: number;
+  rotation: number;
+  about: Vec2;
+}
+
+/** What the animations make of a piece: its moves from the outermost unit to the letter, and the band it shows in. */
+export interface PiecePose {
+  moves: readonly UnitMove[];
+  opacity: number;
+  band?: { top: number; bottom: number };
+}
+
+/** Draws texts, keeping what it laid out: one per kernel. */
+export interface TextDrawer {
+  /** Draws a text at a moment of its clip. With `env.still`, or with nothing to play, as it rests. */
+  draw(ctx: CanvasRenderingContext2D, props: TextProps, env: DrawEnv): void;
+  /** How far past its box a text can paint while it plays, in output px. */
+  overflow: NonNullable<PictureDefinition<TextProps>["overflow"]>;
+}
+
+declare module "@/modules/element" {
+  interface CustomProps {
+    /** `prop.custom("text-animations", {})`: how a text comes in, goes and keeps moving. */
+    "text-animations": Record<string, never>;
+  }
+  interface CustomValues {
+    "text-animations": TextAnimation[];
+  }
 }

@@ -4,8 +4,10 @@
  */
 /** Applies a preset look (title, highlight, outline, pop, lower-third) to text clips. */
 export { applyTextPreset } from "./text.preset.command";
-/** The text element: its values, panel layout, drawing and timeline look. */
-export { textElement } from "./text.element";
+/** The values a text clip declares. */
+export { textProperties } from "./text.element";
+/** The sections of a text clip's panel. */
+export { textPanelLayout } from "./text.panel";
 /** Whether a clip is a text clip. */
 export { isTextClip } from "./text.guards";
 /**
@@ -27,6 +29,8 @@ export { animationSpans } from "./logic/animations.time";
 export { textAnimationsSchema, textOrder, textUnit, textWhen } from "./logic/animations.schema";
 /** The animations of a stored list that can be played. */
 export { playable } from "./logic/animations.schema";
+/** The animations of texts cut in two or joined by their words: each plays whole. */
+export { wholeAnimations } from "./logic/animations.whole";
 /** The numbers and defaults of texts: the ranges of an animation's values and how many a text can have. */
 export { textConfig } from "./text.config";
 /** The preset's style fields for a frame format. */
@@ -36,6 +40,7 @@ export type {
   TextAnimationBase,
   TextChannel,
   TextCut,
+  TextDrawer,
   TextEdgeAnimation,
   TextField,
   TextLoopAnimation,

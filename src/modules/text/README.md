@@ -12,25 +12,29 @@ text element: Content, Font, Fill, Outline, Background, Shadow, then Transform.
   playhead, live props), `timeline` (`addElement`, `CreateTiles`), `transform` (the
   shared group presets place, `useTakeCanvas` while words are typed), `fonts` (face checks against `knownFamilies()`, family list),
   `inspector` (`propertyControls`, `inspectorTabs`, `FieldRow`)
-- **Contributes:** element `text`; controls `font-picker`, `font-weight`, `font-italic` (fields)
+- **Contributes:** element `text`; prop type `text-animations`; controls `font-picker`, `font-weight`, `font-italic` (fields)
   and `preset-row` (command); panel `text.panel` (side, icon `Type`); preview overlay
   `text.editor` (in-place editing)
 - **Points it owns:** —
-- **API:** none (`TextApi` is empty). Exports `textElement`, `applyTextPreset`, `presetStyle`,
+- **API** (`TextApi`, `require(textRef)`): the kernel's drawer. `draw(ctx, props, env)` paints a text as the
+  preview and exports do (`env.still`: as it rests); `overflow(props, env)` says how far past its box it can
+  paint. Exports `textProperties`, `textPanelLayout`, `applyTextPreset`, `presetStyle`,
   `presetTransform`, `textLayout`, `isTextClip`, `normalizeTextStyle`, `defaultTextStyle`,
-  `textStyleOf`.
+  `textStyleOf` (without the animations, so a subtitle style never picks them up); for text animations
+  `playable`, `animationSpans`, `placesOf`, `displayText`, `wholeAnimations`, `textConfig`, the schemas
+  (`textAnimationsSchema`, `textUnit`, `textOrder`, `textWhen`) and the types.
 - **Keys:** the in-place editor places its box with `placedClip(state, clip, time)` at the playhead as the editor opens (on a path and in the middle of its motion too), so it sits on the text as drawn.
 - **Fill:** `fill.paint` is a `#rrggbb` color or a gradient (`Paint`), one value that can be keyed. A gradient spans the text box. `fill.opacity` multiplies either one, and the fill's control shows it for both; in-place editing hides the canvas text with `fill: { opacity: 0 }`. Presets set a color and full opacity. The editor shows the gradient with `background-clip: text`.
 - **Files:**
   - `text.config.ts`: `textConfig`, the module's numbers and defaults: a new text's look, the values'
-    ranges, the font picker's sizes.
-  - `text.element.ts`: `textElement` (`textProperties`: words, `font` (custom prop), size, weight,
+    ranges, the font picker's sizes, what playing and drawing text animations need.
+  - `text.element.ts`: `createTextElement(drawer)`, made in `setup` (`textProperties`: words, `font` (custom prop), size, weight,
     italic, letter and line spacing, align, uppercase, fill, outline, background, shadow, with the
-    stored ranges and the sliders' ranges as `ui`); defaults `{ text: textConfig.defaults.words,
-...defaultTextStyle(format) }`; `normalize` = `checkExplicitFace` (`logic/faces.ts`: fails
+    stored ranges and the sliders' ranges as `ui`, and `animations`, hidden); defaults `{ text: textConfig.defaults.words,
+...defaultTextStyle(format), animations: [] }`; `normalize` = `checkExplicitFace` (`logic/faces.ts`: fails
     `text.weight_unavailable` / `text.italic_unavailable` when the patch itself names a face the
     family lacks) then `snapStyleToFamily`; supports `transform`; `picture: { fit: "none", size:
-textLayout(…).box, overflow: textOverflow, draw: drawText }` (a shadow can fall outside the box). A clip's `props` hold only what differs from the
+textLayout(…).box, overflow, draw }` of the drawer (a shadow or a moving piece can fall outside the box); `constant` while nothing in `animations` can be played; `split` by `splitAnimations`. A clip's `props` hold only what differs from the
     defaults. Only families in `fonts.knownFamilies()` are checked (never waits for the network).
   - `text.panel.ts`: `textPanelLayout`, every section in the contextual Text tab: Content (`text` + the `text.applyPreset` command as
     `preset-row`), Font (`font`, a row of weight / italic / uppercase, size, align, sub-section
@@ -48,16 +52,12 @@ textLayout(…).box, overflow: textOverflow, draw: drawText }` (a shadow can fal
     `mergeTextStyle`, `textFont`, `displayText`, `textPadding`, `textLayout` (lines, box, positions
     from the box center; blank lines keep their height), `textBox`. Types (`TextStyle`,
     `TextProps`, …) are type aliases in `text.types.ts`.
-  - `text.draw.ts`: `drawText(ctx, props, env)`: background box, then per line the shadow (first
-    painted pass only), outline stroke and fill, at `env.placement`, scaled on each axis by the
-    placed size over the natural one (so Stretch squashes the letters, background and outline too)
-    and mirrored by its flip; nothing at a width or height of 0. A font not loaded yet is drawn
-    in Inter at the clip's scale.
+  - Drawing and text animations: see [Text animations](#text-animations) and [Drawing](#drawing).
   - `logic/snap.ts`: `snapStyleToFamily` moves a style's weight/italic to the closest face its
     family has (`closestVariant`). `logic/presets.ts`: `presetStyle` / `presetTransform` (sizes are
     fractions of the short side). `logic/fontpick.ts`: `pickVariant` (keep the weight/italic if the
     family has it, else `closestVariant`), `availableWeights`, `hasItalic`. `FontList` takes its row window from `visibleWindow` in `@/ui`.
-  - `text.guards.ts`: `isTextClip` (the kind check, `clip.kind === textElement.kind`) and
+  - `text.guards.ts`: `isTextClip` (the kind check, `clip.kind === textConfig.kind`) and
     `normalizeTextStyle(style, env)`: a style as a text clip would store it (`snapStyleToFamily`,
     then `parsePatch` of the element's schema; no explicit-face check), for modules that keep text
     styles of their own.
@@ -74,7 +74,7 @@ textLayout(…).box, overflow: textOverflow, draw: drawText }` (a shadow can fal
     with the clip's font, size, color, alignment and spacing, scaled by clip scale x viewer zoom and
     rotated with the clip (placed from `textLayout` + `clipPlacement`, straight on the DOM, no
     renders while typing or zooming). While open, the canvas text is hidden with a live patch
-    (`PreviewApi.previewProps` with `EDIT_HIDDEN_STYLE`: no fill, shadow, outline or background;
+    (`PreviewApi.previewProps` with `EDIT_HIDDEN_STYLE`: no fill, shadow, outline or background, and no animations;
     same size, so the box does not move) and the typed words are previewed; a clip in space is shown flat
     (`useTakeCanvas` with `flatFor`); a layer covers the
     frame so the transform tools see no pointer (the overlay is contributed after transform's, so
@@ -86,7 +86,7 @@ textLayout(…).box, overflow: textOverflow, draw: drawText }` (a shadow can fal
   bottom-left safe area, but commands can't measure text (no DOM in the command layer or node
   tests), so the preset sets `align: "left"` and a transform of `x = -0.2*width`,
   `y = +0.32*height`. The text is therefore not exactly left-anchored.
-- **Not yet:** in/out/loop animations; styling single words (rich text); curved
+- **Not yet:** animating chosen words only; styling single words (rich text); curved
   text; keys on the words or the font; auto captions; vertical alignment and wrapping boxes; exporting fonts with a
   project; an exact left-anchored Lower third.
 
@@ -95,6 +95,53 @@ textLayout(…).box, overflow: textOverflow, draw: drawText }` (a shadow can fal
 | `timeline.addElement` | `timeline_add_element` | (owned by `timeline`) `{ kind: "text", props?, start?, duration?, trackId? }`      |
 | `text.applyPreset`    | `text_apply_preset`    | `clipIds`, `preset`: `title`, `highlight`, `outline`, `pop`, `lower-third` (moves) |
 | `element.setProps`    | `element_set_props`    | (owned by `element`) words and style: `{ text }`, `{ size, outline: { … } }`, …    |
+
+## Text animations
+
+A text's `animations` is a list in `clip.props`, empty by default, hidden in the panel and not keyable. The
+`kinetic` module offers presets and changes it; this module says what an entry means, plays it and draws it,
+so a text plays without `kinetic`. An entry that isn't as `textAnimationsSchema` says is ignored.
+
+- **Entry:** `by` (letter, word, line, all), `when` (start, end, loop), `order`, `overlap`, `duration` (of the
+  whole animation; a loop: one turn), `delay`, `channels`, optional `pivot`, `reveal`, `cursor`, `cut`. `x`, `y`
+  and `spread` are in font sizes. Several play at once.
+- **Units** (`UNITS`): spaces never count, a letter is a grapheme, and a word of a joining script (Arabic) is one
+  letter.
+- **Time** (`MOMENTS`, `animationSpans`): the last piece ends exactly at `duration`, whatever the words. Starts
+  and ends that don't fit in the clip shrink alike.
+- **Split:** each half looks as before; `cut` holds what is on the other side. `wholeAnimations` is for words cut
+  in two or joined (subtitle cues): both play whole, without `cut`.
+- **Nesting** (`planOf`, `posesAt`): the text is cut at the smallest unit any entry uses. Moves nest: all, line,
+  word, letter, each about its unit's pivot. Entries with one unit and one pivot join into one move; with other
+  pivots the first in the list is the outer one. `scale` and `opacity` multiply, the rest adds.
+- **Places** (`piecesOf`, `leftEdges`): each piece lies where the whole line puts it, measured with all that comes
+  before it, so nothing jumps at rest. Stretches read from the right run backwards in their place, and the numbers
+  in them forwards. A word with a sign on the edge of such a stretch (`שלום!`) is placed whole, which can differ
+  from the line at rest.
+- **Reveal:** `y` is in heights of the line's band (the line, at least 1.25 sizes). A piece is cut to it only while
+  that entry moves it, and isn't drawn a whole band away.
+- **Cursor** (`cursorAt`): stands after the last piece that is in, or in the first one's place. A start's shows
+  from the clip's start to 1 s after its last letter, an end's from when it begins. It blinks every 0.53 s, steady
+  while letters come or go; of those that show, the first in the list does.
+
+## Drawing
+
+`createTextDrawer` (`text.draw.ts`) makes the one drawer of a kernel, in `setup`.
+
+- **At rest** (nothing to play, `env.still`, or every piece at rest and none by letter): the background box, then
+  per line the outline and the fill; only the first pass casts the shadow.
+- **In pieces** (`text.draw.pieces.ts`): per line all shadows, then all outlines, then all fills, so a letter never
+  covers its neighbour. A shadow alone is cast by painting the piece off the canvas. A see-through piece with an
+  outline is blended on a scratch canvas first. Pieces at rest side by side are drawn as one.
+- **A text with an entry by letter is drawn by letter for the whole clip:** fonts join some letters ("fi"), and
+  switching when it comes to rest would show. Such a text has no joined shapes.
+- The box is as opaque as the most opaque piece.
+- **Place:** at `env.placement`, scaled on each axis by the placed size over the natural one (so Stretch squashes
+  letters, box and outline too) and mirrored by its flip; nothing at a width or height of 0. A font not loaded yet
+  is drawn in Inter at the clip's scale.
+- **Kept** (`createKept`): the pieces, units and orders of the last `textConfig.animations.kept` texts. The lines
+  are still measured on every frame, as the size is: a font can bring more letters at any time, and only the
+  widths tell.
 
 ## File tree
 

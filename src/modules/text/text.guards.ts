@@ -2,12 +2,12 @@ import { elementRef, parsePatch, type NormalizeEnv } from "@/modules/element";
 import { fontsRef } from "@/modules/fonts";
 import type { Clip } from "@/modules/project";
 import { snapStyleToFamily } from "./logic/snap";
-import { textElement } from "./text.element";
+import { textConfig } from "./text.config";
 import type { TextStyle } from "./text.types";
 
 /** Whether a clip is a text clip. The one place outside the text element that checks the kind. */
 export function isTextClip(clip: Clip): boolean {
-  return clip.kind === textElement.kind;
+  return clip.kind === textConfig.kind;
 }
 
 /**
@@ -19,7 +19,7 @@ export function normalizeTextStyle(
   style: Record<string, unknown>,
   env: NormalizeEnv,
 ): Record<string, unknown> {
-  const element = env.require(elementRef).get(textElement.kind);
+  const element = env.require(elementRef).get(textConfig.kind);
   if (!element) return style;
   const families = env.require(fontsRef).knownFamilies();
   const snapped = style.font ? snapStyleToFamily(style as TextStyle, families) : style;

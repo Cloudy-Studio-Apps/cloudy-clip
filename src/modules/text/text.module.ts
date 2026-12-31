@@ -1,11 +1,13 @@
 import { Type } from "lucide-react";
 import { defineModule, layoutPanels } from "@/core";
-import { elements } from "@/modules/element";
+import { elements, propTypes } from "@/modules/element";
 import { inspectorTabs, propertyControls } from "@/modules/inspector";
 import { previewOverlays } from "@/modules/preview";
 import { textCommands } from "./text.commands";
-import { textElement } from "./text.element";
+import { createTextDrawer } from "./text.draw";
+import { createTextElement } from "./text.element";
 import { textMcpTools } from "./text.mcp";
+import { textAnimationsType } from "./text.proptype";
 import { textRef } from "./text.ref";
 import { TextEditOverlay, TextPanel } from "./ui";
 import { textControls } from "./ui/controls";
@@ -22,7 +24,9 @@ export const textModule = defineModule({
   commands: textCommands,
   mcpTools: textMcpTools,
   setup({ contribute }) {
-    contribute(elements, textElement);
+    const drawer = createTextDrawer();
+    contribute(propTypes, textAnimationsType);
+    contribute(elements, createTextElement(drawer));
     contribute(propertyControls, ...textControls);
     contribute(inspectorTabs, {
       id: "text",
@@ -40,6 +44,6 @@ export const textModule = defineModule({
     });
     // After transform's overlay (text requires it), so the editor's layer sits on top.
     contribute(previewOverlays, { id: "text.editor", component: TextEditOverlay });
-    return { api: {} };
+    return { api: drawer };
   },
 });

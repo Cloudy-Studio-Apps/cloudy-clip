@@ -45,10 +45,11 @@ export function defaultTextStyle(format: ProjectFormat): TextStyle {
   };
 }
 
-/** The style a text clip is drawn with: its stored values over the default style. */
+/** The style a text clip is drawn with: its stored values over the default style. How it moves is not part of it. */
 export function textStyleOf(clip: Clip, format: ProjectFormat): TextStyle {
   const style: Record<string, unknown> = { ...clip.props };
   delete style.text;
+  delete style.animations;
   return mergeTextStyle(defaultTextStyle(format), style as TextStylePatch);
 }
 
@@ -82,14 +83,6 @@ export function textPadding(style: TextStyle): number {
     ? style.background.padding
     : style.size * defaults.paddingShare;
   return Math.max(base, style.outline.enabled ? style.outline.width / 2 : 0);
-}
-
-/** How far a shadow falls outside the box: it starts at the words, a padding inside, outline included. */
-export function textOverflow({ shadow, outline, ...style }: TextStyle): number {
-  if (!shadow.enabled) return 0;
-  const words = outline.enabled ? outline.width / 2 : 0;
-  const reach = words + shadow.distance + shadow.blur * defaults.blurReach;
-  return Math.max(0, reach - textPadding({ ...style, shadow, outline }));
 }
 
 /**

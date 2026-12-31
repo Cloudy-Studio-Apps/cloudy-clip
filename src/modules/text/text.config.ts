@@ -1,5 +1,9 @@
 /** The numbers and defaults the text module works with: a new text's look, the ranges of its values, the font picker. */
+import { secondsToMicros } from "@/core";
+
 export const textConfig = {
+  /** What a text clip stores as its `kind`. */
+  kind: "text",
   defaults: {
     /** Words of a new text clip. */
     words: "Text",
@@ -74,6 +78,20 @@ export const textConfig = {
     },
     /** Scripts (Unicode names) whose letters join, so their words move whole. */
     joining: ["Arabic", "Syriac", "Mongolian", "Nko"],
+    /** Scripts read from the right, so what follows in the words is further left on the line. */
+    rightToLeft: ["Hebrew", "Arabic", "Syriac", "Thaana", "Nko", "Samaritan", "Mandaic"],
+    /** The least height of the band a line's pieces show in while they are revealed, in sizes. */
+    band: 1.25,
+    /** The typing cursor: its width in sizes, how long it is on and off, and how long it stays after the last letter. */
+    cursor: { width: 0.06, blink: secondsToMicros(0.53), after: secondsToMicros(1) },
+    /** How many texts are kept cut in pieces: those on screen, with room for some being edited. */
+    kept: 32,
+    /** Moments of an animation looked at to tell how far it takes a piece. Quarters of a turn are among them. */
+    reachSteps: 60,
+    /** Where a shadow alone is cast from, in widths and heights of the canvas: far enough that the piece isn't seen. */
+    offCanvas: 4,
+    /** How far letters can be drawn past their width and line (a swash, a tail), in sizes. */
+    overhang: 0.5,
   },
   fontPicker: {
     /** Height of the list of fonts, in px. */

@@ -1,8 +1,9 @@
 import type { FontRef, FontWeight } from "@/modules/fonts";
 import type { Paint, PictureSize } from "@/modules/project";
+import type { TextAnimation, TextDrawer } from "./text.animation.types";
 
-/** The text module's API. Empty: its element, commands and controls are its whole surface. */
-export type TextApi = Record<string, never>;
+/** The text module's API: `require(textRef)` draws a text as the preview and exports do. */
+export type TextApi = TextDrawer;
 
 /** Ready-made looks for a text: `title`, `highlight`, `outline`, `pop` and `lower-third`. */
 export type TextPresetId = "title" | "highlight" | "outline" | "pop" | "lower-third";
@@ -84,8 +85,8 @@ export type TextLayout = {
   lineHeight: number;
 };
 
-/** A text clip's values: its words and style. */
-export type TextProps = { text: string } & TextStyle;
+/** A text clip's values: its words, its style and what moves them. */
+export type TextProps = { text: string; animations: TextAnimation[] } & TextStyle;
 
 /** A font family and where to get it. */
 export type TextFontRef = FontRef;
