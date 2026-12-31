@@ -133,7 +133,8 @@ preview, captures, thumbnails and exports draw the same.
   at its moment.
 - **Blur** (`logic/blur.ts`) is a Gaussian on the GPU, measured in shares of the clip's own shorter side
   (`env.clip`), so it is as strong at any angle. Without a GPU
-  it is a small copy drawn large.
+  it is a small copy drawn large. The one added to a part goes by the furthest its curve has got
+  (`logic/reached.ts`), so a swing doesn't bring it back.
 - **The box** is the element's size plus how far it says it paints past it (`overflow`: a text's shadow).
 
 **The Animation tab** (`ui/MotionTab.tsx`) is about the selected clips that can have motion. On top the three
@@ -260,6 +261,7 @@ logic/
   names.ts  # What the questions about keyframes call clips and fields.
   order.ts  # Clips one after another: the orders they start in, and the waits that makes.
   overlap.ts  # The keys of a clip that sit where a part of its motion plays, and the clip without them.
+  reached.ts  # How far an In or Out has got at its furthest, for what must not come back when its curve swings.
   run.ts  # What to play to see a part of some clips once.
   sides.ts  # A clip's motion with one part replaced, and how late a part can start.
   subject.ts  # subjectOf: A part of some clips as the tab's sections see it; undefined while none of them has it. Also growsOrTurns, hasOwnEase, shortenedTo, shownSeconds.

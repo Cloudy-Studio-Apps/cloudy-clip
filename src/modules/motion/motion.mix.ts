@@ -2,8 +2,9 @@
 import { clamp01, microsToSeconds } from "@/core";
 import type { MixClip } from "@/modules/junction";
 import type { ClipMix, ClipMixFrame } from "@/modules/preview";
-import { motionPlaying } from "@/modules/project";
+import { motionPlaying, motionSpans, type Clip } from "@/modules/project";
 import { blurRoom, drawBlurred } from "./logic/blur";
+import { reached } from "./logic/reached";
 import { motionConfig } from "./motion.config";
 import type { Block, MotionPresets, PlayingEdge } from "./motion.types";
 
@@ -13,6 +14,14 @@ const edgeFrame = ({ away, passed }: PlayingEdge) => ({
   progress: clamp01(1 - away),
   elapsed: microsToSeconds(passed),
 });
+
+/** How much of the added blur shows: by the furthest its curve has got, so a swing doesn't bring it back. */
+function blurLeft(clip: Clip, { block, passed }: PlayingEdge): number {
+  const part = block === clip.motion?.in ? "in" : "out";
+  const { from, to } = motionSpans(clip)[part]!;
+  const done = reached(block.ease, to > from ? passed / (to - from) : 1);
+  return part === "in" ? 1 - done : done;
+}
 
 const addedBlur: ClipMixFrame["mix"] = (ctx, _, clip, progress, { most }, env) =>
   drawBlurred(ctx, clip, Number(most) * (1 - progress), env);
@@ -62,10 +71,17 @@ export function createClipMixes(find: MotionPresets["find"]): ClipMix[] {
       at(clip, time, project) {
         const edge = clip.motion && motionPlaying(project, clip, time)?.edge;
         const blur = edge?.block.blur;
-        if (!edge || !blur || edge.away <= 0) return undefined;
+        const left = edge && blur ? blurLeft(clip, edge) : 0;
+        if (!edge || !blur || left <= 0) return undefined;
         const most = blur * motionConfig.add.blur.spread;
         const reach = (own: MixClip) => blurRoom(most, own);
-        return { mix: addedBlur, props: { most }, seed: "", reach, ...edgeFrame(edge) };
+        return {
+          mix: addedBlur,
+          props: { most },
+          seed: "",
+          reach,
+          ...edgeFrame({ ...edge, away: left }),
+        };
       },
     },
   ];

@@ -31,8 +31,8 @@ export const motionConfig = {
   add: {
     size: { min: 0, max: 3, step: 0.05, first: 0.6 },
     turn: { min: -360, max: 360, step: 5, first: -20 },
-    /** `spread` is the Gaussian's sigma at 1, as a share of the clip's shorter side. */
-    blur: { min: 0, max: 1, step: 0.05, first: 0.5, spread: 0.1 },
+    /** `spread` is the Gaussian's sigma at 1, as a share of the clip's shorter side. `samples`: how finely a curve is read for how far it has got. */
+    blur: { min: 0, max: 1, step: 0.05, first: 0.5, spread: 0.1, samples: 240 },
   },
   /** An Out's curve by its In's, where it isn't `otherwise`: what swings on arrival winds up to leave. */
   leaves: {
