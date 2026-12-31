@@ -1,4 +1,4 @@
-import type { CanvasBox, DrawnWords, Matrix } from "./text.draw.types";
+import type { Corner, DrawnWords, Matrix } from "./text.draw.types";
 
 /**
  * Paints each of some words where it moved to, cut to its bands, with `put`. `corner` is where the canvas
@@ -8,7 +8,7 @@ export function putWords(
   ctx: CanvasRenderingContext2D,
   line: readonly DrawnWords[],
   put: (words: DrawnWords) => void,
-  corner: Pick<CanvasBox, "left" | "top"> = { left: 0, top: 0 },
+  corner: Corner = { left: 0, top: 0 },
 ): void {
   const { left, top } = corner;
   const at = ([a, b, c, d, e, f]: Matrix) => ctx.setTransform(a, b, c, d, e - left, f - top);

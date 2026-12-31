@@ -6,8 +6,9 @@ import type { TextPiece } from "./text.animation.types";
 import { drawCursor } from "./text.draw.cursor";
 import { fillWords, strokeWords } from "./text.draw.line";
 import { putWords } from "./text.draw.put";
-import { blendWords, shadowWords } from "./text.draw.scratch";
-import type { DrawnWords, LinePaint, Matrix, PieceFrame, Scratch } from "./text.draw.types";
+import { blendWords } from "./text.draw.scratch";
+import { shadowWords } from "./text.draw.shadow";
+import type { DrawnWords, LinePaint, Matrix, PieceFrame, Scratches } from "./text.draw.types";
 
 /** Whether two pieces that follow each other in the words are side by side on the line too. */
 const besides = ({ letters: a }: TextPiece, { letters: b }: TextPiece) =>
@@ -65,7 +66,7 @@ export function drawPieces(
   ctx: CanvasRenderingContext2D,
   paint: LinePaint,
   frame: PieceFrame,
-  scratch: Scratch,
+  scratches: Scratches,
 ): void {
   const { a, b, c, d, e, f } = ctx.getTransform();
   const base: Matrix = [a, b, c, d, e, f];
@@ -74,10 +75,12 @@ export function drawPieces(
   const blended = ({ opacity }: DrawnWords) => paint.outline !== undefined && opacity < 1;
 
   for (const line of drawnLines(frame, base, wide)) {
-    shadowWords(ctx, paint, line, scratch);
+    shadowWords(ctx, paint, line, scratches);
     if (paint.outline) {
       putWords(ctx, line, (words) =>
-        blended(words) ? blendWords(ctx, paint, words, scratch) : strokeWords(ctx, paint, words),
+        blended(words)
+          ? blendWords(ctx, paint, words, scratches.picture)
+          : strokeWords(ctx, paint, words),
       );
     }
     const filled = line.filter((words) => !blended(words));

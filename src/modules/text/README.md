@@ -142,10 +142,10 @@ so a text plays without `kinetic`. An entry that isn't as `textAnimationsSchema`
 - **At rest** (nothing to play, `env.still`, or every piece at rest and none by letter): the background box, then
   per line the shadow, the outline and the fill. The fill casts the shadow itself; an outline's is cast from a
   picture, as in pieces, because WebKitGTK casts none from `strokeText`.
-- **In pieces** (`text.draw.pieces.ts`): per line one shadow, then all outlines, then all fills, so a letter never
+- **In pieces** (`text.draw.pieces.ts`): per line the shadow, then all outlines, then all fills, so a letter never
   covers its neighbour. What casts the shadow (the outlines, else the fills) is painted on a scratch canvas with its
   moves and bands, and that picture is drawn off the canvas with its shadow sent back, so it is the shadow of the
-  line at rest. A see-through piece with an outline is blended on the same scratch canvas. Pieces at rest side by
+  line at rest. Pieces fading in or out cast theirs apart, one per opacity, without what falls under themselves (`text.draw.shadow.ts`): it would show through and turn them grey. A see-through piece with an outline is blended on the same scratch canvas. Pieces at rest side by
   side are drawn as one.
 - **A text with an entry by letter is drawn by letter for the whole clip:** fonts join some letters ("fi"), and
   switching when it comes to rest would show. Such a text has no joined shapes.
@@ -170,7 +170,8 @@ text.draw.cursor.ts  # Paints the typing cursor: a bar in the fill's paint.
 text.draw.line.ts  # Painting words: their shadow, outline and fill, the same for a text at rest and for one in pieces.
 text.draw.pieces.ts  # Draws a text whose pieces move: per line all shadows, then all outlines, then all fills.
 text.draw.put.ts  # Paints each of some words where it moved to, cut to its bands, with `put`.
-text.draw.scratch.ts  # Painting words as one picture first: to cast one shadow, or to be see-through without their outline showing.
+text.draw.scratch.ts  # The canvases words are painted on apart, and painting see-through words there so their outline doesn't show.
+text.draw.shadow.ts  # The shadow of a line whose words are painted apart: cast from a picture of them, before any of them is painted.
 text.draw.ts  # Draws text clips: as they rest, or in pieces while something plays on them.
 text.draw.types.ts  # What drawing a text works with, inside this module.
 text.element.ts  # createTextElement: Text over the video: words in a font, with fill, outline, background box and shadow. Also textProperties.

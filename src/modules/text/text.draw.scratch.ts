@@ -1,16 +1,8 @@
-/** Painting words as one picture first: to cast one shadow, or to be see-through without their outline showing. */
+/** The canvases words are painted on apart, and painting see-through words there so their outline doesn't show. */
 import type { PictureSize } from "@/modules/project";
 import { cornersIn } from "./logic/matrix";
 import { textConfig } from "./text.config";
-import {
-  castingWords,
-  castShadow,
-  clearShadow,
-  fillWords,
-  setFont,
-  strokeWords,
-} from "./text.draw.line";
-import { putWords } from "./text.draw.put";
+import { fillWords, setFont, strokeWords } from "./text.draw.line";
 import type { CanvasBox, DrawnWords, LinePaint, Scratch } from "./text.draw.types";
 
 const { band, overhang, scratchGrowth } = textConfig.animations;
@@ -39,7 +31,7 @@ export function createScratch(): Scratch {
  * The px some words can paint on, or undefined when there are none: on the canvas and `around` it, where
  * what isn't seen still casts a shadow that is.
  */
-function boxOf(
+export function boxOf(
   canvas: PictureSize,
   paint: LinePaint,
   line: readonly DrawnWords[],
@@ -62,41 +54,6 @@ function boxOf(
   const width = Math.min(canvas.width + around.x, Math.ceil(Math.max(...xs))) - left;
   const height = Math.min(canvas.height + around.y, Math.ceil(Math.max(...ys))) - top;
   return width > 0 && height > 0 ? { left, top, width, height } : undefined;
-}
-
-/**
- * Casts the one shadow of a line in pieces, without the line: what casts it is painted on a scratch canvas,
- * and that picture is drawn off the canvas with its shadow sent back.
- */
-export function shadowWords(
-  ctx: CanvasRenderingContext2D,
-  paint: LinePaint,
-  line: readonly DrawnWords[],
-  scratch: Scratch,
-): void {
-  const { shadow } = paint;
-  if (!shadow) return;
-  const { canvas } = ctx;
-  const blur = shadow.blur * textConfig.defaults.blurReach;
-  const around = {
-    x: Math.ceil(Math.abs(shadow.x) + blur),
-    y: Math.ceil(Math.abs(shadow.y) + blur),
-  };
-  const box = boxOf(canvas, paint, line, around);
-  const most = { width: canvas.width + 2 * around.x, height: canvas.height + 2 * around.y };
-  const layer = box && scratch(box, most);
-  if (!layer) return;
-  setFont(layer, paint);
-  const cast = castingWords(paint);
-  putWords(layer, line, (words) => cast(layer, paint, words, words.opacity), box);
-
-  const { left, top, width, height } = box;
-  const away = canvas.width + around.x;
-  ctx.setTransform(1, 0, 0, 1, 0, 0);
-  ctx.globalAlpha = 1;
-  castShadow(ctx, shadow, away);
-  ctx.drawImage(layer.canvas, 0, 0, width, height, left - away, top, width, height);
-  clearShadow(ctx);
 }
 
 /** Paints words whole on a scratch canvas, px for px, and lands them at their opacity. */

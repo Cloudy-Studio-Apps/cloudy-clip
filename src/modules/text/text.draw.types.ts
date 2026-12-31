@@ -133,5 +133,22 @@ export type Scratch = (
   most: PictureSize,
 ) => CanvasRenderingContext2D | undefined;
 
+/** The canvases of a drawer: one for a picture of words, one for a shadow being worked on. */
+export interface Scratches {
+  picture: Scratch;
+  shadow: Scratch;
+}
+
+/** Where a canvas starts on the one the words are placed on, for a part of it painted apart. */
+export type Corner = Pick<CanvasBox, "left" | "top">;
+
+/** What a shadow is cast with: the paint of its words, and the canvas they are placed on. */
+export interface Casting {
+  paint: LinePaint;
+  shadow: CastShadow;
+  canvas: PictureSize;
+  scratches: Scratches;
+}
+
 /** Keeps the last things made, by a key of all they are made from. */
 export type Kept<T> = (key: string, make: () => T) => T;

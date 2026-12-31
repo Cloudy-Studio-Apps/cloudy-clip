@@ -13,8 +13,9 @@ import type { TextAnimation, TextDrawer } from "./text.animation.types";
 import { textConfig } from "./text.config";
 import { linePaint, paintLine } from "./text.draw.line";
 import { drawPieces } from "./text.draw.pieces";
-import { createScratch, shadowWords } from "./text.draw.scratch";
-import type { LinePaint, PieceFrame, PiecePlan, Scratch } from "./text.draw.types";
+import { createScratch } from "./text.draw.scratch";
+import { shadowWords } from "./text.draw.shadow";
+import type { LinePaint, PieceFrame, PiecePlan, Scratches } from "./text.draw.types";
 import type { TextLayout, TextStyle } from "./text.types";
 
 /** The style to draw with: the font is swapped for Inter until its face is ready. */
@@ -53,7 +54,7 @@ function drawAtRest(
   ctx: CanvasRenderingContext2D,
   paint: LinePaint,
   { lines }: TextLayout,
-  scratch: Scratch,
+  scratches: Scratches,
 ): void {
   const base = ctx.getTransform();
   const { a, b, c, d, e, f } = base;
@@ -61,7 +62,7 @@ function drawAtRest(
     if (line.text === "") continue;
     if (paint.outline && paint.shadow) {
       const words = { ...line, matrix: [a, b, c, d, e, f] as const, opacity: 1, bands: [] };
-      shadowWords(ctx, paint, [words], scratch);
+      shadowWords(ctx, paint, [words], scratches);
       ctx.setTransform(base);
     }
     paintLine(ctx, paint, line);
@@ -88,7 +89,7 @@ export function createTextDrawer(): TextDrawer {
   const { kept } = textConfig.animations;
   const plans = createKept<PiecePlan>(kept);
   const overflows = createKept<number>(kept);
-  const scratch = createScratch();
+  const scratches = { picture: createScratch(), shadow: createScratch() };
 
   const planFor = (
     layout: TextLayout,
@@ -144,8 +145,8 @@ export function createTextDrawer(): TextDrawer {
       // A stretched shadow blurs by the smaller axis, so a squashed text doesn't smear.
       const scale = { x: kx * sx, y: ky * sy, blur: kx * Math.min(sx, sy) };
       const paint = linePaint(ctx, layout, used, scale);
-      if (frame) drawPieces(ctx, paint, frame, scratch);
-      else drawAtRest(ctx, paint, layout, scratch);
+      if (frame) drawPieces(ctx, paint, frame, scratches);
+      else drawAtRest(ctx, paint, layout, scratches);
       ctx.restore();
     },
 
