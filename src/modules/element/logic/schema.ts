@@ -2,8 +2,13 @@ import { z } from "zod";
 import { hexColor, paintSchema } from "@/modules/project";
 import type { PropertyTree, PropSpec, SchemaEnv } from "../element.types";
 
-/** The Zod schema of one value. */
+/** The Zod schema of one value, with its description. */
 function valueSchema(spec: PropSpec, env: SchemaEnv): z.ZodType {
+  const schema = kindSchema(spec, env);
+  return spec.description === undefined ? schema : schema.describe(spec.description);
+}
+
+function kindSchema(spec: PropSpec, env: SchemaEnv): z.ZodType {
   switch (spec.kind) {
     case "string": {
       let checked = z.string();

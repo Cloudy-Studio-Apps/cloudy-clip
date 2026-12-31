@@ -10,7 +10,7 @@ export const compositionElement = defineElement({
   name: "Composition",
   source: "composition",
   tracks: ["video", "audio"],
-  supports: { transform: true, composite: true, follow: true },
+  supports: { transform: true, composite: true, follow: true, space: true },
   properties: {},
   defaults: () => ({}),
   display(clip, { project }) {

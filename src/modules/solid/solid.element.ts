@@ -28,7 +28,7 @@ export const solidElement = defineElement({
   name: "Solid color",
   source: "none",
   tracks: ["video"],
-  supports: { transform: true, composite: true, follow: true },
+  supports: { transform: true, composite: true, follow: true, space: true },
   properties: {
     fill: prop.paint({ label: "Fill" }),
     width: side("W"),

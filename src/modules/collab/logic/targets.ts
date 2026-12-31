@@ -13,7 +13,7 @@ function fieldTarget({ path }: FieldChange, selection: readonly string[]): Colla
   if (collection === "format") return PREVIEW;
   if (collection !== "clips") return TIMELINE;
   if (!selection.includes(id)) return `clip:${id}`;
-  if (field === "transform") return "inspector:transform";
+  if (field === "transform" || field === "space") return `inspector:${field}`;
   return field === "props" ? INSPECTOR : `clip:${id}`;
 }
 
