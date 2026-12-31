@@ -160,27 +160,43 @@ index.ts  # Text module: text clips drawn over the video, added from the Text ta
 text.animation.types.ts  # Text animations: what a clip stores of them, and the shapes their timing works with.
 text.commands.ts  # Every command the text module registers.
 text.config.ts  # The numbers and defaults the text module works with: a new text's look, the ranges of its values, the font picker.
-text.draw.ts  # Draws a text clip from its layout: background, then each line with shadow, outline and fill.
-text.element.ts  # textElement: Text over the video: words in a font, with fill, outline, background box and shadow. Also textProperties.
+text.draw.cursor.ts  # Paints the typing cursor: a bar in the fill's paint.
+text.draw.line.ts  # Painting words: their shadow, outline and fill, the same for a text at rest and for one in pieces.
+text.draw.pieces.ts  # Draws a text whose pieces move: per line all shadows, then all outlines, then all fills.
+text.draw.put.ts  # Paints each of some words where it moved to, cut to its bands, with `put`.
+text.draw.scratch.ts  # Painting words as one picture first: to cast one shadow, or to be see-through without their outline showing.
+text.draw.ts  # Draws text clips: as they rest, or in pieces while something plays on them.
+text.draw.types.ts  # What drawing a text works with, inside this module.
+text.element.ts  # createTextElement: Text over the video: words in a font, with fill, outline, background box and shadow. Also textProperties.
 text.guards.ts  # isTextClip: Whether a clip is a text clip. Also normalizeTextStyle.
 text.mcp.ts  # Text tools for agents, with the same rules as the Text tab.
 text.module.ts  # Text over the video: the text element (its values, panel and drawing), the Text tab (add or drag a text onto the timeline: its `create` tiles), `text…
 text.panel.ts  # The text clip's panel, in its Text tab: words and presets, font (with a Spacing sub-section), then fill, outline, background and shadow, each group's…
 text.preset.command.ts  # Applies a ready-made look to text clips (and places them in the frame, for the lower third).
+text.proptype.ts  # The `text-animations` prop type: the list of what moves a text.
 text.ref.ts  # Handle of the text module: pass it to `require` / `useModule`.
 text.schema.ts  # Names of the presets, for command inputs.
 text.types.ts  # Types: TextApi, TextPresetId, TextAlign, TextFill, TextOutline, TextBackground, TextShadow, TextStyle, +5.
 logic/
+  animations.cursor.ts  # Where a text's typing cursor stands at a moment, and whether it is lit.
   animations.moments.ts  # MOMENTS: what each time to play at does.
   animations.pace.ts  # How the pieces of a text follow each other inside an animation.
+  animations.pose.ts  # What the animations of a text make of each of its pieces at a moment.
   animations.schema.ts  # The schema of a text's animations, for the commands that set them, and those of a list that can be played.
   animations.split.ts  # What the halves of a split text clip keep of its animations.
   animations.time.ts  # When the animations of a text play: from the clip's start, shrunk when they don't fit in it.
+  animations.whole.ts  # The animations of texts whose clips are cut or joined by their words.
+  direction.ts  # Where the parts of a line are when some of it is read from the right.
   editing.ts  # editCommitAction: What ending an in-place edit does: nothing when the words did not change, a revert when they were emptied (a text clip never has blank words), else a… Also EDIT_HIDDEN_STYLE.
   faces.ts  # Fails when the patch itself asks for a weight or italic that the style's family doesn't have.
   fontpick.ts  # pickVariant: The face to use in `family` for what the text has now: the same face when it exists, else the closest. Also availableWeights, hasItalic.
-  layout.ts  # textLayout: Lays out a text: one entry per line (an empty line has width 0 but takes a full line), the box around them and each line's position from the box cent… Also clipText, defaultTextStyle, textStyleOf, mergeTextStyle, textFont, displayText, textPadding, textOverflow, +1.
+  kept.ts  # Keeps the `most` things last asked for, so what didn't change isn't made again.
+  layout.ts  # textLayout: Lays out a text: one entry per line (an empty line has width 0 but takes a full line), the box around them and each line's position from the box cent… Also clipText, defaultTextStyle, textStyleOf, mergeTextStyle, textFont, displayText, textPadding, textBox.
+  matrix.ts  # Canvas transforms as numbers, so a piece's place is worked out once for all the times it is painted.
+  pieces.plan.ts  # What a text in pieces keeps from frame to frame: its units, the orders over them and the bands of its lines.
+  pieces.ts  # A layout cut into the pieces of a unit, in reading order: each lies where the whole line puts it.
   presets.ts  # presetStyle: The style fields a preset sets, in output pixels for `format` (fractions of its short side). Also presetTransform.
+  reach.ts  # How far a text paints past its box: its shadow, and where its animations take its pieces.
   snap.ts  # The style with its weight and italic moved to the closest face its font family has.
   units.ts  # The units a text moves by: how each divides the words, and the places their pieces have in an order.
   weights.ts  # Each font weight as the panel and a keyframe row read it: "Regular 400".

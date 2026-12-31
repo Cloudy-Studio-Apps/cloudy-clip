@@ -196,7 +196,8 @@ timeline.points.ts  # timelineOverlays: Layers over the lanes (collaborators' pl
 timeline.ref.ts  # Handle of the timeline module: pass it to `require` / `useModule`.
 timeline.ripple.command.ts  # Deletes clips and closes the time they freed on their tracks.
 timeline.sound.ts  # Runs an edit that, with `soundOnly`, leaves pictures alone.
-timeline.split.commands.ts  # splitClips: `state` with the clips split at a time: the right halves stay linked, junctions are kept. Also splitAt, deleteClips, withoutClips, removeClips.
+timeline.split.commands.ts  # splitAt: Splits clips in two at a time. Also deleteClips, withoutClips, removeClips.
+timeline.split.ts  # splitClips: `state` with the clips split at a time: the right halves stay linked, junctions are kept. Also splitPropsBy.
 timeline.step.ts  # The arrow keys: the playhead steps by frames of the open composition, further with Shift.
 timeline.store.ts  # Creates the timeline view state (zoom and selection) of one kernel.
 timeline.track.commands.ts  # addTrack: Adds an empty track at `index`; without one, video goes on top and audio at the bottom. Also removeTrack, setTrackMuted, setTrackHidden.

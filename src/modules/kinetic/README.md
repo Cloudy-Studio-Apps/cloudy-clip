@@ -32,4 +32,43 @@ draws, so it plays without this module too.
 ## File tree
 
 <!-- file-tree:start (pnpm docs:tree) -->
+
+```text
+index.ts  # Kinetic module: ready-made text animations by letter, word, line or whole, several on one text.
+kinetic.change.ts  # Works out a clip's animations after a change, for the commands and for a view that shows it live.
+kinetic.commands.ts  # addAnimation: Puts a text animation on text clips. Also changeAnimation, removeAnimations.
+kinetic.config.ts  # The numbers and words of the kinetic module: each preset's values, the length of a new animation, labels.
+kinetic.guards.ts  # The failures of the kinetic commands.
+kinetic.mcp.ts  # Agents animate text with the same commands as the panel.
+kinetic.module.ts  # Text animations: the `textAnimationPresets` point, the built-in presets, the commands and the section of the Animation tab.
+kinetic.points.ts  # textAnimationPresets: Every text animation preset (built-in and a plugin's). Also defineTextAnimation.
+kinetic.ref.ts  # Handle of the kinetic module: pass it to `require` / `useModule`.
+kinetic.registry.ts  # The presets of one kernel, from the `textAnimationPresets` point, and what plays an animation once.
+kinetic.types.ts  # Text animation presets, the module's API and what a change of a text's animations asks for.
+logic/
+  make.ts  # A preset as an animation of a clip, and how long a new one is.
+  rows.ts  # The rows of an animation's settings: when each shows, and how it reads, writes and resets.
+  run.ts  # What to play to see one animation of some clips once.
+  shared.ts  # The animations that several text clips have in common.
+  status.ts  # Whether a row's value differs between clips, and from the preset's own.
+  tile.ts  # What a tile of Add shows: the time of its animation, and whether its words are dark.
+presets/
+  edges.ts  # The ready-made starts and ends.
+  loops.ts  # The ready-made loops.
+  options.ts  # What the presets are built from: a start and end, and a loop.
+ui/
+  AddAnimation.tsx  # The Add button and the panel of tiles it opens.
+  AddPicker.tsx  # Start, End or Loop, and a tile for each animation that can play then.
+  AnimationItem.tsx  # One animation: its name, what it moves by and when, its switch and bin, and its rows while open.
+  AnimationRows.tsx  # The settings of one animation, a row for each entry of `ANIMATION_ROWS` it shows.
+  AnimationTile.tsx  # One preset on a sample word in the clip's style, with its name under it.
+  ChoiceRow.tsx  # A row that picks one of a few values.
+  FeelRow.tsx  # The curve of each piece.
+  KineticSection.tsx  # The text animations of the picked clips: the list, one open at a time, and Add.
+  NumberRow.tsx  # A row with a slider: it draws live, and writes on release.
+  index.ts  # The text animations of the Animation tab, for one text clip or several.
+  kinetic.edit.hook.ts  # Changes an animation on the clips that have it: a slider draws live on every one of them and sends one `kinetic.change` on release, and then it plays…
+  tile.hook.ts  # A preset on a preview tile, drawn by the text module in the clip's style: still until hovered or focused.
+```
+
 <!-- file-tree:end -->

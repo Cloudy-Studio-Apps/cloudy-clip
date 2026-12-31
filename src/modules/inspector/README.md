@@ -126,7 +126,7 @@ inspector.module.ts  # The right column: the project, or the selected clip's pan
 inspector.points.ts  # propertyControls: Controls that edit a value or run a command in an element's panel, by id (`slider`, `color`, `font-picker`, …). Also sectionLayouts, inspectorTabs, inspectorSections, fieldActions.
 inspector.recents.store.ts  # Creates the recent colors of one kernel, read from `localStorage` (failures are ignored).
 inspector.ref.ts  # Handle of the inspector module: pass it to `require` / `useModule`.
-inspector.types.ts  # Types: RecentColors, InspectorViewState, InspectorView, InspectorApi, InspectorTab, TabState, PanelEntry, SeveralEntry, +18.
+inspector.types.ts  # Types: RecentColors, InspectorViewState, InspectorView, InspectorApi, InspectorTab, TabState, PanelEntry, SeveralEntry, +20.
 inspector.view.store.ts  # Creates the panel's view state of one kernel.
 logic/
   conditions.ts  # isVisible: Whether a field shows, from its `visibleWhen`. Also isEnabled.
@@ -177,11 +177,13 @@ ui/
   clip.context.hook.ts  # A clip with its track and its linked partner, the way a panel sees it; undefined once it's gone.
   clip.panel.hook.ts  # What a clip's panel shows: every section of the clip and its linked partner, from their elements and from `inspectorSections`, grouped by tab.
   clip.values.hook.ts  # The clip with its animated values at the playhead, for showing in the panel.
+  clips.live.hook.ts  # Live editing of several clips at once, for a command of their own: a slider draws on every one of them and sends one command on release.
   index.ts  # What this folder exports.
   junction.live.hook.ts  # Editing of a junction's values for the inspector's fields: input is held until the release, which runs one `junction.set` (one undo step).
   panel.warn.hook.ts  # Logs a declaration problem once per kernel (after render, not during it).
   props.live.hook.ts  # Live editing of a clip's values for the inspector's fields: drag steps redraw the preview only (no React state), the release runs one `element.setPro…
   sections.ts  # The sections the inspector adds to a clip's panel, the same way a plugin would.
+  selected.clips.hook.ts  # The clips a section of several is about: the selected ones `accepts` takes, the panel's own (and its partner) when none is selected.
   several.panel.hook.ts  # useSeveralPanel: What the panel of several clips shows: the contributed sections that take several (`several`) and apply to one of them, by tab. Also SEVERAL.
   controls/
     ButtonControl.tsx  # A button that runs its command on the clip.
