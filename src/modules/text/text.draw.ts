@@ -6,13 +6,18 @@ import type { TextProps, TextStyle } from "./text.types";
 
 /** The style to draw with: the font is swapped for Inter until its face is ready. */
 function drawnStyle(style: TextStyle, ensureFont: DrawEnv["ensureFont"]): TextStyle {
-  const ready = ensureFont({
-    family: style.font.family,
-    source: style.font.source,
-    weight: style.weight,
-    style: style.italic ? "italic" : "normal",
-  });
-  return ready ? style : { ...style, font: { ...textConfig.defaults.font } };
+  const isReady = (font: TextStyle["font"]) =>
+    ensureFont({
+      family: font.family,
+      source: font.source,
+      weight: style.weight,
+      style: style.italic ? "italic" : "normal",
+    });
+  if (isReady(style.font)) return style;
+  const font = { ...textConfig.defaults.font };
+  // Asked for too, so a capture or an export waits for Inter when it is what gets drawn.
+  isReady(font);
+  return { ...style, font };
 }
 
 /** Draws one line with the current fill/stroke; letter by letter when the canvas has no letter spacing. */
