@@ -131,7 +131,6 @@ Leer en [español](CHANGELOG.es.md).
   open.
 - The tiles in **Transitions** also play when the keyboard is on them, and stay still when your
   system asks for reduced motion.
-- The **Blocks** transition deals its blocks in another order.
 - The random patterns of the **Dissolve**, **Glitch**, **Shake** and **Light leak** transitions are dealt
   differently, so a project that has them shows other blocks, jumps and lights than before.
 - Keyframes can take a clip's **Scale** down to 0 %. The slider and the canvas still stop at 1 %.

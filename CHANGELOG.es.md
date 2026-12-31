@@ -144,7 +144,6 @@ Read in [English](CHANGELOG.md).
   Cloudy Clip no pueden abrir.
 - Las miniaturas de **Transitions** también se mueven cuando el teclado está sobre ellas, y se quedan
   quietas si tu sistema pide reducir el movimiento.
-- La transición **Blocks** reparte sus bloques en otro orden.
 - Los patrones al azar de las transiciones **Dissolve**, **Glitch**, **Shake** y **Light leak** se reparten
   de otra forma, así que un proyecto que las tenga muestra otros bloques, saltos y luces que antes.
 - Las claves pueden bajar **Scale** de un clip hasta el 0 %. El control deslizante y el lienzo se
