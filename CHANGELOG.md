@@ -10,6 +10,20 @@ Leer en [español](CHANGELOG.es.md).
 
 ### Added
 
+- **Text animations: make the words move with one click.** A text clip's **Animation** tab has a new
+  **Text animations** section. Press **Add** and pick a tile under **Start**, **End** or **Loop**. Each
+  tile shows a sample word in your text's style, and plays when you point at it.
+  - **To start and end:** Typewriter (with a cursor), Fade, Rise, Reveal, Slide, Pop, Drop, Spin, Zoom
+    and Tracking.
+  - **All along:** Wave, Pulse, Swing and Jitter.
+  - Stack several on one text. They play together with **Enters**, **Stays**, **Leaves** and keyframes.
+  - Choose what moves (**Letter**, **Word**, **Line** or **All**), which goes first, how much they
+    overlap, the length, the wait and the curve. Changing the words doesn't change how long it takes.
+  - With several text clips selected, change the animations they share at once.
+  - Splitting a clip keeps the animation in place. Splitting a subtitle makes two lines, and each one
+    plays the whole animation.
+- Agents get `kinetic_list_presets`, `kinetic_add`, `kinetic_change` and `kinetic_remove`.
+- Addons can add their own text animations.
 - **Animation: make a clip enter, leave or keep moving with one click.** The inspector's new
   **Animation** tab has three parts, **Enters**, **Stays** and **Leaves**. Each tile shows your own
   clip doing it.
@@ -113,6 +127,8 @@ Leer en [español](CHANGELOG.es.md).
   between color and gradient are dropped. A project with a text or solid fill is saved as version 9,
   which older versions of Cloudy Clip can't open.
 - A project with an animation is saved as version 10, which older versions of Cloudy Clip can't open.
+- A project with a text animation is saved as version 11, which older versions of Cloudy Clip can't
+  open.
 - The tiles in **Transitions** also play when the keyboard is on them, and stay still when your
   system asks for reduced motion.
 - The **Blocks** transition deals its blocks in another order.

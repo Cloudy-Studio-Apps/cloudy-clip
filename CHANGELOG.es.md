@@ -10,6 +10,21 @@ Read in [English](CHANGELOG.md).
 
 ### Añadido
 
+- **Animaciones de texto: pon las palabras en movimiento con un clic.** La pestaña **Animation** de un
+  clip de texto tiene una sección nueva, **Text animations**. Pulsa **Add** y elige una miniatura en
+  **Start**, **End** o **Loop**. Cada miniatura muestra una palabra de ejemplo con el estilo de tu
+  texto, y se mueve cuando pasas el puntero por encima.
+  - **Para empezar y terminar:** Typewriter (con cursor), Fade, Rise, Reveal, Slide, Pop, Drop, Spin,
+    Zoom y Tracking.
+  - **Todo el rato:** Wave, Pulse, Swing y Jitter.
+  - Apila varias en un mismo texto. Se ven junto con **Enters**, **Stays**, **Leaves** y las claves.
+  - Elige qué se mueve (**Letter**, **Word**, **Line** o **All**), qué va primero, cuánto se solapan,
+    la duración, la espera y la curva. Cambiar las palabras no cambia cuánto dura.
+  - Con varios clips de texto seleccionados, cambia a la vez las animaciones que comparten.
+  - Dividir un clip deja la animación en su sitio. Dividir un subtítulo da dos líneas, y cada una hace
+    la animación entera.
+- Los agentes tienen `kinetic_list_presets`, `kinetic_add`, `kinetic_change` y `kinetic_remove`.
+- Los complementos pueden añadir sus propias animaciones de texto.
 - **Animación: haz que un clip entre, salga o no pare de moverse con un clic.** La nueva pestaña
   **Animation** del inspector tiene tres partes: **Enters**, **Stays** y **Leaves**. Cada miniatura
   muestra tu propio clip haciéndolo.
@@ -125,6 +140,8 @@ Read in [English](CHANGELOG.md).
 
 - Un proyecto con una animación se guarda como versión 10, que las versiones anteriores de Cloudy
   Clip no pueden abrir.
+- Un proyecto con una animación de texto se guarda como versión 11, que las versiones anteriores de
+  Cloudy Clip no pueden abrir.
 - Las miniaturas de **Transitions** también se mueven cuando el teclado está sobre ellas, y se quedan
   quietas si tu sistema pide reducir el movimiento.
 - La transición **Blocks** reparte sus bloques en otro orden.

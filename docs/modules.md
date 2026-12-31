@@ -47,6 +47,7 @@ reference they point to. The module API itself is in [src/core/README.md](../src
 | `audio`       | feature | `project`, `animation`, `inspector`, `preview`, `timeline`, `keyframe`                                                         | how a clip sounds: volume, pan, fades, EQ, pitch, and the Audio tab                                                                                                                                  |
 | `keyframe`    | feature | `project`, `animation`, `element`, `preview`, `inspector`, `timeline`                                                          | keys on a clip's values and on volume lines: `keyframe.*` commands, diamonds, the Keyframes and Curves panel, motion path                                                                            |
 | `motion`      | feature | `project`, `animation`, `element`, `fonts`, `media`, `preview`, `timeline`, `inspector`, `keyframe`, `transform`, `transition` | how a clip enters, leaves and keeps moving: the In, Out and Loop presets, the `motionPresets` point, `motion.set`, `motion.stagger`, `motion.convert`, the Animation tab, marks on the timeline      |
+| `kinetic`     | feature | `project`, `element`, `fonts`, `text`, `motion`, `keyframe`, `inspector`, `preview`, `timeline`                                | text animations by letter, word, line or whole: `kinetic.add`, `.change`, `.remove`, the `textAnimationPresets` point, the Text animations section of the Animation tab                              |
 | `speed`       | feature | `project`, `animation`, `junction`, `media`, `timeline`, `preview`, `inspector`, `keyframe`                                    | how fast a clip plays: `speed.set`, the box over the clip, the Speed section, Freeze frame, Reverse, ramps                                                                                           |
 | `space`       | feature | `project`, `element`, `preview`, `timeline`, `inspector`, `transform`                                                          | clips as cards in 3D: the `space` shared group (Turn, Tilt, Depth) and the turn handle                                                                                                               |
 | `solid`       | feature | `project`, `element`, `media`, `transform`                                                                                     | solid colors: the element, library items with their smart bin, the dialog                                                                                                                            |
@@ -173,38 +174,39 @@ it, so does the UI, and it becomes a command.
 
 ## Contributing to the UI
 
-| Point               | Owner        | Item                                                                                   |
-| ------------------- | ------------ | -------------------------------------------------------------------------------------- |
-| `layoutPanels`      | core (shell) | `{ id, title, slot: "side"\|"main"\|"inspector"\|"bottom", icon?, order?, component }` |
-| `appPages`          | core (shell) | `{ id, label, icon, group?, order?, component? }`, a page with a tab in the top bar    |
-| `appPageGroups`     | core (shell) | `{ id, order? }`, tabs that belong together; a divider separates groups                |
-| `appMenuItems`      | core (shell) | `{ id, menu?, label, order?, keybinding?, run?, enabled?, items? }`, the logo's menu   |
-| `keybindings`       | core (shell) | `{ id, key, mod?, shift?, resolve() → { command, input } \| null }`                    |
-| `libraryKinds`      | `media`      | `{ type, label, icon, useEntries, Tile, CreateButton? }`, items besides files          |
-| `previewOverlays`   | `preview`    | `{ id, component }`, drawn over the frame, in % of it                                  |
-| `pictureFilters`    | `preview`    | `{ id, order, applies, ready?, passes(info) }`, GPU passes on a clip's own picture     |
-| `frameFilters`      | `preview`    | `{ id, order, applies, ready?, passes(info) }`, GPU passes on a composition's frame    |
-| `clipMixes`         | `preview`    | `{ id, at(clip, time, project) }`, what redraws a clip's picture then, if any          |
-| `elements`          | `element`    | an `ElementDefinition` (`defineElement`), keyed by `kind`                              |
-| `sharedGroups`      | `element`    | a `SharedGroup` (`defineSharedGroup`), keyed by `id`                                   |
-| `propTypes`         | `element`    | a `PropType` (`definePropType`), keyed by `name`                                       |
-| `propertyControls`  | `inspector`  | `{ id, for: "field" \| "command", component }`                                         |
-| `sectionLayouts`    | `inspector`  | `{ id, component }`, draws a whole panel section                                       |
-| `inspectorTabs`     | `inspector`  | `{ id, label, icon, order, contextual? }`, available when a section lands in it        |
-| `inspectorSections` | `inspector`  | `{ id, tab, title, order, appliesTo?, bare?, component }`, add to any clip's panel     |
-| `fieldActions`      | `inspector`  | `{ id, order, appliesTo?, component }`, the end of a field's row                       |
-| `timelineTools`     | `timeline`   | `{ id, order, component }`, a control at the left of the toolbar                       |
-| `clipActions`       | `timeline`   | `{ id, doubleClick?, items?, badge? }`, a clip's double click, menu entries and badge  |
-| `timelineDocks`     | `timeline`   | `{ id, order?, component }`, a panel docked under the tracks                           |
-| `clipStrips`        | `timeline`   | `{ id, order, height, appliesTo, component }`, a row under a clip                      |
-| `canvasMoves`       | `transform`  | `{ id, start(drag) → boolean }`, takes over a plain drag of a picture on the canvas    |
-| `keyTargets`        | `animation`  | `{ id, fields(clip, track), afterWrite? }` (`defineKeyTarget`), what can be keyed      |
-| `keyOwners`         | `animation`  | `{ kind, find(state, id), animated(state, compositionId) }`, what else has keys        |
-| `easePresets`       | `keyframe`   | `{ id, label, ease, hint? }` (`defineEasePreset`), a curve offered between two keys    |
-| `motionPresets`     | `motion`     | a `MotionPresetDefinition` (`defineMotionPreset`), a way to enter, leave or loop       |
-| `loudnessMatchers`  | `export`     | `{ id, match(request) }`, measures a mix and returns its `MasterCorrection`            |
-| `relinkKinds`       | `workspace`  | `{ id, order, note, component }`, a kind of missing file the relink dialog finds       |
-| `tintLooks`         | `tint`       | a `LookDef` (`{ id, name, corrections }`), keyed by `id`: the Looks tab                |
+| Point                  | Owner        | Item                                                                                   |
+| ---------------------- | ------------ | -------------------------------------------------------------------------------------- |
+| `layoutPanels`         | core (shell) | `{ id, title, slot: "side"\|"main"\|"inspector"\|"bottom", icon?, order?, component }` |
+| `appPages`             | core (shell) | `{ id, label, icon, group?, order?, component? }`, a page with a tab in the top bar    |
+| `appPageGroups`        | core (shell) | `{ id, order? }`, tabs that belong together; a divider separates groups                |
+| `appMenuItems`         | core (shell) | `{ id, menu?, label, order?, keybinding?, run?, enabled?, items? }`, the logo's menu   |
+| `keybindings`          | core (shell) | `{ id, key, mod?, shift?, resolve() → { command, input } \| null }`                    |
+| `libraryKinds`         | `media`      | `{ type, label, icon, useEntries, Tile, CreateButton? }`, items besides files          |
+| `previewOverlays`      | `preview`    | `{ id, component }`, drawn over the frame, in % of it                                  |
+| `pictureFilters`       | `preview`    | `{ id, order, applies, ready?, passes(info) }`, GPU passes on a clip's own picture     |
+| `frameFilters`         | `preview`    | `{ id, order, applies, ready?, passes(info) }`, GPU passes on a composition's frame    |
+| `clipMixes`            | `preview`    | `{ id, at(clip, time, project) }`, what redraws a clip's picture then, if any          |
+| `elements`             | `element`    | an `ElementDefinition` (`defineElement`), keyed by `kind`                              |
+| `sharedGroups`         | `element`    | a `SharedGroup` (`defineSharedGroup`), keyed by `id`                                   |
+| `propTypes`            | `element`    | a `PropType` (`definePropType`), keyed by `name`                                       |
+| `propertyControls`     | `inspector`  | `{ id, for: "field" \| "command", component }`                                         |
+| `sectionLayouts`       | `inspector`  | `{ id, component }`, draws a whole panel section                                       |
+| `inspectorTabs`        | `inspector`  | `{ id, label, icon, order, contextual? }`, available when a section lands in it        |
+| `inspectorSections`    | `inspector`  | `{ id, tab, title, order, appliesTo?, bare?, component }`, add to any clip's panel     |
+| `fieldActions`         | `inspector`  | `{ id, order, appliesTo?, component }`, the end of a field's row                       |
+| `timelineTools`        | `timeline`   | `{ id, order, component }`, a control at the left of the toolbar                       |
+| `clipActions`          | `timeline`   | `{ id, doubleClick?, items?, badge? }`, a clip's double click, menu entries and badge  |
+| `timelineDocks`        | `timeline`   | `{ id, order?, component }`, a panel docked under the tracks                           |
+| `clipStrips`           | `timeline`   | `{ id, order, height, appliesTo, component }`, a row under a clip                      |
+| `canvasMoves`          | `transform`  | `{ id, start(drag) → boolean }`, takes over a plain drag of a picture on the canvas    |
+| `keyTargets`           | `animation`  | `{ id, fields(clip, track), afterWrite? }` (`defineKeyTarget`), what can be keyed      |
+| `keyOwners`            | `animation`  | `{ kind, find(state, id), animated(state, compositionId) }`, what else has keys        |
+| `easePresets`          | `keyframe`   | `{ id, label, ease, hint? }` (`defineEasePreset`), a curve offered between two keys    |
+| `motionPresets`        | `motion`     | a `MotionPresetDefinition` (`defineMotionPreset`), a way to enter, leave or loop       |
+| `textAnimationPresets` | `kinetic`    | a `TextAnimationPreset` (`defineTextAnimation`), id `kinetic.presets`, keyed by `id`   |
+| `loudnessMatchers`     | `export`     | `{ id, match(request) }`, measures a mix and returns its `MasterCorrection`            |
+| `relinkKinds`          | `workspace`  | `{ id, order, note, component }`, a kind of missing file the relink dialog finds       |
+| `tintLooks`            | `tint`       | a `LookDef` (`{ id, name, corrections }`), keyed by `id`: the Looks tab                |
 
 `side` panels become tabs of the left rail (`title` + `icon`). Keybindings always resolve to a
 command, so shortcuts, buttons and agents share one path.
@@ -245,6 +247,8 @@ export const stickerElement = defineElement({
 
 - Values live in `clip.props`, only what differs from `defaults(format)`; change them with
   `element.setProps` (MCP `element_set_props`). Shared group values live under their key.
+- Values that count time from the clip's edges declare `split(props, { duration, at })`: what each half
+  of a split clip keeps of them.
 - Without `layout`: a "General" section for top-level fields, one section per group (its toggle
   in the header), then each shared group's own section.
 - A command placed in a layout is named by id and takes `clipIds` plus at most one field; augment

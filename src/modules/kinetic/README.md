@@ -16,6 +16,8 @@ draws, so it plays without this module too.
   `defineTextAnimation`: `id`, `name`, `by`, `order`, `overlap`, `each` (one piece's time; a loop: one
   turn), `reveal`, `cursor`, `pivot`, `edge` (`channels`, `ease` for in and out, `endOrder`) and `loop`
   (`channels`, `rest`)
+- **Not yet:** choosing which values an animation moves, or which words; blur and color; a moment in the
+  middle of a clip; saving presets of your own
 - **API** (`ctx.require(kineticRef)`, `KineticApi`): `list(when?)`, `find(id)`, `supported(clip)` (a
   text clip), `playOnce(clipIds, animationId)`
 - **Files:** `kinetic.change.ts` is the one rule of what a change makes of a list, for the commands and
