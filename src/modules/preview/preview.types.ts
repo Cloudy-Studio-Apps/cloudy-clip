@@ -901,8 +901,8 @@ export interface CaptureOptions {
    */
   only?: ClipId;
   /**
-   * With `only`: the clip as it is without its motion, fitted and centered in the frame, unturned and
-   * fully opaque.
+   * With `only`: the clip as it is without its motion, fitted and centered in the frame, unturned,
+   * flat and fully opaque.
    */
   bare?: boolean;
   /** Clips in space are drawn flat, where they are without turn, tilt and depth. */
@@ -977,6 +977,8 @@ export interface PreviewFilters {
   maskFailed(error: unknown): void;
   /** A transition's or an animation's mix drew its 2D path in the live preview for want of the GPU: told once per kernel. */
   mixWithoutGpu(): void;
+  /** A clip in space failed on the GPU in the live preview, which drew it flat: told once per kernel. */
+  cardFailed(error: unknown): void;
 }
 
 /** A level a gain reaches at a playhead time, on the way along volume lines. */

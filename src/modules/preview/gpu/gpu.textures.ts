@@ -19,20 +19,26 @@ export function createTexture(
 
 /**
  * Uploads a picture (a `<video>` frame, a canvas, an image) into `texture` as 8-bit RGBA, rows
- * flipped so the picture's top is at `v_uv.y = 1`, colors as they are: not premultiplied and not
- * converted to another color space, so it holds what a 2D canvas would.
+ * flipped so the picture's top is at `v_uv.y = 1`, colors as they are: not converted to another
+ * color space, and multiplied by alpha only when `premultiplied`, so it holds what a 2D canvas would.
  */
 export function uploadSource(
   gl: WebGL2RenderingContext,
   texture: WebGLTexture,
   source: TexImageSource,
+  premultiplied: boolean,
 ): void {
   gl.bindTexture(gl.TEXTURE_2D, texture);
   gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
-  gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+  gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, premultiplied);
   gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE);
-  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, source);
-  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+  try {
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, source);
+  } finally {
+    // Data textures are uploaded next, and take neither.
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+  }
 }
 
 /** Writes a data texture's texels into the bound texture of its kind. */

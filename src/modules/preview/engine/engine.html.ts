@@ -50,6 +50,7 @@ import type {
 import { elementUrl, quietSlot, voiceSlot } from "./engine.audio";
 import { PITCH_LEAD_SECONDS } from "./engine.soundchain";
 import { ImageCache } from "./engine.images";
+import { CardPainter } from "./engine.cards";
 import { ClipMixer } from "./engine.clipmix";
 import { ClipPainter, onSurface } from "./engine.clips";
 import { EngineFilters } from "./engine.filters";
@@ -159,7 +160,7 @@ export class HtmlMediaEngine implements PreviewEngine {
   private readonly maskPainter: MaskPainter;
   /** Matte files of masks whose kind has one (an auto mask's). */
   private readonly mattes: MaskMattes;
-  /** Clips' pictures redrawn at a time (`clipMixes`), on canvases of their own. */
+  /** Clips' pictures redrawn at a time (`clipMixes`) or in space, on canvases of their own. */
   private readonly clipMixer = new ClipMixer();
   /** The GPU for mixes; a capture or an export fails its frame when a mix lacks it. */
   private readonly mixGpu: MixGpuHost;
@@ -189,8 +190,13 @@ export class HtmlMediaEngine implements PreviewEngine {
       onFailure: (error) => options.maskFailed?.(error),
     });
     this.mixGpu = createMixGpuHost(options.gpu, strict, () => options.mixWithoutGpu?.());
+    const cards = new CardPainter({
+      gpu: options.gpu,
+      strict,
+      onFailure: (error) => options.cardFailed?.(error),
+    });
     const { mattes, maskPainter, clipMixer, mixGpu } = this;
-    this.clips = new ClipPainter({ mattes, maskPainter, clipMixer, mixGpu });
+    this.clips = new ClipPainter({ mattes, maskPainter, clipMixer, mixGpu, cards });
   }
 
   setPicture(options: PictureOptions): void {
@@ -609,6 +615,7 @@ export class HtmlMediaEngine implements PreviewEngine {
       mattes,
       matteCanvases,
       alone: only !== null,
+      flat: this.picture.flat,
       transforms,
       propsOverrides,
       pathOf,

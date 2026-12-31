@@ -1,20 +1,27 @@
-/** Draws one clip of a frame where it lands, with its masks, matte, mixes, blend mode and opacity. */
+/** Draws one clip of a frame where it lands, with its masks, matte, mixes, place in space, blend mode and opacity. */
 import {
   clipComposite,
+  clipSpace,
   clipTransform,
+  IDENTITY_COMPOSITE,
+  isInSpace,
+  spacePlace,
   transformScale,
   usableMatte,
   type ClipMask,
   type MaskId,
   type MaskMapping,
 } from "@/modules/project";
+import { cardScale } from "../logic/card";
 import { liveMasks } from "../logic/masks";
+import { landedFlat } from "./engine.cards";
 import { cutLayer, landLayer } from "./engine.composite";
 import type {
   ClipDrawer,
   ClipDrawing,
   ClipPainterOptions,
   ClipSurface,
+  LandedPicture,
   MatteFrame,
   PictureSurface,
 } from "./engine.types";
@@ -40,14 +47,19 @@ export class ClipPainter {
    * mattes are ignored (no chains).
    */
   drawer(drawing: ClipDrawing, matted: boolean): ClipDrawer {
-    const { mattes: files, maskPainter, clipMixer, mixGpu } = this.tools;
-    const { project, format, time, kx, ky, mix, alone, transforms, pathOf, paint } = drawing;
+    const { mattes: files, maskPainter, clipMixer, mixGpu, cards } = this.tools;
+    const { project, format, time, kx, ky, mix, alone, flat, transforms, pathOf, paint } = drawing;
     const whole = (ctx: CanvasRenderingContext2D) => ({ ctx, kx, ky, left: 0, top: 0 });
     // `blend` is false under a junction: the picture has no backdrop there (see `drawTrack`).
     return (on, clip, blend = true) => {
       const composite = clipComposite(clip);
       // Nothing to see: faded out, or hidden by its motion.
       if (composite.opacity === 0) return;
+      const transform = transforms.get(clip.id) ?? clipTransform(clip);
+      const place = spacePlace(format, clipSpace(clip), transform);
+      const card = flat ? undefined : place;
+      // Seen from its edge.
+      if (card && !card.toFlat) return;
       const live = drawing.propsOverrides.get(clip.id);
       const mode = blend ? composite.mode : "normal";
       const all = alone
@@ -59,42 +71,60 @@ export class ClipPainter {
       const matteTrack = matted && !alone ? usableMatte(clip, drawing.mattes) : null;
       const matte = matteTrack ? drawing.matteCanvases.get(matteTrack) : undefined;
       const steps = clipMixer.steps(drawing.mixes, clip, time, project);
-      const plain = mode === "normal" && composite.opacity === 1;
+      // The saved clip says so too: one turned by keys is cut in the same order on a frame where it is flat.
+      // So is one shown flat for a tool.
+      const inSpace = !!place || isInSpace(project.clips[clip.id] ?? clip);
+      const plain = !inSpace && mode === "normal" && composite.opacity === 1;
       if (plain && masks.length === 0 && !matte && steps.length === 0) {
         paint(() => whole(on), clip);
         return;
       }
       const landing = { mode, opacity: composite.opacity };
-      const cut = (surface: PictureSurface, mapping: MaskMapping, shrink: number) => {
+      const cutMasks = (surface: PictureSurface, mapping: MaskMapping) => {
         const { ctx: layer, kx: x, ky: y } = surface;
         const at = onSurface(mapping, surface);
         const alpha = maskPainter.masks(layer.canvas, masks, at, x, y, frames);
         if (alpha) cutLayer(layer, alpha, "destination-in");
-        if (matte && clip.matte) {
-          const { canvas, op } = maskPainter.matte(matte, clip.matte);
-          cutLayer(layer, canvas, op, { x: -surface.left, y: -surface.top, scale: shrink });
-        }
       };
-      if (steps.length === 0) {
+      /** `at`: where the frame's corner is on the layer, and the layer's px per px of the frame. */
+      const cutMatte = (layer: CanvasRenderingContext2D, at?: LandedPicture["at"]) => {
+        if (!matte || !clip.matte) return;
+        const { canvas, op } = maskPainter.matte(matte, clip.matte);
+        cutLayer(layer, canvas, op, at);
+      };
+      if (!inSpace && steps.length === 0) {
         const layer = whole(mix.layer());
         const mapping = paint(() => layer, clip);
-        if (mapping) cut(layer, mapping, 1);
+        if (mapping) {
+          cutMasks(layer, mapping);
+          cutMatte(layer.ctx);
+        }
         landLayer(on, layer.ctx.canvas, landing);
         return;
       }
       const path = pathOf(clip);
-      const scale = transformScale(transforms.get(clip.id) ?? clipTransform(clip));
+      const scale = transformScale(transform);
       let box: ClipSurface | undefined;
-      const mapping = paint(
-        (place, overflow) => (box = clipMixer.open(path, steps, place, kx, ky, scale, overflow)),
-        clip,
-      );
+      const mapping = paint((picture, overflow) => {
+        const density = card ? cardScale(card, picture) : 1;
+        return (box = clipMixer.open(path, steps, picture, kx, ky, scale, overflow, density));
+      }, clip);
       if (!box || !mapping) return;
-      cut(box, mapping, box.shrink);
+      cutMasks(box, mapping);
+      if (!inSpace) cutMatte(box.ctx, { x: -box.left, y: -box.top, scale: box.shrink });
       const mixed = clipMixer.run(path, box, format, mixGpu);
-      const { left, top, shrink } = mixed;
-      const at = { x: left / shrink, y: top / shrink, scale: 1 / shrink };
-      landLayer(on, mixed.ctx.canvas, landing, at);
+      const seen = card ? cards.run(mixed, card, format, kx, ky) : landedFlat(mixed);
+      if (!seen) return;
+      if (!inSpace || !matte) {
+        landLayer(on, seen.canvas, landing, seen.at);
+        return;
+      }
+      // In space the matte cuts what is seen. The picture may be on the GPU's canvas, which a luma matte
+      // takes next, so it is on the layer first.
+      const layer = mix.layer();
+      landLayer(layer, seen.canvas, IDENTITY_COMPOSITE, seen.at);
+      cutMatte(layer);
+      landLayer(on, layer.canvas, landing);
     };
   }
 }

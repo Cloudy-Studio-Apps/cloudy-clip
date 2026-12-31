@@ -2,7 +2,7 @@ import { GpuUnavailable } from "./gpu.errors";
 import { createPrograms, setSampler, setUniforms } from "./gpu.programs";
 import { createTargets } from "./gpu.targets";
 import { createDataTextures, createTexture, uploadSource } from "./gpu.textures";
-import type { GpuContext, GpuPass, GpuRunner, GpuTarget } from "./gpu.types";
+import type { GpuContext, GpuPass, GpuRunner, GpuRunOptions, GpuTarget } from "./gpu.types";
 
 /** What the context is asked for: no depth, no multisampling, colors as they are. */
 const CONTEXT: WebGLContextAttributes = {
@@ -93,6 +93,7 @@ function runPasses(
   width: number,
   height: number,
   passes: readonly GpuPass[],
+  { premultiplied = false }: GpuRunOptions,
 ): void {
   const { gl, canvas, programs, targets, data, sources, floatTargets } = context;
   // One source isn't wrapped in a list: filters and levels run per picture, every frame.
@@ -105,7 +106,7 @@ function runPasses(
   }
   for (let index = 0; index < given; index++) {
     const texture = (sources[index] ??= createTexture(gl));
-    uploadSource(gl, texture, list ? pictures[index]! : pictures);
+    uploadSource(gl, texture, list ? pictures[index]! : pictures, premultiplied);
   }
   gl.viewport(0, 0, width, height);
   const outputs: GpuTarget[] = [];
@@ -182,11 +183,11 @@ export function createGpuRunner(): GpuRunner {
     get floatTargets() {
       return current()?.floatTargets ?? false;
     },
-    run(source, { width, height }, passes) {
+    run(source, { width, height }, passes, options = {}) {
       if (passes.length === 0) throw new Error("Nothing to run");
       const working = current();
       if (!working) throw new GpuUnavailable();
-      runPasses(working, source, width, height, passes);
+      runPasses(working, source, width, height, passes, options);
       if (working.gl.isContextLost()) {
         working.lost = true;
         throw new Error("The graphics context was lost; it is made again on the next frame");

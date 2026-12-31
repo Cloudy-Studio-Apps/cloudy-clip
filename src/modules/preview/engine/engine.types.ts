@@ -1,4 +1,5 @@
 import type { ElementApi } from "@/modules/element";
+import type { CardPainter } from "./engine.cards";
 import type { ClipMixer } from "./engine.clipmix";
 import type { MaskPainter } from "./engine.masks";
 import type { MaskMattes } from "./engine.mattes";
@@ -431,6 +432,8 @@ export interface EngineOptions {
   clipMixes?(): readonly ClipMix[];
   /** A junction's or a clip's mix drew its plainer 2D path in the live preview for want of the GPU. */
   mixWithoutGpu?(): void;
+  /** A clip in space failed on the GPU in the live preview, which drew it flat. */
+  cardFailed?(error: unknown): void;
   /** Called after each frame drawn. */
   onDrawn?(): void;
 }
@@ -524,6 +527,22 @@ export interface ClipPainterOptions {
   maskPainter: MaskPainter;
   clipMixer: ClipMixer;
   mixGpu: MixGpuHost;
+  cards: CardPainter;
+}
+
+/** How `CardPainter` reaches the GPU, and what a failure there does. */
+export interface CardPainterOptions {
+  gpu?: GpuRunner;
+  /** A capture or an export: a GPU failure throws instead of drawing the clip flat. */
+  strict: boolean;
+  /** The live preview drew without the GPU. */
+  onFailure(error: unknown): void;
+}
+
+/** A finished picture and where it goes on the target: px of it for each px of the picture (`scale`). */
+export interface LandedPicture {
+  canvas: HTMLCanvasElement;
+  at: { x: number; y: number; scale: number };
 }
 
 /** The frame whose clips are drawn: the open composition, or one inside a placement. */
@@ -542,6 +561,8 @@ export interface ClipDrawing {
   matteCanvases: ReadonlyMap<TrackId, HTMLCanvasElement>;
   /** One clip alone (a capture's `only`): without its masks and its matte. */
   alone: boolean;
+  /** Clips in space aren't warped (`PictureOptions.flat`); their matte still cuts last. */
+  flat: boolean;
   /** Unsaved transforms and values of its clips. */
   transforms: ReadonlyMap<ClipId, ClipTransform>;
   propsOverrides: ReadonlyMap<ClipId, Record<string, unknown>>;
@@ -577,9 +598,12 @@ export interface PlacementTarget {
   open(place: ClipPlacement, overflow?: number): PictureSurface;
 }
 
-/** One canvas of a clip that is redrawn: over its box and the room around it. */
+/** One canvas of a clip that is redrawn or in space: over its box and the room around it. */
 export interface ClipSurface extends PictureSurface {
-  /** Its px per px of the canvas it lands on: under 1 for a box too large for a canvas. */
+  /**
+   * Its px per px of the canvas it lands on: 1, under it for a box too large for a canvas, or as a clip in
+   * space is seen (`cardScale`).
+   */
   shrink: number;
   /** Its size, in its own px. */
   width: number;

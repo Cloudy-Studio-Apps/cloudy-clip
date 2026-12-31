@@ -54,6 +54,7 @@ export class ClipMixer {
   /**
    * The canvas for the picture placed at `place`; `kx` and `ky` are the target's px per output px. `scale` is how
    * many times its size at a scale of 1 it has, and `overflow` how far past its place it paints, in output px.
+   * `density` is how many px it is painted with for each of the target's (a clip in space, close or far).
    */
   open(
     path: string,
@@ -63,6 +64,7 @@ export class ClipMixer {
     ky: number,
     scale: number,
     overflow = 0,
+    density = 1,
   ): ClipSurface {
     const turn = radians(place.rotation);
     const [cos, sin] = [Math.abs(Math.cos(turn)), Math.abs(Math.sin(turn))];
@@ -83,6 +85,7 @@ export class ClipMixer {
       Math.max(1, width + total("x")),
       Math.max(1, height + total("y")),
       2 + 2 * roomy.length,
+      density,
     );
     const clip = sized(whole, shrink);
     const set: ClipCanvases = {
