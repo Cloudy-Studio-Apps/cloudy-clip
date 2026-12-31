@@ -436,6 +436,8 @@ export interface PreviewCaptureDeps {
   getComposition(id: CompositionId): Composition | null;
   /** Whether a font can be drawn now; when not, it starts loading. */
   ensureFont(request: FontRequest): boolean;
+  /** Whether a font failed to load: it is drawn with another, so no frame waits for it. */
+  fontMissing(request: FontRequest): boolean;
   /** Resolves once the first measure of video levels of every kind imported has ended, either way (no retry). */
   levelsSettled(): Promise<void>;
   /**

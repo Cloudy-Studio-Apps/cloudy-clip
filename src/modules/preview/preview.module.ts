@@ -90,6 +90,7 @@ export const previewModule = defineModule({
       getProject: () => project.getState(),
       getComposition: (id) => project.getState().compositions[id] ?? null,
       ensureFont: (request) => fonts.ensure(request),
+      fontMissing: (request) => fonts.status(request) === "missing",
       levelsSettled: () => levels.settled(importedTags()),
       createEngine: (canvas, ensureFont, target, options) =>
         new HtmlMediaEngine(canvas, {
