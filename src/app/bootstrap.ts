@@ -18,6 +18,7 @@ import { fontsModule } from "@/modules/fonts";
 import { inspectorModule } from "@/modules/inspector";
 import { junctionModule } from "@/modules/junction";
 import { keyframeModule } from "@/modules/keyframe";
+import { kineticModule } from "@/modules/kinetic";
 import { mediaModule } from "@/modules/media";
 import { previewModule } from "@/modules/preview";
 import { projectModule } from "@/modules/project";
@@ -68,6 +69,7 @@ const MODULES: AnyModuleDefinition[] = [
   speedModule,
   keyframeModule,
   motionModule,
+  kineticModule,
   pathModule,
   maskModule,
   automaskModule,
