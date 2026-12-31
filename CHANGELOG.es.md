@@ -10,6 +10,15 @@ Read in [English](CHANGELOG.md).
 
 ### Añadido
 
+- **Clips en 3D: gíralos, inclínalos y muévelos en profundidad.** La pestaña Video tiene una sección
+  nueva, **3D**, con **Turn**, **Tilt** y **Depth**, para vídeos, fotos, textos, stickers, sólidos y
+  composiciones. Los tres admiten claves.
+  - Arrastra el nuevo **tirador de giro** bajo el clip: hacia los lados lo gira, arriba y abajo lo
+    inclina, y **Shift** lo ajusta de 15° en 15°. Mover, escalar y rotar también funcionan en un clip
+    girado.
+  - Animaciones nuevas: **Flip**, **Swing** y **Lean** para entrar y salir, **Sway 3D** y
+    **Turntable** mientras el clip está.
+  - Al escribir en un texto o dibujar una máscara, la imagen se ve plana mientras lo haces.
 - **Animación: haz que un clip entre, salga o no pare de moverse con un clic.** La nueva pestaña
   **Animation** del inspector tiene tres partes: **Enters**, **Stays** y **Leaves**. Cada miniatura
   muestra tu propio clip haciéndolo.
