@@ -1,7 +1,8 @@
 import { createLogger, LOCAL_ACTOR, type ActorId } from "@/core";
 import type { ClipId, ClipTransform } from "@/modules/project";
+import { GpuUnavailable } from "./gpu/gpu.errors";
 import { createVirtualClock } from "./logic/virtual.clock";
-import { createPicture } from "./preview.picture";
+import { createPicture, NO_CARDS_OWNER } from "./preview.picture";
 import { createScrub } from "./preview.scrub";
 import { createPreviewSound } from "./preview.sound";
 import type {
@@ -45,6 +46,8 @@ export function createPreviewController(deps: PreviewControllerDeps): PreviewCon
 
   /** Bypass, compare and viewer passes of the live canvas; reads the canvas drawn on now. */
   const picture = createPicture(() => attached.at(-1) ?? null);
+  /** The engine's GPU is gone for good: it can't draw clips in space. */
+  let gpuGone = false;
   const offPicture = picture.view.subscribe(() => {
     engine?.setPicture(picture.options());
     redraw();
@@ -91,11 +94,25 @@ export function createPreviewController(deps: PreviewControllerDeps): PreviewCon
   }
 
   /**
+   * Draws clips in space again after they failed, unless the engine has no GPU. Only when the user starts playback or
+   * a canvas comes: a failure that stays costs two frames, drawn flat too, and never asks for the next try itself.
+   */
+  function tryCards(): void {
+    if (!gpuGone) picture.setFlat(NO_CARDS_OWNER, false);
+  }
+
+  /**
    * Makes the kernel's one engine, on its first canvas, following the clock and the project.
    * Returns what stops it, when no canvas is left (the app going away).
    */
   function start(canvas: HTMLCanvasElement): () => void {
-    const current = deps.createEngine(canvas, redraw, picture.drawn);
+    // A new engine has a GPU context of its own, which may work.
+    gpuGone = false;
+    tryCards();
+    const current = deps.createEngine(canvas, redraw, picture.drawn, (error) => {
+      gpuGone = error instanceof GpuUnavailable;
+      picture.setFlat(NO_CARDS_OWNER, true);
+    });
     current.setSound(sound.current());
     current.setPicture(picture.options());
     engine = current;
@@ -105,7 +122,8 @@ export function createPreviewController(deps: PreviewControllerDeps): PreviewCon
       else redraw();
     });
     const offPlaying = clock.onPlayingChange(() => {
-      if (!clock.isPlaying()) engine?.pauseAll();
+      if (clock.isPlaying()) tryCards();
+      else engine?.pauseAll();
       redraw();
     });
     // Keep the playhead inside the timeline when clips are removed or trimmed.
@@ -143,6 +161,7 @@ export function createPreviewController(deps: PreviewControllerDeps): PreviewCon
 
   function attachCanvas(canvas: HTMLCanvasElement): () => void {
     attached.push(canvas);
+    tryCards();
     drawOnTop();
     let done = false;
     return () => {

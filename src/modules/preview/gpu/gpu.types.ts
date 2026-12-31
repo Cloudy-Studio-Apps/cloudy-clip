@@ -13,6 +13,25 @@ export interface GpuRunOptions {
   premultiplied?: boolean;
 }
 
+/** A picture the runner may hold already: painted and uploaded only when `version` changes. */
+export interface KeptPicture {
+  /** Which picture it is; a new version takes the place of the last one. */
+  key: string;
+  /** Equal versions are the same px. */
+  version: string;
+  /** The size of what `picture` gives. */
+  width: number;
+  height: number;
+  /**
+   * Paints it, without running the GPU. `final` is false when it will look different with the same version (a font
+   * is still loading): it is drawn, and not held.
+   */
+  picture(): { source: TexImageSource; final: boolean };
+}
+
+/** What a run takes: one picture, several, or one it may hold already. */
+export type GpuSource = TexImageSource | readonly TexImageSource[] | KeptPicture;
+
 /** Runs picture passes on one WebGL2 context. The only owner of WebGL in the app. */
 export interface GpuRunner {
   /**
@@ -26,14 +45,16 @@ export interface GpuRunner {
    * Uploads `source` (or each of several: input -1 is the first, -2 the second) once, runs
    * `passes` in order at `size` and returns the runner's canvas holding the last pass. Draw it
    * (`drawImage`) before the next `run`: it is reused. A lost context is made again first;
-   * throws `GpuUnavailable` when that fails.
+   * throws `GpuUnavailable` when that fails. A `KeptPicture` stays on the context for the next runs.
    */
   run(
-    source: TexImageSource | readonly TexImageSource[],
+    source: GpuSource,
     size: PictureSize,
     passes: readonly GpuPass[],
     options?: GpuRunOptions,
   ): HTMLCanvasElement;
+  /** Once a frame is drawn: lets go of the kept pictures no run used since the last call. */
+  sweep(): void;
   /** Frees the context and everything on it. */
   dispose(): void;
 }
@@ -103,6 +124,28 @@ export interface GpuDataTextures {
   dispose(): void;
 }
 
+/** One picture a context holds. */
+export interface HeldPicture {
+  texture: WebGLTexture;
+  /** Undefined until its upload succeeds. */
+  version: string | undefined;
+  pixels: number;
+  /** Drawn since the last `sweep`. */
+  used: boolean;
+}
+
+/** Pictures held between runs (`KeptPicture`). */
+export interface GpuPictures {
+  /**
+   * The texture of a picture, current. One that can't be held is uploaded into the texture `spare` gives, which the
+   * next run may write over.
+   */
+  texture(picture: KeptPicture, premultiplied: boolean, spare: () => WebGLTexture): WebGLTexture;
+  /** Lets go of those not asked for since the last call. */
+  sweep(): void;
+  dispose(): void;
+}
+
 /** Everything that lives on one context. */
 export interface GpuContext {
   canvas: HTMLCanvasElement;
@@ -111,6 +154,7 @@ export interface GpuContext {
   programs: GpuPrograms;
   targets: GpuTargets;
   data: GpuDataTextures;
+  pictures: GpuPictures;
   /** One texture per source a run was given, made when a run gives more than before. */
   sources: WebGLTexture[];
   /** Set by `webglcontextlost`. */

@@ -410,11 +410,15 @@ export interface PreviewControllerDeps {
   subscribeProject(listener: () => void): () => void;
   /** Called on every media metadata change (e.g. a proxy became ready). */
   subscribeMedia(listener: () => void): () => void;
-  /** The live engine: `onFrameReady` when a frame decodes while paused, `onDrawn` after each draw. */
+  /**
+   * The live engine: `onFrameReady` when a frame decodes while paused, `onDrawn` after each draw, `onCardsFailed`
+   * when its GPU can't draw clips in space: at all (`GpuUnavailable`), or two frames in a row.
+   */
   createEngine(
     canvas: HTMLCanvasElement,
     onFrameReady: () => void,
     onDrawn: () => void,
+    onCardsFailed: (error: unknown) => void,
   ): PreviewEngine;
   /** `requestAnimationFrame` in the app; a manual queue in tests. */
   requestFrame(callback: () => void): void;
@@ -923,7 +927,10 @@ export interface PictureViewState {
   compare: number | null;
   /** Passes over the whole live canvas, by owner id (a false-color view, a highlight). */
   viewer: Readonly<Record<string, readonly GpuPass[]>>;
-  /** Who asked for clips in space to be drawn flat; they are while anyone does. */
+  /**
+   * Who asked for clips in space to be drawn flat; they are while anyone does. The preview itself does
+   * (`NO_CARDS_OWNER`) while the graphics card can't draw them.
+   */
   flat: readonly string[];
 }
 
@@ -977,7 +984,7 @@ export interface PreviewFilters {
   maskFailed(error: unknown): void;
   /** A transition's or an animation's mix drew its 2D path in the live preview for want of the GPU: told once per kernel. */
   mixWithoutGpu(): void;
-  /** A clip in space failed on the GPU in the live preview, which drew it flat: told once per kernel. */
+  /** The GPU can't draw clips in space in the live preview, which shows them flat: told once per kernel and reason. */
   cardFailed(error: unknown): void;
 }
 

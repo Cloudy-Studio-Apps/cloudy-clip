@@ -47,6 +47,11 @@ export { chainPasses } from "./logic/chain";
 /** A pass of the GPU runner (fragment, inputs, uniforms, data textures) and its data texture. */
 export type { GpuPass, GpuTexture, GpuUniform } from "./gpu/gpu.types";
 export { MAX_ZOOM, MIN_ZOOM } from "./preview.viewport";
+/**
+ * The owner in `PictureViewState.flat` while the graphics card can't draw clips in space in the live preview, which
+ * then shows them flat: nobody is editing, so a note about a tool shouldn't count it.
+ */
+export { NO_CARDS_OWNER } from "./preview.picture";
 /** How the user listens until told otherwise: stereo, not dimmed, speakers at 0 dB. */
 export { DEFAULT_MONITOR } from "./logic/mix";
 /**

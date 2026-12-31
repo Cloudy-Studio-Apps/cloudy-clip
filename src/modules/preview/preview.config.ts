@@ -7,6 +7,13 @@ export const previewConfig = {
      * upload twice per frame; 256 is many times that, about 16 MB of curve tables at most.
      */
     kept: 256,
+    /** The most pictures a context holds while they don't change: many times the cards one frame shows. */
+    pictures: 32,
+    /**
+     * The most px they have together, 134 MB at 4 bytes each: four full HD frames painted at `card.most`, or two
+     * of the largest canvas. Past it a picture is uploaded on each frame, as a moving one is.
+     */
+    picturePixels: 2 * 4096 * 4096,
   },
   /** Clips in space: how their pictures are painted and sampled. */
   card: {
@@ -20,6 +27,10 @@ export const previewConfig = {
     /** Where a card that passes the viewer is cut to measure it, in output px from them: a little past
      * `projectConfig.space.near`, so rounding never leaves the cut behind it. */
     front: 2,
+    /** The digits kept of where a picture is on its surface, in px, when telling whether it changed. */
+    decimals: 3,
+    /** Who asks the preview to draw flat when it can't draw cards (`PreviewPictureApi.setFlat`). */
+    flatOwner: "preview.card",
   },
   /** The canvases a clip's picture is redrawn on (`clipMixes`, clips in space). A larger one is drawn smaller, never cut. */
   clipMix: {

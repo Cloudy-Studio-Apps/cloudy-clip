@@ -210,7 +210,10 @@ export interface PictureDefinition<P> {
    */
   ready?(props: P, env: { time: Micros }): boolean;
   /**
-   * Whether the picture stays the same as time passes with these values. Missing means it may move.
+   * Whether the picture stays the same as time passes with these values. Missing means it may move. The preview
+   * may then paint it once for as long as the element's own values, its size and its place on the canvas stay the
+   * same: `draw` must take its place from `env.placement`, never from the shared groups in `props` (`transform`,
+   * `composite`, `space`), whose changes don't paint it again.
    */
   constant?(props: P): boolean;
   /**

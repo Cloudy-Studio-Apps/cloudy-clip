@@ -9,11 +9,13 @@ import {
   transformScale,
   usableMatte,
   type ClipMask,
+  type ClipPlacement,
   type MaskId,
   type MaskMapping,
 } from "@/modules/project";
 import { cardScale } from "../logic/card";
 import { liveMasks } from "../logic/masks";
+import { stillVersion } from "../logic/still";
 import { landedFlat } from "./engine.cards";
 import { cutLayer, landLayer } from "./engine.composite";
 import type {
@@ -104,16 +106,33 @@ export class ClipPainter {
       }
       const path = pathOf(clip);
       const scale = transformScale(transform);
-      let box: ClipSurface | undefined;
-      const mapping = paint((picture, overflow) => {
-        const density = card ? cardScale(card, picture) : 1;
-        return (box = clipMixer.open(path, steps, picture, kx, ky, scale, overflow, density));
-      }, clip);
-      if (!box || !mapping) return;
-      cutMasks(box, mapping);
-      if (!inSpace) cutMatte(box.ctx, { x: -box.left, y: -box.top, scale: box.shrink });
-      const mixed = clipMixer.run(path, box, format, mixGpu);
-      const seen = card ? cards.run(mixed, card, format, kx, ky) : landedFlat(mixed);
+      const density = (picture: ClipPlacement) => (card ? cardScale(card, picture) : 1);
+      /** The clip's surface with its masks and mixes on it; null when nothing was drawn. */
+      const painted = () => {
+        let box: ClipSurface | undefined;
+        const mapping = paint((picture, overflow) => {
+          const k = density(picture);
+          return (box = clipMixer.open(path, steps, picture, kx, ky, scale, overflow, k));
+        }, clip);
+        if (!box || !mapping) return null;
+        cutMasks(box, mapping);
+        if (!inSpace) cutMatte(box.ctx, { x: -box.left, y: -box.top, scale: box.shrink });
+        return clipMixer.run(path, box, format, mixGpu);
+      };
+      let seen: LandedPicture | null;
+      // What is cut or redrawn on its surface isn't kept; the matte comes after it.
+      const still = card && masks.length + steps.length === 0 && drawing.still(clip, transform);
+      if (still) {
+        const box = clipMixer.box(still.place, kx, ky, still.overflow, density(still.place));
+        const version = stillVersion(still, box, format);
+        const kept = { key: path, version, final: still.final };
+        seen = cards.run({ box, paint: () => painted()!, still: kept }, card, format, kx, ky);
+      } else {
+        const surface = painted();
+        if (!surface) return;
+        const moving = { box: surface, paint: () => surface };
+        seen = card ? cards.run(moving, card, format, kx, ky) : landedFlat(surface);
+      }
       if (!seen) return;
       if (!inSpace || !matte) {
         landLayer(on, seen.canvas, landing, seen.at);

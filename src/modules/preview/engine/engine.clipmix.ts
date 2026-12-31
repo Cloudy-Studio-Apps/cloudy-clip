@@ -5,7 +5,13 @@ import type { Clip, ClipPlacement, ProjectFormat, ProjectState } from "@/modules
 import { shrinkFor, sized } from "../logic/clipmix";
 import type { ClipMix } from "../preview.types";
 import { createMixGpuHost, runMix } from "./engine.mixrun";
-import type { ClipCanvases, ClipMixStep, ClipSurface, MixGpuHost } from "./engine.types";
+import type {
+  ClipCanvases,
+  ClipMixStep,
+  ClipSurface,
+  MixGpuHost,
+  SurfaceBox,
+} from "./engine.types";
 
 const log = createLogger("preview.clipmix");
 const NONE: readonly ClipMixStep[] = [];
@@ -66,6 +72,27 @@ export class ClipMixer {
     overflow = 0,
     density = 1,
   ): ClipSurface {
+    const { steps: roomy, clip, box } = this.plan(steps, place, kx, ky, scale, overflow, density);
+    const set = { contexts: this.sets.get(path)?.contexts ?? [], used: 0, steps: roomy, clip };
+    this.sets.set(path, set);
+    return this.surface(set, box, set.steps[0]?.room);
+  }
+
+  /** What `open` gives a picture with no steps, without a canvas. */
+  box(place: ClipPlacement, kx: number, ky: number, overflow: number, density: number): SurfaceBox {
+    return this.plan(NONE, place, kx, ky, 1, overflow, density).box;
+  }
+
+  /** A clip's surface before the room of its first step, and the rooms, all in px of its canvases. */
+  private plan(
+    steps: readonly ClipMixStep[],
+    place: ClipPlacement,
+    kx: number,
+    ky: number,
+    scale: number,
+    overflow: number,
+    density: number,
+  ): Pick<ClipCanvases, "steps" | "clip"> & { box: SurfaceBox } {
     const turn = radians(place.rotation);
     const [cos, sin] = [Math.abs(Math.cos(turn)), Math.abs(Math.sin(turn))];
     const width = (cos * place.width + sin * place.height + 2 * overflow) * kx;
@@ -88,16 +115,10 @@ export class ClipMixer {
       density,
     );
     const clip = sized(whole, shrink);
-    const set: ClipCanvases = {
-      contexts: this.sets.get(path)?.contexts ?? [],
-      used: 0,
-      steps: roomy.map(({ step, room }) => ({
-        step,
-        room: { x: Math.ceil(room.x * shrink), y: Math.ceil(room.y * shrink) },
-      })),
-      clip,
-    };
-    this.sets.set(path, set);
+    const rooms = roomy.map(({ step, room }) => ({
+      step,
+      room: { x: Math.ceil(room.x * shrink), y: Math.ceil(room.y * shrink) },
+    }));
     const box = {
       kx: kx * shrink,
       ky: ky * shrink,
@@ -109,7 +130,7 @@ export class ClipMixer {
       width: Math.ceil(clip.box.width) + 1,
       height: Math.ceil(clip.box.height) + 1,
     };
-    return this.surface(set, box, set.steps[0]?.room);
+    return { steps: rooms, clip, box };
   }
 
   /** The picture painted on what `open` gave for this path, after every step. */
@@ -183,7 +204,7 @@ export class ClipMixer {
   /** The next canvas of a set, clear, over the same place as `box` with room around it. */
   private surface(
     set: ClipCanvases,
-    { kx, ky, shrink, left, top, width, height }: Omit<ClipSurface, "ctx">,
+    { kx, ky, shrink, left, top, width, height }: SurfaceBox,
     room = { x: 0, y: 0 },
   ): ClipSurface {
     const ctx = (set.contexts[set.used++] ??= context());

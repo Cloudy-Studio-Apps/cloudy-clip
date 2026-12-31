@@ -1,5 +1,6 @@
 import { notify, type Logger, type PointReader } from "@/core";
 import type { FilterSet } from "./engine/engine.types";
+import { GpuUnavailable } from "./gpu/gpu.errors";
 import { frameFilters, pictureFilters } from "./preview.points";
 import type { PreviewFilters } from "./preview.types";
 
@@ -67,10 +68,13 @@ export function createFilters(points: PointReader, log: Logger): PreviewFilters 
       );
     },
     cardFailed(error) {
+      const gone = error instanceof GpuUnavailable;
       tellOnce(
-        "preview.card",
+        gone ? "preview.card.gpu" : "preview.card",
         () => log.warn("A clip in space failed in the preview", error),
-        "3D needs the graphics card; clips show flat for now.",
+        gone
+          ? "3D needs the graphics card; clips show flat for now."
+          : "3D couldn't be drawn; clips show flat until you play again.",
       );
     },
   };

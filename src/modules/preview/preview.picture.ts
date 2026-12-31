@@ -1,6 +1,13 @@
 import { createStore } from "zustand/vanilla";
 import { createOwners } from "@/core";
+import { previewConfig } from "./preview.config";
 import type { PictureControl, PictureOptions, PictureViewState } from "./preview.types";
+
+/**
+ * Who asks for clips in space flat (`PreviewPictureApi.setFlat`, `PictureViewState.flat`) when the graphics card can't
+ * draw them in the live preview: the preview itself, so its canvas tools agree with what is drawn.
+ */
+export const NO_CARDS_OWNER = previewConfig.card.flatOwner;
 
 /**
  * The live preview's picture state of one kernel: bypass, compare, the viewer's passes and who wants

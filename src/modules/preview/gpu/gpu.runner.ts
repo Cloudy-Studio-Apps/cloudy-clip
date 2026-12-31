@@ -1,8 +1,16 @@
 import { GpuUnavailable } from "./gpu.errors";
+import { createPictures } from "./gpu.pictures";
 import { createPrograms, setSampler, setUniforms } from "./gpu.programs";
 import { createTargets } from "./gpu.targets";
 import { createDataTextures, createTexture, uploadSource } from "./gpu.textures";
-import type { GpuContext, GpuPass, GpuRunner, GpuRunOptions, GpuTarget } from "./gpu.types";
+import type {
+  GpuContext,
+  GpuPass,
+  GpuRunner,
+  GpuRunOptions,
+  GpuSource,
+  GpuTarget,
+} from "./gpu.types";
 
 /** What the context is asked for: no depth, no multisampling, colors as they are. */
 const CONTEXT: WebGLContextAttributes = {
@@ -27,6 +35,7 @@ function openContext(): GpuContext | null {
     programs: createPrograms(gl),
     targets: createTargets(gl),
     data: createDataTextures(gl),
+    pictures: createPictures(gl),
     sources: [],
     lost: false,
   };
@@ -43,6 +52,7 @@ function closeContext(context: GpuContext): void {
     context.programs.dispose();
     context.targets.dispose();
     context.data.dispose();
+    context.pictures.dispose();
     context.sources.forEach((texture) => gl.deleteTexture(texture));
     gl.getExtension("WEBGL_lose_context")?.loseContext();
   }
@@ -82,32 +92,41 @@ function unbindUnits(gl: WebGL2RenderingContext, used: number): void {
 }
 
 /** Whether `run` was given several sources rather than one. */
-const isPictureList = (
-  source: TexImageSource | readonly TexImageSource[],
-): source is readonly TexImageSource[] => Array.isArray(source);
+const isPictureList = (source: GpuSource): source is readonly TexImageSource[] =>
+  Array.isArray(source);
+
+/** The textures of what `run` was given, in order, uploaded unless they are held already. */
+function sourceTextures(
+  { gl, sources, pictures }: GpuContext,
+  given: GpuSource,
+  premultiplied: boolean,
+): readonly WebGLTexture[] {
+  const spare = (index: number) => (sources[index] ??= createTexture(gl));
+  if ("picture" in given) return [pictures.texture(given, premultiplied, () => spare(0))];
+  if (!isPictureList(given)) {
+    uploadSource(gl, spare(0), given, premultiplied);
+    return sources;
+  }
+  given.forEach((source, index) => uploadSource(gl, spare(index), source, premultiplied));
+  return sources;
+}
 
 /** Uploads the sources and runs the passes on `context`; the last one draws on its canvas. */
 function runPasses(
   context: GpuContext,
-  pictures: TexImageSource | readonly TexImageSource[],
+  given: GpuSource,
   width: number,
   height: number,
   passes: readonly GpuPass[],
   { premultiplied = false }: GpuRunOptions,
 ): void {
-  const { gl, canvas, programs, targets, data, sources, floatTargets } = context;
-  // One source isn't wrapped in a list: filters and levels run per picture, every frame.
-  const list = isPictureList(pictures);
-  const given = list ? pictures.length : 1;
-  const lastRead = lastReaders(passes, given);
+  const { gl, canvas, programs, targets, data, floatTargets } = context;
+  const lastRead = lastReaders(passes, isPictureList(given) ? given.length : 1);
   if (canvas.width !== width || canvas.height !== height) {
     canvas.width = width;
     canvas.height = height;
   }
-  for (let index = 0; index < given; index++) {
-    const texture = (sources[index] ??= createTexture(gl));
-    uploadSource(gl, texture, list ? pictures[index]! : pictures, premultiplied);
-  }
+  const textures = sourceTextures(context, given, premultiplied);
   gl.viewport(0, 0, width, height);
   const outputs: GpuTarget[] = [];
   // The most texture units a pass has bound, emptied again however the run ends.
@@ -127,7 +146,7 @@ function runPasses(
       setUniforms(gl, found, pass);
       pass.inputs.forEach((input, n) => {
         gl.activeTexture(gl.TEXTURE0 + n);
-        gl.bindTexture(gl.TEXTURE_2D, input < 0 ? sources[-input - 1]! : outputs[input]!.texture);
+        gl.bindTexture(gl.TEXTURE_2D, input < 0 ? textures[-input - 1]! : outputs[input]!.texture);
       });
       Object.entries(pass.textures ?? {}).forEach(([name, texture], n) => {
         const unit = pass.inputs.length + n;
@@ -193,6 +212,9 @@ export function createGpuRunner(): GpuRunner {
         throw new Error("The graphics context was lost; it is made again on the next frame");
       }
       return working.canvas;
+    },
+    sweep() {
+      if (context && !context.lost && !context.gl.isContextLost()) context.pictures.sweep();
     },
     dispose() {
       disposed = true;
