@@ -254,7 +254,9 @@ engine/
   dynamics.worklet.ts  # Audio worklet that runs a chain's gates, compressors, de-essers, limiters and ducking.
   engine.audio.ts  # elementUrl: The file a clip's element plays. Also createSoundAtSpeed, voiceSlot, quietSlot.
   engine.audiograph.ts  # Web Audio for the sound elements of one engine, made the first time one needs it.
+  engine.cards.ts  # Puts the painted pictures of clips in space on the screen, as the cards they are.
   engine.clipmix.ts  # Redraws clips' pictures through mixes (`clipMixes`), each on canvases the size of the clip's own box.
+  engine.clips.ts  # Draws one clip of a frame where it lands, with its masks, matte, mixes, place in space, blend mode and opacity.
   engine.composite.ts  # landLayer: Lands a finished picture on `target` with its blend mode and opacity, as one image, so a picture painted in several passes (text) fades and blends as… Also cutLayer.
   engine.dynamics.ts  # Loads the dynamics worklet into a context, once per engine, in the background.
   engine.effects.ts  # The effects between `from` and `to`, in the user's order.
@@ -277,11 +279,12 @@ engine/
   engine.soundmix.ts  # The sound side of one engine: its graph, the live sound from the controller, and when the buses are set.
   engine.soundnodes.ts  # glide: Moves a parameter to a value over `GLIDE`, without a click. Also createUpmix, createEqFilters, setBand, createPanner.
   engine.sync.ts  # RAMP_RATE_STEP: A ramp's rate moves every frame; a smaller change than this isn't worth setting. Also syncSlot, markStart, seekSlot.
-  engine.types.ts  # Types: Slot, SoundChain, MixTrack, MixGroup, MixUpdate, SoundGraph, Nesting, Placed, +39.
+  engine.types.ts  # Types: Slot, SoundChain, MixTrack, MixGroup, MixUpdate, SoundGraph, Nesting, Placed, +43.
   loudness.worklet.ts  # Audio worklet that measures loudness while the sound plays.
 gpu/
   gpu.blend.ts  # GLSL of every blend mode, as the canvas does them (W3C Compositing and Blending): declares `vec3 blend(int mode, vec3 base, vec3 top)`, where `mode`…
-  gpu.errors.ts  # Thrown by a runner without WebGL2: none at all, or a lost context that couldn't be made again.
+  gpu.card.ts  # The pass that puts a flat picture on the screen as a card in space.
+  gpu.errors.ts  # GpuUnavailable: Thrown by a runner without WebGL2: none at all, or a lost context that couldn't be made again. Also gpuFailure.
   gpu.kept.ts  # Things kept by key, the least recently used let go past `cap`, only by `trim`.
   gpu.levels.ts  # Gives a video frame back its full range, for a webview that squeezes it (WebKitGTK does): `black` goes to 0 and `white` to 255, on the source.
   gpu.mask.ts  # MAX_BLUR_SIGMA: The widest sigma a blur pass takes, in pixels of what it runs on; a larger one runs shrunk. Also blurPasses, lumaAlphaPass, matteAlphaPass, levelPass.
@@ -289,10 +292,11 @@ gpu/
   gpu.runner.ts  # Creates a runner with a WebGL2 context of its own, made the first time it is needed.
   gpu.targets.ts  # Framebuffers for pass outputs: half-float (`RGBA16F`, needs `EXT_color_buffer_float`) or 8-bit (`RGBA8`).
   gpu.textures.ts  # createTexture: Creates an empty texture of `target` sampled linearly and clamped at the edges. Also uploadSource, createDataTextures.
-  gpu.types.ts  # Types: GpuRunner, GpuTarget, GpuTargets, GpuProgram, GpuPrograms, Kept, GpuDataTextures, GpuContext.
+  gpu.types.ts  # Types: GpuRunOptions, GpuRunner, CardPassOptions, GpuTarget, GpuTargets, GpuProgram, GpuPrograms, Kept, +2.
 logic/
   blend.ts  # The canvas operation of a blend mode.
   capping.ts  # The size a picture's GPU passes run at in the live preview: its own size, or smaller when it lands smaller on the canvas (`kx`, `ky` are canvas pixel…
+  card.ts  # How sharp a card in space is painted, and which part of the frame it covers.
   chain.ts  # Puts groups of passes one after another, for one `run`: in each group, input -1 becomes the last output before the group (the source for the first) a…
   clipmix.ts  # The size of the canvases a clip is redrawn on.
   db.ts  # A linear peak in dB (full scale is 0), `-Infinity` for silence.

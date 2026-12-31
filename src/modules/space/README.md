@@ -20,3 +20,18 @@ farther. Turn and Tilt are stored in (−180, 180]; keys may go on by whole turn
 There are no commands or tools of its own: agents use `element_set_props`
 (`{ "space": { "turn": 30 } }`), `element_reset_props` and the keyframe tools (`space.turn`,
 `space.tilt`, `space.depth`).
+
+## File tree
+
+<!-- file-tree:start (pnpm docs:tree) -->
+
+```text
+index.ts  # Space module: clips that turn, tilt and move in depth.
+space.config.ts  # The numbers of the space module.
+space.group.ts  # A card in 3D: Turn (positive brings the right edge closer) and Tilt (positive takes the top edge away) in degrees, and Depth (positive is farther) in…
+space.module.ts  # Clips as cards in 3D: the `space` shared group (Turn, Tilt, Depth), edited with `element.setProps` and keyed like any other field.
+space.ref.ts  # Handle of the space module: pass it to `require` / `useModule`.
+space.types.ts  # Types of the space module.
+```
+
+<!-- file-tree:end -->
