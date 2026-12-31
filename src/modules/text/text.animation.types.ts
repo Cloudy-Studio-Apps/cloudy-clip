@@ -142,6 +142,8 @@ export interface TextPiece {
   letters: { from: number; count: number };
   /** Cut from inside words read from the right, so its signs go the way they go there. */
   fromRight?: true;
+  /** Arabic letters come before it, so its numbers go as Arabic ones do. */
+  afterArabic?: true;
 }
 
 /** One unit's movement: lengths in px, rotation in degrees, about a point from the box center. */

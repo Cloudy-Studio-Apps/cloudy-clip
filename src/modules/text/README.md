@@ -120,8 +120,12 @@ so a text plays without `kinetic`. An entry that isn't as `textAnimationsSchema`
 - **Places** (`piecesOf`, `placesIn`): each piece lies where the whole line puts it, measured with all that comes
   before it, so nothing jumps at rest. Stretches read from the right run backwards in their place, and the numbers
   in them forwards; a piece from inside one is painted with `ctx.direction = "rtl"`, so its signs are on the side
-  they have in the line. Known limit: by word, a sign that ends or starts such a stretch (`שלום עולם!`) stays with
-  its word while pieces move, and goes to the other end of the stretch at rest, where the canvas puts it.
+  they have in the line. A sign that ends or starts such a stretch (`שלום עולם!`) is a piece of its own
+  (`cutAtStretches`), at the other end of it, where the canvas puts it: it has its word's place in the order and
+  moves with it, but isn't part of the box its word turns about. A number runs forwards with the signs beside it (`50%`, `$50`); after
+  Arabic letters those signs aren't part of it, as the canvas has it. Known limit: brackets around the first or the
+  last words of such a stretch (`שלום (עולם)`, `(שלום) עולם`) can stand at its other end while pieces move, since
+  webviews may differ on where they go.
 - **Reveal:** `y` is in heights of the line's band (the line, at least 1.25 sizes). A piece is cut to it only while
   that entry moves it, and isn't drawn a whole band away. The band nests as moves do: it goes along with the units
   outside the revealing one.

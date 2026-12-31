@@ -6,43 +6,110 @@ import type { UnitPart } from "../text.animation.types";
 import { textConfig } from "../text.config";
 import { matches } from "./units";
 
-const RIGHT = `[${textConfig.animations.rightToLeft.map((s) => `\\p{Script=${s}}`).join("")}]`;
-const LEFT = `(?!${RIGHT})\\p{L}`;
+const {
+  arabic,
+  others,
+  arabicSigns,
+  otherSigns,
+  arabicDigits,
+  besideDigits,
+  betweenDigits,
+  betweenPlainDigits,
+} = textConfig.animations.rightToLeft;
 
-/** From a letter read from the right to the last one, or number, before a letter read from the left. */
-const STRETCH = new RegExp(`${RIGHT}(?:(?:(?!${LEFT}).)*(?:${RIGHT}|\\p{Nd}))?`, "gu");
-const NUMBER = /\p{Nd}+(?:[.,:/]\p{Nd}+)*/gu;
+const inScripts = (scripts: readonly string[]) => scripts.map((s) => `\\p{Script=${s}}`).join("");
+
+/** Letters, by what they do to the numbers after them. */
+const ARABIC = `(?![\\p{Nd}\\p{M}${arabicDigits}${besideDigits}])[${inScripts(arabic)}${arabicSigns}]`;
+const OTHER = `[${inScripts(others)}${otherSigns}]`;
+const RIGHT = `(?:${ARABIC}|${OTHER})`;
+const LEFT = `(?!${RIGHT})\\p{L}`;
+const NO_LETTER = `(?:(?!${RIGHT}|${LEFT}).)*`;
+
+/** A number, given its digits, what can be between two of them and what belongs to it on either side. */
+const numberOf = (digit: string, between: string, beside?: string) =>
+  `${beside ? `${beside}*` : ""}${digit}(?:${digit}|(?<=${digit})[${between}](?=${digit})${beside ? `|${beside}` : ""})*`;
+const ARABIC_DIGIT = `[${arabicDigits}]`;
+const PLAIN_DIGIT = `(?!${ARABIC_DIGIT}|${OTHER})\\p{Nd}`;
+const PLAIN = numberOf(PLAIN_DIGIT, betweenDigits + betweenPlainDigits, `[${besideDigits}]`);
+const ARABIC_NUMBER = numberOf(ARABIC_DIGIT, betweenDigits);
+const AFTER_ARABIC = numberOf(`(?:${ARABIC_DIGIT}|${PLAIN_DIGIT})`, betweenDigits);
+
+/** Numbers run forwards. After Arabic letters all are as Arabic ones, which signs beside them don't belong to. */
+const NUMBER = [
+  `(?<=${ARABIC}${NO_LETTER})${AFTER_ARABIC}`,
+  `(?<=${OTHER}${NO_LETTER})(?:${PLAIN}|${ARABIC_NUMBER})+`,
+  ARABIC_NUMBER,
+].join("|");
+const NUMBERS = new RegExp(NUMBER, "gu");
+
+/**
+ * From a letter read from the right, or an Arabic number, to the last one, or number, before a letter read
+ * from the left; its accents too.
+ */
+const STRETCH = new RegExp(
+  `(?:${RIGHT}|${ARABIC_DIGIT})(?:(?:(?!${LEFT}).)*(?:${RIGHT}|${NUMBER}))?\\p{M}*`,
+  "gu",
+);
 const STARTS_RIGHT = new RegExp(`^\\P{L}*${RIGHT}`, "u");
+const ENDS_ARABIC = new RegExp(`${ARABIC}${NO_LETTER}$`, "u");
 
 const endOf = ({ text, from }: UnitPart) => from + text.length;
 
 /** Whether a line is read from the right: its first letter is. */
 export const readsFromRight = (line: string): boolean => STARTS_RIGHT.test(line);
 
+const holds = (part: UnitPart, stretch: UnitPart) =>
+  part.from <= stretch.from && endOf(part) >= endOf(stretch);
+
 /**
- * Where a part of `line` is, by the widths `measure` gives: its left edge from the line's own, and whether it
- * is drawn as inside words read from the right. Measured with all that comes before it, so kerning is kept.
+ * Parts of some words, each cut where a stretch read from the right starts or ends inside it and goes on
+ * past it: the canvas sends the two sides to different places (the sign after the last word). One that has
+ * all of the stretch stays whole.
+ */
+export function cutAtStretches(words: string, parts: readonly UnitPart[]): UnitPart[][] {
+  const stretches = matches(words, STRETCH);
+  if (stretches.length === 0) return parts.map((part) => [part]);
+  return parts.map((part) => {
+    const edges = stretches
+      .filter((stretch) => !holds(part, stretch))
+      .flatMap((stretch) => [stretch.from, endOf(stretch)])
+      .filter((edge) => edge > part.from && edge < endOf(part));
+    return [part.from, ...edges].map((from, i) => ({
+      text: words.slice(from, edges[i] ?? endOf(part)),
+      from,
+    }));
+  });
+}
+
+/** Of a part that was cut, the word itself and not a sign cut off it. */
+export const bodyOf = (cuts: readonly UnitPart[]): UnitPart =>
+  cuts.find(({ text }) => /[\p{L}\p{N}]/u.test(text)) ?? cuts[0]!;
+
+/**
+ * Where a part of `line` is, once cut at the stretches, by the widths `measure` gives: its left edge from the
+ * line's own, and whether it is drawn as inside words read from the right, and after Arabic letters. Measured with all that comes
+ * before it, so kerning is kept.
  */
 export function placesIn(
   line: string,
   measure: (text: string) => number,
-): (part: UnitPart) => { left: number; fromRight: boolean } {
+): (part: UnitPart) => { left: number; fromRight: boolean; afterArabic: boolean } {
   const end = (part: UnitPart) => measure(line.slice(0, endOf(part)));
   const start = (part: UnitPart) => end(part) - measure(part.text);
   const stretches = matches(line, STRETCH);
-  const numbers = stretches.length > 0 ? matches(line, NUMBER) : [];
+  const numbers = stretches.length > 0 ? matches(line, NUMBERS) : [];
   return (part) => {
-    const stretch = stretches.find((s) => part.from < endOf(s) && endOf(part) > s.from);
-    const holds = stretch && part.from <= stretch.from && endOf(part) >= endOf(stretch);
-    if (!stretch || holds) return { left: start(part), fromRight: false };
-    const number = numbers.find((n) => n.from <= part.from && endOf(part) <= endOf(n));
-    const block = number ?? part;
-    const right = end(stretch);
-    // A sign past the stretch, which the canvas sends to its other end, stays with its word.
-    const left = start(stretch) + right - Math.min(end(block), right);
+    const stretch = stretches.find((s) => holds(s, part));
+    if (!stretch || holds(part, stretch)) {
+      return { left: start(part), fromRight: false, afterArabic: false };
+    }
+    const block = numbers.find((number) => holds(number, part)) ?? part;
+    const left = start(stretch) + end(stretch) - end(block);
     return {
       left: left + start(part) - start(block),
-      fromRight: part.from >= stretch.from && endOf(part) <= endOf(stretch),
+      fromRight: true,
+      afterArabic: ENDS_ARABIC.test(line.slice(0, part.from)),
     };
   };
 }

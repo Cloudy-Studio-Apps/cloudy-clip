@@ -34,6 +34,8 @@ export interface UnitGroup {
   units: readonly PlacedUnit[];
   /** The unit each piece is in. */
   unitOf: readonly number[];
+  /** Signs the canvas draws far from the unit they move with. Missing when there are none. */
+  signs?: ReadonlySet<TextPiece>;
   movers: Mover[];
 }
 
@@ -80,7 +82,7 @@ export interface PieceFrame {
 }
 
 /** Words to paint with their left edge at `x` and their middle at `y`. */
-export type PaintedWords = Pick<TextPiece, "text" | "x" | "y" | "fromRight">;
+export type PaintedWords = Pick<TextPiece, "text" | "x" | "y" | "fromRight" | "afterArabic">;
 
 /** A band where it moved to, which cuts all outside it; `wide` is how far it goes to each side. */
 export interface DrawnBand {

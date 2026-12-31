@@ -41,7 +41,7 @@ function drawnLines({ plan, poses }: PieceFrame, base: Matrix, wide: number): Dr
     }
     run = undefined;
     if (pose.opacity === 0) return;
-    const { text, x, y, width, fromRight } = piece;
+    const { text, x, y, width, fromRight, afterArabic } = piece;
     const { opacity } = pose;
     const bands = (pose.bands ?? []).map(({ top, bottom, depth }) => {
       const at = moved(base, movesOutside(pose, depth));
@@ -50,6 +50,7 @@ function drawnLines({ plan, poses }: PieceFrame, base: Matrix, wide: number): Dr
     const matrix = pose.moves.length > 0 ? moved(base, pose.moves) : base;
     const words: DrawnWords = { text, x, y, width, matrix, opacity, bands };
     if (fromRight) words.fromRight = true;
+    if (afterArabic) words.afterArabic = true;
     lines[piece.line]!.push(words);
     if (rests) run = { words, from, last: piece };
   });

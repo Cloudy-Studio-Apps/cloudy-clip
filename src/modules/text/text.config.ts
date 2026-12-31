@@ -78,8 +78,25 @@ export const textConfig = {
     },
     /** Scripts (Unicode names) whose letters join, so their words move whole. */
     joining: ["Arabic", "Syriac", "Mongolian", "Nko"],
-    /** Scripts read from the right, so what follows in the words is further left on the line. */
-    rightToLeft: ["Hebrew", "Arabic", "Syriac", "Thaana", "Nko", "Samaritan", "Mandaic"],
+    /** What is read from the right, so what follows it in the words is further left on the line. */
+    rightToLeft: {
+      /** Scripts (Unicode names) after which numbers follow the rules of Arabic ones. */
+      arabic: ["Arabic", "Syriac", "Thaana"],
+      others: ["Hebrew", "Nko", "Samaritan", "Mandaic"],
+      /** Signs of no script that count as Arabic letters: the semicolon, the question mark and the tatweel. */
+      arabicSigns: "\u061b\u061f\u0640",
+      /** The right-to-left mark, which counts as any other letter read from the right. */
+      otherSigns: "\u200f",
+      /** Arabic digits with their decimal and thousands signs. */
+      arabicDigits: "\u0660-\u0669\u066b\u066c",
+      /** Signs that belong to the digits they touch, save after Arabic letters: # % ° ± ٪ ‰ ‱ ′ ″ ‴ and currencies. */
+      besideDigits: "#%\u00b0\u00b1\u066a\u2030-\u2034\\p{Sc}",
+      /** Signs that hold two groups of digits together: . , : / ⁄ and the Arabic comma; and + - − save after Arabic letters. */
+      betweenDigits: ".,:/\u2044\u060c",
+      betweenPlainDigits: "+\\-\u2212",
+      /** The Arabic letter mark, not seen: put before words drawn apart, so their numbers go as after such letters. */
+      arabicMark: "\u061c",
+    },
     /** The least height of the band a line's pieces show in while they are revealed, in sizes. */
     band: 1.25,
     /** The typing cursor: its width in sizes, how long it is on and off, and how long it stays after the last letter. */

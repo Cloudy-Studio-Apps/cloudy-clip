@@ -43,7 +43,10 @@ export function cursorAt(
   const last = placeOf
     .map((place) => isIn(t, pieceSpan(span, places, place, animation.overlap)))
     .lastIndexOf(true);
+  const unit = pieces.filter(
+    (piece, i) => group.unitOf[i] === Math.max(last, 0) && !group.signs?.has(piece),
+  );
   return last < 0
-    ? { piece: pieces[0]!, after: false, depth }
-    : { piece: pieces[group.unitOf.lastIndexOf(last)]!, after: true, depth };
+    ? { piece: unit[0]!, after: false, depth }
+    : { piece: unit.at(-1)!, after: true, depth };
 }

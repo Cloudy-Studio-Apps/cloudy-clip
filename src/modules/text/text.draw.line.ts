@@ -1,6 +1,7 @@
 /** Painting words: their shadow, outline and fill, the same for a text at rest and for one in pieces. */
 import { radians } from "@/core";
 import { paintStyle, rgbaColor } from "@/modules/element";
+import { textConfig } from "./text.config";
 import type { CastShadow, LinePaint, PaintedWords } from "./text.draw.types";
 import type { TextLayout, TextStyle } from "./text.types";
 
@@ -67,17 +68,19 @@ export function clearShadow(ctx: CanvasRenderingContext2D): void {
   ctx.shadowOffsetY = 0;
 }
 
+const { arabicMark } = textConfig.animations.rightToLeft;
+
 /** Writes words with `write`; letter by letter when the canvas has no letter spacing. */
 function writeWords(
   ctx: CanvasRenderingContext2D,
   { native, letterSpacing }: LinePaint,
-  { text, x, y, fromRight }: PaintedWords,
+  { text, x, y, fromRight, afterArabic }: PaintedWords,
   write: "strokeText" | "fillText",
 ): void {
   const direction = fromRight ? ctx.direction : undefined;
   if (direction) ctx.direction = "rtl";
   if (native) {
-    ctx[write](text, x, y);
+    ctx[write](afterArabic ? arabicMark + text : text, x, y);
   } else {
     let at = x;
     for (const letter of text) {

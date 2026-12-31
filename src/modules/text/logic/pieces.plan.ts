@@ -4,6 +4,7 @@ import type { TextAnimation, TextPiece, TextUnit, UnitPart } from "../text.anima
 import { textConfig } from "../text.config";
 import type { PiecePlan, PlacedUnit, UnitGroup } from "../text.draw.types";
 import type { TextAlign, TextLayout, TextStyle } from "../text.types";
+import { bodyOf, cutAtStretches } from "./direction";
 import { piecesOf } from "./pieces";
 import { piecePlaces, UNITS } from "./units";
 
@@ -61,8 +62,9 @@ export function planOf(
   const by = finestOf(list);
   const pieces = piecesOf(layout, style, by, measure);
   const words = layout.lines.map(({ text }) => text).join("\n");
-  const parts = UNITS[by].parts(words);
-  const starts = parts.map(({ from }) => from);
+  const starts = cutAtStretches(words, UNITS[by].parts(words))
+    .flat()
+    .map(({ from }) => from);
   const lineLetters = layout.lines.map(() => 0);
   for (const { line, letters } of pieces) lineLetters[line]! += letters.count;
 
@@ -72,13 +74,25 @@ export function planOf(
     const key = `${unit} ${pivot?.x ?? 0} ${pivot?.y ?? 0}`;
     let group = groups.get(key);
     if (!group) {
-      const unitOf = partsAt(starts, UNITS[unit].parts(words));
+      const parts = UNITS[unit].parts(words);
+      const unitOf = partsAt(starts, parts);
+      const bodies = cutAtStretches(words, parts).map(bodyOf);
+      // A sign drawn far from its word moves with it, but doesn't shift the point it turns about.
       const inUnit: TextPiece[][] = [];
-      unitOf.forEach((u, i) => (inUnit[u] ??= []).push(pieces[i]!));
+      const signs = new Set<TextPiece>();
+      unitOf.forEach((u, i) => {
+        const { text, from } = bodies[u]!;
+        const isIn = starts[i]! >= from && starts[i]! < from + text.length;
+        if (isIn) (inUnit[u] ??= []).push(pieces[i]!);
+        else signs.add(pieces[i]!);
+      });
       const units = inUnit.map((of) =>
         placed(of, lineLetters, { layout, align: style.align, animation }),
       );
-      groups.set(key, (group = { by: unit, units, unitOf, movers: [] }));
+      groups.set(
+        key,
+        (group = { by: unit, units, unitOf, movers: [], ...(signs.size > 0 && { signs }) }),
+      );
     }
     const placeOf = piecePlaces(order, group.units.length, id);
     group.movers.push({ index, placeOf, places: Math.max(1, new Set(placeOf).size) });
