@@ -17,8 +17,33 @@ export { normalizeTextStyle } from "./text.guards";
 export { defaultTextStyle, textStyleOf } from "./logic/layout";
 /** Lays out words in a style: lines, box and positions from the box center. */
 export { textLayout } from "./logic/layout";
+/** The words as they are drawn (capitals applied). */
+export { displayText } from "./logic/layout";
+/** How many places the pieces of some words have in an order: what an animation's length is shared by. */
+export { placesOf } from "./logic/units";
+/** When each animation of a list plays, from the clip's start. */
+export { animationSpans } from "./logic/animations.time";
+/** The schema of a text's `animations`, and of an animation's unit, order and time to play at. */
+export { textAnimationsSchema, textOrder, textUnit, textWhen } from "./logic/animations.schema";
+/** The animations of a stored list that can be played. */
+export { playable } from "./logic/animations.schema";
+/** The numbers and defaults of texts: the ranges of an animation's values and how many a text can have. */
+export { textConfig } from "./text.config";
 /** The preset's style fields for a frame format. */
 export { presetStyle, presetTransform } from "./logic/presets";
+export type {
+  TextAnimation,
+  TextAnimationBase,
+  TextChannel,
+  TextCut,
+  TextEdgeAnimation,
+  TextField,
+  TextLoopAnimation,
+  TextLoopChannel,
+  TextOrder,
+  TextUnit,
+  TextWhen,
+} from "./text.animation.types";
 export type { TextApi, TextPresetId, TextProps, TextStyle } from "./text.types";
 
 /** Module definition, loaded by the app shell. */

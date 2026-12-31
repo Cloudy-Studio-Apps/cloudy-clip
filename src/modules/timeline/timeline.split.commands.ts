@@ -8,6 +8,7 @@ import {
   type CommandContext,
   type Micros,
 } from "@/core";
+import { elementRef, minimizeProps, resolveProps } from "@/modules/element";
 import {
   type Clip,
   type ClipId,
@@ -34,7 +35,7 @@ import {
   junctionsOverlapping,
 } from "./timeline.junctions";
 import { editSoundOnly } from "./timeline.sound";
-import type { JunctionKindOf } from "./timeline.types";
+import type { JunctionKindOf, SplitProps } from "./timeline.types";
 
 /** `state` with the clips split at a time: the right halves stay linked, junctions are kept. */
 export function splitClips(
@@ -42,6 +43,7 @@ export function splitClips(
   at: Micros,
   targets: readonly Clip[],
   kindOf: JunctionKindOf,
+  splitProps: SplitProps,
 ): { next: ProjectState; created: ClipId[] } {
   // Right halves of one linked pair share a new link.
   const rightLinks = new Map<string, string>();
@@ -51,6 +53,7 @@ export function splitClips(
       const left = draft.clips[target.id]!;
       const offset = at - left.start;
       const motion = splitMotion(state, target, offset);
+      const props = splitProps(target, offset);
       let linkId: string | undefined;
       if (left.linkId) {
         linkId = rightLinks.get(left.linkId) ?? createId("link");
@@ -89,7 +92,7 @@ export function splitClips(
       const right: Clip = {
         ...base,
         kind: left.kind,
-        props: structuredClone(target.props),
+        props: structuredClone(props.right),
         ...(left.mediaId !== undefined && { mediaId: left.mediaId }),
         ...(left.compositionRef !== undefined && { compositionRef: left.compositionRef }),
         sourceIn:
@@ -100,6 +103,7 @@ export function splitClips(
         [left.sourceIn, right.sourceIn] = [right.sourceIn, left.sourceIn];
       }
       left.duration = offset;
+      left.props = props.left;
       if (left.sound) left.sound.fadeOut = 0;
       if (motion.left) left.motion = motion.left;
       else delete left.motion;
@@ -115,6 +119,22 @@ export function splitClips(
   });
   const next = fitJunctions(split, [...targets.map((t) => t.id), ...created], kindOf);
   return { next, created };
+}
+
+/** `SplitProps` by the clip's element: it says what each half keeps of its values, or both store the same. */
+function splitPropsBy(ctx: CommandContext, state: ProjectState): SplitProps {
+  const elements = ctx.require(elementRef);
+  return (clip, at) => {
+    const { kind, props, duration } = clip;
+    const definition = elements.get(kind)?.definition;
+    if (!definition?.split) return { left: props, right: props };
+    const defaults = definition.defaults(formatOf(state, clip));
+    const whole = resolveProps(props, defaults);
+    const { left, right } = definition.split(whole, { duration, at });
+    const stored = (half: Record<string, unknown>) =>
+      minimizeProps({ ...whole, ...half }, defaults);
+    return { left: stored(left), right: stored(right) };
+  };
 }
 
 /**
@@ -161,7 +181,13 @@ export const splitAt = defineCommand({
       );
     }
 
-    const { next, created } = splitClips(state, at, targets, junctionKindOf(ctx));
+    const { next, created } = splitClips(
+      state,
+      at,
+      targets,
+      junctionKindOf(ctx),
+      splitPropsBy(ctx, state),
+    );
     checkLayout(next, new Set([...targets.map((t) => t.id), ...created]));
     commitState(ctx, state, next);
     return { created };

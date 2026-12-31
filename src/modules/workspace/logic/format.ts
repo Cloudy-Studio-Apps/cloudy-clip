@@ -358,7 +358,7 @@ export function encodeProject(document: ProjectState, appVersion: string, now: D
 }
 
 /**
- * Reads a project file of any version up to 10; the fills of one before 9 become one value (`convertPaint`). Throws `workspace.not_a_project`,
+ * Reads a project file of any version up to 11; the fills of one before 9 become one value (`convertPaint`). Throws `workspace.not_a_project`,
  * `workspace.too_new` or `workspace.damaged`. Key tracks without keys are dropped, and so is a track that can't play, a grade that fails `gradeSchema`, a follow whose path is missing or in another composition, a matte whose track is missing, a part of a clip's motion that fails `clipMotionSchema` and a fill that can't be drawn (with a warning). The document's
  * rules are checked when it replaces the store.
  */

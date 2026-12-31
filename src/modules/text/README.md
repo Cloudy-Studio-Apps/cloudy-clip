@@ -102,6 +102,7 @@ textLayout(…).box, overflow: textOverflow, draw: drawText }` (a shadow can fal
 
 ```text
 index.ts  # Text module: text clips drawn over the video, added from the Text tab or by agents.
+text.animation.types.ts  # Text animations: what a clip stores of them, and the shapes their timing works with.
 text.commands.ts  # Every command the text module registers.
 text.config.ts  # The numbers and defaults the text module works with: a new text's look, the ranges of its values, the font picker.
 text.draw.ts  # Draws a text clip from its layout: background, then each line with shadow, outline and fill.
@@ -115,12 +116,18 @@ text.ref.ts  # Handle of the text module: pass it to `require` / `useModule`.
 text.schema.ts  # Names of the presets, for command inputs.
 text.types.ts  # Types: TextApi, TextPresetId, TextAlign, TextFill, TextOutline, TextBackground, TextShadow, TextStyle, +5.
 logic/
+  animations.moments.ts  # MOMENTS: what each time to play at does.
+  animations.pace.ts  # How the pieces of a text follow each other inside an animation.
+  animations.schema.ts  # The schema of a text's animations, for the commands that set them, and those of a list that can be played.
+  animations.split.ts  # What the halves of a split text clip keep of its animations.
+  animations.time.ts  # When the animations of a text play: from the clip's start, shrunk when they don't fit in it.
   editing.ts  # editCommitAction: What ending an in-place edit does: nothing when the words did not change, a revert when they were emptied (a text clip never has blank words), else a… Also EDIT_HIDDEN_STYLE.
   faces.ts  # Fails when the patch itself asks for a weight or italic that the style's family doesn't have.
   fontpick.ts  # pickVariant: The face to use in `family` for what the text has now: the same face when it exists, else the closest. Also availableWeights, hasItalic.
   layout.ts  # textLayout: Lays out a text: one entry per line (an empty line has width 0 but takes a full line), the box around them and each line's position from the box cent… Also clipText, defaultTextStyle, textStyleOf, mergeTextStyle, textFont, displayText, textPadding, textOverflow, +1.
   presets.ts  # presetStyle: The style fields a preset sets, in output pixels for `format` (fractions of its short side). Also presetTransform.
   snap.ts  # The style with its weight and italic moved to the closest face its font family has.
+  units.ts  # The units a text moves by: how each divides the words, and the places their pieces have in an order.
   weights.ts  # Each font weight as the panel and a keyframe row read it: "Regular 400".
 ui/
   FontList.tsx  # Search box and a scrolling list that renders only the rows in view (fixed row height).

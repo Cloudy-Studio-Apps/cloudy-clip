@@ -100,6 +100,8 @@ async function* drawn(
         flipY: false,
       },
       time,
+      duration: clip.duration,
+      still: true,
       kx: scale,
       ky: scale,
       measure,

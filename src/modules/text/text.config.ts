@@ -54,6 +54,27 @@ export const textConfig = {
     /** Direction of the shadow, in degrees: a negative one can be typed or written. */
     shadowAngle: { min: -180, max: 360, ui: { min: 0, max: 360, step: 1 } },
   },
+  animations: {
+    /** The most a text can have. */
+    most: 12,
+    ranges: {
+      /** What each value may be: `x`, `y` and `spread` in font sizes, `rotation` in degrees, the others factors. */
+      fields: {
+        x: { min: -20, max: 20 },
+        y: { min: -20, max: 20 },
+        scale: { min: 0, max: 10 },
+        rotation: { min: -3600, max: 3600 },
+        opacity: { min: 0, max: 1 },
+        spread: { min: -2, max: 5 },
+      },
+      /** From one piece at a time to all together. */
+      overlap: { min: 0, max: 1 },
+      /** The point a piece turns about, in shares of the piece from its center. */
+      pivot: { min: -2, max: 2 },
+    },
+    /** Scripts (Unicode names) whose letters join, so their words move whole. */
+    joining: ["Arabic", "Syriac", "Mongolian", "Nko"],
+  },
   fontPicker: {
     /** Height of the list of fonts, in px. */
     listHeight: 260,

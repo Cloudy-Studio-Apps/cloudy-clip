@@ -3,6 +3,14 @@ import { storesFill } from "./format.paint";
 import { keyTracks } from "./format.tracks";
 import { workspaceConfig } from "../workspace.config";
 
+/** Whether any text has animations, which only version 11 knows. */
+function usesTextAnimations(document: ProjectState): boolean {
+  return Object.values(document.clips).some(
+    ({ kind, props: { animations } }) =>
+      kind === "text" && Array.isArray(animations) && animations.length > 0,
+  );
+}
+
 /** Whether any clip has an In, an Out or a Loop, which only version 10 knows. */
 function usesMotion(document: ProjectState): boolean {
   return Object.values(document.clips).some((clip) => clip.motion);
@@ -97,7 +105,8 @@ function usesGrades(document: ProjectState): boolean {
 
 /** Each version that added something, newest first, with whether a document uses it. */
 const VERSIONS = [
-  { version: workspaceConfig.versions.current, uses: usesMotion },
+  { version: workspaceConfig.versions.current, uses: usesTextAnimations },
+  { version: workspaceConfig.versions.motion, uses: usesMotion },
   { version: workspaceConfig.versions.fills, uses: usesPaints },
   { version: workspaceConfig.versions.curves, uses: usesNewKeys },
   { version: workspaceConfig.versions.subtitles, uses: usesSubtitles },

@@ -14,7 +14,7 @@ const OUT_OF_RANGE = { message: "A value is outside its field's range" };
 
 /** A curve's shape only: a `value` curve is in the units of two keys, and there are none here. */
 export const shapeEase = keyEase.refine(({ kind }) => kind !== "value", {
-  message: "Motion can't take a value curve",
+  message: "A curve in a value's own units can't be used here",
 });
 
 /** The field of a channel, one of those `ranges` names, and whether a value of it is inside its range. */

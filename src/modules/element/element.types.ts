@@ -169,6 +169,10 @@ export interface DrawEnv {
   placement: ClipPlacement;
   /** Time since the clip started, for pictures that move. */
   time: Micros;
+  /** How long the clip is. */
+  duration: Micros;
+  /** Drawn as it rests, for a picture that stands for the clip. */
+  still?: true;
   /** Canvas pixels per output pixel. */
   kx: number;
   ky: number;
@@ -201,7 +205,7 @@ export interface PictureDefinition<P> {
    * How far past `size` it can paint on any side (a shadow), in output pixels before its transform. What redraws
    * a clip keeps that much around it. Missing means it stays inside.
    */
-  overflow?(props: P): number;
+  overflow?(props: P, env: { format: ProjectFormat; measure: TextMeasure }): number;
   /** Paints the picture. The canvas is in canvas pixels; use `env.placement`, `kx`, `ky`. */
   draw?(ctx: CanvasRenderingContext2D, props: P, env: DrawEnv): void;
   /**
@@ -274,6 +278,11 @@ export interface ElementDefinition<P = Record<string, unknown>> {
   defaults(format: ProjectFormat): P;
   /** Cross-field rules on the merged values; may throw `CommandFailure`. */
   normalize?(next: P, env: NormalizeEnv): P;
+  /**
+   * What each half of a clip keeps of its own values when it is split `at` after its start: the values
+   * that change. Missing means both keep all of them.
+   */
+  split?(props: P, cut: { duration: Micros; at: Micros }): { left: Partial<P>; right: Partial<P> };
   display(clip: Clip, env: DisplayEnv): ElementDisplay;
   layout?: readonly LayoutSection[];
   picture?: PictureDefinition<P>;

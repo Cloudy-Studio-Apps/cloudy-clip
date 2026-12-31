@@ -761,11 +761,12 @@ export class HtmlMediaEngine implements PreviewEngine {
     const size = picture.size(props, { format, measure });
     const place = clipPlacement(format, size, transform, picture.fit);
     const scale = Math.max(place.width / size.width, place.height / size.height);
-    const on = open(place, (picture.overflow?.(props) ?? 0) * scale);
+    const on = open(place, (picture.overflow?.(props, { format, measure }) ?? 0) * scale);
     const env = {
       format,
       placement: onSurface(place, on),
       time: time - clip.start,
+      duration: clip.duration,
       kx: on.kx,
       ky: on.ky,
       measure,

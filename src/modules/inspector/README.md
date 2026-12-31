@@ -165,7 +165,7 @@ ui/
   ResetAction.tsx  # The built-in field action.
   ResetButton.tsx  # The arrow at the end of a row or a section's band.
   ResetRow.tsx  # A field's row that ends with its reset and nothing else, for a value that can't be keyed.
-  SliderRow.tsx  # A number of the part: its name, a slider with its box, and its reset.
+  SliderRow.tsx  # A number of its own: its name, a slider with its box, and its reset.
   SoundSection.tsx  # SoundSection: Where a clip's sound is: its track, muting that track, and what it's linked to. Also soundMember.
   SubSection.tsx  # A titled group inside a section; with a toggle, its fields are disabled while it is off.
   TabBody.tsx  # The sections of the open tab, whichever module they came from.

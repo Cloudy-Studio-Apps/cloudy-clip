@@ -280,6 +280,12 @@ export interface TrimLimits {
 /** A junction kind's declaration, or undefined when no loaded module registers it. */
 export type JunctionKindOf = (kind: string) => JunctionKindDefinition | undefined;
 
+/** What each half of a clip split `at` after its start stores as its `props`. */
+export type SplitProps = (
+  clip: Clip,
+  at: Micros,
+) => Record<"left" | "right", Record<string, unknown>>;
+
 /** A project state worked out by a clip command, and the junctions the edit removed. */
 export interface JunctionEdit {
   state: ProjectState;
