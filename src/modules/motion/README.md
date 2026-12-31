@@ -145,7 +145,7 @@ value. With several clips the values are those of the first that has the part, "
 change writes only what was changed, on those that have the part. What parts are called, and what differs between
 them, is `motionConfig.parts`.
 
-- **Changes** (`ui/motion.edit.hook.ts`): sliders draw through `previewProps` and send one `motion.set` on
+- **Changes** (`ui/motion.edit.hook.ts`, on `inspector`'s `useClipsLive`): sliders draw through `previewProps` and send one `motion.set` on
   release; Escape puts them back. Then the part plays once. What is dragged belongs to the clips and presets it began
   on: when an edit from elsewhere takes the row, the preset or the clip away, it is dropped and never saved.
 - **Resets:** a row goes back to what its preset gives, each clip to its own; the Reset on top starts the part over,

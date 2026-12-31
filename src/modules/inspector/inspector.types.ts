@@ -8,7 +8,7 @@ import type {
   ResolvedSection,
   PropertyTree,
 } from "@/modules/element";
-import type { Clip, ProjectState, Track } from "@/modules/project";
+import type { Clip, ProjectState, Track, ClipId } from "@/modules/project";
 import type { StoreApi } from "zustand/vanilla";
 
 /** The colors picked lately, shared by every color field of the inspector. Not in history. */
@@ -256,6 +256,27 @@ export interface PropsLiveDeps {
   commit(patch: Record<string, unknown>): Promise<unknown>;
   /** Puts paths back to their defaults; without it, the subject can't be reset. */
   reset?(paths: readonly string[]): Promise<unknown>;
+}
+
+/** What `useClipsLive` needs. `about`, `shown` and `commit` must be stable. */
+export interface ClipsLiveDeps<Change extends object> {
+  clips: readonly Clip[];
+  /** What of a clip a live edit belongs to, such as the preset it began on; undefined: no part of it. */
+  about(clip: Clip): string | undefined;
+  /** The live values of a clip with this change; null or a throw when it can't be. */
+  shown(clipId: ClipId, change: Change): Record<string, unknown> | null;
+  /** Sends the change for these clips, as one command. */
+  commit(clipIds: readonly ClipId[], change: Change): Promise<unknown>;
+}
+
+/** What `useClipsLive` gives. */
+export interface ClipsLive<Change extends object> {
+  /** The clips and what it is about: another one ends what is being dragged. */
+  key: string;
+  /** For a slider: `input` draws live, `commit` sends, `cancel` puts it back. */
+  live: PropsLive;
+  /** Sends a change at once. */
+  set(change: Change): void;
 }
 
 /** What a junction panel changes: some values and/or the overlap (in seconds, as shown). */

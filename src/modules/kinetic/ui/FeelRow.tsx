@@ -7,9 +7,15 @@ import { statusOf } from "../logic/status";
 /** The curve of each piece. */
 export function FeelRow({ row, shared, own, edit }: AnimationRowProps<CurveRowSpec>) {
   const { animation } = shared;
+  const [base] = own;
   const { mixed, changed } = statusOf(row.read, shared, own);
   return (
-    <ResetRow changed={changed} mixed={mixed} onReset={() => row.reset && edit.set(row.reset)}>
+    <ResetRow
+      changed={changed}
+      mixed={mixed}
+      disabled={!base}
+      onReset={() => row.reset && edit.set(row.reset)}
+    >
       <FieldRow label={row.label(animation.when)}>
         <CurvePicker
           current={row.read(animation)}

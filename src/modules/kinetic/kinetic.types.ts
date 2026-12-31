@@ -147,6 +147,8 @@ export interface AnimationRowProps<R extends AnimationRow> {
 
 /** Changes one shared animation of the picked clips. */
 export interface AnimationEditor {
+  /** What a drag belongs to: a slider is drawn anew for another one, which drops the drag. */
+  key: string;
   /** One `kinetic.change`, after which the animation plays once. */
   set(change: AnimationEdit): void;
   /** For a slider: `input` draws on every clip, `commit` sends it, `cancel` puts it back. */

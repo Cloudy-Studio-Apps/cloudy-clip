@@ -8,8 +8,9 @@ export function NumberRow({ row, shared, own, edit }: AnimationRowProps<SliderRo
   const [base] = own;
   return (
     <SliderRow
-      label={row.label(animation.when)}
       {...row.range}
+      label={row.label(animation.when)}
+      resettable={base !== undefined}
       {...statusOf(row.read, shared, own)}
       value={row.read(animation)}
       onInput={(shown) => edit.input(row.write(shown))}

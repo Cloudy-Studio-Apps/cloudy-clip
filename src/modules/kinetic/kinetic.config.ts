@@ -9,6 +9,7 @@ export const kineticConfig = {
   panel: {
     title: "Text animations",
     add: "Add",
+    mixed: "Mixed",
     pick: "When it plays",
     empty: "Make the words move by letter, word or line",
     others: "Other animations differ between these clips",
@@ -30,27 +31,19 @@ export const kineticConfig = {
     when: { label: "When" },
     by: { label: "By" },
     order: { label: "Order" },
-    overlap: { label: "Overlap", min: 0, max: 100, step: 1, unit: "%" },
+    overlap: { label: "Overlap", range: { min: 0, max: 100, step: 1, unit: "%" } },
     duration: {
       label: "Length",
       turn: "One turn",
-      min: 0.1,
-      max: 5,
-      step: 0.05,
-      most: 60,
-      unit: "s",
+      range: { min: 0.1, max: 5, step: 0.05, most: 60, unit: "s" },
     },
     delay: {
       label: "Waits",
       early: "Leaves early",
-      min: 0,
-      max: 3,
-      step: 0.05,
-      most: 60,
-      unit: "s",
+      range: { min: 0, max: 3, step: 0.05, most: 60, unit: "s" },
     },
     ease: { label: "Feel" },
-    rest: { label: "Rest", min: 0, max: 3, step: 0.1, most: 60, unit: "s" },
+    rest: { label: "Rest", range: { min: 0, max: 3, step: 0.1, most: 60, unit: "s" } },
   },
   /** The tiles of Add. */
   tile: {
@@ -63,6 +56,16 @@ export const kineticConfig = {
     hold: 0.7,
     /** The share of the canvas the words are fitted in. */
     fill: 0.6,
+    /** A fill whose lightness, 0 to 1, is under this is dark. */
+    dark: 0.4,
+    /**
+     * What a tile is painted on, by the lightness of the words: each theme's stage is as light or as
+     * dark as the theme, its foreground the other way round.
+     */
+    grounds: {
+      light: "bg-stage! [[data-appearance=light]_&]:bg-foreground!",
+      dark: "bg-foreground! [[data-appearance=light]_&]:bg-stage!",
+    },
     /** What `usePreviewTile` is asked for: the movement goes by the seconds played; under 0 is still. */
     times: { loopSeconds: 1, hold: 0, still: -1 },
   },

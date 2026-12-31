@@ -104,6 +104,9 @@ several?, bare?, component }`, for what isn't a property of an element, so any m
     `junction.set { junctionIds, patch }`. `logic/junction.ts`: `junctionSetInput`;
     `logic/source.ts`: `layoutSourceOf` (a kind's properties as a `LayoutSource`). `PropertyPanel`,
     `createPropsLive` and `layoutSourceOf` are exported for other panels.
+    For several clips at once: `useClipsLive({ clips, about, shown, commit })` (`ui/clips.live.hook.ts`), live
+    edits through a command of one's own, dropped once `about` a clip is another, and
+    `useSelectedClips(context, accepts)` (`ui/selected.clips.hook.ts`), the clips such a section is about.
 - **Not yet:** a real dial; editing the properties of several selected clips at once; an Effects tab; a switch on
   Transform (it needs an `enabled` value `clipPlacement` and the canvas tools honor).
 

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { MICROS_PER_SECOND, useModule, type Micros } from "@/core";
+import { MICROS_PER_SECOND, useModule } from "@/core";
 import { canvasTextMeasure, elementRef } from "@/modules/element";
 import { fontsRef, type FontRequest } from "@/modules/fonts";
 import { motionConfig } from "@/modules/motion";
@@ -9,20 +9,9 @@ import { usePreviewTile, type PreviewDraw } from "@/ui";
 import { kineticConfig } from "../kinetic.config";
 import type { TextAnimationPreset } from "../kinetic.types";
 import { animationFrom } from "../logic/make";
+import { isDarkPaint, TILE_CLOCKS } from "../logic/tile";
 
-const { words, clip: sample, still, hold, fill, times } = kineticConfig.tile;
-const rest = hold * MICROS_PER_SECOND;
-
-/** A start or an end rests before and after it plays. */
-const edge = (played: number, duration: Micros) =>
-  Math.min(duration, Math.max(0, (played % (duration + 2 * rest)) - rest));
-
-/** The time of its animation a tile shows, `played` µs after it started. */
-const CLOCKS: Record<TextWhen, (played: number, duration: Micros) => number> = {
-  start: edge,
-  end: edge,
-  loop: (played, duration) => played % duration,
-};
+const { words, clip: sample, still, fill, times, grounds } = kineticConfig.tile;
 
 /** A preset on a preview tile, drawn by the text module in the clip's style: still until hovered or focused. */
 export function useAnimationTile(preset: TextAnimationPreset, when: TextWhen, clip: Clip) {
@@ -54,7 +43,7 @@ export function useAnimationTile(preset: TextAnimationPreset, when: TextWhen, cl
     const { duration } = animation;
     return (ctx, progress, elapsed) => {
       const time =
-        progress < 0 ? still * duration : CLOCKS[when](elapsed * MICROS_PER_SECOND, duration);
+        progress < 0 ? still * duration : TILE_CLOCKS[when](elapsed * MICROS_PER_SECOND, duration);
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.clearRect(0, 0, width, height);
       draw(ctx, props, {
@@ -71,5 +60,7 @@ export function useAnimationTile(preset: TextAnimationPreset, when: TextWhen, cl
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `faces`: another face is there to draw with
   }, [clip, draw, elements, faces, fonts, format, preset, when]);
 
-  return usePreviewTile(paint, times);
+  const { paint: filled } = (elements.resolve(clip, format) as unknown as TextProps).fill;
+  const ground = grounds[isDarkPaint(filled) ? "dark" : "light"];
+  return { ...usePreviewTile(paint, times), ground };
 }

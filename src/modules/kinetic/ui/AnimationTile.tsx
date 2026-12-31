@@ -14,7 +14,7 @@ interface AnimationTileProps {
 
 /** One preset on a sample word in the clip's style, with its name under it. */
 export function AnimationTile({ preset, when, clip, onPick }: AnimationTileProps) {
-  const { canvasRef, handlers } = useAnimationTile(preset, when, clip);
+  const { canvasRef, handlers, ground } = useAnimationTile(preset, when, clip);
   const { width, height } = motionConfig.tile;
   return (
     <TileButton
@@ -25,8 +25,7 @@ export function AnimationTile({ preset, when, clip, onPick }: AnimationTileProps
       {...handlers}
     >
       <span className="block aspect-video w-full overflow-hidden rounded-xs">
-        {/* A text's own colors are made to sit over a picture. */}
-        <PreviewTile canvasRef={canvasRef} width={width} height={height} className="bg-stage!" />
+        <PreviewTile canvasRef={canvasRef} width={width} height={height} className={ground} />
       </span>
     </TileButton>
   );

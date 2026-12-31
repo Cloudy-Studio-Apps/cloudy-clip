@@ -8,7 +8,7 @@ draws, so it plays without this module too.
 - **Tier:** feature
 - **Requires:** `project`, `text` (the data, its schema and timing, drawing the tiles), `motion` (curve
   pairs, loop waves, playing once, the Animation tab), `keyframe` (curves by id, the curve picker),
-  `inspector` (the section and its rows), `preview` (drawing while a slider moves), `timeline` (the
+  `inspector` (the section and its rows, live edits over several clips), `preview` (drawing while a slider moves), `timeline` (the
   selection), `element` (a clip's resolved style), `fonts` (the tiles' faces)
 - **Contributes:** fourteen presets to its own point; the `inspectorSections` entry `kinetic.section`
   (tab `motion`, above the clip's own motion, also with several clips)

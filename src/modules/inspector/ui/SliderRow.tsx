@@ -13,6 +13,8 @@ interface SliderRowProps extends Pick<
   /** It isn't what the reset takes it back to. */
   changed: boolean;
   mixed: boolean;
+  /** False when there is nothing to take it back to. */
+  resettable?: boolean;
   onInput(value: number): void;
   onCommit(value: number): void;
   onCancel(): void;
@@ -20,9 +22,17 @@ interface SliderRowProps extends Pick<
 }
 
 /** A number of its own: its name, a slider with its box, and its reset. */
-export function SliderRow({ label, value, changed, mixed, onReset, ...slider }: SliderRowProps) {
+export function SliderRow({
+  label,
+  value,
+  changed,
+  mixed,
+  resettable = true,
+  onReset,
+  ...slider
+}: SliderRowProps) {
   return (
-    <ResetRow changed={changed} mixed={mixed} onReset={onReset}>
+    <ResetRow changed={changed} mixed={mixed} disabled={!resettable} onReset={onReset}>
       <FieldRow label={label}>
         <SliderField bare label={label} value={value} {...slider} />
       </FieldRow>
