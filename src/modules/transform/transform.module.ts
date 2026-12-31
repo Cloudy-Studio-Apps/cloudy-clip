@@ -19,7 +19,7 @@ export const transformModule = defineModule({
   ref: transformRef,
   name: "Transform",
   tier: "feature",
-  requires: ["project", "element", "media", "fonts", "preview", "timeline"],
+  requires: ["project", "element", "media", "fonts", "preview", "timeline", "pages"],
   commands: transformCommands,
   mcpTools: transformMcpTools,
   setup(ctx) {
