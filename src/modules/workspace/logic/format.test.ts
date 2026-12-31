@@ -15,6 +15,7 @@ import {
   type Keyframe,
   type ProjectState,
 } from "@/modules/project";
+import { playable } from "@/modules/text";
 import { decodeProject, encodeProject } from "./format";
 
 const document: ProjectState = {
@@ -470,6 +471,28 @@ describe("project file", () => {
     const graded = masked((clip) => (clip.gradeVersion = "B"));
     const projects = [cue, withMask, followed, graded, keyed({ x: numbers() }), document];
     expect(projects.map(versionOf)).toEqual([7, 6, 5, 4, 3, 2]);
+  });
+
+  it("saves version 11 only for an animated text, and a broken animation is ignored, not fatal", () => {
+    const fade = {
+      id: "a",
+      preset: "fade",
+      when: "start",
+      by: "letter",
+      order: "forward",
+      overlap: 0.5,
+      duration: S,
+      delay: 0,
+      channels: [{ field: "opacity", away: 0 }],
+      ease: { kind: "linear" },
+    };
+    const text = (animations?: unknown[]) =>
+      masked((clip) => (clip.props = animations ? { animations } : {}));
+    expect(versionOf(text())).toBe(2);
+    expect(versionOf(text([]))).toBe(2);
+    const animated = text([fade, { id: "b", when: "sideways" }, null]);
+    expect(versionOf(animated)).toBe(11);
+    expect(playable(reopened(animated).clips.c!.props.animations)).toEqual([fade]);
   });
 });
 

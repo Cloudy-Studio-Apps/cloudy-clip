@@ -405,3 +405,33 @@ describe("import and export", () => {
     ).toBe(true);
   });
 });
+
+it("gives both halves of a split cue its animations whole, and a merge the first's start and the last's end", async () => {
+  const edge = (id: string, when: "start" | "end") => ({
+    id,
+    preset: "fade",
+    when,
+    by: "letter",
+    order: "forward",
+    overlap: 0.5,
+    duration: 0.8 * S,
+    delay: 0,
+    channels: [{ field: "opacity", away: 0 }],
+    ease: { kind: "linear" },
+  });
+  const animate = (id: string, animations: object[]) =>
+    ok(kernel.bus.run(setProps, { clipIds: [id], patch: { animations } }));
+  const of = (id: string) => doc().clips[id]!.props.animations;
+  await ok(kernel.bus.run(mark, { clipIds: ["a", "b"] }));
+  const whole = [edge("in", "start"), edge("out", "end")];
+  // As a cue that is itself a piece of a split clip: part of its start is elsewhere.
+  await animate("a", [{ ...whole[0]!, cut: { before: 0.5 * S, after: 0 } }, whole[1]!]);
+  const { clipIds } = await ok<{ clipIds: [string, string] }>(
+    kernel.bus.run(splitCue, { clipId: "a", at: 5 }),
+  );
+  expect(clipIds.map(of)).toEqual([whole, whole]);
+
+  await animate("b", [edge("in2", "start"), edge("out2", "end")]);
+  await ok(kernel.bus.run(mergeCues, { clipIds: [clipIds[1], "b"] }));
+  expect(of(clipIds[1])).toEqual([edge("in", "start"), edge("out2", "end")]);
+});
