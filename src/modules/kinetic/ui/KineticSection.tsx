@@ -59,7 +59,7 @@ function ClipsAnimations({ clips, first }: { clips: readonly Clip[]; first: Clip
       {shared.length === 0 && !others && (
         <p className="text-sm text-muted-foreground">{panel.empty}</p>
       )}
-      <div ref={list} className="flex flex-col gap-1.5">
+      <div ref={list} className="flex flex-col gap-1.5 empty:hidden">
         {shared.map((one) => {
           const { id } = one.animation;
           return (
