@@ -4,6 +4,7 @@ import { createKernel, defineModule, defineModuleRef, type Kernel } from "@/core
 import { animationModule } from "@/modules/animation";
 import { defineElement, elementModule, elements, prop, sharedGroups } from "@/modules/element";
 import { createProjectModule, presetEase, seedProject, type Clip } from "@/modules/project";
+import { spaceGroup } from "@/modules/space";
 import { compositeGroup, transformGroup } from "@/modules/transform";
 import { motionModule } from "./motion.module";
 
@@ -33,10 +34,11 @@ const fixtures = defineModule({
   setup({ contribute }) {
     contribute(
       elements,
-      element("test.picture", { transform: true, composite: true }),
+      element("test.picture", { transform: true, composite: true, space: true }),
+      element("test.flat", { transform: true, composite: true }),
       element("test.bare", {}),
     );
-    contribute(sharedGroups, transformGroup, compositeGroup);
+    contribute(sharedGroups, transformGroup, compositeGroup, spaceGroup);
     return { api: {} };
   },
 });

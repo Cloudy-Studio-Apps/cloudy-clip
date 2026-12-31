@@ -1,7 +1,7 @@
 import { useStore } from "zustand";
 import { useModule } from "@/core";
 import { inspectorRef } from "@/modules/inspector";
-import { isJoined, projectRef, withPartners } from "@/modules/project";
+import { isInSpace, isJoined, projectRef, withPartners } from "@/modules/project";
 import { selectionSubject, timelineRef } from "@/modules/timeline";
 import { withoutHeld } from "../logic/held";
 import { leavesTrail } from "../logic/trail";
@@ -37,7 +37,8 @@ export function MotionTrail() {
     (s) => clip !== undefined && part !== "loop" && isJoined(s, clip, part),
   );
   const block = clip && withoutHeld(clip).motion?.[part];
-  // A transition that plays instead leaves nothing to show.
-  if (!clip || !block || part === "loop" || joined || !leavesTrail(block)) return null;
+  // A transition that plays instead leaves nothing to show, and the steps are flat: none for a card in space.
+  if (!clip || !block || part === "loop" || joined || isInSpace(clip) || !leavesTrail(block))
+    return null;
   return <PartTrail key={`${clip.id} ${part}`} clip={clip} edge={part} />;
 }

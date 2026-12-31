@@ -18,6 +18,8 @@ export const motionConfig = {
   },
   /** The shared groups a clip's element must take for it to have motion. */
   needs: ["transform", "composite"],
+  /** The one it must take besides, for a preset that moves it in space (turn, tilt, depth). */
+  needsInSpace: "space",
   /** The options that are factors of a preset's own numbers. */
   factors: {
     distance: { min: 0.1, max: 1.5, step: 0.05 },
@@ -77,6 +79,19 @@ export const motionConfig = {
       still: { loop: 0.125 },
     },
     blink: { duration: S as Micros, opacity: 0.15, at: 0.5, still: { loop: 0.6 } },
+  },
+  /**
+   * The 3D presets at an amount of 1, in degrees (turn above 0 brings the right edge closer, tilt above 0
+   * takes the top one away) and, for depth, shares of the frame's height (above 0 is farther). For an In or
+   * Out they are where it starts or ends.
+   */
+  turns: {
+    flip: { duration: (0.7 * S) as Micros, turn: 100, shown: 0.2 },
+    swing: { duration: S as Micros, turn: -75, shown: 0.25 },
+    lean: { duration: (0.7 * S) as Micros, tilt: 80, depth: 0.3 },
+    sway: { duration: (3 * S) as Micros, turn: 18 },
+    /** Its faded steps would show it from the side, so its still picture is one moment. */
+    turntable: { duration: (4 * S) as Micros, turn: 360, still: { loop: 0.125 } },
   },
   /** What redraws the clip instead of moving it, at an amount of 1. */
   effects: {
@@ -193,7 +208,7 @@ export const motionConfig = {
     },
   },
   /** The filters of the presets, by category. An addon's own category shows its id. */
-  categories: { move: "Moves", mask: "Masks", effect: "Effects" },
+  categories: { move: "Moves", mask: "Masks", effect: "Effects", space: "3D" },
   /** The parts in the order a clip goes through them. */
   story: ["in", "loop", "out"],
   /** The tab's id in the inspector. */
@@ -281,6 +296,8 @@ export const motionConfig = {
      * drawn up to `most` times as far, so a small one is seen and a long one still leaves the tile.
      */
     closer: { most: 5, reach: 0.4 },
+    /** The strips a turned picture is drawn in. */
+    strips: 24,
     /** The faded steps of a still picture: how far through its movement (an Out mirrored) or its turn, and how opaque. */
     steps: {
       edge: [
@@ -305,7 +322,7 @@ export const motionConfig = {
     slowPoll: 1000,
     limit: 3000,
     /** What of a clip changes without another picture: how it moves, and where and when it is. */
-    elsewhere: ["motion", "transform", "composite", "start", "trackId"],
+    elsewhere: ["motion", "transform", "composite", "space", "start", "trackId"],
   },
   /** The marks over a clip on the timeline. */
   marks: {

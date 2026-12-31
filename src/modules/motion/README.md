@@ -7,23 +7,23 @@ person does it.
 
 - **Tier:** feature
 - **Requires:** `project`, `animation` (finding and writing keys, what can be keyed), `element` (a preset's options, whether
-  a clip has `transform` and `composite`), `keyframe` (curves by id, the curve picker, opening its panel),
+  a clip has `transform`, `composite` and `space`), `keyframe` (curves by id, the curve picker, opening its panel),
   `inspector` (the tab and its rows), `preview` (live motion, playing a part, a clip's picture), `timeline`
   (the selection, dragging a length), `transform` (a press as a point of the frame, `pressHandle`, who works on the canvas, the size of a picture), `media` and `fonts` (a clip's picture),
   `transition` (its presets that work on one clip alone, the Glitch look)
-- **Contributes:** the seventeen presets of its own, to its own point; three `clipMixes` of `preview` (`motion.loop`,
+- **Contributes:** the twenty-two presets of its own, to its own point; three `clipMixes` of `preview` (`motion.loop`,
   `motion.edge`, `motion.blur`); the inspector tab `motion` (Animation)
   with one bare section, `motion.tab`, which also shows with several clips; the control `motion-direction`; the
   `clipActions` badge `motion.marks` (Edit only) and the `previewOverlays` entry `motion.trail`
 - **Points it owns:** `motionPresets` (id `motion.presets`, keyed by `id`), items made with
-  `defineMotionPreset`: `id`, `name`, `category` ("move", "mask", "effect" or an addon's own), `parts`,
+  `defineMotionPreset`: `id`, `name`, `category` ("move", "mask", "effect", "space" or an addon's own), `parts`,
   `properties` and `defaults(format)` (its options), `duration`, `ease` (for In and for Out), `edge(options)`
   (the values an In or Out moves), `loop(options)` (those of a Loop), `still` (the moment its still
   picture shows, by part), `mix` (redraws the picture, as a transition's does: `b` is the clip, `a` nothing, or
   the clip in a Loop), `reach(options, clip)` (how far it paints past the clip's bounds, in px of `clip`) and
   `idle(turn)` (when a Loop's leaves the clip as it is, so nothing is redrawn)
 - **API** (`ctx.require(motionRef)`, `MotionApi`): `list(part?)`, `find(id)`, `optionsSchema(preset)`,
-  `supported(state, clip)` (on a video track, with an element that takes `transform` and `composite`),
+  `supported(state, clip)` (on a video track, with an element that takes `transform` and `composite`; a preset that turns, tilts or moves in depth also needs `space`, else `motion.unsupported`),
   `changed(state, clip, change)` (the clip's motion as `motion.set` would store it, saving nothing: what
   a slider passes to the preview as live `motion` while it moves, `{}` for none), `view` (what the tab shows:
   the part picked, whether the presets are open, their filter, the order, the last picture it took, the keys Convert made), `playPart(clipIds, part, asked?)`,
@@ -106,6 +106,13 @@ all eight directions; one that sticks out of the frame, or is larger, may still 
 from above. An In that swings on arrival (Overshoot, Spring, Bounce) leaves with Anticipate as an Out, the
 others with Ease in. The waves of Float, Sway and Shake are quarter and half sines as beziers, within 0.03 % of
 one.
+
+**3D** (`presets/turns.ts`, filter "3D"). Flip, Swing and Lean enter and leave; Sway 3D and Turntable loop. They add
+`turn`, `tilt` and `depth` to the clip's own, so Sway 3D rocks around the turn the clip has. Turn above 0 brings
+the right edge closer, tilt above 0 takes the top one away (Lean starts lying back), depth is a share of the
+frame's height, above 0 farther. Turntable's 360° is one turn that repeats; as keys they go on turning past 360
+and never back, unless the clip already had keys on its turn. Tiles and marks have no GPU: `drawCard` (`logic/draw.ts`) draws a turned picture in
+`tile.strips` strips placed with `spacePlace`. A clip in space has no trail.
 
 **Masks and effects** (`motion.mix.ts`, `motion.presets.ts`, `presets/effects.ts`). A preset with a `mix` redraws the
 clip, after what its channels move: the box is where the clip lands. The engine calls it through `clipMixes`, so the

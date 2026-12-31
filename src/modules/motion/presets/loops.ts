@@ -1,24 +1,9 @@
 /** The loops: moves a clip repeats while it is there. */
-import type { LoopChannel, MotionField } from "@/modules/project";
 import { motionConfig } from "../motion.config";
 import { defineMotionPreset } from "../motion.points";
-import { amount } from "./options";
+import { loop, plain, sized, swing } from "./options";
 
-const { defaults, loops, wave } = motionConfig;
-
-const loop = { category: "move", parts: ["loop"] as const };
-const sized = { properties: { amount }, defaults: () => ({ amount: defaults.amount }) };
-const plain = { properties: {}, defaults: () => ({}) };
-
-/** From rest to `size`, to the other side and back, `cycles` times a turn: a sine wave. */
-function swing(field: MotionField, size: number, cycles = 1): LoopChannel {
-  const tops = Array.from({ length: cycles * 2 }, (_, i) => ({
-    at: (i * 2 + 1) / (cycles * 4),
-    value: i % 2 === 0 ? size : -size,
-    ease: i === cycles * 2 - 1 ? wave.arrive : wave.between,
-  }));
-  return { field, points: [{ at: 0, value: 0, ease: wave.leave }, ...tops, { at: 1, value: 0 }] };
-}
+const { loops, wave } = motionConfig;
 
 const pulse = defineMotionPreset({
   ...loop,

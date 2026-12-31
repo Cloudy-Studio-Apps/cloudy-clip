@@ -11,7 +11,7 @@ const listPresets = defineMcpTool({
   name: "motion_list_presets",
   readOnly: true,
   description:
-    'Lists the presets motion_set takes, or only those of a "part": id, name, category ("move" moves the clip, "mask" uncovers it bit by bit, "effect" redraws it), the parts each can be (an Out plays the In backwards), the JSON schema of its options with their ranges, their default values for the format of your open composition (a distance or amount of 1 is 100 %; "direction" is the side the clip comes from as an In and goes to as an Out, so Rise with "down" comes up from below), its default length in microseconds (a loop: one turn) and the default curves of its In and Out (a curve\'s id, or the curve).',
+    'Lists the presets motion_set takes, or only those of a "part": id, name, category ("move" moves the clip, "mask" uncovers it bit by bit, "effect" redraws it, "space" turns it in 3D like a card), the parts each can be (an Out plays the In backwards), the JSON schema of its options with their ranges, their default values for the format of your open composition (a distance or amount of 1 is 100 %; "direction" is the side the clip comes from as an In and goes to as an Out, so Rise with "down" comes up from below), its default length in microseconds (a loop: one turn) and the default curves of its In and Out (a curve\'s id, or the curve).',
   input: z.object({ part: motionPart.optional() }),
   handler({ part }, ctx) {
     const api = ctx.require(motionRef);
