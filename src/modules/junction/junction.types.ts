@@ -67,6 +67,14 @@ export interface MixGpu {
   ): CanvasImageSource;
 }
 
+/** An upright rectangle: its top-left corner and its size. */
+export interface PictureBox {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
 /** The one clip a mix redraws, where it lands on the canvas. All in canvas px. */
 export interface MixClip {
   /** Its own size, not turned. */
@@ -75,7 +83,7 @@ export interface MixClip {
   /** How many times the size it has at a scale of 1. */
   scale: number;
   /** Its bounds (when turned, and with what it paints past its size), without the room around it. */
-  box: { x: number; y: number; width: number; height: number };
+  box: PictureBox;
 }
 
 /** What a mix function knows besides the pictures. */

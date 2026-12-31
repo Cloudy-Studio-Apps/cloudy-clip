@@ -44,7 +44,6 @@ export type {
   BoxSide,
   CanvasMove,
   CanvasMoveStart,
-  CanvasOwners,
   FlipAxis,
   TransformApi,
   VisibleLayer,

@@ -46,7 +46,10 @@ export {
   normalizeRotation,
   plainTransform,
   transformScale,
+  turned,
 } from "./project.geometry";
+/** A clip's shared values (transform, composite, follow), copied and filled in. */
+export { sharedValues } from "./logic/shared";
 /** Linked clips: a clip's partners. */
 export { partnersOf, withPartners } from "./logic/links";
 /** Junctions and layout: whether one plays (`junctionPlays`), overlaps, ripples and the junctions a layout leaves stale. */

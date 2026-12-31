@@ -1,3 +1,4 @@
+import { radians } from "@/core";
 import type { ClipMixer } from "@/modules/preview";
 import type { ClipPlacement, ProjectFormat } from "@/modules/project";
 
@@ -11,7 +12,7 @@ export function drawPlaced(
   ctx.save();
   ctx.globalAlpha = opacity;
   ctx.translate(cx, cy);
-  ctx.rotate((rotation * Math.PI) / 180);
+  ctx.rotate(radians(rotation));
   ctx.scale(flipX ? -1 : 1, flipY ? -1 : 1);
   ctx.drawImage(image, -width / 2, -height / 2, width, height);
   ctx.restore();

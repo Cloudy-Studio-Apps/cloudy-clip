@@ -1,4 +1,4 @@
-import { defineModule } from "@/core";
+import { createOwners, defineModule } from "@/core";
 import { sharedGroups } from "@/modules/element";
 import { previewOverlays } from "@/modules/preview";
 import { clipActions, timelineRef } from "@/modules/timeline";
@@ -8,7 +8,6 @@ import { transformGroup } from "./transform.group";
 import { transformMcpTools } from "./transform.mcp";
 import { transformMenu } from "./transform.menu";
 import { transformRef } from "./transform.ref";
-import { createOwners } from "./transform.store";
 import { TransformOverlay } from "./ui";
 
 /**

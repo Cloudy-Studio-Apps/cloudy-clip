@@ -1,5 +1,5 @@
 /** Redraws clips' pictures through mixes (`clipMixes`), each on canvases the size of the clip's own box. */
-import { createLogger, type Micros } from "@/core";
+import { createLogger, type Micros, radians } from "@/core";
 import type { MixClip } from "@/modules/junction";
 import type { Clip, ClipPlacement, ProjectFormat, ProjectState } from "@/modules/project";
 import { shrinkFor, sized } from "../logic/clipmix";
@@ -64,7 +64,7 @@ export class ClipMixer {
     scale: number,
     overflow = 0,
   ): ClipSurface {
-    const turn = (place.rotation * Math.PI) / 180;
+    const turn = radians(place.rotation);
     const [cos, sin] = [Math.abs(Math.cos(turn)), Math.abs(Math.sin(turn))];
     const width = (cos * place.width + sin * place.height + 2 * overflow) * kx;
     const height = (sin * place.width + cos * place.height + 2 * overflow) * ky;

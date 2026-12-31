@@ -31,12 +31,13 @@ lives here, so every change is undoable and readable by agents.
     images, which have no time of their own).
   - `project.geometry.ts`: `clipPlacement(format, sourceSize, transform)`, the one place a clip's
     transform becomes a rectangle in the frame (the preview engine and the canvas tools both use it); `plainTransform`, the storable transform
-    that lands where one with motion's `about` does;
+    that lands where one with motion's `about` does; `turned(x, y, degrees)`, a vector turned clockwise;
     `clipTransform(clip, live?)` (the saved transform or the identity, with a live patch merged
     over it), `IDENTITY_TRANSFORM`, `clipComposite(clip, live?)` and `IDENTITY_COMPOSITE` (a blend mode and opacity, missing means Normal at 100%; both fill partial values from the identity), `normalizeRotation`. The fit (`contain` for media,
     `none` for text at its natural size) comes from the clip's element.
   - `logic/color.schema.ts`: `hexColor`, the one `#rrggbb` schema (both cases accepted, stored lowercase) that solid, media info, composition and element colours and gradient stops share.
   - `logic/paint.schema.ts`: `gradientSchema` (`projectConfig.gradient`'s stop counts and angle) and `paintSchema` (a color or a gradient: `Paint`). `logic/paint.ts`: `matchPaints(a, b)`, two paints as gradients of one shape. `logic/mixed.ts`: values part of the way from one to another, for `mix`, `color` and `paint` tracks.
+  - `logic/shared.ts`: `sharedValues(clip)`, the shared group values it has, copied and filled in: what a split or a freeze carries.
   - `logic/links.ts`: `partnersOf`, `withPartners` (linked clips, moved here from the timeline).
   - `logic/junctions.ts`: junction data rules. `junctionBetween`, `junctionsOfClip`,
     `junctionPlays` (both its clips there and on), `allowedOverlap(state, left, right)` (the junction's duration, also for the linked sound pair on
@@ -109,7 +110,7 @@ lives here, so every change is undoable and readable by agents.
 ```text
 index.ts  # Project module: the document (compositions, media, tracks, clips) and its selectors.
 project.config.ts  # The numbers the project module works with: curves, keys, speed ramps, sound sampling, motion paths, and In, Out and Loop.
-project.geometry.ts  # IDENTITY_TRANSFORM: A clip that hasn't been moved: fitted and centered. Also clipTransform, transformScale, IDENTITY_COMPOSITE, clipComposite, normalizeRotation, clipPlacement, plainTransform.
+project.geometry.ts  # IDENTITY_TRANSFORM: A clip that hasn't been moved: fitted and centered. Also clipTransform, transformScale, IDENTITY_COMPOSITE, clipComposite, normalizeRotation, turned, clipPlacement, plainTransform.
 project.grade.types.ts  # Types: GradeNodeId, GradeGroupId, LutId, StillId, InputColorSpace, NodeRef, GradePos, GradeLimit, +21.
 project.mcp.ts  # MCP tools.
 project.module.ts  # createProjectModule: Creates the project module: the document (compositions, media, tracks and clips). Also projectModule.
@@ -165,6 +166,7 @@ logic/
   points.ts  # The track with the curve of key `id` made of keys instead (`EaseKind.points`), and those keys' ids.
   ramp.ts  # rampOf: A clip's ramp, or undefined when one speed plays it. Also rampRate, stretchesOf, rampTimeAt, rampContentAt.
   reshape.ts  # reshape: The track with its curves fitted to its keys after an edit, `was` being the segments they were made for, by the id of their left key. Also segmentsOf.
+  shared.ts  # A clip's shared values, copied: what a split or a freeze carries to the new clip.
   simplify.ts  # Thins points in time order to draw straight lines between: none of the dropped ones is farther than `tolerance` from the line drawn between the kept…
   sound.schema.ts  # VOLUME_DB_MIN: The lowest volume in decibels a clip, a track or the master can have. Also VOLUME_DB_MAX, volumeDbSchema, TRIM_DB_MIN, TRIM_DB_MAX, trimDbSchema, panSchema, eqBandSchema, eqSchema.
   sound.ts  # DEFAULT_SOUND: How a clip sounds until it's changed: as the file does. Also soundOf, minimize, dbToLinear, PAN_SIDES, panSide, formatDb, pitchShift, bandActive, +1.

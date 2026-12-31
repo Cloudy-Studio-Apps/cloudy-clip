@@ -78,8 +78,7 @@ transform.menu.ts  # Flip and Reset transform in a clip's menu: for pictures, wh
 transform.module.ts  # Placing pictures in the frame: the `transform` shared group (edited with `element.setProps`), `transform.reset` (MCP `transform_reset`) and the canva…
 transform.points.ts  # Who takes over a plain drag of a picture on the canvas (a clip on a path).
 transform.ref.ts  # Handle of the transform module: pass it to `require` / `useModule`.
-transform.store.ts  # Who asks for something at the same time (hiding the box, having the canvas): it holds while anyone does.
-transform.types.ts  # Types: TransformApi, CanvasOwners, FramePoint, ScreenRect, CanvasShift, VisibleLayer, FlipAxis, TransformField, +5.
+transform.types.ts  # Types: TransformApi, FramePoint, ScreenRect, CanvasShift, VisibleLayer, FlipAxis, TransformField, TransformGestureMode, +4.
 logic/
   commit.ts  # TRANSFORM_KEYS: Every field of a clip's transform, in the identity's order. Also transformPatch, unshift.
   frame.ts  # screenToFrame: A screen point as a point in the frame, in output pixels. Also toFramePoint.

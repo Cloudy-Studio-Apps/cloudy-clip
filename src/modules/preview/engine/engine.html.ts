@@ -1,4 +1,4 @@
-import { microsToSeconds, type Micros } from "@/core";
+import { microsToSeconds, type Micros, radians } from "@/core";
 import { canvasTextMeasure, mergeProps, type PictureDefinition } from "@/modules/element";
 import {
   clipComposite,
@@ -116,7 +116,7 @@ function land(on: PictureSurface, source: CanvasImageSource, placed: ClipPlaceme
   target.save();
   target.setTransform(kx, 0, 0, ky, 0, 0);
   target.translate(place.cx, place.cy);
-  target.rotate((place.rotation * Math.PI) / 180);
+  target.rotate(radians(place.rotation));
   target.scale(place.flipX ? -1 : 1, place.flipY ? -1 : 1);
   target.drawImage(source, -place.width / 2, -place.height / 2, place.width, place.height);
   target.restore();

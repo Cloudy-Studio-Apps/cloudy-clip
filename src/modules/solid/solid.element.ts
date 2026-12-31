@@ -1,4 +1,5 @@
 import { Square } from "lucide-react";
+import { radians } from "@/core";
 import { defineElement, paintStyle, prop, type DrawEnv } from "@/modules/element";
 import type { Paint } from "@/modules/project";
 import { solidConfig } from "./solid.config";
@@ -8,7 +9,7 @@ function drawSolid(ctx: CanvasRenderingContext2D, fill: Paint, env: DrawEnv): vo
   ctx.save();
   ctx.setTransform(kx, 0, 0, ky, 0, 0);
   ctx.translate(place.cx, place.cy);
-  ctx.rotate((place.rotation * Math.PI) / 180);
+  ctx.rotate(radians(place.rotation));
   ctx.scale(place.flipX ? -1 : 1, place.flipY ? -1 : 1);
   ctx.fillStyle = paintStyle(ctx, fill, place.width, place.height);
   ctx.fillRect(-place.width / 2, -place.height / 2, place.width, place.height);

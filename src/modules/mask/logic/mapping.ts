@@ -1,5 +1,6 @@
 import {
   maskPlacement,
+  turned,
   type ClipTransform,
   type MaskMapping,
   type PathPoint,
@@ -23,14 +24,8 @@ export function frameMapping(
   return { ...m, cx: m.cx - format.width / 2, cy: m.cy - format.height / 2 };
 }
 
-const rad = (deg: number) => (deg * Math.PI) / 180;
-
 /** `v` turned by `deg` degrees, clockwise on screen (y down). */
-export function turn(v: Vec2, deg: number): Vec2 {
-  const cos = Math.cos(rad(deg));
-  const sin = Math.sin(rad(deg));
-  return { x: v.x * cos - v.y * sin, y: v.x * sin + v.y * cos };
-}
+export const turn = (v: Vec2, deg: number): Vec2 => turned(v.x, v.y, deg);
 
 /** An offset in mask space as an offset in the frame (no translation: handles, directions). */
 export const vecToFrame = (m: MaskMapping, v: Vec2): Vec2 =>

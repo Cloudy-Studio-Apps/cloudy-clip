@@ -1,5 +1,5 @@
 import type { StoreApi } from "zustand/vanilla";
-import type { CommandBus } from "@/core";
+import type { CommandBus, Owners } from "@/core";
 import type { PreviewApi } from "@/modules/preview";
 import type {
   ClipFit,
@@ -15,7 +15,7 @@ export interface TransformApi {
   /** Hides the selection box for `owner` while `hidden` is true; it shows again when no owner hides it. */
   hideBox(owner: string, hidden: boolean): void;
   /** Who hides the box now (the overlay draws no box while any owner does; pictures still take presses). */
-  readonly boxHidden: StoreApi<CanvasOwners>;
+  readonly boxHidden: StoreApi<Owners>;
   /**
    * Says that `owner` works on the canvas while `taken` is true: a tool that draws, picks or types there,
    * or a drag of a picture. A component says it with `useTakeCanvas`. A path or a clip that is only
@@ -23,12 +23,7 @@ export interface TransformApi {
    */
   takeCanvas(owner: string, taken: boolean): void;
   /** Who works on the canvas now: what only informs over the frame (`motion`'s steps) hides while anyone does. */
-  readonly canvasTaken: StoreApi<CanvasOwners>;
-}
-
-/** Who asks for the same thing at once, by the names they gave. */
-export interface CanvasOwners {
-  owners: readonly string[];
+  readonly canvasTaken: StoreApi<Owners>;
 }
 
 /** A point in output pixels (the project's frame). */

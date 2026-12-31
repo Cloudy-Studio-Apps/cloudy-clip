@@ -1,4 +1,4 @@
-import type { ClipGrade, ClipPlacement, GradeNodeId } from "@/modules/project";
+import { turned, type ClipGrade, type ClipPlacement, type GradeNodeId } from "@/modules/project";
 import type { FramePoint, LutLookup, PickFrame, PixelAt, Rgb, SourceSample } from "../tint.types";
 import { evaluatePixel } from "./color/evaluate";
 
@@ -27,13 +27,9 @@ export function meanAround(frame: PickFrame, x: number, y: number): Rgb {
  * rotation and its flip, with the picture's aspect. Outside 0…1 when the point is off the picture.
  */
 export function pictureAt(placement: ClipPlacement, x: number, y: number): PixelAt {
-  const turn = (placement.rotation * Math.PI) / 180;
-  const dx = x - placement.cx;
-  const dy = y - placement.cy;
-  const lx = dx * Math.cos(turn) + dy * Math.sin(turn);
-  const ly = -dx * Math.sin(turn) + dy * Math.cos(turn);
-  const u = lx / placement.width + 0.5;
-  const v = 0.5 - ly / placement.height;
+  const local = turned(x - placement.cx, y - placement.cy, -placement.rotation);
+  const u = local.x / placement.width + 0.5;
+  const v = 0.5 - local.y / placement.height;
   return {
     u: placement.flipX ? 1 - u : u,
     v: placement.flipY ? 1 - v : v,

@@ -30,7 +30,15 @@ export type { History, HistoryEntry, HistorySnapshot } from "./history/history.t
 export { createPatchableStore } from "./store/store.patchable";
 /** A store of the user's own choices, kept in `localStorage` (outside the project and history). */
 export { createSavedStore } from "./store/store.saved";
-export type { FieldChange, PatchableStore, StoreChange, StorePolicy } from "./store/store.types";
+/** Who asks for the same thing at once: it holds while anyone does. */
+export { createOwners } from "./store/store.owners";
+export type {
+  FieldChange,
+  Owners,
+  PatchableStore,
+  StoreChange,
+  StorePolicy,
+} from "./store/store.types";
 
 // Modules
 export { defineModule, defineModuleRef } from "./module/module.define";
@@ -129,6 +137,8 @@ export { clamp01 } from "./math/math";
 export { lerp } from "./math/math";
 /** `value` rounded to `decimals` places. */
 export { roundTo } from "./math/math";
+/** An angle in degrees as radians. */
+export { radians } from "./math/math";
 /** Whether a value is a plain object (a group of values), not an array or null. */
 export { isPlainObject } from "./objects/objects";
 /** Whether two plain values hold the same, member by member, whatever the order of the members. */

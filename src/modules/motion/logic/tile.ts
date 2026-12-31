@@ -1,5 +1,5 @@
 /** How a part shows in a tile: the clip's picture moved by `project`'s own functions, on a tile for a frame. */
-import { clamp } from "@/core";
+import { clamp, radians } from "@/core";
 import { ClipMixer } from "@/modules/preview";
 import {
   clipComposite,
@@ -102,7 +102,7 @@ function resting({ image, transform }: ClipPicture) {
   const place = (scale: number) =>
     clipPlacement(FRAME, image, { ...transform, x: 0, y: 0, scale, about: undefined });
   const { width, height, rotation } = place(1);
-  const turn = (rotation * Math.PI) / 180;
+  const turn = radians(rotation);
   const [cos, sin] = [Math.abs(Math.cos(turn)), Math.abs(Math.sin(turn))];
   const scale = Math.min(
     (tile.fill * tile.width) / (cos * width + sin * height),

@@ -59,6 +59,18 @@ export interface GpuPrograms {
   dispose(): void;
 }
 
+/** Things kept by key, the least recently used let go past a cap. */
+export interface Kept<T> {
+  /** The item at `key`, now the most recently used. */
+  get(key: string): T | undefined;
+  /** Keeps `item` as the most recently used; one it replaces isn't dropped. */
+  set(key: string, item: T): void;
+  /** Lets go of the least recently used past the cap. */
+  trim(): void;
+  /** Lets go of them all. */
+  clear(): void;
+}
+
 /** Data textures by key, uploaded again only when their version changes. */
 export interface GpuDataTextures {
   /** The texture for `data`, current. Binds it on the active unit. */

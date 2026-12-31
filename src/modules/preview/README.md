@@ -74,7 +74,7 @@ url(clip, mask, { reversed }), prepare(clip, mask, { reversed }, onProgress) }`)
     the caller draws before the next `run`. Targets go back to the pool in a `finally`. Uniforms: a
     number is a `float`, 2–4 numbers a `vec`, `gpuInt(…)` an `int`. Data textures
     (`GpuTexture`, `gpu.textures.ts`: `"1d"` as one row, `"2d"`, `"3d"`; bytes `RGBA8`, floats
-    `RGBA16F`) are kept by key and uploaded again only when `version` changes, at most 256 (`KEPT`): after each run (`trim`, never during one, so nothing a run binds goes while it draws) the least recently bound past the cap are deleted, and a key that comes back is uploaded again; 256 holds many frames' worth of visible clips × corrections × tables; they take the units
+    `RGBA16F`) are kept by key and uploaded again only when `version` changes, at most 256 (`previewConfig.gpu.kept`, held by `createKept`, `gpu.kept.ts`): after each run (`trim`, never during one, so nothing a run binds goes while it draws) the least recently bound past the cap are deleted, and a key that comes back is uploaded again; 256 holds many frames' worth of visible clips × corrections × tables; they take the units
     after the inputs. A new target is made on unit 0 (bound to the input right after), so a sampler
     a pass leaves unbound never points at the target being drawn, and after each draw the units
     from 1 up that the pass used are emptied (`unbindUnits`): a sampler of a shared program keeps
@@ -281,13 +281,14 @@ engine/
 gpu/
   gpu.blend.ts  # GLSL of every blend mode, as the canvas does them (W3C Compositing and Blending): declares `vec3 blend(int mode, vec3 base, vec3 top)`, where `mode`…
   gpu.errors.ts  # Thrown by a runner without WebGL2: none at all, or a lost context that couldn't be made again.
+  gpu.kept.ts  # Things kept by key, the least recently used let go past `cap`, only by `trim`.
   gpu.levels.ts  # Gives a video frame back its full range, for a webview that squeezes it (WebKitGTK does): `black` goes to 0 and `white` to 255, on the source.
   gpu.mask.ts  # MAX_BLUR_SIGMA: The widest sigma a blur pass takes, in pixels of what it runs on; a larger one runs shrunk. Also blurPasses, lumaAlphaPass, matteAlphaPass, levelPass.
   gpu.programs.ts  # gpuInt: Marks a uniform value as `int` (`ivec2`…`ivec4` for 2 to 4 numbers). Also createPrograms, setUniforms, setSampler.
   gpu.runner.ts  # Creates a runner with a WebGL2 context of its own, made the first time it is needed.
   gpu.targets.ts  # Framebuffers for pass outputs: half-float (`RGBA16F`, needs `EXT_color_buffer_float`) or 8-bit (`RGBA8`).
   gpu.textures.ts  # createTexture: Creates an empty texture of `target` sampled linearly and clamped at the edges. Also uploadSource, createDataTextures.
-  gpu.types.ts  # Types: GpuRunner, GpuTarget, GpuTargets, GpuProgram, GpuPrograms, GpuDataTextures, GpuContext.
+  gpu.types.ts  # Types: GpuRunner, GpuTarget, GpuTargets, GpuProgram, GpuPrograms, Kept, GpuDataTextures, GpuContext.
 logic/
   blend.ts  # The canvas operation of a blend mode.
   capping.ts  # The size a picture's GPU passes run at in the live preview: its own size, or smaller when it lands smaller on the canvas (`kx`, `ky` are canvas pixel…

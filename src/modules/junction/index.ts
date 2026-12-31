@@ -29,6 +29,7 @@ export type {
   JunctionDisplay,
   JunctionKindDefinition,
   MixClip,
+  PictureBox,
   MixEnv,
   MixFn,
   MixGpu,
