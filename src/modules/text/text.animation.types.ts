@@ -116,8 +116,8 @@ export interface Moment<
   A extends TextAnimation = TextAnimation,
   C extends TextChannel | TextLoopChannel = TextChannel | TextLoopChannel,
 > {
-  /** The side whose `cut` only makes room, and doesn't move it. Missing on what has no `cut`. */
-  spare?: keyof TextCut;
+  /** The end of the clip it takes room from, as `cut` names them, or null when it takes none. */
+  side: keyof TextCut | null;
   /** When it plays, from the clip's start, with `fit` applied to its times. */
   span(animation: A, duration: Micros, fit: (time: Micros) => Micros): MotionSpan;
   /** From when to when it has a say, its wait included, given when it plays. */

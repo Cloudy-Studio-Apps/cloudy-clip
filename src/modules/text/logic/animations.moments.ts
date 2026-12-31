@@ -63,7 +63,7 @@ const edgeValueBy =
   };
 
 const start: Moment<TextEdgeAnimation, TextChannel> = {
-  spare: "after",
+  side: "before",
   span(animation, _duration, fit) {
     const { before } = cutOf(animation);
     const { delay, duration } = animation;
@@ -83,7 +83,7 @@ const start: Moment<TextEdgeAnimation, TextChannel> = {
 };
 
 const end: Moment<TextEdgeAnimation, TextChannel> = {
-  spare: "before",
+  side: "after",
   span(animation, length, fit) {
     const over = length + cutOf(animation).after;
     const { delay, duration } = animation;
@@ -104,6 +104,7 @@ const end: Moment<TextEdgeAnimation, TextChannel> = {
 };
 
 const loop: Moment<TextLoopAnimation, TextLoopChannel> = {
+  side: null,
   span: (_animation, duration) => ({ from: 0, to: duration }),
   stay: (_animation, span) => span,
   left: (animation) => animation,

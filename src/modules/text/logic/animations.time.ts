@@ -4,54 +4,50 @@ import type { MotionSpan } from "@/modules/project";
 import type { TextAnimation, TextCut, TextEdgeAnimation } from "../text.animation.types";
 import { cutOf, MOMENTS } from "./animations.moments";
 
-const isEdge = (animation: TextAnimation): animation is TextEdgeAnimation =>
-  MOMENTS[animation.when].spare !== undefined;
+/** Whether an animation takes room from an end of the clip: only those have a `cut`. */
+const takesRoom = (animation: TextAnimation): animation is TextEdgeAnimation =>
+  MOMENTS[animation.when].side !== null;
 
-/** The most time a split cut off any of these, on each side. */
-function longestCut(edges: readonly TextEdgeAnimation[]): TextCut {
-  const cuts = edges.map(cutOf);
-  return {
-    before: Math.max(0, ...cuts.map(({ before }) => before)),
-    after: Math.max(0, ...cuts.map(({ after }) => after)),
-  };
-}
-
-/** The room the starts and ends that are on have in a clip, what was cut off it included, and what they need. */
-function roomOf(list: readonly TextAnimation[], duration: Micros) {
-  const edges = list.filter(isEdge).filter(({ off }) => !off);
-  const cut = longestCut(edges);
-  const longest = (when: TextEdgeAnimation["when"]) =>
-    Math.max(0, ...edges.filter((e) => e.when === when).map((e) => e.delay + e.duration));
-  const needed = longest("start") + longest("end");
-  return { edges, cut, room: cut.before + duration + cut.after, needed };
+/**
+ * What shrinks the starts and ends that are on the most: the time it has, and the time it needs. Each has
+ * to fit alone, and each start with each end. What a split cut off is room only for the animation it was
+ * cut from.
+ */
+function tightest(list: readonly TextAnimation[], duration: Micros) {
+  const edges = list.filter(takesRoom).filter(({ off }) => !off);
+  const lengthOf = ({ delay, duration }: TextEdgeAnimation) => delay + duration;
+  const at = (side: keyof TextCut) => edges.filter(({ when }) => MOMENTS[when].side === side);
+  const fits = [
+    ...edges.map((edge) => {
+      const { before, after } = cutOf(edge);
+      return { room: before + duration + after, needed: lengthOf(edge) };
+    }),
+    ...at("before").flatMap((start) =>
+      at("after").map((end) => ({
+        room: cutOf(start).before + duration + cutOf(end).after,
+        needed: lengthOf(start) + lengthOf(end),
+      })),
+    ),
+  ];
+  return fits.reduce((a, b) => (b.room / b.needed < a.room / a.needed ? b : a), {
+    room: 1,
+    needed: 1,
+  });
 }
 
 /**
  * When each animation plays, from the clip's start: outside the clip for what a split cut off. When the
- * longest start and the longest end don't fit with their waits, all of them shrink alike; one that is off
- * takes no room. A loop plays the whole clip.
+ * starts and ends don't fit with their waits, all of them shrink alike; one that is off takes no room. A
+ * loop plays the whole clip.
  */
 export function animationSpans(
   list: readonly TextAnimation[],
   duration: Micros,
 ): Map<string, MotionSpan> {
-  const { room, needed } = roomOf(list, duration);
-  // Down, so that the two sides together never take more than the room.
-  const fit = (time: Micros) => (needed > room ? Math.floor((time * room) / needed) : time);
+  const { room, needed } = tightest(list, duration);
+  // Down, so that a start and an end together never take more than the room.
+  const fit = (time: Micros) => Math.floor((time * room) / needed);
   return new Map(
     list.map((animation) => [animation.id, MOMENTS[animation.when].span(animation, duration, fit)]),
   );
-}
-
-/**
- * The list with room for all of it in a clip this long, made in the `cut` that moves nothing. A half can
- * lose the animation whose `cut` made the room the others play in; without it they would shrink.
- */
-export function withRoom(list: readonly TextAnimation[], duration: Micros): TextAnimation[] {
-  const { edges, cut, room, needed } = roomOf(list, duration);
-  const holder = needed > room ? edges[0] : undefined;
-  if (!holder) return [...list];
-  const spare = MOMENTS[holder.when].spare!;
-  const roomier = { ...cutOf(holder), [spare]: cut[spare] + needed - room };
-  return list.map((animation) => (animation === holder ? { ...holder, cut: roomier } : animation));
 }

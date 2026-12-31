@@ -24,7 +24,7 @@ const wordsOf = (words: string) => matches(words, /\S+/g);
 /** Each unit of a text, from the whole of it down to the letter. */
 export const UNITS: Record<TextUnit, UnitKind> = {
   all: { depth: 0, parts: (words) => (words.trim() ? [{ text: words, from: 0 }] : []) },
-  line: { depth: 1, parts: (words) => matches(words, /[^\n]*\S[^\n]*/g) },
+  line: { depth: 1, parts: (words) => matches(words, /[^\n]+/g).filter(({ text }) => text.trim()) },
   word: { depth: 2, parts: wordsOf },
   letter: {
     depth: 3,

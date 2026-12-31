@@ -14,7 +14,9 @@ export const PLACES: Record<PlaceOrder, (keys: readonly string[]) => number[]> =
   middle: fromMiddle,
   edges: (keys) => fromMiddle(keys).map((place) => Math.floor((keys.length - 1) / 2) - place),
   random(keys) {
-    const sorted = [...keys].sort();
-    return keys.map((key) => sorted.indexOf(key));
+    const ranks = new Map<string, number>();
+    // Equal keys share the place of the first of them.
+    [...keys].sort().forEach((key, i) => ranks.has(key) || ranks.set(key, i));
+    return keys.map((key) => ranks.get(key)!);
   },
 };

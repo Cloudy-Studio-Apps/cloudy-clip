@@ -2,7 +2,7 @@
 import type { TextAnimation, SplitCut } from "../text.animation.types";
 import { MOMENTS } from "./animations.moments";
 import { readAnimations } from "./animations.schema";
-import { animationSpans, withRoom } from "./animations.time";
+import { animationSpans } from "./animations.time";
 
 /**
  * The animations of each half of a clip split `at` after its start, so every frame looks as before: those
@@ -23,5 +23,5 @@ export function splitAnimations(
     if (from < at) left.push(moment.left(animation, cut));
     if (to > at) right.push(moment.right(animation, cut));
   }
-  return { left: withRoom(left, at), right: withRoom(right, duration - at) };
+  return { left, right };
 }
