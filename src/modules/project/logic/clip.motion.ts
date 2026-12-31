@@ -59,10 +59,18 @@ function edgeAt(state: ProjectState, clip: Clip, t: Micros): MotionPlaying["edge
   };
 }
 
-/** What an In or Out makes of its value with the clip `away` from rest. */
-function edgeValue({ field, away: far, by }: EdgeChannel, away: number): number {
+/**
+ * What an edge channel makes of its value with the thing `away` from rest (0 at rest, 1 far away):
+ * `rest` there, the channel's `away` here, already at rest from `by` of the way.
+ */
+export function edgeValue(
+  channel: Pick<EdgeChannel<string>, "away" | "by">,
+  rest: number,
+  away: number,
+): number {
+  const { away: far, by } = channel;
   const left = by === undefined ? away : 1 - clamp01((1 - away) / by);
-  return lerp(MOTION_FIELDS[field].rest, far, left);
+  return lerp(rest, far, left);
 }
 
 /**
@@ -97,8 +105,11 @@ export function motionPlaying(
   };
 }
 
-/** What a Loop makes of its value with `share` of the turn done; its first point while it stands still. */
-function loopValue({ points }: LoopChannel, share: number | undefined): number {
+/** What a loop channel makes of its value with `share` of the turn done; its first point while it stands still. */
+export function loopValue(
+  { points }: Pick<LoopChannel<string>, "points">,
+  share: number | undefined,
+): number {
   if (share === undefined) return points[0]!.value;
   const next = points.findIndex(({ at }) => at > share);
   if (next === 0) return points[0]!.value;
@@ -145,7 +156,8 @@ export function motionAt(
   };
   if (edge) {
     const { channels, origin } = edge.block;
-    for (const channel of channels) add(channel.field, edgeValue(channel, edge.away));
+    for (const channel of channels)
+      add(channel.field, edgeValue(channel, MOTION_FIELDS[channel.field].rest, edge.away));
     if (origin) {
       // Taken out before the Loop joins: that one grows and turns about the clip's own pivot.
       pose.about = { ...origin, scale: pose.scale, rotation: pose.rotation };

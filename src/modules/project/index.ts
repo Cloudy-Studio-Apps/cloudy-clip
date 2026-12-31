@@ -118,6 +118,7 @@ export type {
   ClipMotion,
   EdgeBlock,
   EdgeChannel,
+  FieldRanges,
   LoopBlock,
   LoopChannel,
   LoopPoint,
@@ -468,6 +469,10 @@ export {
 } from "./logic/clip.motion.spans";
 /** The schema of a clip's motion, shared by every command that sets it and by opening a file. */
 export { clipMotionSchema } from "./logic/clip.motion.schema";
+/** The parts of that schema for channels of other fields, and a curve that isn't a `value` one. */
+export { edgeChannelSchema, loopChannelSchema, shapeEase } from "./logic/clip.motion.schema";
+/** What an edge and a loop channel give at a moment. */
+export { edgeValue, loopValue } from "./logic/clip.motion";
 /** A curve between two keys made of keys instead (`withPoints`): Bounce and Elastic. */
 export { withPoints } from "./logic/points";
 /**

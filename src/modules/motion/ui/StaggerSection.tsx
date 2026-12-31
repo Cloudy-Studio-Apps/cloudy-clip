@@ -1,7 +1,7 @@
 import { useEffect, useMemo } from "react";
 import { useStore } from "zustand";
 import { microsToSeconds, roundTo, secondsToMicros, useModule } from "@/core";
-import { FieldRow } from "@/modules/inspector";
+import { FieldRow, SliderRow } from "@/modules/inspector";
 import { projectRef } from "@/modules/project";
 import { cn } from "@/ui";
 import { gapOf, orderOf } from "../logic/order";
@@ -9,7 +9,6 @@ import { motionConfig } from "../motion.config";
 import { motionRef } from "../motion.ref";
 import type { MotionSectionProps } from "../motion.tab.types";
 import type { StaggerOrder } from "../motion.types";
-import { SliderRow } from "./SliderRow";
 import { useStagger } from "./stagger.hook";
 
 const { first, ...range } = motionConfig.stagger;

@@ -3,13 +3,16 @@ import type { PartPlayer } from "./motion.types";
 
 /**
  * Plays a stretch of the user's preview once and leaves the playhead at its `rest`. A press anywhere, a
- * seek or a pause ends it where it is. While the user is playing it does nothing.
+ * seek or a pause ends it where it is. While the user is playing it does nothing, and with reduced
+ * motion it only plays what was `asked` for.
  */
 export function createPartPlayer(playback: PlaybackClock): PartPlayer {
   let end: (() => void) | null = null;
   return {
     stop: () => end?.(),
-    play({ from, to, rest }) {
+    play({ from, to, rest }, asked = false) {
+      // With reduced motion only what the user pressed Play on moves.
+      if (!asked && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
       end?.();
       if (playback.isPlaying() || to <= from) return;
       playback.seek(from);

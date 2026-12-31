@@ -22,11 +22,12 @@ person does it.
   picture shows, by part), `mix` (redraws the picture, as a transition's does: `b` is the clip, `a` nothing, or
   the clip in a Loop), `reach(options, clip)` (how far it paints past the clip's bounds, in px of `clip`) and
   `idle(turn)` (when a Loop's leaves the clip as it is, so nothing is redrawn)
+- **Shared with other animations** (`index.ts`): `pairOf` (an In's curve with its Out's), `swing` and `bump` (the waves of a loop, over any field) and `motionConfig` (its `wave`, `play` and `tab`).
 - **API** (`ctx.require(motionRef)`, `MotionApi`): `list(part?)`, `find(id)`, `optionsSchema(preset)`,
   `supported(state, clip)` (on a video track, with an element that takes `transform` and `composite`; a preset that turns, tilts or moves in depth also needs `space`, else `motion.unsupported`),
   `changed(state, clip, change)` (the clip's motion as `motion.set` would store it, saving nothing: what
   a slider passes to the preview as live `motion` while it moves, `{}` for none), `view` (what the tab shows:
-  the part picked, whether the presets are open, their filter, the order, the last picture it took, the keys Convert made), `playPart(clipIds, part, asked?)`,
+  the part picked, whether the presets are open, their filter, the order, the last picture it took, the keys Convert made), `playPart(clipIds, part, asked?)`, `playRun(run, asked?)` (a `PartRun` stretch played once by the same rules),
   `blocked(state, clip, part)` (why a part can't become keyframes, a reason of `motionConfig.convert.reasons`) and
   `conversions(state, clips, part)` (for each clip the tracks, the motion left and the fields rewritten, as `motion.convert` stores them; saves nothing)
 
@@ -241,7 +242,7 @@ motion.ref.ts  # Handle of the motion module: pass it to `require` / `useModule`
 motion.registry.ts  # The presets of one kernel, from the `motionPresets` point and the transitions, and what they make of a clip.
 motion.tab.types.ts  # Types: MotionSubject, MotionRowProps, MotionSectionProps, MotionEdit, MotionSection, KeyedField, KeysAnswers, KeysAsked, +1.
 motion.testing.ts  # A kernel with the motion module and clips to move, for its tests.
-motion.types.ts  # Types: MotionPresetDefinition, Changes, MotionChange, StaggerOrder, KeptReason, MotionPresets, MotionApi, PlayingEdge, +11.
+motion.types.ts  # Types: MotionPresetDefinition, MotionChange, StaggerOrder, KeptReason, MotionPresets, MotionApi, PlayingEdge, Block, +10.
 motion.view.store.ts  # What the Animation tab shows, per kernel and never in history.
 logic/
   block.ts  # The values a part moves, from its preset, its options and what is added to it.
@@ -293,11 +294,10 @@ ui/
   PartTrail.tsx  # An In or Out over the frame: faded steps of the clip toward its rest, a dotted line along its way and, when the preset has a direction, the dot that…
   PresetGrid.tsx  # The presets of a part to pick one from, under their filters, None first.
   PresetTile.tsx  # One preset as the clip would do it, with its name under it.
-  SliderRow.tsx  # A number of the part: its name, a slider with its box, and its reset.
   StaggerSection.tsx  # The clips one after another: the time between them, and in which order.
   StoryCard.tsx  # One part of the clip's story: its picture doing it, what the part is and the preset it has.
   StoryCards.tsx  # Enters, Stays, Leaves: what the clips do now, and which of the three the tab is about.
-  TilePicture.tsx  # The picture of a tile, ringed when it is the one that is on.
+  TilePicture.tsx  # The picture of a tile.
   TimeRow.tsx  # A time of the part, in seconds.
   TimingSection.tsx  # How fast it is and when it starts; the curve of an In or Out, the turns of a Loop.
   clips.hook.ts  # The clips the tab is about: the selected ones that can have motion, the panel's own when none is.

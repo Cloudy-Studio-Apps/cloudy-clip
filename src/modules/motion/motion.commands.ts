@@ -9,12 +9,12 @@ import {
   type ClipMotion,
   type MotionPart,
 } from "@/modules/project";
-import { ORDERS, staggered } from "./logic/order";
+import { STAGGER_ORDERS, staggered } from "./logic/order";
 import { clearing, meeting } from "./logic/overlap";
 import { motionConfig } from "./motion.config";
 import { requireClips, requirePart } from "./motion.guards";
 import { motionRef } from "./motion.ref";
-import type { KeptReason, StaggerOrder } from "./motion.types";
+import type { KeptReason } from "./motion.types";
 
 const { size, turn } = motionConfig.add;
 const { reach } = projectConfig.motion;
@@ -145,7 +145,7 @@ export const staggerMotion = defineCommand({
     clipIds,
     part: motionPart,
     gap: wait.describe("Microseconds between one and the next"),
-    order: z.enum(Object.keys(ORDERS) as [StaggerOrder, ...StaggerOrder[]]).default("forward"),
+    order: z.enum(STAGGER_ORDERS).default("forward"),
   }),
   run(ctx, { clipIds: ids, part, gap, order }) {
     const { store } = ctx.require(projectRef);

@@ -63,7 +63,7 @@ several?, bare?, component }`, for what isn't a property of an element, so any m
     **A group's header switch (`toggle`) off disables its fields** instead of hiding them
     (`isEnabled(spec, values, path, fields)` also needs every enclosing group's switch on; the
     switch itself stays enabled), in `PanelSection` and `SubSection` alike.
-  - **Rows:** `FieldRow` is the name column and the control. The end column is drawn by `FieldItem`
+  - **Rows:** `SliderRow` (exported) is a number that isn't a field of the clip: its name, a slider with its box and its reset. `FieldRow` is the name column and the control. The end column is drawn by `FieldItem`
     (or the row), not by controls, so a custom control gets it without doing anything, and a control
     with several rows (sticker variations) gets one. In a row with a `label`, `field.context.ts`
     tells fields to drop their name; a number then shows it as a prefix that scrubs.
@@ -165,6 +165,7 @@ ui/
   ResetAction.tsx  # The built-in field action.
   ResetButton.tsx  # The arrow at the end of a row or a section's band.
   ResetRow.tsx  # A field's row that ends with its reset and nothing else, for a value that can't be keyed.
+  SliderRow.tsx  # A number of the part: its name, a slider with its box, and its reset.
   SoundSection.tsx  # SoundSection: Where a clip's sound is: its track, muting that track, and what it's linked to. Also soundMember.
   SubSection.tsx  # A titled group inside a section; with a toggle, its fields are disabled while it is off.
   TabBody.tsx  # The sections of the open tab, whichever module they came from.

@@ -166,7 +166,7 @@ url(clip, mask, { reversed }), prepare(clip, mask, { reversed }, onProgress) }`)
     the main canvas in that track's place in the bottom → top order, inside `save`/`restore` in a `try/finally`: a mix that throws is logged
     once per engine and that frame shows the right picture over the left. `env` has the format,
     `kx`/`ky`, `elapsed` (seconds since the overlap started) and `random()`, a generator seeded by
-    the junction id and re-created each frame (`logic/random.ts`), so noise is the same on every
+    the junction id and re-created each frame (`seededRandom` of `@/core`), so noise is the same on every
     frame. `runMix` (`engine.mixrun.ts`) makes the `env` and runs one mix. `env.gpu` (`MixGpu`) runs passes on the engine's runner over the mix's sources (the
     pool's canvases), only while the runner is `available`; the engine builds its `MixGpuHost`
     once (`createMixGpuHost`: `runner`, the `MixGpu` over it, `strict` when `filterTarget` isn't
@@ -197,7 +197,7 @@ url(clip, mask, { reversed }), prepare(clip, mask, { reversed }, onProgress) }`)
 
   - `logic/`: `junctions.ts` (`activeJunctions(project, trackId, time)`: overlapping junctions
     under the playhead with their `progress` and `elapsed`; `crossfadeGains(progress)`;
-    `soundGains(project, composition, time)`), `random.ts` (`seededRandom(seed)`), `drift.ts`
+    `soundGains(project, composition, time)`), `drift.ts`
     (`driftSeek(state)`: where to seek a playing element, or `null`), `heard.ts`
     (`heardPosition(state)`: where a playing sound element is heard, and its lead), `db.ts` (`peakToDb(peak)`:
     a linear peak in dBFS, `-Infinity` for silence, shared by the meters and the true peak; exported, for the Sound page's microphone meter),
@@ -316,7 +316,6 @@ logic/
   masks.ts  # liveMasks: A clip's enabled masks in order, with a drag's live values (`previewProps`' `masks`) over them. Also matteTimeAt.
   mix.ts  # mixUpdateOf: The open composition's mix (its tracks, groups and master) with the live values over it, for the buses. Also DEFAULT_MONITOR, NO_LIVE_SOUND, placeSound, mutedInPlacement.
   playheads.ts  # Remembers where the playhead was in each composition, and its loop.
-  random.ts  # A deterministic random in [0, 1) seeded by a string (mulberry32 over an FNV-1a hash).
   readiness.ts  # picturesSettled: Whether every visible clip that paints itself has its picture ready. Also filtersReady.
   spectrum.ts  # Bins of the master's spectrum (`PreviewSound.spectrum`): half the analyser's 2048-sample window.
   truepeak.ts  # createTruePeak: True peak by 4x oversampling: the largest of the samples and the three samples between each pair, as a linear value. Also TAPS, PHASES.

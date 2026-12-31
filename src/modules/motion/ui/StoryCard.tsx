@@ -1,5 +1,5 @@
 import type { MotionPart } from "@/modules/project";
-import { cn } from "@/ui";
+import { cn, tileRing } from "@/ui";
 import { motionConfig } from "../motion.config";
 import type { Block } from "../motion.types";
 import { useMotionTile } from "./tile.hook";
@@ -26,11 +26,14 @@ export function StoryCard({ part, block, still, name, keyed, on, onPick }: Story
       type="button"
       aria-pressed={on}
       aria-label={`${title}: ${name}`}
-      className="group/tile flex min-w-0 flex-1 basis-0 cursor-pointer flex-col items-center gap-1"
+      className={cn(
+        "flex min-w-0 flex-1 basis-0 cursor-pointer flex-col items-center gap-1",
+        tileRing(on),
+      )}
       onClick={onPick}
       {...handlers}
     >
-      <TilePicture canvasRef={canvasRef} on={on} />
+      <TilePicture canvasRef={canvasRef} />
       <span
         className={cn(
           "font-hand text-[13px] font-bold leading-none",

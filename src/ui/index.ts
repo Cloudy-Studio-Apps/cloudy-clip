@@ -54,6 +54,9 @@ export { ToolbarButton, ToolbarSeparator } from "./kit/Toolbar";
 export { PreviewTile } from "./kit/PreviewTile";
 export { usePreviewTile } from "./kit/preview.tile.hook";
 export type { PreviewDraw, PreviewTimes } from "./kit/kit.types";
+/** A tile to pick, its picture ringed over its name; `tileRing` is that ring for a tile of another layout. */
+export { TileButton } from "./kit/TileButton";
+export { tileRing } from "./kit/tile.ring";
 /** A thin progress bar from 0 to 1. */
 export { ProgressBar } from "./kit/ProgressBar";
 /** The seal's "nothing here yet" panel, with an optional action. */

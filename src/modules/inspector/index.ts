@@ -49,6 +49,8 @@ export { FieldRow } from "./ui/controls/FieldRow";
 export { OptionFields } from "./ui/OptionFields";
 /** A field's row that ends with its reset, marked while its value isn't the default. */
 export { ResetRow } from "./ui/ResetRow";
+/** A number of its own: its name, a slider with its box, and its reset. */
+export { SliderRow } from "./ui/SliderRow";
 /** A collapsible group of fields, for custom section layouts. */
 export { InspectorSection } from "./ui/InspectorSection";
 /**

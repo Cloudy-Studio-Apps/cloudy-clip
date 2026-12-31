@@ -1,5 +1,5 @@
 /** Clips one after another: the orders they start in, and the waits that makes. */
-import { clamp, type Micros } from "@/core";
+import { clamp, PLACES, type Micros } from "@/core";
 import {
   compositionOf,
   formatOf,
@@ -9,20 +9,9 @@ import {
   type MotionPart,
   type ProjectState,
 } from "@/modules/project";
+import { motionConfig } from "../motion.config";
 import type { StaggerOrder } from "../motion.types";
 import { longestDelay, withPart } from "./sides";
-
-/** Each order: the place of every clip, given in the order they start. Clips with the same place start together. */
-export const ORDERS: Record<StaggerOrder, (clips: readonly Clip[]) => number[]> = {
-  forward: (clips) => clips.map((_, i) => i),
-  backward: (clips) => clips.map((_, i) => clips.length - 1 - i),
-  middle: (clips) => clips.map((_, i) => Math.floor(Math.abs(i - (clips.length - 1) / 2))),
-  // Ids are random, so their order is a shuffle that is always the same for the same clips.
-  random(clips) {
-    const ids = clips.map(({ id }) => id).sort();
-    return clips.map(({ id }) => ids.indexOf(id));
-  },
-};
 
 /** The clips by when they start, those that start together from the top track down. */
 function inOrder(state: ProjectState, clips: readonly Clip[]): Clip[] {
@@ -40,7 +29,7 @@ export function staggered(
   order: StaggerOrder,
 ): { clip: Clip; motion: ClipMotion }[] {
   const clips = inOrder(state, having);
-  const places = ORDERS[order](clips);
+  const places = PLACES[order](clips.map(({ id }) => id));
   return clips.map((clip, i) => {
     const block = clip.motion![part]!;
     // Whole first: what fits is measured without what a split cut off on its side.
@@ -59,6 +48,9 @@ export function gapOf(having: readonly Clip[], part: MotionPart): Micros {
   return delays.length > 1 ? delays[1]! - delays[0]! : 0;
 }
 
+/** The orders a command takes, in the order they are offered. */
+export const STAGGER_ORDERS = Object.keys(motionConfig.orders) as [StaggerOrder, ...StaggerOrder[]];
+
 /** The order the clips wait in now: the one last used when it gives their waits, else another that does; that one too when none does. */
 export function orderOf(
   state: ProjectState,
@@ -71,6 +63,5 @@ export function orderOf(
     staggered(state, having, part, gap, order).every(
       ({ clip, motion }) => motion[part]!.delay === clip.motion![part]!.delay,
     );
-  const others = Object.keys(ORDERS) as StaggerOrder[];
-  return [last, ...others].find(gives) ?? last;
+  return [last, ...STAGGER_ORDERS].find(gives) ?? last;
 }

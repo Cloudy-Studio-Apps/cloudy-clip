@@ -1,8 +1,4 @@
-import { deepEqual, isPlainObject } from "@/core";
-
-function definedOnly(group: Record<string, unknown>): Record<string, unknown> {
-  return Object.fromEntries(Object.entries(group).filter(([, v]) => v !== undefined));
-}
+import { deepEqual, definedOnly, isPlainObject } from "@/core";
 
 /** `base` with `patch` applied; groups merge one level deep; `undefined` values are skipped. */
 export function mergeProps<T extends Record<string, unknown>>(

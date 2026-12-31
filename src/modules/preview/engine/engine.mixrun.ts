@@ -1,9 +1,8 @@
 /** Runs one mix, a junction's or a clip's, and how it reaches the GPU. */
-import { createLogger } from "@/core";
+import { createLogger, seededRandom } from "@/core";
 import type { MixEnv, MixGpu } from "@/modules/junction";
 import { gpuFailure, GpuUnavailable } from "../gpu/gpu.errors";
 import type { GpuRunner } from "../gpu/gpu.types";
-import { seededRandom } from "../logic/random";
 import type { MixCall, MixGpuHost } from "./engine.types";
 
 const log = createLogger("preview.mix");

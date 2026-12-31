@@ -1,7 +1,7 @@
 // WebKitGTK spike not run; uses red/blue lighter channel split and seeded slice offsets without ctx.filter (ruling R1).
+import { seededRandom } from "@/core";
 import { prop } from "@/modules/element";
 import { bump } from "../logic/easing";
-import { seededRandom } from "../logic/noise";
 import { transitionConfig } from "../transition.config";
 import { defineTransitionPreset } from "../transition.points";
 import { intensityProp } from "./presets.props";

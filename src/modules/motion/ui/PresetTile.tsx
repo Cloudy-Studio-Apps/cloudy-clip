@@ -1,5 +1,5 @@
 import type { MotionPart } from "@/modules/project";
-import { cn } from "@/ui";
+import { TileButton } from "@/ui";
 import type { Block } from "../motion.types";
 import { useMotionTile } from "./tile.hook";
 import { TilePicture } from "./TilePicture";
@@ -18,19 +18,15 @@ interface PresetTileProps {
 export function PresetTile({ part, block, still, name, on, onPick }: PresetTileProps) {
   const { canvasRef, handlers } = useMotionTile(part, block, still);
   return (
-    <button
-      type="button"
+    <TileButton
+      name={name}
+      on={on}
       aria-pressed={on}
-      className="group/tile flex min-w-0 cursor-pointer flex-col gap-1 text-left"
+      className="min-w-0 cursor-pointer"
       onClick={onPick}
       {...handlers}
     >
-      <TilePicture canvasRef={canvasRef} on={on} />
-      <span
-        className={cn("truncate text-sm", on ? "font-bold text-mark" : "text-muted-foreground")}
-      >
-        {name}
-      </span>
-    </button>
+      <TilePicture canvasRef={canvasRef} />
+    </TileButton>
   );
 }

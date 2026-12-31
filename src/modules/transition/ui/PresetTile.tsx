@@ -1,6 +1,6 @@
 import { useStore } from "zustand";
 import { useKernel, useModule, notify } from "@/core";
-import { cn, PreviewTile } from "@/ui";
+import { PreviewTile, TileButton } from "@/ui";
 import { junctionRef } from "@/modules/junction";
 import { projectRef } from "@/modules/project";
 import { timelineRef } from "@/modules/timeline";
@@ -41,15 +41,11 @@ export function PresetTile({ preset }: { preset: TransitionPresetDefinition }) {
   };
 
   return (
-    <button
-      type="button"
+    <TileButton
+      name={preset.name}
+      on={used}
       title="Click to apply to the selected cut, or drag onto a cut on the timeline"
-      className={cn(
-        "flex cursor-grab flex-col gap-1 text-left",
-        used
-          ? "[&>:first-child]:shadow-[0_0_0_2px_var(--mark)]"
-          : "[&>:first-child]:shadow-[0_0_0_1px_var(--border-strong)] hover:[&>:first-child]:shadow-[0_0_0_1.5px_var(--primary)]",
-      )}
+      className="cursor-grab"
       {...thumbnail.handlers}
       onPointerDown={(e) => {
         if (e.button !== 0) return;
@@ -82,11 +78,6 @@ export function PresetTile({ preset }: { preset: TransitionPresetDefinition }) {
         height={transitionConfig.thumbnail.height}
         className="aspect-video"
       />
-      <span
-        className={cn("truncate text-sm", used ? "font-bold text-mark" : "text-muted-foreground")}
-      >
-        {preset.name}
-      </span>
-    </button>
+    </TileButton>
   );
 }

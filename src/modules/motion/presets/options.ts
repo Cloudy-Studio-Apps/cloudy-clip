@@ -5,7 +5,6 @@ import {
   type EasePresetId,
   type EdgeChannel,
   type LoopChannel,
-  type MotionField,
 } from "@/modules/project";
 import { motionConfig } from "../motion.config";
 
@@ -60,8 +59,20 @@ export const sized = {
 };
 export const plain = { properties: {}, defaults: () => ({}) };
 
+/** From `rest` to `top` and back, once a turn: a sine wave. */
+export function bump<F extends string>(field: F, rest: number, top: number): LoopChannel<F> {
+  return {
+    field,
+    points: [
+      { at: 0, value: rest, ease: wave.between },
+      { at: 0.5, value: top, ease: wave.between },
+      { at: 1, value: rest },
+    ],
+  };
+}
+
 /** From rest to `size`, to the other side and back, `cycles` times a turn: a sine wave. */
-export function swing(field: MotionField, size: number, cycles = 1): LoopChannel {
+export function swing<F extends string>(field: F, size: number, cycles = 1): LoopChannel<F> {
   const tops = Array.from({ length: cycles * 2 }, (_, i) => ({
     at: (i * 2 + 1) / (cycles * 4),
     value: i % 2 === 0 ? size : -size,

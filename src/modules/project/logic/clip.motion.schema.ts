@@ -1,43 +1,60 @@
 /** The schema of a clip's motion, shared by the commands that set it and by opening a file. */
 import { z } from "zod";
 import { projectConfig } from "../project.config";
-import type { ClipMotion, EdgeChannel, LoopChannel, MotionField } from "../project.types";
+import type { ClipMotion, EdgeChannel, FieldRanges, LoopChannel } from "../project.types";
 import { keyEase } from "./keys.schema";
 
 const { ranges, reach } = projectConfig.motion;
 
-const field = z.enum(Object.keys(ranges) as [MotionField, ...MotionField[]]);
 const wait = z.number().int().min(0);
 const length = z.number().int().positive();
 const share = z.number().min(0).max(1);
 const fromCenter = z.number().min(-reach).max(reach);
-const inRange = (of: MotionField, value: number) =>
-  value >= ranges[of].min && value <= ranges[of].max;
 const OUT_OF_RANGE = { message: "A value is outside its field's range" };
 
 /** A curve's shape only: a `value` curve is in the units of two keys, and there are none here. */
-const shape = keyEase.refine(({ kind }) => kind !== "value", {
+export const shapeEase = keyEase.refine(({ kind }) => kind !== "value", {
   message: "Motion can't take a value curve",
 });
 
-const edgeChannel: z.ZodType<EdgeChannel> = z
-  .strictObject({ field, away: z.number(), by: z.number().positive().max(1).optional() })
-  .refine((channel) => inRange(channel.field, channel.away), OUT_OF_RANGE);
+/** The field of a channel, one of those `ranges` names, and whether a value of it is inside its range. */
+function fieldsOf<F extends string>(ranges: FieldRanges<F>) {
+  return {
+    field: z.enum(Object.keys(ranges) as [F, ...F[]]) as unknown as z.ZodType<F>,
+    inRange: (of: F, value: number) => value >= ranges[of].min && value <= ranges[of].max,
+  };
+}
 
-const loopChannel: z.ZodType<LoopChannel> = z
-  .strictObject({
-    field,
-    points: z
-      .array(z.strictObject({ at: share, value: z.number(), ease: shape.optional() }))
-      .min(1)
-      .refine((points) => points.every(({ at }, i) => i === 0 || at >= points[i - 1]!.at), {
-        message: "Points must be in order",
-      }),
-  })
-  .refine(
-    (channel) => channel.points.every(({ value }) => inRange(channel.field, value)),
-    OUT_OF_RANGE,
-  );
+/** The schema of an edge channel over the fields and ranges given. */
+export function edgeChannelSchema<F extends string>(
+  ranges: FieldRanges<F>,
+): z.ZodType<EdgeChannel<F>> {
+  const { field, inRange } = fieldsOf(ranges);
+  return z
+    .strictObject({ field, away: z.number(), by: z.number().positive().max(1).optional() })
+    .refine((channel) => inRange(channel.field, channel.away), OUT_OF_RANGE);
+}
+
+/** The schema of a loop channel over the fields and ranges given: its points in order. */
+export function loopChannelSchema<F extends string>(
+  ranges: FieldRanges<F>,
+): z.ZodType<LoopChannel<F>> {
+  const { field, inRange } = fieldsOf(ranges);
+  return z
+    .strictObject({
+      field,
+      points: z
+        .array(z.strictObject({ at: share, value: z.number(), ease: shapeEase.optional() }))
+        .min(1)
+        .refine((points) => points.every(({ at }, i) => i === 0 || at >= points[i - 1]!.at), {
+          message: "Points must be in order",
+        }),
+    })
+    .refine(
+      (channel) => channel.points.every(({ value }) => inRange(channel.field, value)),
+      OUT_OF_RANGE,
+    );
+}
 
 /** What the three parts have in common. */
 const block = {
@@ -57,8 +74,8 @@ const edge = z.strictObject({
   ...block,
   add: add.optional(),
   delay: wait,
-  channels: z.array(edgeChannel),
-  ease: shape,
+  channels: z.array(edgeChannelSchema(ranges)),
+  ease: shapeEase,
   origin: z.strictObject({ x: fromCenter, y: fromCenter }).optional(),
 });
 
@@ -66,7 +83,7 @@ const loop = z.strictObject({
   ...block,
   // Any whole number: a split moves it back, under 0 too.
   delay: z.number().int(),
-  channels: z.array(loopChannel),
+  channels: z.array(loopChannelSchema(ranges)),
   rest: wait.optional(),
   times: length.optional(),
 });

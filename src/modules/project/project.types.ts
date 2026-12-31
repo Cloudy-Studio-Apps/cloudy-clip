@@ -600,8 +600,8 @@ export type MotionField = "x" | "y" | "scale" | "rotation" | "opacity" | keyof C
  * One value an In or Out moves. `x` and `y` are shares of the frame, `depth` of its height, `rotation`,
  * `turn` and `tilt` degrees, all added to the clip's own; `scale` and `opacity` are factors.
  */
-export interface EdgeChannel {
-  field: MotionField;
+export interface EdgeChannel<F extends string = MotionField> {
+  field: F;
   /** The value far from rest: where an In starts and an Out ends. At rest it adds nothing. */
   away: number;
   /** The share of the progress (over 0, to 1) at which it is already at rest. Missing means all of it. */
@@ -619,10 +619,13 @@ export interface LoopPoint {
 }
 
 /** One value a Loop moves through a turn, by its points in order. */
-export interface LoopChannel {
-  field: MotionField;
+export interface LoopChannel<F extends string = MotionField> {
+  field: F;
   points: LoopPoint[];
 }
+
+/** The values each field of a set of channels takes. */
+export type FieldRanges<F extends string = string> = Record<F, { min: number; max: number }>;
 
 /** What the parts of a clip's motion have in common. Times are timeline time. */
 export interface MotionBlock<C> {

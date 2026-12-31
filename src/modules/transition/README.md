@@ -44,13 +44,13 @@ name, overrides)` makes a variant of a preset.
     - `presets.blur.ts`: `drawBlurred` (the GPU blur, with the 2D fallback through `withoutGpu`) and
       `drawStacked`.
     - `presets.camera.ts`: `drawMoved`, a picture scaled, turned and moved, with mirrored edges.
-  - `logic/`: `easing.ts`, `noise.ts` (seeded random, block masks), `grid.ts` (the block grid of the
+  - `logic/`: `easing.ts`, `noise.ts` (block masks, seeded through `hashSeed` of `@/core`), `grid.ts` (the block grid of the
     dissolve), `color.ts`, `direction.ts` (`isVertical`, `directionOffset`: where push, slide and
     woosh draw a picture for a `left`/`right`/`up`/`down` move), `gpu.ts` (GPU passes for presets:
     zoom, spin and directional blur, luma key, ripple and mix; `drawGpu` draws a run over the canvas), `categories.ts` (the tab's sections),
     `preview.ts` (`previewOnCut`).
   - `ui/`: `TransitionsPanel` (one section per category, ordered by `logic/categories.ts`),
-    `PresetTile` (click: `transition.apply` on the selected junction, else the cut after the
+    `PresetTile` (a `TileButton` of `@/ui`; click: `transition.apply` on the selected junction, else the cut after the
     selected video clip, else a "Select a clip or a cut first" notice; press-and-drag through
     `preset.gesture.ts`: a DOM ghost that gives way, near a cut of a video track, to
     `timeline.previewCut` with what `logic/preview.ts` works out (`previewOnCut`: the duration,
@@ -209,7 +209,7 @@ logic/
   easing.ts  # easeInOutCubic: Cubic ease-in-out of `t` in 0..1. Also easeInOutQuint, clamp01, bump, eased.
   gpu.ts  # drawGpu: Runs `passes` over `sources` at `ctx.canvas`'s size and draws the result over the whole canvas (identity transform). Also zoomBlurPass, spinBlurPass, directionalBlurPass, lumaKeyPass, ripplePass, mixPass.
   grid.ts  # The blocks over an area, in px, that Dissolve shows one by one.
-  noise.ts  # seededRandom: A deterministic random generator in [0, 1) (mulberry32 over a string hash). Also blockMask.
+  noise.ts  # One threshold in [0, 1) per block of a grid, row by row.
   preview.ts  # What applying a transition to a cut would do, without doing it: the overlap it would have and whether the cut can take it, and how far each clip woul…
 presets/
   blink.ts  # WebKitGTK spike not run; two lid rects with a gradient edge over a or b (ruling R1).

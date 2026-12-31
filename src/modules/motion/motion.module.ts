@@ -79,16 +79,15 @@ export const motionModule = defineModule({
         ...presets,
         ...converter,
         view: createMotionView(),
-        playPart(clipIds, part, asked = false) {
-          const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-          if (calm && !asked) return;
+        playRun: player.play,
+        playPart(clipIds, part, asked) {
           const state = project.store.getState();
           const run = partRun(
             state,
             clipIds.flatMap((id) => state.clips[id] ?? []),
             part,
           );
-          if (run) player.play(run);
+          if (run) player.play(run, asked);
         },
       },
     };

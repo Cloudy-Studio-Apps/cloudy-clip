@@ -1,5 +1,5 @@
 /** Works out a clip's motion after a change, for `motion.set` and for a view that shows it live. */
-import type { Micros } from "@/core";
+import { definedOnly, patched, type Micros } from "@/core";
 import {
   clipMotionSchema,
   formatOf,
@@ -18,22 +18,7 @@ import { channelsOf } from "./logic/block";
 import { withoutHeld } from "./logic/held";
 import { withPart } from "./logic/sides";
 import { checkFields, invalidOptions, requireBlock, requirePreset } from "./motion.guards";
-import type {
-  Block,
-  Changes,
-  MotionChange,
-  MotionPresetDefinition,
-  MotionPresets,
-} from "./motion.types";
-
-/** `base` with the values given; null takes one away. */
-function patched<T extends object>(base: T, changes: Changes<T>): T {
-  const given = Object.entries({ ...base, ...definedOnly(changes) });
-  return Object.fromEntries(given.filter(([, value]) => value !== null)) as T;
-}
-
-const definedOnly = (values: object) =>
-  Object.fromEntries(Object.entries(values).filter(([, value]) => value !== undefined));
+import type { Block, MotionChange, MotionPresetDefinition, MotionPresets } from "./motion.types";
 
 /** A part as a preset starts it, with no wait. */
 export function freshBlock(

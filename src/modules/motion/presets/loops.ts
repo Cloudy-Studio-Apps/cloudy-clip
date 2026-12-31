@@ -1,9 +1,9 @@
 /** The loops: moves a clip repeats while it is there. */
 import { motionConfig } from "../motion.config";
 import { defineMotionPreset } from "../motion.points";
-import { loop, plain, sized, swing } from "./options";
+import { bump, loop, plain, sized, swing } from "./options";
 
-const { loops, wave } = motionConfig;
+const { loops } = motionConfig;
 
 const pulse = defineMotionPreset({
   ...loop,
@@ -12,16 +12,7 @@ const pulse = defineMotionPreset({
   name: "Pulse",
   duration: loops.pulse.duration,
   still: loops.pulse.still,
-  loop: (o) => [
-    {
-      field: "scale",
-      points: [
-        { at: 0, value: 1, ease: wave.between },
-        { at: 0.5, value: 1 + loops.pulse.grow * o.amount, ease: wave.between },
-        { at: 1, value: 1 },
-      ],
-    },
-  ],
+  loop: (o) => [bump("scale", 1, 1 + loops.pulse.grow * o.amount)],
 });
 
 const float = defineMotionPreset({

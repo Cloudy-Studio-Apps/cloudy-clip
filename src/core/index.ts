@@ -139,6 +139,14 @@ export { lerp } from "./math/math";
 export { roundTo } from "./math/math";
 /** An angle in degrees as radians. */
 export { radians } from "./math/math";
+/** The place of each thing in an order things start in. */
+export { PLACES } from "./math/places";
+export type { PlaceOrder } from "./math/math.types";
+/** A repeatable random generator of a string, and the number it starts from. */
+export { hashSeed, seededRandom } from "./math/random";
+/** `values` without the undefined ones, and `base` with changes made. */
+export { definedOnly, patched } from "./objects/objects";
+export type { Changes } from "./objects/objects.types";
 /** Whether a value is a plain object (a group of values), not an array or null. */
 export { isPlainObject } from "./objects/objects";
 /** Whether two plain values hold the same, member by member, whatever the order of the members. */

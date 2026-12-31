@@ -1,11 +1,10 @@
 import { secondsToMicros, type Micros } from "@/core";
-import type { PropsLive } from "@/modules/inspector";
+import { SliderRow, type PropsLive } from "@/modules/inspector";
 import type { LoopBlock } from "@/modules/project";
 import { shownSeconds } from "../logic/subject";
 import { motionConfig } from "../motion.config";
 import type { MotionSubject } from "../motion.tab.types";
 import type { Block } from "../motion.types";
-import { SliderRow } from "./SliderRow";
 
 interface TimeRowProps {
   subject: MotionSubject;

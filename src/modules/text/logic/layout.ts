@@ -1,3 +1,4 @@
+import { definedOnly } from "@/core";
 import { cssFontFamily } from "@/modules/fonts";
 import type { Clip, PictureSize, ProjectFormat } from "@/modules/project";
 import type { TextMeasure } from "@/modules/element";
@@ -49,10 +50,6 @@ export function textStyleOf(clip: Clip, format: ProjectFormat): TextStyle {
   const style: Record<string, unknown> = { ...clip.props };
   delete style.text;
   return mergeTextStyle(defaultTextStyle(format), style as TextStylePatch);
-}
-
-function definedOnly(group: object): object {
-  return Object.fromEntries(Object.entries(group).filter(([, v]) => v !== undefined));
 }
 
 /** `style` with `patch` applied; nested groups (fill, outline, …) merge one level deep. */

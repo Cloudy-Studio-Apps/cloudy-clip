@@ -1,6 +1,6 @@
 import type { z } from "zod";
 import type { StoreApi } from "zustand/vanilla";
-import type { Micros } from "@/core";
+import type { Changes, Micros, PlaceOrder } from "@/core";
 import type { KeyRef } from "@/modules/animation";
 import type { ElementApi, PropertyTree } from "@/modules/element";
 import type { FontsApi } from "@/modules/fonts";
@@ -66,9 +66,6 @@ export interface MotionPresetDefinition<O = Record<string, unknown>> {
   idle?(turn: number): boolean;
 }
 
-/** The values of `T` a change gives: one left out stays, null takes it away. */
-export type Changes<T> = { [K in keyof T]?: T[K] | null };
-
 /** A change to one part of a clip's motion. What is left out stays; null takes an optional value away. */
 export interface MotionChange {
   part: MotionPart;
@@ -94,7 +91,7 @@ export interface MotionChange {
 }
 
 /** An order for clips to start one after another. */
-export type StaggerOrder = "forward" | "backward" | "middle" | "random";
+export type StaggerOrder = Exclude<PlaceOrder, "edges">;
 
 /** Why a field kept its keys: they repeat outside the time asked for, or a curve over its edge can't be cut. */
 export type KeptReason = "repeats" | "curve";
@@ -127,6 +124,8 @@ export interface MotionApi extends MotionPresets, MotionConverter {
    * change nothing plays with reduced motion; `asked` (the user pressed Play it) plays anyway.
    */
   playPart(clipIds: readonly ClipId[], part: MotionPart, asked?: boolean): void;
+  /** Plays a stretch of the preview once, by the rules of `playPart`. */
+  playRun(run: PartRun, asked?: boolean): void;
 }
 
 /** An In or Out while it plays. */
@@ -172,7 +171,7 @@ export interface PartRun {
 
 /** Plays a stretch once (`createPartPlayer`). */
 export interface PartPlayer {
-  play(run: PartRun): void;
+  play(run: PartRun, asked?: boolean): void;
   /** Ends what it plays, leaving the playhead where it is. Nothing when it isn't playing. */
   stop(): void;
 }

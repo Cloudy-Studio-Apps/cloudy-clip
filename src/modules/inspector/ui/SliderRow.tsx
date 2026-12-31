@@ -1,6 +1,7 @@
 import type { ComponentProps } from "react";
-import { FieldRow, ResetRow } from "@/modules/inspector";
 import { SliderField } from "@/ui";
+import { FieldRow } from "./controls/FieldRow";
+import { ResetRow } from "./ResetRow";
 
 interface SliderRowProps extends Pick<
   ComponentProps<typeof SliderField>,

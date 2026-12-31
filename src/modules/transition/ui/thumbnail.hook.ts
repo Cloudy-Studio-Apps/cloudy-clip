@@ -1,8 +1,7 @@
 import { useMemo } from "react";
-import { useModule } from "@/core";
+import { seededRandom, useModule } from "@/core";
 import { projectRef, projectConfig } from "@/modules/project";
 import { usePreviewTile, type PreviewDraw } from "@/ui";
-import { seededRandom } from "../logic/noise";
 import { transitionConfig } from "../transition.config";
 import type { TransitionPresetDefinition } from "../transition.types";
 import { drawSample, sampleColors } from "./thumbnail.draw";
