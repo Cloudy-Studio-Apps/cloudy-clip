@@ -1,12 +1,14 @@
 import { useStore } from "zustand";
 import { useModule } from "@/core";
-import { previewRef } from "@/modules/preview";
+import { NO_CARDS_OWNER, previewRef } from "@/modules/preview";
 import { isInSpace, projectRef } from "@/modules/project";
 import { useVisibleLayers } from "./layers.hook";
 
 /** Says over the frame that a clip in space on screen is shown flat, while a tool has the preview do so. */
 export function FlatNote() {
-  const isFlat = useStore(useModule(previewRef).picture.view, ({ flat }) => flat.length > 0);
+  const isFlat = useStore(useModule(previewRef).picture.view, ({ flat }) =>
+    flat.some((owner) => owner !== NO_CARDS_OWNER),
+  );
   return isFlat ? <Note /> : null;
 }
 

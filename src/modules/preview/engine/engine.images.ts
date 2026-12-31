@@ -20,6 +20,8 @@ interface Entry {
 export class ImageCache {
   private readonly entries = new Map<string, Entry>();
   private pixels = 0;
+  /** Pictures decoded so far. */
+  private decoded = 0;
   private disposed = false;
 
   constructor(private readonly onReady: () => void) {}
@@ -59,7 +61,7 @@ export class ImageCache {
     try {
       await image.decode();
       if (this.disposed) return;
-      entry.picture = raster ? rasterize(image) : pictureOf(image);
+      entry.picture = { id: ++this.decoded, ...(raster ? rasterize(image) : pictureOf(image)) };
       entry.state = "ready";
       this.pixels += entry.picture.width * entry.picture.height;
       this.evict();
@@ -80,11 +82,11 @@ export class ImageCache {
   }
 }
 
-function pictureOf(image: HTMLImageElement): CachedPicture {
+function pictureOf(image: HTMLImageElement): Omit<CachedPicture, "id"> {
   return { source: image, width: image.naturalWidth, height: image.naturalHeight };
 }
 
-function rasterize(image: HTMLImageElement): CachedPicture {
+function rasterize(image: HTMLImageElement): Omit<CachedPicture, "id"> {
   const aspect = image.naturalWidth / image.naturalHeight || 1;
   const canvas = document.createElement("canvas");
   canvas.width = aspect >= 1 ? SVG_LONG_SIDE : Math.max(1, Math.round(SVG_LONG_SIDE * aspect));

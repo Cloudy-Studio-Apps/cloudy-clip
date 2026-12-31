@@ -67,6 +67,9 @@ export const previewModule = defineModule({
       );
     // Picture and frame filters, read by every engine at each frame.
     const filters = createFilters(ctx.points, ctx.log);
+    // What still pictures are drawn with besides the project: styles and packs, faces of fonts.
+    let surroundings = 0;
+    ctx.onDispose(ctx.points.subscribe(() => void surroundings++));
     const engineOptions = {
       mediaUrl: media.mediaUrl,
       reversedUrl: (id: string) => media.reversedUrl(id, false),
@@ -80,6 +83,7 @@ export const previewModule = defineModule({
       videoLevels: (id: MediaId) => levels.current(tagsOf(id)),
       filters: filters.current,
       clipMixes: () => ctx.points.get(clipMixes),
+      surroundings: () => surroundings,
       maskSource: (kind: string) => ctx.points.get(maskSources).find((s) => s.kind === kind),
     };
     const captureDeps: PreviewCaptureDeps = {
@@ -122,7 +126,7 @@ export const previewModule = defineModule({
         };
       },
       subscribeMedia: (listener) => media.probes.subscribe(listener),
-      createEngine: (canvas, onFrameReady, onDrawn) =>
+      createEngine: (canvas, onFrameReady, onDrawn, onCardsFailed) =>
         new HtmlMediaEngine(canvas, {
           ...engineOptions,
           ensureFont: (request) => fonts.ensure(request),
@@ -132,7 +136,10 @@ export const previewModule = defineModule({
           filterFailed: filters.failed,
           maskFailed: filters.maskFailed,
           mixWithoutGpu: filters.mixWithoutGpu,
-          cardFailed: filters.cardFailed,
+          cardFailed(error) {
+            filters.cardFailed(error);
+            onCardsFailed(error);
+          },
           gpu: createGpuRunner(),
           capPasses: true,
         }),
@@ -176,7 +183,12 @@ export const previewModule = defineModule({
     // A filter contributed or removed changes every picture.
     ctx.onDispose(filters.onChange(() => controller.redraw()));
     // A font arriving (or failing) changes how text is drawn and measured.
-    ctx.onDispose(fonts.onLoaded(() => controller.redraw()));
+    ctx.onDispose(
+      fonts.onLoaded(() => {
+        surroundings++;
+        controller.redraw();
+      }),
+    );
     // Another page covers the preview, so nothing should keep playing behind it, unless the page
     // asks to keep playback going.
     ctx.onDispose(

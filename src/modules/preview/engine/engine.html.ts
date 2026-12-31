@@ -1,5 +1,5 @@
-import { microsToSeconds, type Micros, radians } from "@/core";
-import { canvasTextMeasure, mergeProps, type PictureDefinition } from "@/modules/element";
+import { createLogger, microsToSeconds, type Micros, radians } from "@/core";
+import { canvasTextMeasure, type PictureDefinition } from "@/modules/element";
 import {
   clipPlacement,
   clipTransform,
@@ -63,6 +63,7 @@ import { NestedCanvases } from "./engine.nested";
 import { createSoundMix } from "./engine.soundmix";
 import { MediaSlotPool } from "./engine.slots";
 import { RAMP_RATE_STEP, syncSlot } from "./engine.sync";
+import { drawnProps, placePicture, StillPictures } from "./engine.still";
 import type {
   CachedPicture,
   ClipDrawing,
@@ -76,6 +77,8 @@ import type {
   SoundClock,
   SoundMix,
 } from "./engine.types";
+
+const log = createLogger("preview.engine");
 
 /** Whether a clip plays a file (media clips). */
 function hasMedia(clip: Clip): clip is Clip & { mediaId: MediaId } {
@@ -136,7 +139,6 @@ export class HtmlMediaEngine implements PreviewEngine {
   private readonly images: ImageCache;
   private readonly imageFrames: EngineOptions["imageFrames"];
   private settled = true;
-  private readonly ensureFont: EngineOptions["ensureFont"];
   private readonly elements: EngineOptions["elements"];
   private readonly junctions: EngineOptions["junctions"];
   private readonly mixCanvases: MixCanvases;
@@ -164,6 +166,10 @@ export class HtmlMediaEngine implements PreviewEngine {
   private readonly clipMixer = new ClipMixer();
   /** The GPU for mixes; a capture or an export fails its frame when a mix lacks it. */
   private readonly mixGpu: MixGpuHost;
+  /** Warps clips in space, and lets go of the pictures kept for it. */
+  private readonly cards: CardPainter;
+  /** Which pictures stay the same from frame to frame. */
+  private readonly stills: StillPictures;
   /** Draws each clip of a frame with its masks, matte, mixes, blend and opacity. */
   private readonly clips: ClipPainter;
 
@@ -176,7 +182,7 @@ export class HtmlMediaEngine implements PreviewEngine {
     this.images = new ImageCache(options.onFrameReady);
     this.mattes = new MaskMattes(this.pool, this.images, options);
     this.imageFrames = options.imageFrames;
-    this.ensureFont = options.ensureFont;
+    this.stills = new StillPictures(options);
     this.elements = options.elements;
     this.junctions = options.junctions;
     this.mixCanvases = new MixCanvases(canvas);
@@ -190,12 +196,13 @@ export class HtmlMediaEngine implements PreviewEngine {
       onFailure: (error) => options.maskFailed?.(error),
     });
     this.mixGpu = createMixGpuHost(options.gpu, strict, () => options.mixWithoutGpu?.());
-    const cards = new CardPainter({
+    this.cards = new CardPainter({
       gpu: options.gpu,
       strict,
+      retry: options.onFrameReady,
       onFailure: (error) => options.cardFailed?.(error),
     });
-    const { mattes, maskPainter, clipMixer, mixGpu } = this;
+    const { mattes, maskPainter, clipMixer, mixGpu, cards } = this;
     this.clips = new ClipPainter({ mattes, maskPainter, clipMixer, mixGpu, cards });
   }
 
@@ -515,6 +522,7 @@ export class HtmlMediaEngine implements PreviewEngine {
     this.maskPainter.dispose();
     this.options.gpu?.dispose();
     this.filters.dispose();
+    this.stills.dispose();
   }
 
   private draw(
@@ -525,21 +533,40 @@ export class HtmlMediaEngine implements PreviewEngine {
   ): void {
     const { ctx, canvas } = this;
     const { bypass, compare, viewer } = this.picture;
-    this.paintFrame(project, frame, transforms, propsOverrides, !bypass);
-    if (compare !== null && !bypass) {
-      // The same frame without filters, left of the wipe.
-      ctx.save();
-      ctx.setTransform(1, 0, 0, 1, 0, 0);
-      ctx.beginPath();
-      ctx.rect(0, 0, Math.round(compare * canvas.width), canvas.height);
-      ctx.clip();
-      this.paintFrame(project, frame, transforms, propsOverrides, false);
-      ctx.restore();
+    try {
+      this.paintFrame(project, frame, transforms, propsOverrides, !bypass);
+      if (compare !== null && !bypass) {
+        // The same frame without filters, left of the wipe.
+        ctx.save();
+        try {
+          ctx.setTransform(1, 0, 0, 1, 0, 0);
+          ctx.beginPath();
+          ctx.rect(0, 0, Math.round(compare * canvas.width), canvas.height);
+          ctx.clip();
+          this.paintFrame(project, frame, transforms, propsOverrides, false);
+        } finally {
+          ctx.restore();
+        }
+      }
+    } finally {
+      this.sweep();
     }
-    this.clipMixer.sweep();
     this.filters.over(ctx, viewer);
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     this.options.onDrawn?.();
+  }
+
+  /**
+   * Ends a frame, also one that failed: lets go of what it didn't use and tells of the cards that failed in it.
+   * It never throws, so the frame's own error comes out.
+   */
+  private sweep(): void {
+    try {
+      this.clipMixer.sweep();
+      this.cards.sweep();
+    } catch (error) {
+      log.error("A frame's canvases and pictures could not be let go", error);
+    }
   }
 
   /** The whole frame on the canvas, over its background, with or without filters. */
@@ -581,6 +608,22 @@ export class HtmlMediaEngine implements PreviewEngine {
     for (const { clips } of tracks) {
       for (const { clip, inner } of clips) if (inner) inners.set(clip.id, inner);
     }
+    const isImage = (clip: Clip) =>
+      clip.mediaId !== undefined && project.media[clip.mediaId]?.kind === "image";
+    /** An image clip's picture now, once it is decoded. */
+    const imageOf = (clip: Clip) => {
+      const [url] = this.imageFrames(clip.mediaId!, time - clip.start, 0);
+      return url ? this.images.picture(url) : undefined;
+    };
+    const still: ClipDrawing["still"] = (clip, transform) => {
+      if (this.filtering && this.filters.touches({ clip, project })) return null;
+      if (isImage(clip)) {
+        const picture = imageOf(clip);
+        return picture ? this.stills.image(picture, format, transform) : null;
+      }
+      const live = propsOverrides.get(clip.id);
+      return this.stills.element(clip, format, transform, live, canvasTextMeasure(this.ctx));
+    };
     /**
      * Paints a clip on what `open` gives for its place; where its mask space sits in the frame, or null when
      * nothing was drawn.
@@ -591,10 +634,8 @@ export class HtmlMediaEngine implements PreviewEngine {
       const box = { open, format };
       const inner = inners.get(clip.id);
       if (inner) return this.drawPlacement(box, subject, inner, transform);
-      const media = clip.mediaId ? project.media[clip.mediaId] : undefined;
-      if (media?.kind === "image") {
-        const [url] = this.imageFrames(media.id, time - clip.start, 0);
-        const picture = url ? this.images.picture(url) : undefined;
+      if (isImage(clip)) {
+        const picture = imageOf(clip);
         return picture ? this.drawCached(box, subject, picture, transform) : null;
       }
       return this.drawClip(box, subject, transform, propsOverrides);
@@ -620,6 +661,7 @@ export class HtmlMediaEngine implements PreviewEngine {
       propsOverrides,
       pathOf,
       paint,
+      still,
     };
     const drawClip = this.clips.drawer(drawing, true);
     const drawMatte = this.clips.drawer(drawing, false);
@@ -754,14 +796,12 @@ export class HtmlMediaEngine implements PreviewEngine {
     transform: ClipTransform,
     override: Record<string, unknown> | undefined,
   ): MaskMapping | null {
-    if (!picture.size || !picture.draw) return null;
-    const saved = this.elements.resolve(clip, format);
-    const props = override ? mergeProps(saved, override) : saved;
+    const props = drawnProps(this.elements, clip, format, override);
     const measure = canvasTextMeasure(this.ctx);
-    const size = picture.size(props, { format, measure });
-    const place = clipPlacement(format, size, transform, picture.fit);
-    const scale = Math.max(place.width / size.width, place.height / size.height);
-    const on = open(place, (picture.overflow?.(props, { format, measure }) ?? 0) * scale);
+    const placed = placePicture(picture, props, format, transform, measure);
+    if (!placed) return null;
+    const { size, place, overflow } = placed;
+    const on = open(place, overflow);
     const env = {
       format,
       placement: onSurface(place, on),
@@ -770,9 +810,9 @@ export class HtmlMediaEngine implements PreviewEngine {
       kx: on.kx,
       ky: on.ky,
       measure,
-      ensureFont: this.ensureFont,
+      ensureFont: this.stills.ensureFont,
     };
-    picture.draw(on.ctx, props, env);
+    picture.draw!(on.ctx, props, env);
     return maskPlacement(format, size, transform);
   }
 
@@ -785,8 +825,7 @@ export class HtmlMediaEngine implements PreviewEngine {
   ): boolean {
     const picture = this.elements.get(clip.kind)?.definition.picture;
     if (!picture?.ready) return true;
-    const saved = this.elements.resolve(clip, format);
-    const props = override ? mergeProps(saved, override) : saved;
+    const props = drawnProps(this.elements, clip, format, override);
     return picture.ready(props, { time: time - clip.start });
   }
 }

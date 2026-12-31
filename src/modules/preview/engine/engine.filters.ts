@@ -59,6 +59,11 @@ export class EngineFilters {
     return filtersReady(this.set.frame, composition, project);
   }
 
+  /** Whether any picture filter applies to the clip, so its picture isn't only its own. */
+  touches({ clip, project }: Pick<FilterSubject, "clip" | "project">): boolean {
+    return this.set.picture.some((filter) => filter.applies(clip, project, this.captureOptions));
+  }
+
   /** The passes of each picture filter applying to the clip, in order, at `size`. */
   forClip({ clip, project, path, time }: FilterSubject, size: PictureSize): FilterPasses[] {
     const info = {

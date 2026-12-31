@@ -7,7 +7,7 @@ import type { MixCanvases } from "./engine.mix";
 import type { FontRequest } from "@/modules/fonts";
 import type { JunctionApi, MixClip, MixFn, MixGpu } from "@/modules/junction";
 import type { DenoiseSettings, MediaApi } from "@/modules/media";
-import type { GpuRunner } from "../gpu/gpu.types";
+import type { GpuRunner, KeptPicture } from "../gpu/gpu.types";
 import type { Micros } from "@/core";
 import type {
   ClipMix,
@@ -367,6 +367,8 @@ export interface LoudnessTap {
 
 /** A decoded picture and its size, ready to draw. */
 export interface CachedPicture {
+  /** Its number in its cache: one decoded again gets another. */
+  id: number;
   source: HTMLImageElement | HTMLCanvasElement;
   width: number;
   height: number;
@@ -432,7 +434,12 @@ export interface EngineOptions {
   clipMixes?(): readonly ClipMix[];
   /** A junction's or a clip's mix drew its plainer 2D path in the live preview for want of the GPU. */
   mixWithoutGpu?(): void;
-  /** A clip in space failed on the GPU in the live preview, which drew it flat. */
+  /**
+   * Counts changes outside the project and its files that may change how an element draws (a contribution, a font):
+   * a picture drawn before one is drawn again.
+   */
+  surroundings?(): number;
+  /** Clips in space can't be drawn on the GPU in the live preview, which drew one flat. */
   cardFailed?(error: unknown): void;
   /** Called after each frame drawn. */
   onDrawn?(): void;
@@ -535,8 +542,30 @@ export interface CardPainterOptions {
   gpu?: GpuRunner;
   /** A capture or an export: a GPU failure throws instead of drawing the clip flat. */
   strict: boolean;
-  /** The live preview drew without the GPU. */
+  /** Asks for another frame, after a failure that may pass. */
+  retry(): void;
+  /** Cards can't be drawn now, or at all (`GpuUnavailable`): the live preview is to draw them flat. */
   onFailure(error: unknown): void;
+}
+
+/** A picture that is the same on every frame until its `id` or its place changes. */
+export interface StillPicture {
+  id: string;
+  /** Where it lands in the flat frame, and how far past that it paints, in output px. */
+  place: ClipPlacement;
+  overflow: number;
+  /** Asked once it is painted: whether painting it again gives the same. */
+  final(): boolean;
+}
+
+/** A clip's picture to put on the screen as a card. */
+export interface CardPicture {
+  /** The surface it is painted on. */
+  box: SurfaceBox;
+  /** Paints it there; asked for only when the runner doesn't hold it. */
+  paint(): ClipSurface;
+  /** What the runner may hold it by (`KeptPicture`); missing for a picture that moves. */
+  still?: Pick<KeptPicture, "key" | "version"> & Pick<StillPicture, "final">;
 }
 
 /** A finished picture and where it goes on the target: px of it for each px of the picture (`scale`). */
@@ -568,6 +597,8 @@ export interface ClipDrawing {
   propsOverrides: ReadonlyMap<ClipId, Record<string, unknown>>;
   /** The clip's path (see `ResolvedClip`). */
   pathOf(clip: Clip): string;
+  /** The clip's picture when it is still and nothing filters it, else null. */
+  still(clip: Clip, transform: ClipTransform): StillPicture | null;
   /**
    * Paints the clip's picture on what `open` gives for its place; where its mask space sits in the frame,
    * or null when nothing was drawn.
@@ -609,6 +640,9 @@ export interface ClipSurface extends PictureSurface {
   width: number;
   height: number;
 }
+
+/** Where a clip's surface is and how large, before there is a canvas for it. */
+export type SurfaceBox = Omit<ClipSurface, "ctx">;
 
 /** A clip being redrawn: its canvases, how many of them this frame has taken, and what is done to it. */
 export interface ClipCanvases {

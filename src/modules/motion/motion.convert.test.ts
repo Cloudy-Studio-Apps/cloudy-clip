@@ -3,6 +3,7 @@ import type { Kernel } from "@/core";
 import {
   clipComposite,
   clipPlacement,
+  clipSpace,
   clipTransform,
   formatOf,
   KEY_PATHS,
@@ -71,14 +72,18 @@ function shown(state: ProjectState, id: string) {
       scale: height / 200,
       rotation: rotation + (about?.rotation ?? 0),
       opacity: clipComposite(at).opacity,
+      ...clipSpace(at),
     };
   });
 }
 
+/** Degrees apart, whole turns aside. */
+const apart = (a: number, b: number) => Math.abs(a - b - Math.round((a - b) / 360) * 360);
+
 function expectSame(now: ReturnType<typeof shown>, before: ReturnType<typeof shown>) {
   const off = now.flatMap((one, i) => {
     const was = before[i]!;
-    const turn = Math.abs(one.rotation - was.rotation) % 360;
+    const turn = apart(one.rotation, was.rotation);
     const unseen = one.opacity === 0 && was.opacity === 0;
     const same =
       Math.abs(one.opacity - was.opacity) < 0.005 &&
@@ -86,7 +91,10 @@ function expectSame(now: ReturnType<typeof shown>, before: ReturnType<typeof sho
         (Math.abs(one.cx - was.cx) < 0.5 &&
           Math.abs(one.cy - was.cy) < 0.5 &&
           Math.abs(one.scale - was.scale) < 0.005 &&
-          Math.min(turn, 360 - turn) < 0.1));
+          turn < 0.1 &&
+          apart(one.turn, was.turn) < 0.1 &&
+          apart(one.tilt, was.tilt) < 0.1 &&
+          Math.abs(one.depth - was.depth) < 0.5));
     return same ? [] : [{ i, one, was }];
   });
   expect(off).toEqual([]);
@@ -220,6 +228,27 @@ it.each<[string, MotionPart, () => Promise<unknown> | void]>([
       await set("loop", { preset: "float" });
     },
   ],
+  ["a Flip In", "in", () => set("in", { preset: "flip" })],
+  ["a Lean Out", "out", () => set("out", { preset: "lean" })],
+  [
+    "a repeating Sway 3D around the clip's own turn",
+    "loop",
+    async () => {
+      change("a", { space: { turn: 25, tilt: 0, depth: 100 } });
+      await set("loop", { preset: "sway-3d", duration: 1.5 * S });
+    },
+  ],
+  ["a repeating Turntable", "loop", () => set("loop", { preset: "turntable", duration: 1.5 * S })],
+  [
+    "a Turntable over keys on turn",
+    "loop",
+    async () => {
+      change("a", {
+        animation: { [KEY_PATHS.turn]: { ...track([0, 0], [4, 40]), wrap: 360 } },
+      });
+      await set("loop", { preset: "turntable", duration: 1.5 * S });
+    },
+  ],
 ])("%s plays the same as keys", async (_, part, make) => {
   await make();
   await converts(part);
@@ -314,4 +343,12 @@ it("a part a transition replaces can't be keys", async () => {
     },
   });
   expect(await convert("in", ["c"])).toMatchObject({ error: { code: "motion.not_convertible" } });
+});
+
+it("an element without space can't take a 3D preset", async () => {
+  change("a", { kind: "test.flat" });
+  expect(
+    await kernel.bus.run(setMotion, { clipIds: ["a"], part: "in", preset: "flip" }),
+  ).toMatchObject({ ok: false, error: { code: "motion.unsupported" } });
+  expect(clipOf("a").motion).toBeUndefined();
 });

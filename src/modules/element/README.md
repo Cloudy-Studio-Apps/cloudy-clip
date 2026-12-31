@@ -80,7 +80,7 @@ declaration, and one command changes any element's values.
     group's) when it is cut `at` after its start, for values that count time from the clip's edges; only those that
     change. `timeline.splitAt` calls it. Missing means both halves keep all of them.
   - `picture.overflow(props, { format, measure })` (optional): how far past its `size` it can paint, in output px before its transform; what redraws a clip keeps that much around it.
-  - `picture.constant(props)` (optional): whether the picture stays the same as time passes with these values; missing means it may move.
+  - `picture.constant(props)` (optional): whether the picture stays the same as time passes with these values; missing means it may move. Its `draw` takes its place from `env.placement`, never from the shared groups in `props`: a change of those alone does not paint it again.
   - `picture.followsFrame(clip)` (optional): whether the picture takes its size from the frame; resizing a composition with `scale` skips such a clip.
   - `picture.ready(props, { time })` (optional): whether `draw` can paint now. The engine holds the
     frame while it says no, as for a video frame still decoding (rule 22); asking may start loading,
